@@ -229,6 +229,23 @@ function renderCoreCapital(v){
  for(const id of ['#myCapital','#myTier']){$(id).title=title;}
  $('#myCapital').className=cls;$('#myTier').textContent=tier.short+(near?' · NEAR '+c.floor.toFixed(1)+'%':'');$('#myTier').className='micro '+cls;
 }
+// Core panels rebuild their markup after a press (steppers, executive options,
+// competitive actions, project cards). Put keyboard focus back on the same
+// logical control, or its enabled partner, instead of leaving it on <body>.
+// Registered in the capture phase, before the handler detaches the button.
+function restoreRebuiltControlFocus(event){
+ const button=event.target?.closest?.('button');if(!button||!button.closest('#gameScreen'))return;
+ const data=Object.entries(button.dataset||{}),key=button.id?'#'+CSS.escape(button.id):data.length?'button'+data.map(([k,val])=>'[data-'+k.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())+'="'+CSS.escape(val)+'"]').join(''):'';
+ if(!key)return;
+ let scope=button.parentElement;while(scope&&!scope.id)scope=scope.parentElement;const scopeId=scope?.id||'';
+ requestAnimationFrame(()=>{
+  if(button.isConnected||document.activeElement&&document.activeElement!==document.body)return;
+  const root=(scopeId&&document.getElementById(scopeId))||document,match=root.querySelector(key)||document.querySelector(key);
+  const partner=match?.parentElement?.querySelector('button:not(:disabled)');
+  const target=match&&!match.disabled?match:partner||(root!==document?root.querySelector('button:not(:disabled)'):null);
+  if(target&&target.offsetParent!==null)target.focus({preventScroll:true});
+ });
+}
 function render(){const v=currentView();if(!v)return;if(expandedInterfaceEnabled(v)){renderExpandedGame(v);return;}interfaceRestoreCore();renderBankIdentity(v);renderRegionalGrowth(v);if(v.gameOver){renderFinal(v);maybeResolution(v);return}show('#gameScreen');ensureDraft(v);$('#cycleNo').textContent=v.cycle;$('#maxCycles').textContent=v.maxCycles;$('#scopeName').textContent=E.SCOPES[v.scope].name;$('#modeBadge').textContent=gh.active?`REPOSITORY ${p2pRole.toUpperCase()}`:v.mode==='ai'?'SOLO AI':v.mode==='hotseat'?'PASS & PLAY':v.mode==='lan'?`LAN ${p2pRole.toUpperCase()}`:p2pRole==='guest'?'DIRECT GUEST':'DIRECT HOST';$('#myScore').textContent=v.me.score.toFixed(1);$('#myMarkets').textContent=`${v.me.controlled}/${Object.keys(v.territories).length}`;$('#myDeposits').textContent=money(v.me.stats.deposits);$('#myLoans').textContent=money(v.me.stats.loans);$('#myCash').textContent=money(v.me.stats.cash);renderCoreSpendable(v);$('#myProfit').textContent=money(v.me.stats.lastProfit);$('#myRisk').textContent=`${v.me.stats.compliance}/${v.me.stats.attention}`;$('#myCapital').textContent=`${v.me.capitalRatio.toFixed(1)}%`;renderCoreCapital(v);$('#macroName').textContent=v.economy.name;$('#macroText').textContent=v.economy.text;$('#macroRate').textContent=`${v.economy.rate.toFixed(2)}%`;$('#macroDemand').textContent=`${Math.round(v.economy.demand*100)}%`;$('#macroDeposits').textContent=`${Math.round(v.economy.deposits*100)}%`;$('#macroCredit').textContent=`${Math.round(v.economy.credit*100)}%`;$('#readyState').innerHTML=`<span class="readydot ${v.me.submitted?'on':''}"></span>YOU ${v.me.submitted?'READY':'PLANNING'} &nbsp; <span class="readydot ${v.rival.submitted?'on':''}"></span>RIVAL ${v.rival.submitted?'READY':'PLANNING'}`;if(!['p2p','lan'].includes(v.mode))$('#linkState').textContent=v.mode==='ai'?'LOCAL AI // PAUSED':'LOCAL PASS & PLAY';else paintLink();paintRelink();renderDecision(v);renderMarkets(v);renderPipeline(v);renderStaff(v);renderPolicies(v);renderProducts(v);renderProjects(v);renderReady(v);renderDetails(v);renderHistory(v);$('#exportBtn').disabled=p2pRole==='guest';maybeResolution(v)}
 function renderBankIdentity(v){
  const me=E.bankColor(v.me.color),rival=E.bankColor(v.rival.color,1);

@@ -215,7 +215,7 @@
 .object-tag{font-size:.68rem;white-space:nowrap;font-weight:600;color:#4c6777}
 .object-detail{min-width:0;background:#fff;border:1px solid #d2dce2;border-radius:10px;padding:22px}
 .object-detail h3{font-size:1.3rem;margin:4px 0 12px}.object-detail p{line-height:1.5}
-.eyebrow{font-size:.68rem;letter-spacing:.08em;color:#607785;font-weight:700}
+.eyebrow{font-size:.68rem;letter-spacing:.08em;color:#4f6472;font-weight:700}
 .decision-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0}
 .commercial-snapshot .decision-facts{grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}
 .commercial-snapshot .decision-facts .micro{display:block;margin-top:6px}
