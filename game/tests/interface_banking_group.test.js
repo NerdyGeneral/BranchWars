@@ -19,7 +19,7 @@ test('partner Cards keeps launch locked behind research and preserves working ed
  h.render('banking','cards',{objectId:'program'});assert(h.elements.get('#financeDetail').innerHTML.includes('Cedar Reserve'));
  h.click('financeField0Choice1');assert.equal(h.elements.get('#financeStage').disabled,true);assert(h.elements.get('#financeQuote').innerHTML.includes('Complete Digital Architecture'));
  assert.equal(h.run('JSON.stringify([game,draft])'),before);h.render('banking','cards',{objectId:'customers'});h.render('banking','cards',{objectId:'program'});assert.equal(h.elements.get('#financeStage').disabled,true,'Unstaged launch choice persists');
- h.click('financeDiscard');h.render('banking','cards',{objectId:'program'});assert.equal(h.elements.get('#financeStage').disabled,false);
+ h.click('financeDiscard');h.render('banking','cards',{objectId:'program'});assert.equal(h.elements.get('#financeStage').disabled,true,'Nothing to add after discarding');assert.match(h.elements.get('#financeQuote').innerHTML,/No changes to add/);assert(!h.elements.get('#financeQuote').innerHTML.includes('Complete Digital Architecture'));
  h.render('banking','cards',{objectId:'terms'});assert(h.elements.get('#financeEditorMount').innerHTML.includes('No annual fee'));
  h.render('banking','cards',{objectId:'results'});assert(h.elements.get('#financeEditorMount').innerHTML.includes('Cedar Reserve'));
  assert.equal(h.run('JSON.stringify([game,draft])'),before);
@@ -76,7 +76,7 @@ test('comparison modes quote authoritative scenarios without altering books or a
  const h=fresh(),before=h.run('JSON.stringify([game,draft])');for(const [view,context]of [['deposits',{objectId:'essential',mode:'comparison'}],['deposits',{objectId:'effects'}],['lending',{objectId:'portfolio',mode:'compare'}]]){h.render('banking',view,context);assert(!h.elements.get('#financeEditorMount').innerHTML.includes('Comparison unavailable:'),h.elements.get('#financeEditorMount').innerHTML);}assert.equal(h.run('JSON.stringify([game,draft])'),before);
 });
 test('re-rendering a planned delivery project does not toggle it off or change its selected target',()=>{
- const h=fresh();h.run(`draft.newProjects=['licenseRewards'];draft.newProject='licenseRewards';`);h.render('banking','deposits',{objectId:'rewards',mode:'delivery',projectId:'licenseRewards'});assert.equal(h.elements.get('#financeStage').disabled,false,h.elements.get('#financeQuote').innerHTML);h.click('financeStage');assert.equal(h.run('draft.newProjects.includes("licenseRewards")'),true);
+ const h=fresh();h.run(`draft.newProjects=['licenseRewards'];draft.newProject='licenseRewards';`);h.render('banking','deposits',{objectId:'rewards',mode:'delivery',projectId:'licenseRewards'});assert.equal(h.elements.get('#financeStage').disabled,true,'Already planned: nothing new to add');assert.match(h.elements.get('#financeQuote').innerHTML,/No changes to add/);h.click('financeStage');assert.equal(h.run('draft.newProjects.includes("licenseRewards")'),true);
 });
 test('explicit finance navigation restores visible keyboard focus while ordinary redraw leaves focus alone',()=>{
  const h=fresh(),focused=[];h.c.document.querySelector('#financeInspectorTitle').focus=()=>focused.push('inspector');h.c.document.querySelector('#financeRecord0').focus=()=>focused.push('records');
