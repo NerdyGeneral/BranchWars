@@ -871,6 +871,10 @@ regional release; final integration and human multiplayer acceptance are pending
   parent cash. Choose one direction, stage it and submit the ordinary shared
   monthly plan. Transfers execute at month end after bank obligations and may
   be reduced. They do not create group profit or fund earlier same-month orders.
+  The editor names what sets each ceiling: the dividend ceiling is the lowest
+  of retained earnings, cash above the 5% deposit minimum and capital above
+  the 10% minimum (or zero while a safeguard restricts dividends); the support
+  ceiling is parent cash, which issuing holding-company shares can raise.
   A paid injection that restores non-critical capital clears that distress
   streak before the final failure check; unpaid debt covenants still apply.
   The two fields explicitly show **Bank → parent** and **Parent → bank**.
