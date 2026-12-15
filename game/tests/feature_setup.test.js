@@ -213,6 +213,26 @@ function storageHarness() {
 // Migration may add ledger metadata; the campaign's actual rule scalars cannot change.
 const savedRuleFields = new Set(['version', 'fundingRulesVersion', ...h.c.window.BWEngine.CAMPAIGN_FEATURES.map(feature => feature.field)]);
 function savedRules(game) { return Object.fromEntries(Object.entries(game).filter(([key]) => savedRuleFields.has(key))); }
+// Pass & Play: a save file holds both banks' private choices, so Export asks first
+// and says what the file reveals. Solo and finished campaigns export directly.
+function hotseatExportPrivacy() {
+  const peer = storageHarness(), E = peer.c.window.BWEngine;
+  const game = E.createGame({ mode: 'hotseat', seed: 117, created: 1 });
+  game.players[0].submitted = { decision: 'b' };
+  peer.c.persisted = game; peer.run('game=persisted');
+  peer.run("exportFocus=[];document.querySelector('#exportBtn').focus=()=>exportFocus.push('exportBtn');exportSave({currentTarget:{focus:()=>exportFocus.push('saveWarningExport')}})");
+  assert.equal(peer.exportedBlob, undefined, 'Pass & Play export waits for confirmation while a plan is sealed');
+  assert.equal(peer.c.document.querySelector('#exportConfirmText').textContent,
+    'This save file contains ' + game.players[0].name + '\u2019s sealed plan for this month and both banks\u2019 confidential mandates. Anyone who opens the file can read them, so keep it away from the other player.');
+  peer.run('exportSave(true)'); assert(peer.exportedBlob, 'Export anyway writes the complete save');
+  assert.deepEqual(copy(peer.run('exportFocus')), ['saveWarningExport'], 'closing the dialog returns focus to the Export button that opened it, not always the command-bar one');
+  for (const change of [g => { g.mode = 'ai'; }, g => { g.gameOver = true; }]) {
+    const direct = storageHarness(), other = JSON.parse(JSON.stringify(game)); change(other);
+    direct.c.persisted = other; direct.run('game=persisted;exportSave()');
+    assert(direct.exportedBlob, 'solo and finished campaigns export without a privacy prompt');
+  }
+}
+hotseatExportPrivacy();
 async function modularLocalPersistence() {
   if (!modularAvailable) return;
   for (const advertisingVersion of [0, 1]) for (const regionalGrowthVersion of [0, 1]) {
@@ -245,7 +265,9 @@ async function modularLocalPersistence() {
         assert.deepEqual(copy(reload.run('draft.householdPolicy')), copy(resumed.players[1].householdBook.policy));
         assert.deepEqual(copy(resumed.players[0].submitted), sealed);
       } else assert.deepEqual(copy(reload.run('renderedSeats')), [0]);
-      reload.run('exportSave()'); assert(reload.exportedBlob); assert.match(reload.exportedName, /Save\.json$/);
+      reload.run('exportSave()');
+      if (localMode === 'hotseat') { assert.equal(reload.exportedBlob, undefined, 'Pass & Play export asks first'); reload.run('exportSave(true)'); }
+      assert(reload.exportedBlob); assert.match(reload.exportedName, /Save\.json$/);
       const exported = await reload.exportedBlob.text(); assert.deepEqual(savedRules(JSON.parse(exported)), rules);
       const imported = storageHarness(); imported.c.importedFile = { contents: exported }; imported.run('importSave(importedFile)');
       assert(imported.state().game, imported.c.document.querySelector('#startMsg').textContent);

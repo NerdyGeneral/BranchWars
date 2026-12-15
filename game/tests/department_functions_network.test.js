@@ -206,10 +206,15 @@ async function deferredRevealCase(rejectHash){
  p.host.c.holdDigest=(resolve,reject)=>{resolveDigest=resolve;rejectDigest=reject;};
  p.host.run('const unpausedHash=ghPlanHash;ghPlanHash=()=>new Promise((resolve,reject)=>holdDigest(resolve,reject))');
  p.host.c.reveal=reveal;const pending=p.host.run('handleMessage(reveal)');assert(resolveDigest&&rejectDigest);
- // Host recalls its own unopposed plan while the guest hash is in flight; then
- // the guest can legitimately recall the old seal and create a new commitment.
- p.host.run('recallPlan()');await p.drain();assert.equal(p.host.state().game.players[0].submitted,null);
- p.guest.run('recallPlan()');await p.drain();assert.equal(p.host.run('ghIncomingCommit'),null);assert.equal(p.guest.state().ghPendingPlan,null);
+ // Neither side may recall after the host has received the guest's reveal.
+ const sealed=JSON.stringify(p.host.state().game.players[0].submitted);
+ p.host.run('recallPlan()');p.guest.run('recallPlan()');await p.drain();
+ assert.notEqual(sealed,'null');assert.equal(JSON.stringify(p.host.state().game.players[0].submitted),sealed);
+ assert.equal(p.host.run('ghIncomingCommit.hash'),reveal.hash);assert.equal(p.guest.state().ghPendingPlan.hash,reveal.hash);
+ // Retain stale-digest coverage by simulating restoration of an earlier
+ // unsealed checkpoint, independently of the now-blocked recall path.
+ p.host.run('game.players[0].submitted=null;ghIncomingCommit=null;syncPeers()');
+ p.guest.run('ghPendingPlan=null');await p.drain();
  await guestSubmit(p,input[1]);await p.drain();const newer=p.host.run('JSON.stringify(ghIncomingCommit)'),newSeal=copy(p.guest.state().ghPendingPlan),gameBefore=JSON.stringify(p.host.state().game);
  assert(newer&&newSeal.hash!==reveal.hash);
  if(rejectHash)rejectDigest(Error('Delayed old digest rejected'));else resolveDigest('0'.repeat(64));

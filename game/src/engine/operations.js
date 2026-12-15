@@ -149,6 +149,7 @@ function projectOperatingForecast(copy,forecastOpeningOwner=null){
  return result;
 }
 function operatingPreview(p,plan,economy,g=null,includeCommercial=false){
+ return planningMemoized('forecast',[p,plan,economy,g,includeCommercial],()=>{
  if(p.companyCredit&&plan.companyCreditOrders?.length){
   if(!g)throw Error('Current public campaign context is required to forecast company offers.');
   const q=companyCreditPlanForecast({...g,economy},p,plan),result={...q.funded,companyCreditAssumptions:q.assumptions};
@@ -170,5 +171,6 @@ function operatingPreview(p,plan,economy,g=null,includeCommercial=false){
   return projectOperatingForecast(copy,includeCommercial?p:null);
  }
  return projectOperatingForecast(finishOperatingForecast(prepareOperatingForecast(p,plan,g),economy),includeCommercial?p:null);
+ });
 }
 function deleverage(g,p){if(tierRank(p)<2||p.stats.loans<250000)return'';const sold=Math.round(p.stats.loans*.03),haircut=Math.round(sold*.07);delta(p,'loans',-sold);delta(p,'cash',sold-haircut);delta(p,'capital',-haircut);return`${p.name} sold $${sold.toLocaleString()} of loans under its consent order at a $${haircut.toLocaleString()} loss.`}

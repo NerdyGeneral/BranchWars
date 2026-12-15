@@ -1,4 +1,36 @@
-function chooseOpenBot(g,index){if(coreMultiplayer(g))return withRandom(g,'aiState',()=>chooseCoreMultiplayerBot(g,index));return withCorporateForecast(g,()=>{
+// One AI plan quotes the same drafts many times: each planner re-checks the
+// budget, department functions and the operating forecast of drafts that an
+// earlier planner already priced. Inside chooseOpenBot those quotes are pure
+// functions of their arguments and this campaign, so a repeated draft reuses
+// the first answer. The key keeps undefined, -0, NaN and Infinity distinct; a
+// stored answer is a private copy and every reuse returns a fresh copy, so
+// callers may still edit what they receive. Quotes taken inside a live
+// forecast scope (credit or deposit world, ledger, accounting or limit
+// capture) are always recomputed. Results, saves and randomness are unchanged.
+let planningMemo=null;
+const PLANNING_MEMO_LIMIT=32;
+function withPlanningMemo(g,fn){
+  const previous=planningMemo;planningMemo={g,corporate:corporateForecastContext,entries:new Map()};
+  try{return fn()}finally{planningMemo=previous}
+}
+function planningMemoCopy(value){
+  if(value===null||typeof value!=='object')return value;
+  if(Array.isArray(value))return value.map(planningMemoCopy);
+  const out={};for(const key of Object.keys(value))out[key]=planningMemoCopy(value[key]);return out;
+}
+function planningMemoized(kind,args,compute){
+  const memo=planningMemo;
+  if(!memo||memo.corporate!==corporateForecastContext||(marketContext!==null&&marketContext!==memo.g)||creditWorld||depositWorld||creditBypass||depositBypass||
+    forecastLimitCapture||ledgerContext||accountingSuppressed||accountingSource!=='transaction')return compute();
+  const key=kind+(marketContext?'@market':'')+JSON.stringify(args,(name,value)=>value===memo.g?'\u0000campaign':value===undefined?'\u0000undefined':
+    typeof value==='number'&&(!Number.isFinite(value)||Object.is(value,-0))?'\u0000'+(Object.is(value,-0)?'-0':String(value)):value);
+  if(memo.entries.has(key))return planningMemoCopy(memo.entries.get(key));
+  const result=compute();
+  memo.entries.set(key,planningMemoCopy(result));
+  if(memo.entries.size>PLANNING_MEMO_LIMIT)memo.entries.delete(memo.entries.keys().next().value);
+  return result;
+}
+function chooseOpenBot(g,index){if(coreMultiplayer(g))return withRandom(g,'aiState',()=>chooseCoreMultiplayerBot(g,index));return withCorporateForecast(g,()=>withPlanningMemo(g,()=>{
  let plan=chooseOpenBotCore(g,index);
  plan=planCommercialAccounts(g,index,plan);
  plan=planFacilityExtensions(g,index,plan);
@@ -7,8 +39,31 @@ function chooseOpenBot(g,index){if(coreMultiplayer(g))return withRandom(g,'aiSta
  plan=planCompanyStrategy(g,index,plan);
  plan=planSharedPremises(g,index,plan);
  if(g.commercialServiceVersion===1)plan=commercialServicePlanReview(g,index,plan).plan;
- return MonetaryPolicy.bot(g,index,planCompanyCredit(g,index,plan));
-});}
+ plan=MonetaryPolicy.bot(g,index,planCompanyCredit(g,index,plan));
+ return g.aiOfficeVersion===1&&g.mode==='ai'&&index===1?planSecondOffice(g,index,plan):plan;
+}));}
+// Preserve the ordinary operating plan. Only the first expansion can use
+// this narrower reserve, and only when no other initiative needs the slot.
+function planSecondOffice(g,index,plan){
+ const p=g.players[index];
+ if(Object.values(p.branches).reduce((sum,n)=>sum+n,0)!==1||p.projects.length||planInitiatives(plan).length)return plan;
+ const sites=Object.keys(g.territories).filter(k=>!p.branches[k]&&unlocked(g,g.territories[k]))
+  .map(k=>({k,...projectStartStatus(g,p,'branch',k)})).filter(s=>s.eligible)
+  .sort((a,b)=>a.terms.cost-b.terms.cost);
+ if(!sites.length)return plan;
+ const candidate=JSON.parse(JSON.stringify(plan));
+ candidate.newProject='branch';
+ candidate.newProjects=['branch'];
+ candidate.projectTargets={branch:sites[0].k};
+ const budget=planBudget(p,candidate,g),review=aiCashPlanningReview(g,index,candidate);
+ // Keep cash for operations, 8.5% capital, a further $50k, the announced
+ // decision and two months of projected losses. Never count a future gain.
+ const limit=Math.min(p.stats.cash-review.cashReserve-review.decisionExpense,
+  pilotSpendingLimit(p,.085,50000+review.decisionExpense+2*review.operatingLoss));
+ if(budget.total>limit||facilityLifecycleProtectedBudget(p,candidate,budget,g).remaining<0)return plan;
+ try{validatePortfolioPlan(p,candidate,g);validatePlan(g,p,candidate)}catch{return plan}
+ return candidate;
+}
 function chooseOpenBotCore(g, index) {
   const initial = () => {
     let plan = withRandom(g, 'aiState', () => chooseBaselinePlan(g, index));

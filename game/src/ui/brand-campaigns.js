@@ -1,4 +1,4 @@
-const brandCampaignMoney=n=>Number.isFinite(n)?'$'+Math.round(n).toLocaleString('en-US'):'Unavailable';
+const brandCampaignMoney=n=>Number.isFinite(n)?(Math.round(n)<0?'−':'')+'$'+Math.abs(Math.round(n)).toLocaleString('en-US'):'Unavailable';
 // Explicit monthly proposals. Agency campaigns and investment promises are not
 // part of bank advertising; sponsorship exposure never grants customers.
 function brandCampaignLogo(key){return key==='burs'?'<svg class="brand-campaign-logo burs" viewBox="0 0 64 64" role="img" aria-label="Nan Santonio Burs fictional basketball team"><circle cx="32" cy="32" r="27"/><path d="M5 32h54M32 5v54M14 12c24 15 24 25 0 40M50 12c-24 15-24 25 0 40"/><text x="32" y="38" text-anchor="middle">B</text></svg>':'<svg class="brand-campaign-logo community" viewBox="0 0 64 64" role="img" aria-label="Community partnership"><path d="M7 32 32 9l25 23v25H7Z"/><path d="M24 57V35h16v22M17 28h30"/><circle cx="32" cy="23" r="4"/></svg>';}

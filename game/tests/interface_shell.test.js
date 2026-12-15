@@ -227,6 +227,6 @@ test('Spending and commitments retains the Reports directory',()=>{
  assert.match(h.elements.get('#interfaceReports').innerHTML,/ips-workspace/);
  assert.match(h.elements.get('.ips-body').innerHTML,/data-ips-item="statements"/);
  assert.match(h.elements.get('.ips-body').innerHTML,/data-ips-item="forecasts"/);
- assert.match(h.elements.get('.ips-inspector').innerHTML,/Total quoted commitments/);
+ assert.match(h.elements.get('.ips-inspector').innerHTML,/Planned commitments/);
  assert.equal(h.run('JSON.stringify([game,draft])'),before);
 });

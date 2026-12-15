@@ -42,7 +42,8 @@ function harness(world,plan,code=ui){
  const nodes=new Map();let buttons=[];
  const node=id=>{if(nodes.has(id))return nodes.get(id);let markup='';const el={disabled:false,textContent:'',className:'',dataset:{},listeners:{},classList:{toggle(){}},addEventListener(k,fn){this.listeners[k]=fn;}};
   Object.defineProperty(el,'innerHTML',{get:()=>markup,set:html=>{markup=String(html);if(id==='#competitiveActions')buttons=[...markup.matchAll(/<button\b[^>]*data-competitive-action="([^"]+)"[^>]*>/g)].map(m=>{const b=node('action:'+m[1]);b.dataset.competitiveAction=m[1];b.disabled=/\sdisabled(?:\s|>)/.test(m[0]);return b;});}});nodes.set(id,el);return el;};
- const ctx={console,E,game:copy(world),view:null,seat:0,draft:copy(plan),$:node,$$:s=>s==='[data-competitive-action]'?buttons:[],money:n=>'$'+Math.round(n).toLocaleString('en-US'),esc:x=>String(x)};
+ // This fixture is local Pass & Play. It has no Repository Link session.
+ const ctx={console,E,repositoryPlanLocked:()=>false,game:copy(world),view:null,seat:0,draft:copy(plan),$:node,$$:s=>s==='[data-competitive-action]'?buttons:[],money:n=>'$'+Math.round(n).toLocaleString('en-US'),esc:x=>String(x)};
  vm.createContext(ctx);vm.runInContext(code,ctx);
  // This harness loads budget/readiness renderers only. The Strategy workspace
  // refresh belongs to the full-client strategy_workspace regression suite.
@@ -80,7 +81,17 @@ detached.draw();const wrongOwner=detached.action(paidKey).listeners.click;detach
 // its new content is covered by usability_plan_review, not this old copy golden.
 for(const version of [1,2,3]){const settings=E.previewFeatureSelection({}, {field:'financialGroupVersion',value:version}).options;
  const legacy=E.createGame({...settings,mode:'hotseat',seed:'legacy-obligation-ui:'+version,created:1}),q=E.chooseBot(legacy,0),a=harness(legacy,q),b=harness(legacy,q,legacyUi);a.draw();b.draw();
- for(const id of ['#planBudget','#competitiveBrief','#competitiveActions'])assert.equal(a.nodes.get(id).innerHTML,b.nodes.get(id).innerHTML);
+ // The brief's heading was renamed from "COMMITTED SPEND · ENTIRE PLAN" and now
+ // quotes a selected executive call beside (not inside) that total; before any
+ // month resolves the rival action reads "None revealed yet" instead of a
+ // default "Hold Position". These are presentation changes; the plan figures
+ // must still match the legacy output. The payroll unit and benefit timing
+ // also use the current 'month' label in place of 'cycle'.
+ const relabel=html=>html.replace('PLANNED SPEND · FROM SPENDING ROOM','COMMITTED SPEND · ENTIRE PLAN').replace(/ · Executive call \$\S+ paid on resolution, outside spending room/,'')
+  .replaceAll('/month</b>','/cycle</b>').replace('benefits apply from the next month','benefits apply from the next cycle')
+  .replace('<b>None revealed yet</b><div class="micro muted">Revealed after each month resolves</div>','<b>Hold Position</b><div class="micro muted">Known only after resolution</div>')
+  .replace('Revealed when last month resolved; this month’s stays hidden until both lock','Known only after resolution');
+ for(const id of ['#planBudget','#competitiveBrief','#competitiveActions'])assert.equal(relabel(a.nodes.get(id).innerHTML),b.nodes.get(id).innerHTML);
  assert.equal(a.nodes.get('#readyBtn').disabled,b.nodes.get('#readyBtn').disabled);
  a.ctx.legacyView=E.publicState(legacy,0);delete a.ctx.game;delete a.ctx.view;delete a.ctx.currentView;a.run('renderCompetitiveActions(legacyView)');checks++;}
 console.log(JSON.stringify({suite:'department-obligations-ui',checks,sourceEngineHash:createHash('sha256').update(source).digest('hex'),candidateEngineHash:createHash('sha256').update(engine).digest('hex'),scope:'Actual engine and actual budget/competition/readiness renderers; paid appointments, preserved zero-cash balance sheet, real payable accrual, optional-room controls, locked/undecided/invalid protection and legacy markup. Browser acceptance separate.'}));

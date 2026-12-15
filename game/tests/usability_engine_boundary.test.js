@@ -438,6 +438,21 @@ const engine=html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
 // reference build was changed. The subsequent HTTP recovery and UI polling
 // repairs leave these exact simulation bytes unchanged. This reviewed boundary
 // does not claim complete release-gate or human balance acceptance.
-const expected="a88fb854bd8e3388e883586db8cee85eabdfbf20fcc3928fe6cfb885e117f07a";
+// Display-only spending-limit explanation. spendingLimitBreakdown reads the
+// inputs of pilotSpendingLimit for the Spending & commitments report and is
+// exported on the engine API; no simulation path calls it, so no state, random
+// stream or save changes. behavior-golden (20 campaigns / 790 turns, resumed
+// and half-ready saves) and determinism pass unchanged.
+// Review follow-up. Fresh games opt into opening trend and specialist
+// assignment v1. Expanded solo games opt into office planning v1. Campaigns
+// without markers retain historical rules. See ai_cash_planning and the
+// unchanged fixed-campaign, resumed and half-ready replay fixtures.
+// Preserve the original validation order for missing creation options.
+// The lifecycle comparisons pin the published errors and random consumption.
+// Integration of the two-to-four-bank Core rules with the review fixes.
+// The size limit and rollback also cover the final multiplayer submission.
+// Replayed the unchanged 20 campaigns / 790 turns and three half-ready saves,
+// plus 120 multiplayer months and an interrupted final submission with AI.
+const expected="0ed8d341937f94a5a928f88e776f3d3d9bf515c1f62e866b65f3c312a230d097";
 assert.equal(createHash('sha256').update(engine).digest('hex'),expected,'The reviewed integration engine changed; repeat scoped compatibility and repair checks before updating its fingerprint');
 console.log(JSON.stringify({suite:'usability-engine-boundary',engineSha256:expected,scope:'Exact assembled simulation byte preservation; not UI, runtime or release acceptance.'}));

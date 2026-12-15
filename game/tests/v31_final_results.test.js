@@ -6,7 +6,8 @@ const html=require('../tools/build_game').assemble().html;
 const start=html.indexOf('function renderFinal('),end=html.indexOf('const renderBase=render;',start);
 assert(start>=0&&end>start);
 const elements=new Map(),node=id=>{if(!elements.has(id))elements.set(id,{textContent:'',innerHTML:'',className:'',disabled:false});return elements.get(id);};
-const c={$:node,show(){},esc:s=>String(s).replaceAll('<','&lt;'),money:String,tierClass:String};
+// renderFinalReports fills the optional read-only reports panel, which this headline test does not open.
+const c={$:node,show(){},esc:s=>String(s).replaceAll('<','&lt;'),money:String,tierClass:String,renderFinalReports(){}};
 vm.createContext(c);
 vm.runInContext(html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1],c);c.E=c.BWEngine;
 const identityStart=html.indexOf('function bankIdentityInk('),identityEnd=html.indexOf('function readBankIdentityFields(',identityStart);

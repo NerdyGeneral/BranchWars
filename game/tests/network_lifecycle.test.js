@@ -130,6 +130,16 @@ async function lanAttempts(){
   assert.equal(h.run('lan.active'),true);assert.equal(h.run('gh.active'),false);assert.equal(h.run('lan.room'),'ABCDEF');assert.equal(h.run('polls'),1);assert.equal(h.run('shown.at(-1)'),'#connectScreen');
   if(name==='joinLanRoom')assert.equal(h.run('lan.outbox[0].msg.type'),'hello');
  }
+ // A setup mistake keeps its own message; only a failed server request gets transport advice.
+ const advice=preparation();advice.c.document.querySelector('#lanRoom').value='AB';advice.run('requests=0;lanRequest=async()=>{requests++;return {}}');await advice.run('joinLanRoom()');
+ assert.equal(advice.run('messages.at(-1)'),'Enter the six-character room code.');assert.equal(advice.run('requests'),0);
+ advice.c.document.querySelector('#lanRoom').value='ABCDEF';advice.run("lanRequest=async()=>{throw new TypeError('Failed to fetch')}");await advice.run('joinLanRoom()');
+ assert.match(advice.run('messages.at(-1)'),/^The LAN server did not answer\. Check the room code/);
+ await advice.run('createLanRoom()');assert.match(advice.run('messages.at(-1)'),/^The LAN server did not answer\. Check that OPEN_LAN_GAME\.bat is still running/);
+ // A window opened as a file cannot reach the relative /api paths, so it explains instead of requesting.
+ advice.run("globalThis.location={protocol:'file:'};requests=0;lanRequest=async()=>{requests++;return {}}");
+ for(const name of ['createLanRoom','joinLanRoom']){await advice.run(name+'()');assert.match(advice.run('messages.at(-1)'),/opened as a file/);}
+ assert.equal(advice.run('requests'),0);
 }
 async function directAttempts(){
  for(const name of ['createOffer','createAnswer']){
@@ -193,6 +203,15 @@ async function transportHardening(){
   assert.equal(h.run('lan.after'),0);assert.equal(h.run('handled'),0);assert.equal(h.run('lan.failures'),1);
   h.run('lan.active=false');[...h.timers.values()].find(t=>t.ms===1400).fn();await job;
  }
+ for(const link of ['lan','gh']){
+  const h=harness();h.run("handled=[];handleMessage=async m=>{if(m.type==='bad')throw Error('Invalid lobby');handled.push(m.type)}");
+  if(link==='lan')h.run("gh.active=false;lan={...emptyLan(),active:true};lanRequest=async()=>({messages:[{seq:1,message:{type:'bad'}},{seq:2,message:{type:'valid'}}]})");
+  else h.run("ghRead=async()=>({etag:'room',data:{messages:[{seq:1,msg:{type:'bad'}},{seq:2,msg:{type:'valid'}}]}})");
+  const task=h.run(link==='lan'?'pollLan()':'ghPoll()');await tick();
+  assert.equal(h.run('handled.join()'),'valid',link+' skips rejected payloads and processes the next ordered frame');
+  assert.equal(h.run(link==='lan'?'lan.after':'gh.seen'),2);
+  h.run(link+'.active=false');[...h.timers.values()].find(t=>t.ms===(link==='lan'?700:5000)).fn();await task;
+ }
  const replaced=harness();replaced.run("gh.active=false;lan={...emptyLan(),active:true};oldLan=lan;handled=0;lanRequest=async()=>({messages:[{seq:1,message:{type:'state'}},{seq:2,message:{type:'state'}}]});handleMessage=async()=>{handled++;await new Promise(resolve=>finishHandler=resolve)}");
  const oldPoll=replaced.run('pollLan()');await tick();replaced.run("lan={...emptyLan(),active:true,room:'NEWLAN'};finishHandler()");await oldPoll;
  assert.equal(replaced.run('lan.after'),0);assert.equal(replaced.run('oldLan.after'),0);assert.equal(replaced.run('handled'),1);
@@ -206,5 +225,21 @@ async function transportHardening(){
  await stale.run("handleMessage({type:'recall',cycle:2})");assert.equal(stale.run('ghIncomingCommit'),null);
  console.log('Additional transport hardening: malformed/stalled LAN bodies, immutable LAN/GitHub queues, single ordered LAN poller, failed recall enqueue and stale-cycle recall passed.');
 }
-async function main(){lanAddressStartup();lanAddressValidation();await transportHardening();await sealing();await repositoryAttempts();await repositoryHappyPaths();await lanAttempts();await directAttempts();await replacementCredentials();console.log('Network lifecycle: single immutable seal; stale hash/view/cycle; retry; 6 repository replacements; create/collision/accepted-write recovery/join/host+guest resume happy paths; 8 LAN replacements; direct SDP/ICE/channel fences; active credential replacement and stale authentication passed.');}
+async function directFrames(){
+ const h=harness('host');
+ h.run(`frames=[];received=[];handleMessage=m=>received.push(m);
+  dc={readyState:'open',bufferedAmount:300000,send:s=>frames.push(s)};
+  pc={sctp:{maxMessageSize:8192}};transport=directTransport(dc);
+  payload={type:'state',name:'金融🏦'.repeat(140000)};
+  transport.write(payload);transport.write({type:'hello'})`);
+ assert.equal(h.run('frames.length'),0,'pause above the buffered high water mark');
+ h.run('dc.bufferedAmount=0;dc.onbufferedamountlow()');
+ assert(h.c.frames.length>100);
+ assert(h.c.frames.every(s=>Buffer.byteLength(s)<=8192));
+ assert.throws(()=>h.run('transport.read(frames[1])'),/Incomplete/);
+ h.run('for(const frame of frames)transport.read(frame)');
+ assert.equal(h.run('received.length'),2);
+ assert(h.run("received[0].name===payload.name&&received[1].type==='hello'"));
+}
+async function main(){lanAddressStartup();lanAddressValidation();await directFrames();await transportHardening();await sealing();await repositoryAttempts();await repositoryHappyPaths();await lanAttempts();await directAttempts();await replacementCredentials();console.log('Network lifecycle: single immutable seal; stale hash/view/cycle; retry; 6 repository replacements; create/collision/accepted-write recovery/join/host+guest resume happy paths; 8 LAN replacements; direct SDP/ICE/channel fences; active credential replacement and stale authentication passed.');}
 if(require.main===module)main().catch(error=>{console.error(error);process.exitCode=1});

@@ -7,6 +7,20 @@ const copy=x=>JSON.parse(JSON.stringify(x)),same=(a,b,label)=>assert.deepEqual(c
 const colors=['#2878e0','#e1505c','#27a885','#a56bd7'];
 const create=(count,isBot=()=>false,map='continental')=>E.createGame({coreMultiplayerVersion:1,coreMap:map,mode:'hotseat',seed:'core-n-'+count+'-'+map,created:1,players:Array.from({length:count},(_,i)=>({name:'Bank '+i,isBot:isBot(i),color:colors[i]}))});
 const standing=(g,i)=>({...E.defaultCoreMultiplayerPlan(g,i),decision:'b'});
+// A rejected last submission must leave every earlier human plan sealed.
+{
+ const g=create(4,i=>i===3);
+ for(const seat of [0,1])E.submit(g,seat,standing(g,seat));
+ const before=JSON.stringify(g),plan=standing(g,2);
+ assert.throws(()=>E.submit(g,2,{...plan,announcement:{text:'a'.repeat(65537)}}),/too large/);
+ assert.equal(JSON.stringify(g),before);
+ const fault={console};
+ vm.runInNewContext(source.replace('function resolveCycle(g) {','function resolveCycle(g) { g.cycle++;g.players[0].submitted=null;throw Error("interrupted settlement");'),fault);
+ assert.throws(()=>fault.BWEngine.submit(g,2,plan),/interrupted settlement/);
+ assert.equal(JSON.stringify(g),before);
+ E.submit(g,2,plan);
+ assert.equal(g.cycle,2);
+}
 let months=0,replays=0,forecasts=0,privacyViews=0;
 function check(g){
  E.validateLedger(g);E.validatePilot(g);for(const p of g.players)E.AccountingPrototype.check(p.accounting);

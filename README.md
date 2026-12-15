@@ -51,6 +51,23 @@ The new campaign uses save version `10.1`; existing campaigns keep their rules.
 LAN/Intranet, Direct P2P and Repository Link are all supported from the lobby. The host can
 also **resume a campaign from a save** in the lobby instead of starting a new one.
 
+**Online Game** is the easy way to play a friend on another network. Both players open the
+same game file and choose *Online Game*. The host presses *Host game*; the game appears under
+*Open games* for everyone using that build, and the friend presses *Join*. Choose *Unlisted*
+to share an eight-character room code instead. There is no account, no install and no port
+forwarding: both browsers make ordinary secure connections to a few public relay servers run
+by volunteers. All game messages are end-to-end encrypted; the relays see only scrambled data,
+its timing and size, and (like any website) each player's internet address. The listing
+(names and campaign settings) is public, and the relays are best-effort. Only someone with the
+room code can take an unlisted seat, and a room code always finds the right game. A player who
+reloads the page rejoins from the same browser tab; the host can reopen a seat for a different
+player. See
+[Play modes](game/docs/player-guide.md#play-modes).
+
+LAN/Intranet, Direct P2P and Repository Link remain available for networks without internet
+access or where public relays are blocked. All modes share the same lobby. The host can also
+**resume a campaign from a save** in the lobby instead of starting a new one.
+
 ## Known rough edges
 
 - An extreme lending tilt -- most bankers on Lending, almost none on Service -- scores badly.

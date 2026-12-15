@@ -142,7 +142,7 @@ function lifecycle() {
   h.run('draft.onboardingPolicy.share=25');assert.equal(g.players[0].onboarding.policy.share,0,'Draft policy aliases live policy');
   for(const localMode of ['ai','hotseat']) {
     const local=harness();local.changeFeature('#onboardingPreview',true);assert(local.confirmFeatures());
-    for(const id of ['#aiName','#hotName1','#hotName2'])local.c.document.querySelector(id).value='Local bank';
+    for(const id of ['#aiName','#hotName1'])local.c.document.querySelector(id).value='Local bank';local.c.document.querySelector('#hotName2').value='Second bank';
     local.run("startLocal('"+localMode+"')");assert.equal(local.state().game.version,'8.15');assert.equal(local.state().game.onboardingVersion,1);
   }
   g.gameOver=true;g.rematchVotes=[];assert.equal(E.rematch(g,0),false);assert.equal(E.rematch(g,1),true);

@@ -57,19 +57,24 @@ function submitCoreMultiplayer(g,index,input){
  if(!p)throw Error('Choose a valid bank.');
  if(p.submitted)throw Error('Your plan is already locked.');
  // Keep caller-owned inputs and every bank untouched when validation fails.
- const plan=JSON.parse(JSON.stringify(input));validateCoreMultiplayerPlan(g,index,plan);
- p.submitted=plan;
- const humans=g.players.filter(q=>!q.eliminated&&!q.isBot);
- if(!humans.every(q=>q.submitted))return g;
- const beforeRng={...g.rng},prepared=[];
+ const serialized=JSON.stringify(input);
+ if(serialized?.length>PLAN_SIZE_LIMIT)throw Error('That plan is too large to submit.');
+ const plan=JSON.parse(serialized);validateCoreMultiplayerPlan(g,index,plan);
+ if(g.players.some(q=>q!==p&&!q.eliminated&&!q.isBot&&!q.submitted)){p.submitted=plan;return g;}
+ // Snapshot before sealing the last human plan, including the pre-bot RNG.
+ const before=JSON.stringify(g),prepared=[];
  try{
+  p.submitted=plan;
   for(const seat of coreActiveSeats(g)){
    const bot=g.players[seat];if(!bot.isBot||bot.submitted)continue;
    const order=chooseOpenBot(g,seat);validateCoreMultiplayerPlan(g,seat,order);prepared.push([bot,JSON.parse(JSON.stringify(order))]);
   }
- }catch(error){p.submitted=null;Object.assign(g.rng,beforeRng);throw error;}
- for(const [bot,order]of prepared)bot.submitted=order;
- if(coreActiveSeats(g).every(seat=>g.players[seat].submitted))resolveCycle(g);
+  for(const [bot,order]of prepared)bot.submitted=order;
+  if(coreActiveSeats(g).every(seat=>g.players[seat].submitted))resolveCycle(g);
+ }catch(error){
+  for(const key of Object.keys(g))delete g[key];
+  Object.assign(g,JSON.parse(before));throw error;
+ }
  return g;
 }
 function chooseCoreMultiplayerBot(g,index){

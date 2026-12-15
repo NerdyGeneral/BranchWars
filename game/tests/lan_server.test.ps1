@@ -17,7 +17,11 @@ try {
         '-NoBrowser',
         '-LoopbackOnly'
     )
-    $process = Start-Process -FilePath 'powershell.exe' -ArgumentList $arguments -WindowStyle Hidden -PassThru
+    if ($env:OS -eq 'Windows_NT') {
+        $process = Start-Process -FilePath 'powershell.exe' -ArgumentList $arguments -WindowStyle Hidden -PassThru
+    } else {
+        $process = Start-Process -FilePath (Join-Path $PSHOME 'pwsh') -ArgumentList $arguments -PassThru
+    }
     $base = "http://127.0.0.1:$port"
     $health = $null
     for ($attempt = 0; $attempt -lt 40 -and -not $health; $attempt++) {
@@ -40,7 +44,7 @@ try {
         catch { if ([int]$_.Exception.Response.StatusCode -eq 403) { $denied = $true } else { throw } }
         if (-not $denied) { throw 'Unauthenticated client could send from a vacant guest seat.' }
     }
-    $guestBody = @{ room = $hostRoom.room; name = 'Guest Test Bank' } | ConvertTo-Json -Compress
+    $guestBody = @{ room = $hostRoom.room; name = 'Guest Test Bank'; resume = ('a' * 48) } | ConvertTo-Json -Compress
     $guest = Invoke-RestMethod -Method Post -Uri "$base/api/join" -ContentType 'application/json' -Body $guestBody
     foreach ($invalidMessage in @($null, 'text', @{ noType = 'bad' }, @{ type = 42 })) {
         $denied = $false
@@ -61,6 +65,17 @@ try {
     if (@($poll.messages).Count -ne 1) { throw "Host received $(@($poll.messages).Count) copies of one guest message." }
     if ($poll.messages[0].message.type -ne 'hello') { throw 'LAN relay changed the message payload.' }
 
+    if (-not $poll.connected) { throw 'Joined guest missing from heartbeat.' }
+    $retry = Invoke-RestMethod -Uri "$base/api/poll?room=$($hostRoom.room)&token=$($hostRoom.token)&after=0"
+    if ($retry.messages[0].seq -ne $first.seq) { throw 'Unacknowledged message was discarded.' }
+    $ack = Invoke-RestMethod -Uri "$base/api/poll?room=$($hostRoom.room)&token=$($hostRoom.token)&after=$($first.seq)"
+    if (@($ack.messages).Count) { throw 'Acknowledged message was replayed.' }
+    $resumed = Invoke-RestMethod -Method Post -Uri "$base/api/join" -ContentType 'application/json' -Body $guestBody
+    if (-not $resumed.resumed -or $resumed.token -ne $guest.token -or $resumed.after -ne $first.seq) { throw 'Guest could not rejoin with the saved proof.' }
+    $denied = $false
+    try { Invoke-RestMethod -Method Post -Uri "$base/api/join" -ContentType 'application/json' -Body ($guestBody.Replace(('a' * 48), ('b' * 48))) | Out-Null }
+    catch { $denied = [int]$_.Exception.Response.StatusCode -eq 409 }
+    if (-not $denied) { throw 'Wrong rejoin proof took the guest seat.' }
     Write-Host 'Branch Wars PowerShell LAN server tests passed: health, create, vacant-seat authentication, malformed-message rejection, join, relay, and retry deduplication.' -ForegroundColor Green
 } finally {
     if ($process -and -not $process.HasExited) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue }

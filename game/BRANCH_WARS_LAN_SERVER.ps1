@@ -52,7 +52,7 @@ function Read-HttpRequest($Stream) {
         if ($colon -gt 0) { $headers[$line.Substring(0, $colon).Trim().ToLowerInvariant()] = $line.Substring($colon + 1).Trim() }
     }
     $length = if ($headers.ContainsKey('content-length')) { [int]$headers['content-length'] } else { 0 }
-    if ($length -gt 1048576) { throw 'Request body is too large.' }
+    if ($length -lt 0 -or $length -gt 16777216) { throw 'Request body is too large.' }
     $bodyBytes = [byte[]]::new($length)
     $offset = 0
     while ($offset -lt $length) {
@@ -114,6 +114,8 @@ function Handle-Request($Stream, $Request) {
             Code = $code
             HostToken = [guid]::NewGuid().ToString('N')
             GuestToken = ''
+            GuestResume = ''
+            LastSeen = @{ host = [DateTime]::UtcNow; guest = [DateTime]::MinValue }
             HostName = [string]$payload.hostName
             GuestName = ''
             NextSequence = 1
@@ -132,7 +134,19 @@ function Handle-Request($Stream, $Request) {
         $code = ([string]$payload.room).Trim().ToUpperInvariant()
         if (-not $rooms.ContainsKey($code)) { Send-Json $Stream 404 @{ error = 'Room not found.' }; return }
         $room = $rooms[$code]
-        if ($room.GuestToken) { Send-Json $Stream 409 @{ error = 'That room already has two institutions.' }; return }
+        $resume = [string]$payload.resume
+        if ($room.GuestToken) {
+            if (!$room.GuestResume -or $resume -cne $room.GuestResume) {
+                Send-Json $Stream 409 @{ error = 'This room already has a guest. Rejoin from the original browser.' }
+                return
+            }
+            # Skip stale snapshots. The host sends the current lobby and turn after a fresh handshake.
+            $room.LastSeen.guest = [DateTime]::UtcNow
+            Send-Json $Stream 200 @{ room = $code; token = $room.GuestToken; resumed = $true; after = ($room.NextSequence - 1) }
+            return
+        }
+        if ($resume -cmatch '^[a-f0-9]{48}$') { $room.GuestResume = $resume }
+        $room.LastSeen.guest = [DateTime]::UtcNow
         $room.GuestToken = [guid]::NewGuid().ToString('N')
         $room.GuestName = [string]$payload.name
         $room.Touched = [DateTime]::UtcNow
@@ -147,16 +161,25 @@ function Handle-Request($Stream, $Request) {
             Send-Json $Stream 400 @{ error = 'Invalid game message.' }; return
         }
         $clientId = ([string]$payload.clientId).Trim()
+        $auth.Room.LastSeen[$auth.Role] = [DateTime]::UtcNow
         $seen = $auth.Room.SeenIds[$auth.Role]
         if ($clientId -and $seen.ContainsKey($clientId)) {
             Send-Json $Stream 200 @{ ok = $true; seq = $seen[$clientId]; duplicate = $true }
             return
         }
-        $item = [pscustomobject]@{ seq = $auth.Room.NextSequence; sender = $auth.Role; message = $payload.message }
+        # Keep unacknowledged messages. A full queue makes the sender retry.
+        $pending = @($auth.Room.Messages | Where-Object { $_.sender -eq $auth.Role })
+        if ($pending.Count -ge 128 -or ($pending.Count -and ($pending | Measure-Object -Property size -Sum).Sum + $Request.Body.Length -gt 16777216)) {
+            Send-Json $Stream 409 @{ error = 'Waiting for the other bank to receive queued updates.' }
+            return
+        }
+        $item = [pscustomobject]@{ size = $Request.Body.Length; seq = $auth.Room.NextSequence; sender = $auth.Role; message = $payload.message }
         $auth.Room.NextSequence++
         [void]$auth.Room.Messages.Add($item)
         if ($clientId) { $seen[$clientId] = $item.seq }
-        if ($auth.Room.Messages.Count -gt 256) { $auth.Room.Messages.RemoveRange(0, $auth.Room.Messages.Count - 256) }
+        if ($seen.Count -gt 512) {
+            foreach ($id in @($seen.Keys)) { if ($seen[$id] -lt $item.seq - 256) { $seen.Remove($id) } }
+        }
         $auth.Room.Touched = [DateTime]::UtcNow
         Send-Json $Stream 200 @{ ok = $true; seq = $item.seq }
         return
@@ -165,9 +188,17 @@ function Handle-Request($Stream, $Request) {
         try { $auth = Get-RoomAndRole ([string]$query.room) ([string]$query.token) } catch { Send-Json $Stream 403 @{ error = $_.Exception.Message }; return }
         $after = 0
         [void][int]::TryParse([string]$query.after, [ref]$after)
-        $messages = @($auth.Room.Messages | Where-Object { $_.seq -gt $after -and $_.sender -ne $auth.Role })
+        if ($after -lt 0 -or $after -ge $auth.Room.NextSequence) { Send-Json $Stream 400 @{ error = 'Invalid room cursor.' }; return }
+        $auth.Room.LastSeen[$auth.Role] = [DateTime]::UtcNow
+        $peer = if ($auth.Role -eq 'host') { 'guest' } else { 'host' }
+        for ($i = $auth.Room.Messages.Count - 1; $i -ge 0; $i--) {
+            $row = $auth.Room.Messages[$i]
+            if ($row.sender -eq $peer -and $row.seq -le $after) { $auth.Room.Messages.RemoveAt($i) }
+        }
+        $messages = @($auth.Room.Messages | Where-Object { $_.sender -eq $peer } | Select-Object -First 12 -Property seq,sender,message)
+        $connected = ([DateTime]::UtcNow - $auth.Room.LastSeen[$peer]).TotalSeconds -lt 20
         $auth.Room.Touched = [DateTime]::UtcNow
-        Send-Json $Stream 200 @{ messages = $messages; connected = [bool]$auth.Room.GuestToken }
+        Send-Json $Stream 200 @{ messages = $messages; connected = $connected }
         return
     }
     Send-Json $Stream 404 @{ error = 'Route not found.' }
@@ -266,6 +297,8 @@ try {
         $client.SendTimeout = 10000
         $stream = $client.GetStream()
         try {
+            # Browsers preconnect idle sockets. Do not let one stall both seats for the full body timeout.
+            if (-not $client.Client.Poll(500000, [Net.Sockets.SelectMode]::SelectRead)) { continue }
             $request = Read-HttpRequest $stream
             if ($request) { Handle-Request $stream $request }
         } catch {

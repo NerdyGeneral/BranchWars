@@ -6,14 +6,16 @@ function setWorkspaceTab(tab,snapshot){
  if(typeof interfaceRestoreCore==='function')interfaceRestoreCore();
  if(tab!==workspaceTab&&typeof closeMonthlyEditor==='function')closeMonthlyEditor();
  const valid=['overview','markets','customers','credit','group','products','operations','workforce','competition','strategy','intelligence'];
+ const previous=workspaceTab;
  workspaceTab=valid.includes(tab)?tab:'overview';
+ if(previous!==workspaceTab)globalThis.window?.scrollTo?.({top:0,left:0,behavior:'instant'});
  // Reuse one synchronous owner view throughout this navigation. Never cache it
  // across turns, owners or callbacks; mature histories can be tens of MB.
  let v=interfaceView;const getView=()=>v===undefined?(v=currentView()):v;
  if(typeof reconcileWorkspaceOwnership==='function')reconcileWorkspaceOwnership(getView());
  reconcileOperationsWorkspace();
  $('#gameScreen').dataset.tab=workspaceTab;
- $$('[data-workspace-tab]').forEach(b=>{const on=b.dataset.workspaceTab===workspaceTab;b.classList.toggle('active',on);b.setAttribute('aria-selected',on?'true':'false')});
+ $$('[data-workspace-tab]').forEach(b=>{const on=b.dataset.workspaceTab===workspaceTab;b.classList.toggle('active',on);b.setAttribute('aria-selected',on?'true':'false');const title=on&&$('#coreWorkspaceTitle'),label=b.firstChild?.textContent?.trim();if(title&&label)title.textContent=label;});
  $$('[data-workspace]').forEach(x=>x.classList.toggle('active',x.dataset.workspace===workspaceTab));
  if(workspaceTab==='markets'&&draft&&getView())renderMarketInspector(v);
  if(workspaceTab==='products'&&draft&&getView())renderProductPrograms(v);

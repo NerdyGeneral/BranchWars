@@ -34,8 +34,17 @@ function createBaseCampaign(o){
  captureTrend(g,0);
  return g;
 }
+// Office policy is independent of the bank simulation version. An absent
+// marker always selects the original planner, including after an import.
+function validateCampaignPolicies(o){
+ if(o.specialistAssignmentVersion!==undefined&&(o.specialistAssignmentVersion!==1||o.workforceVersion!==1))throw Error('Unsupported specialist assignment policy.');
+ if(o.openingTrendVersion!==undefined&&o.openingTrendVersion!==1)throw Error('Unsupported opening trend policy.');
+ if(o.aiOfficeVersion!==undefined&&(o.aiOfficeVersion!==1||o.mode!=='ai'||o.researchTreeVersion!==1||o.financialGroupVersion!==10))
+  throw Error('Unsupported computer office policy for these campaign rules.');
+}
 function validateCreationOptions(o){
  validateCampaignCreationValues(o);
+ validateCampaignPolicies(o);
  for(const identity of [o.identity1,o.identity2])if(identity!==undefined)validateBankIdentity(identity);
  if(o.startingWorkforce!==undefined&&o.startingWorkforce!=='covered')throw Error('Unsupported starting workforce instruction.');
 }
@@ -49,6 +58,8 @@ function createGame(o){
  // A pilot has always forced regional scope and funding v2. Do not mutate options.
  const baseOptions=o.campaignRulesVersion===1?{...o,scope:'regional',fundingRulesVersion:2}:o;
  const g=createSeededCampaign(baseOptions);
+ if(o.aiOfficeVersion===1)g.aiOfficeVersion=1;
+ if(o.specialistAssignmentVersion===1)g.specialistAssignmentVersion=1;
  // Order is part of the save/replay contract. Later stages depend on earlier books.
  initializeRegionalPilot(g,o);
  initializeRegionalOffices(g,o);
@@ -114,6 +125,8 @@ function createGame(o){
  // Creation instruction only: persisted policies are canonical. Imports and
  // historical createGame calls never run this optional starting allocation.
  applyStartingWorkforce(g,o.startingWorkforce);
+ // Legacy campaigns recorded their first point before all books were open.
+ if(o.openingTrendVersion===1){g.openingTrendVersion=1;captureTrend(g,0)}
  if(o.coreMultiplayerVersion===1)validateLedger(g);
  if(o.incomeHistoryVersion===1||o.featureRulesVersion===1||o.productProgramsVersion===2){g.version=campaignVersion(g);validatePilot(g)}
  return g;

@@ -1,6 +1,16 @@
 function activeTerritories(g){return Object.entries(g.territories)}
 function campaignAct(g){return CAMPAIGN_ACTS[Math.max(0,Math.min(CAMPAIGN_ACTS.length-1,Number(g.act)||0))]}
 function unlocked(g,t){return t.unlock<=g.cycle}
+// Market ids and facility model names become element ids, classes and
+// attribute values, so a peer view or save file is adopted only when they are
+// plain identifiers and known facility models.
+function validateTerritoryKeys(g){
+ if(!g||!g.territories||typeof g.territories!=='object'||Array.isArray(g.territories))throw Error('Invalid market map.');
+ for(const[k,t]of Object.entries(g.territories)){
+  if(!/^[a-z][a-z0-9_-]*$/i.test(k)||!t||typeof t!=='object')throw Error('Invalid market map.');
+  if(t.facilityModels!==undefined&&(!Array.isArray(t.facilityModels)||t.facilityModels.some(m=>!FacilityNetwork.ALL_MODELS.includes(m))))throw Error('Invalid market map.');
+ }
+}
 function branchLevels(p){return Object.values(p.branches).reduce((a,b)=>a+b,0)}
 function controlledCount(g,index){return activeTerritories(g).filter(([,t])=>unlocked(g,t)&&t.shares[index]>=55).length}
 function marketValue(g,index){return Math.round(activeTerritories(g).filter(([,t])=>unlocked(g,t)).reduce((sum,[,t])=>sum+t.value*(t.shares[index]/100)+(t.shares[index]>=55?7:0),0)*10)/10}

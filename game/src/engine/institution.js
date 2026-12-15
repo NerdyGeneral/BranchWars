@@ -125,7 +125,7 @@ function projectLocationsIssue(g,p,plan){
  }
  return '';
 }
-function planBudget(p,plan,g=null){return p.departmentFunctions&&!p._departmentFunctionsRaw&&!departmentFunctionExecution(p)?departmentFunctionPlanningBudget(p,plan,g):planBudgetBase(p,plan,g);}
+function planBudget(p,plan,g=null){return planningMemoized('budget',[p,plan,g],()=>p.departmentFunctions&&!p._departmentFunctionsRaw&&!departmentFunctionExecution(p)?departmentFunctionPlanningBudget(p,plan,g):planBudgetBase(p,plan,g));}
 function planBudgetBase(p,plan,g=null){
  if(regionalOperations(p))p={...p,focus:plan.focus||p.focus};
  const initiatives=planInitiatives(plan),action=(COMPETITIVE_ACTIONS[plan.competitiveAction]||COMPETITIVE_ACTIONS.none).cost;

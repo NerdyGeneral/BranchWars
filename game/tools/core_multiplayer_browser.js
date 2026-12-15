@@ -9,7 +9,7 @@ const assembled=assemble().html,html=assembled.replace('const E=window.BWEngine'
 const receipt={htmlSha256:createHash('sha256').update(assembled).digest('hex'),scope:'Actual source browser controls, local private handoffs, current engine quotes, real HTTP room server, separate browser contexts, mobile layout and closed-tab seat recovery.',checks:[],screens:[],errors:[]};
 let browser,server;
 const read=(page,expression)=>page.evaluate(expression=>{const value=window.__coreMultiRead();return Function('s','return ('+expression+')')(value);},expression);
-async function open(context,base){const page=await context.newPage();page.on('pageerror',error=>receipt.errors.push(error.message));await page.route(base+'/',route=>route.fulfill({status:200,contentType:'text/html',body:html}));await page.goto(base+'/');await page.locator('#cmStartLocal').waitFor({state:'visible'});return page;}
+async function open(context,base){const page=await context.newPage();page.on('pageerror',error=>receipt.errors.push(error.message));await page.route(base+'/',route=>route.fulfill({status:200,contentType:'text/html',body:html}));await page.goto(base+'/');if(!await page.locator('#cmStartLocal').isVisible())await page.locator('.cm-setup summary').click();await page.locator('#cmStartLocal').waitFor({state:'visible'});return page;}
 async function tab(page,key){await page.locator('[data-cm-tab="'+key+'"]').click();}
 async function decision(page){await tab(page,'month');await page.locator('[data-cm-decision="b"]').click();}
 async function screen(page,name){const file=path.join(out,name+'.png');await page.screenshot({path:file,fullPage:true});receipt.screens.push(file);}
@@ -22,7 +22,7 @@ async function loseReplyAndRetry(page,routeUrl,button){
 (async()=>{
  try{
   server=createServer({dataDir:path.join(out,'private-test-rooms')});await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const base='http://127.0.0.1:'+server.address().port;
-  browser=await chromium.launch({headless:true});
+  browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE});
   const localContext=await browser.newContext({viewport:{width:1440,height:1000}}),local=await open(localContext,base);
   assert((await local.locator('#cmScenarioChoice option').allTextContents()).every(Boolean));
   await local.locator('#cmBankType1').selectOption('human');await local.locator('#cmBankName0').fill('Local Harbor Bank');await local.locator('#cmBankName1').fill('Local Valley Bank');await local.locator('#cmStartLocal').click();await local.locator('#privacyContinue').click();
@@ -40,7 +40,9 @@ async function loseReplyAndRetry(page,routeUrl,button){
   assert.equal(await read(host,'s.lobby.players[0].name'),'Online Harbor Bank');assert.equal(await read(guest,'s.lobby.players[1].name'),'Online Valley Bank');
   receipt.checks.push('Initial create and join replies dropped after actual server mutation: browser reload and Retry connection recover the original room/seat without duplicate rooms or stranded banks.');
   for(const page of [guest,third,fourth]){await page.locator('#cmLobbyRefresh').click();await page.locator('#cmLobbyReady').click();}
-  await host.locator('#cmLobbyRefresh').click();await host.locator('#cmLobbyReady').click();await host.locator('#cmLobbyStart').click();await host.locator('#cmReady').waitFor({state:'visible'});for(const page of [guest,third,fourth])await page.locator('#cmLobbyRefresh').click();
+  await host.locator('#cmLobbyRefresh').click();await host.locator('#cmLobbyReady').click();await host.locator('#cmLobbyStart').click();
+  // Polling may already have replaced the lobby by the time Start returns.
+  await Promise.all([host,guest,third,fourth].map(page=>page.locator('#cmReady').waitFor({state:'visible'})));
   for(let poll=0;poll<2;poll++)await host.waitForResponse(response=>response.request().method()==='GET'&&response.url()===base+'/api/multiplayer/rooms/'+room);
   await decision(host);await tab(host,'bank');await host.locator('#cmHires').fill('1');await host.locator('#cmHires').dispatchEvent('change');await host.locator('#cmReady').click();await host.waitForFunction(()=>window.__coreMultiRead().view?.me.submitted===true);assert.equal(await read(host,'s.view.me.submitted'),true);assert.equal(await read(guest,'s.view.me.submitted'),false);assert.equal(await read(guest,'s.view.banks.filter(b=>b.id!==s.view.me.id).some(b=>b.policies||b.submittedPlan||b.allocation)'),false);
   await decision(guest);await guest.locator('#cmReady').click();await guest.waitForFunction(()=>window.__coreMultiRead().view?.me.submitted===true);await decision(third);await third.locator('#cmReady').click();await third.waitForFunction(()=>window.__coreMultiRead().view?.me.submitted===true);await decision(fourth);await fourth.locator('#cmReady').click();await fourth.waitForFunction(()=>window.__coreMultiRead().view?.cycle===2);await host.waitForFunction(()=>window.__coreMultiRead().view?.cycle===2);await guest.waitForFunction(()=>window.__coreMultiRead().view?.cycle===2);await third.waitForFunction(()=>window.__coreMultiRead().view?.cycle===2);assert.equal(await read(fourth,'s.view.cycle'),2);

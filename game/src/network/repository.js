@@ -164,7 +164,7 @@ async function ghPoll(){
    if(!result.unchanged&&!result.missing){
     // Await sealed-plan verification before processing subsequent commands.
     for(const entry of result.data.messages)if(entry.seq>session.seen){
-     await handleMessage(entry.msg);
+     try{await handleMessage(entry.msg)}catch(e){if(gh===session&&session.active)toast('Skipped an invalid repository update. '+e.message)}
      if(gh!==session||!session.active)return;
      session.seen=entry.seq;ghCheckpoint();
     }
@@ -202,6 +202,8 @@ function ghResumeToken(side,fallback='',allowOtherField=false){
  if(!/^[\x21-\x7e]+$/.test(token))throw Error('The access token contains spaces or invalid characters. Paste only the token, then press Resume.');
  return token;
 }
+// A tab that already holds a repository session belongs to a returning player: offer Resume and keep the first-time guide closed.
+function ghSessionSaved(){try{return !!sessionStorage.getItem('branchWarsGhResume')}catch{return false}}
 async function ghResume(){
  let attempt=connectionAttempt;
  if(gh.active){
@@ -244,7 +246,7 @@ function ghRestore(){try{const saved=JSON.parse(localStorage.getItem('branchWars
  if($('#ghApi')&&!$('#ghApi').value&&saved.api&&saved.api!=='https://api.github.com')$('#ghApi').value=saved.api;
  if($('#ghGuestApi')&&!$('#ghGuestApi').value&&saved.api&&saved.api!=='https://api.github.com')$('#ghGuestApi').value=saved.api;
  const token=sessionStorage.getItem('branchWarsGhToken')||'';if($('#ghToken')&&!$('#ghToken').value)$('#ghToken').value=token;if($('#ghGuestToken')&&!$('#ghGuestToken').value)$('#ghGuestToken').value=token}catch{}}
-function ghForget(){try{sessionStorage.removeItem('branchWarsGhToken')}catch{}['#ghToken','#ghGuestToken'].forEach(id=>{if($(id))$(id).value=''});setStartMessage('Session token removed from this browser.')}
+function ghForget(){try{sessionStorage.removeItem('branchWarsGhToken')}catch{}['#ghToken','#ghGuestToken'].forEach(id=>{if($(id))$(id).value=''});setStartMessage('Session token removed from this browser.',{info:true})}
 function ghRoomCode(){const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',bytes=new Uint8Array(8);if(globalThis.crypto&&crypto.getRandomValues)crypto.getRandomValues(bytes);else for(let i=0;i<bytes.length;i++)bytes[i]=Math.floor(Math.random()*256);return [...bytes].map(x=>alphabet[x%alphabet.length]).join('')}
 async function ghCreateRoom(){
  let attempt=connectionAttempt;
@@ -255,7 +257,7 @@ async function ghCreateRoom(){
   for(let reservationTry=0;reservationTry<5&&!gh.sha;reservationTry++){gh.room=ghRoomCode();const existing=await ghRead('host','');if(attempt!==connectionAttempt)return;if(existing.missing){try{gh.sha=await ghWrite('host',{seq:0,messages:[]},'')||''}catch(e){if(attempt!==connectionAttempt)return;const accepted=await ghRead('host','');if(attempt!==connectionAttempt)return;if(!accepted.missing&&Number(accepted.data&&accepted.data.seq)===0)gh.sha=accepted.sha||'';else throw e}}}
   if(attempt!==connectionAttempt)return;if(!gh.sha)throw Error('Could not reserve a unique repository room. Try again.');
   show('#connectScreen');$('#rejoinBtn').classList.add('hidden');$('#answerArea').classList.add('hidden');
-  $('#connectInstructions').innerHTML=`<b>ROOM OPEN.</b> Send this join code to your rival. They need their own access token; never send them yours.${gh.private?'':'<br><b class="bad">WARNING:</b> This repository is public, so the fictional campaign files will also be public.'}`;
+  $('#connectInstructions').innerHTML=`<b>ROOM OPEN.</b> Send this join code to your friend. They need their own access token; never send them yours.${gh.private?'':'<br><b class="bad">WARNING:</b> This repository is public, so the fictional campaign files will also be public.'}`;
   $('#outCodeLabel').textContent='JOIN CODE';$('#outCode').classList.remove('room-code');
   $('#outCode').value=pack('BW7-ROOM-',{repo:gh.repo,room:gh.room});
   setConnection(`REPOSITORY ROOM ${gh.room} // WAITING FOR RIVAL`,'warn');ghCheckpoint();ghPoll();

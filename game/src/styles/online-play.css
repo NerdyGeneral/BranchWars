@@ -1,0 +1,49 @@
+/* Online Game: start-screen card and panel, connection desk details. */
+@media(min-width:1241px){.mode-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(min-width:901px) and (max-width:1240px){.mode-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.mode.mode-online{border-color:#7fb3ea}
+.mode .mode-tag{display:inline-block;margin-top:8px;padding:2px 8px;border-radius:999px;background:#e3f0fd;color:#1d5fa8;font-style:normal;font-size:.72rem;font-weight:700;letter-spacing:.01em}
+.online-setup{display:grid;gap:12px}
+.online-setup.hidden{display:none}
+.online-intro{border:1px solid #b9d7f5;background:#eef7ff;border-radius:10px;padding:11px 13px;color:#24364d}
+.online-intro p{margin:0 0 6px}
+.online-how summary{cursor:pointer;font-weight:700;color:#1d5fa8}
+.online-how ul{margin:8px 0 2px;padding-left:20px;display:grid;gap:4px;font-size:.88rem}
+.online-resume{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0}
+.online-resume.hidden{display:none}
+.online-identity{margin:0}
+.online-identity label .micro{font-weight:400;text-transform:none;letter-spacing:0}
+.online-columns{display:grid;grid-template-columns:minmax(260px,5fr) minmax(320px,7fr);gap:14px;align-items:start}
+.online-host,.online-browse{border:1px solid #d6dfe9;border-radius:12px;background:#fff;padding:13px 14px;min-width:0}
+.online-host h3,.online-browse h3{margin:0 0 10px;font-size:1.05rem;color:#18304d}
+.online-host-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.online-visibility{border:0;margin:12px 0 0;padding:0;display:grid;gap:6px}
+.online-visibility legend{font-weight:700;margin-bottom:5px;padding:0}
+label.online-choice{display:flex;gap:9px;align-items:flex-start;font-weight:400;margin:0;padding:8px 10px;border:1px solid #d6dfe9;border-radius:9px;cursor:pointer;background:#fbfdff}
+label.online-choice:has(input:checked){border-color:#67a6e8;background:#f2f8ff}
+label.online-choice input{margin-top:3px;flex:0 0 auto}
+label.online-choice b{display:block}
+label.online-choice span{font-size:.88rem;color:#38516e}
+.online-host-btn{margin-top:12px;width:100%;font-size:1.02rem;padding-top:11px;padding-bottom:11px}
+.online-browse-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.online-browse-head h3{margin-bottom:6px}
+.online-games{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:7px;max-height:330px;overflow:auto}
+.online-game{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 11px;border:1px solid #d6dfe9;border-radius:9px;background:#fbfdff}
+.online-game.blocked{background:#f5f7fa;color:#5c6f85}
+.online-game-main{display:flex;flex-direction:column;min-width:0;gap:1px}
+.online-game-main b{overflow-wrap:anywhere}
+.online-game-host,.online-game-facts,.online-game-age{font-size:.84rem;color:#4b627c;overflow-wrap:anywhere}
+#onlineJoinMsg{margin:6px 0 2px}
+.online-game .btn{flex:0 0 auto}
+.online-game-reason{font-size:.82rem;color:#7a5a12;text-align:right;max-width:46%}
+.online-empty{padding:16px 12px;border:1px dashed #c9d6e4;border-radius:9px;color:#4b627c;text-align:center;font-size:.92rem}
+.online-code{margin-top:12px;padding-top:10px;border-top:1px solid #e3e9f0}
+.online-code-row{display:flex;gap:8px}
+.online-code-row .field{flex:1;min-width:0;text-transform:uppercase;letter-spacing:.08em}
+.online-advanced{border-top:1px solid #e3e9f0;padding-top:8px}
+.online-advanced summary{cursor:pointer;font-weight:700;color:#38516e}
+.online-advanced textarea{min-height:96px;margin:6px 0 8px}
+.online-relay-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#connectScreen.online-guest #outCodeLabel,#connectScreen.online-guest #outCode,#connectScreen.online-guest #copyCode,#connectScreen.online-guest #copyStatus{display:none}
+@media(max-width:1240px){.online-columns{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.online-host-fields{grid-template-columns:1fr}}
+@media(max-width:900px){.online-columns,.online-host-fields{grid-template-columns:1fr}}
