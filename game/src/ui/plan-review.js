@@ -62,6 +62,9 @@ function monthlyPlanReview(v,plan=draft){
  if(functions&&!functions.status.eligible)add('functions','Resolve department capacity or funding',functions.status.reason,'workforce',null,'#departmentPanel');
  if(functions?.delivery?.rows){const uncovered=departmentCoverageRows(functions).filter(row=>row.gap>.000001);if(uncovered.length)warnings.push({id:'coverage',title:'Allocated staff does not mean all work is covered',text:uncovered.map(row=>row.name+': '+employeeMonths(row.gap)+' short ('+employeeMonths(row.served)+' of '+employeeMonths(row.work)+' employee-months covered)').join(' · ')+'. These are work allocations, not additional hires. Review where existing employee time or paid vendors can cover the shortfall.',tab:'workforce',target:'#peopleOverview',peopleDesk:'overview',functionId:uncovered[0].id});}
 
+ const idle=idleSpecialists(p,plan.allocation);
+ if(idle.length)warnings.push({id:'idle-specialists',title:'Specialists are working outside their role',text:idle.map(idleSpecialistText).join(' · ')+'. Assign at least as many employees to each role as it has specialists.',tab:'workforce',target:'#workforcePanel',workspace:'people',view:'staff',context:{role:idle[0].role}});
+
  // A market closes after a run of cycles below 12% share, and the last cycle of
  // that run is the one worth interrupting the plan for.
  const exitLimit=v.regionalEconomyVersion===1?6:3;
@@ -132,6 +135,14 @@ function planLimitReason(v,plan,reason){
   return 'Optional spending is over the '+(capital?'capital spending limit':'cash left after obligations and the protected reserve')+(room.remaining<0?' by $'+Math.round(-room.remaining).toLocaleString('en-US'):'')+'.';
  }catch(error){return reason;}
 }
+// Specialists beyond the employees assigned to their own role work as
+// generalists: the engine's skill bonus counts at most the role's allocation.
+// Display-only; the allocation rule itself is unchanged.
+function idleSpecialists(p,allocation){
+ if(!p.workforce)return [];
+ return Object.entries(p.workforce.departments).map(([role,row])=>({role,name:E.ROLES[role]?.name||role,count:row.count,assigned:Number(allocation?.[role])||0})).filter(r=>r.count>r.assigned).map(r=>({...r,idle:r.count-r.assigned}));
+}
+function idleSpecialistText(row){return row.name+': '+row.count+' specialists but '+row.assigned+' employee'+(row.assigned===1?'':'s')+' assigned, so '+row.idle+' work'+(row.idle===1?'s':'')+' as a generalist with no skill bonus';}
 function navigatePlanReview(item){
  if(typeof expandedInterfaceEnabled==='function'&&expandedInterfaceEnabled(currentView()))return interfaceNavigate(item);
  if(typeof subjectRoute==='function')item=subjectRoute(item,currentView());

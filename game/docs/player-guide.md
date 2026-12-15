@@ -1131,6 +1131,11 @@ for new games. Use the six current Quick start steps above instead.
    computers must update. Existing saves are not silently upgraded.
    Specialists are part of bank headcount. They add capacity only when assigned
    to their own department; their premium salary is paid even when reassigned.
+   New recruits, specialists included, join Retail & Service until you move
+   them. People > Staff, Leadership and Review flag specialists working
+   outside their role, and Staff offers a one-click move (unassigned
+   employees first, then the role with the most non-specialists) as a
+   working edit you then add to the plan.
    Generalists and specialists share a limit of six recruits per month.
    Recruitment pays the combined size-adjusted signing cost plus specialist
    premiums. New bankers begin work next month, at skill 20. Recruitment
