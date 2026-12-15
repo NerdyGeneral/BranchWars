@@ -117,13 +117,13 @@ html{background:#e9eef5}body{color:var(--ink);background:radial-gradient(circle 
 </style>
 <style id="bank-identity-ui">
 :root{--bank-me:#2878e0;--bank-rival:#e1505c}
-.bank-colors{margin:14px 0;padding:12px;border:1px solid #cbd6e2;border-radius:10px;background:#f7f9fc}.bank-color-fields{display:flex;flex-wrap:wrap;gap:16px}.bank-color-fields label{font-size:.78rem}.bank-color-fields input[type=color]{width:62px;height:40px;padding:3px;cursor:pointer;border:1px solid #66788f;border-radius:7px;background:white;vertical-align:middle}.bank-identity{display:flex;flex-wrap:wrap;gap:8px 22px;margin:10px 0;font-size:.8rem;color:#24364d}.bank-label{display:inline-flex;align-items:center;gap:7px;overflow-wrap:anywhere;max-width:100%}.bank-swatch{display:inline-block;width:17px;height:17px;flex:0 0 17px;border:1px solid #24364d;border-radius:50%;background:var(--bank-me);box-shadow:0 0 0 2px white}.bank-swatch.rival{background:var(--bank-rival);border-radius:2px;outline:1px dashed #24364d;outline-offset:2px}
+.bank-colors{margin:14px 0;padding:12px;border:1px solid #cbd6e2;border-radius:10px;background:#f7f9fc}.bank-color-fields{display:flex;flex-wrap:wrap;gap:16px}.bank-color-fields label{font-size:.78rem}.bank-color-fields input[type=color]{width:62px;height:40px;padding:3px;cursor:pointer;border:1px solid #66788f;border-radius:7px;background:white;vertical-align:middle}.bank-identity{display:flex;flex-wrap:wrap;gap:8px 22px;margin:10px 0;font-size:.8rem;color:#24364d}.bank-label{display:inline-flex;align-items:center;gap:7px;max-width:100%}.bank-swatch{display:inline-block;width:17px;height:17px;flex:0 0 17px;border:1px solid #24364d;border-radius:50%;background:var(--bank-me);box-shadow:0 0 0 2px white}.bank-swatch.rival{background:var(--bank-rival);border-radius:2px;outline:1px dashed #24364d;outline-offset:2px}
 .district-top.me{fill:var(--bank-me)}.district-top.rival{fill:var(--bank-rival)}.branch-pin{stroke:var(--bank-me)}.branch-rival{stroke:var(--bank-rival);stroke-dasharray:1 1}
 .share-ring{background:conic-gradient(var(--bank-me) calc(var(--share)*1%),var(--bank-rival) 0)}.market-node.me{border-left-color:var(--bank-me)}.market-node.rival{border-left-color:var(--bank-rival);border-left-style:dashed}.legend .l-me{background:var(--bank-me)}.legend .l-rival{background:var(--bank-rival);border-radius:0;outline:1px dashed #24364d;outline-offset:1px}
 .chart-me{stroke:var(--bank-me);paint-order:stroke;filter:drop-shadow(0 1px 1px #52657a)}.chart-rival{stroke:var(--bank-rival);stroke-dasharray:7 4;filter:drop-shadow(0 1px 1px #52657a)}.chart-dot-me{fill:var(--bank-me);stroke:#24364d}.chart-dot-rival{fill:var(--bank-rival);stroke:#24364d}.versus-bar .me{background:var(--bank-me)}.versus-bar .rival{background:repeating-linear-gradient(135deg,transparent 0 5px,#ffffff70 5px 7px),var(--bank-rival)}
 
 /* Preset institutional crests reuse the existing bank-color system. */
-.bank-logo-editors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.bank-identity-editor{min-width:0}.bank-identity-editor h3{margin:0 0 8px;font-size:.75rem;color:#213650}.bank-identity-fields{display:grid;grid-template-columns:minmax(90px,1.4fr) minmax(70px,1fr) 74px;gap:10px;align-items:end}.bank-identity-fields label{font-size:.7rem;display:block;margin-bottom:5px}.bank-identity-fields input[type=color]{width:62px;height:40px;border:1px solid #66788f;border-radius:7px;background:white;padding:3px;cursor:pointer}.bank-identity-fields input[pattern]{text-transform:uppercase}.bank-logo-preview{min-height:56px;margin:6px 0 12px;font-size:.95rem;font-weight:700;overflow-wrap:anywhere}.bank-logo-name{display:inline-flex;align-items:center;gap:10px;min-width:0}.bank-logo-name>span:last-child{overflow-wrap:anywhere;min-width:0}.bank-crest{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:30px;height:30px;color:var(--crest-ink);vertical-align:middle;isolation:isolate}.bank-crest svg{width:100%;height:100%;fill:var(--crest-color);stroke:#294057;stroke-width:1.1;overflow:visible}.bank-crest-large{width:52px;height:52px}.bank-monogram{position:absolute;left:3px;right:3px;top:50%;transform:translateY(-50%);font:bold 10px Georgia,serif;letter-spacing:-.25px;text-align:center;color:var(--crest-ink);line-height:1.1}.bank-crest-large .bank-monogram{font-size:17px;letter-spacing:0}.bank-monogram-pillars{background:var(--crest-color);padding:2px 0;left:5px;right:5px}.command-bar-status .bank-identity .bank-crest{width:25px;height:25px}.command-bar-status .bank-identity .bank-monogram{font-size:9px}.command-bar-status .bank-identity .bank-label{min-width:0;white-space:normal}.lobby-bank h3 .bank-logo-name{align-items:center}.final-card h3 .bank-logo-name{align-items:center}.announcement-identity .bank-crest{vertical-align:middle}@media(max-width:650px){.bank-logo-editors{grid-template-columns:1fr}.bank-identity-fields{grid-template-columns:minmax(80px,1.4fr) minmax(65px,1fr) 70px}.bank-identity-editor+.bank-identity-editor{border-top:1px solid #cbd6e2;padding-top:14px}}
+.bank-logo-editors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.bank-identity-editor{min-width:0}.bank-identity-editor h3{margin:0 0 8px;font-size:.75rem;color:#213650}.bank-identity-fields{display:grid;grid-template-columns:minmax(90px,1.4fr) minmax(70px,1fr) 74px;gap:10px;align-items:end}.bank-identity-fields label{font-size:.7rem;display:block;margin-bottom:5px}.bank-identity-fields input[type=color]{width:62px;height:40px;border:1px solid #66788f;border-radius:7px;background:white;padding:3px;cursor:pointer}.bank-identity-fields input[pattern]{text-transform:uppercase}.bank-logo-preview{min-height:56px;margin:6px 0 12px;font-size:.95rem;font-weight:700;overflow-wrap:anywhere}.bank-logo-name{display:inline-flex;align-items:center;gap:10px;min-width:0}.bank-logo-name>span:last-child{overflow-wrap:anywhere;min-width:0}.bank-crest{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:30px;height:30px;color:var(--crest-ink);vertical-align:middle;isolation:isolate}.bank-crest svg{width:100%;height:100%;fill:var(--crest-color);stroke:#294057;stroke-width:1.1;overflow:visible}.bank-crest-large{width:52px;height:52px}.bank-monogram{position:absolute;left:3px;right:3px;top:50%;transform:translateY(-50%);font:bold 10px Georgia,serif;letter-spacing:-.25px;text-align:center;color:var(--crest-ink);line-height:1.1}.bank-crest-large .bank-monogram{font-size:17px;letter-spacing:0}.bank-monogram-pillars{background:var(--crest-color);padding:2px 0;left:5px;right:5px}.command-bar-status .bank-identity .bank-crest{width:25px;height:25px}.command-bar-status .bank-identity .bank-monogram{font-size:9px}.lobby-bank h3 .bank-logo-name{align-items:center}.final-card h3 .bank-logo-name{align-items:center}.announcement-identity .bank-crest{vertical-align:middle}@media(max-width:650px){.bank-logo-editors{grid-template-columns:1fr}.bank-identity-fields{grid-template-columns:minmax(80px,1.4fr) minmax(65px,1fr) 70px}.bank-identity-editor+.bank-identity-editor{border-top:1px solid #cbd6e2;padding-top:14px}}
 
 /* Uploaded marks stay inside the same compact bank identity frame. */
 .bank-crest-upload{border:1px solid var(--crest-color);border-radius:6px;background:#fff;padding:2px;box-sizing:border-box;overflow:hidden}.bank-crest-upload img{display:block;width:100%;height:100%;object-fit:contain}.bank-logo-upload{margin-top:12px}.bank-logo-upload>label{display:block;font-size:.7rem;font-weight:700;margin-bottom:6px}.bank-logo-upload-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.bank-logo-upload input[type=file]{min-width:0;max-width:100%;width:230px;font-size:.72rem;flex:1 1 175px}.bank-logo-upload button{font-size:.72rem;padding:7px 10px}.bank-logo-upload p{margin:6px 0 0}.bank-logo-status{min-height:1.25em;overflow-wrap:anywhere}
@@ -344,17 +344,25 @@ html{background:#e9eef5}body{color:var(--ink);background:radial-gradient(circle 
    lobby and results keep their full presentation. */
 .shell:has(#gameScreen:not(.hidden))>.mast{display:none}
 .shell:has(#gameScreen:not(.hidden)) #gameScreen>.panel{margin-bottom:.35rem;padding:.4rem .7rem}
-.command-bar-row{display:flex;align-items:center;gap:.9rem;flex-wrap:wrap}
-.command-bar-status{display:flex;flex-direction:column;gap:.02rem;min-width:0;flex:1 1 340px}
+.command-bar-row{display:flex;align-items:center;gap:.5rem .9rem;flex-wrap:wrap}
+/* The command bar is one wrapping row. Each group has a floor it never shrinks
+   below: the status and bank names stack on their own lines, the four headline
+   figures always show in full, and the seat/connection text and buttons wrap
+   inside the actions group (or below the figures) instead of clipping them. */
+.command-bar-status{display:flex;flex-direction:column;gap:.1rem;min-width:min(17rem,100%);flex:1 1 17rem}
 .command-bar-status .kicker{line-height:1.2}
-.command-bar-status .bank-identity{margin:0;font-size:.7rem;display:flex;gap:.6rem;flex-wrap:nowrap;overflow:hidden;white-space:nowrap}
-.command-bar-status .bank-identity .bank-label{overflow:hidden;text-overflow:ellipsis}
-.command-bar-status>.small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
-.command-bar-actions{margin-left:auto;flex:0 0 auto;align-items:center;gap:.4rem;flex-wrap:nowrap;min-width:0}
-.command-bar .headline-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.55rem;flex:1 1 290px;min-width:0;overflow:hidden}
-.command-bar .headline-grid .summary{padding:0;border:0;background:none;min-height:0;overflow:hidden;box-shadow:none;min-width:0}
-.command-bar .headline-grid .summary span{font-size:.62rem;letter-spacing:.04em}
-.command-bar .headline-grid .summary b{display:block;font-size:1rem;margin:0;line-height:1.2}
+.command-bar-status>.small{line-height:1.5}
+.command-bar-status .bank-identity{margin:0;font-size:.72rem;display:flex;flex-direction:column;align-items:flex-start;gap:.15rem}
+.command-bar-status .bank-identity .bank-label{display:flex;align-items:center;gap:.3rem;min-width:0;max-width:100%}
+.command-bar-status .bank-identity .bank-label b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bank-line-style{flex:none;white-space:nowrap;color:var(--muted);font-weight:400}
+.command-bar-actions{margin-left:auto;flex:2 1 15rem;justify-content:flex-end;align-items:center;gap:.4rem .5rem;flex-wrap:wrap;min-width:0}
+.command-bar-actions>#readyState,.command-bar-actions>#linkState,#gameScreen .command-bar-actions .btn{white-space:nowrap}
+.command-bar .headline-grid{display:grid;grid-template-columns:repeat(4,minmax(max-content,1fr));gap:.2rem 1.1rem;flex:0 0 auto}
+.command-bar .headline-grid .summary{padding:0;border:0;border-radius:0;background:none;min-height:0;overflow:visible;box-shadow:none}
+.command-bar .headline-grid .summary::after{position:static;display:block;margin-top:.25rem}
+.command-bar .headline-grid .summary span{font-size:.72rem;letter-spacing:.04em;white-space:nowrap;color:#566a80}
+.command-bar .headline-grid .summary b{display:block;font-size:1rem;margin:0;line-height:1.2;white-space:nowrap}
 .command-bar .summary-more{margin-top:.3rem}
 .command-bar .summary-more>summary{cursor:pointer;font-size:.72rem;color:var(--muted);padding:.1rem 0}
 .command-bar .summary-more .summary-grid{grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:.45rem;margin-top:.3rem}
@@ -372,11 +380,9 @@ html{background:#e9eef5}body{color:var(--ink);background:radial-gradient(circle 
 #gameScreen #monthlyPlanReview>summary{padding:.25rem 0;font-size:.84rem}
 @media(max-width:900px){
  .command-bar-row{gap:.5rem}
- .command-bar-actions{margin-left:0;width:100%}
+ .command-bar-actions{margin-left:0;flex-basis:100%;justify-content:flex-start}
  .command-bar .headline-grid{flex-basis:100%}
 }
-/* Keep the bar on one line on desktop; the figures shrink before it wraps. */
-@media(min-width:1100px){.command-bar-row{flex-wrap:nowrap}}
 .workspace-nav .workspace-destinations{align-items:center;gap:.5rem}
 @media(min-width:901px){
  .workspace-nav #gameHelpOpen{padding:.28rem .55rem;font-size:.82rem}
@@ -410,7 +416,7 @@ html{background:#e9eef5}body{color:var(--ink);background:radial-gradient(circle 
 @media(min-width:901px){
  .shell:has(#gameScreen:not(.hidden)){padding-top:.5rem}
  .shell:has(#gameScreen:not(.hidden)) #gameScreen>.panel{margin-bottom:.3rem;padding:.35rem .7rem}
- #gameScreen .command-bar-status .kicker,#gameScreen .command-bar-status>.small{line-height:1.2}
+ #gameScreen .command-bar-status .kicker{line-height:1.2}
  #gameScreen .command-bar .summary-more{margin-top:.15rem}
  #gameScreen .readybar>div:first-child{gap:.5rem}
  #gameScreen .readybar .checklist{line-height:1.2}
@@ -421,19 +427,6 @@ html{background:#e9eef5}body{color:var(--ink);background:radial-gradient(circle 
 .command-bar-row>.summary-more{flex:0 0 auto;margin:0}
 .command-bar-row>.summary-more[open]{flex-basis:100%;margin-top:.3rem}
 .command-bar-row>.summary-more:not([open])>summary{white-space:nowrap}
-/* The open disclosure asks for a full row of its own, which only works while the
-   row wraps. Above 1100px the row is nowrap, so flex-basis:100% with no shrink
-   crushed the seat/status block and the headline figures to zero width and ran
-   the tiles outside the panel. Let the row wrap for as long as it is open. */
-@media(min-width:1100px){.command-bar-row:has(>.summary-more[open]){flex-wrap:wrap}}
-/* Bank names identify the seats and must stay readable; the planning/connection
-   text is the part that may shorten when the row is tight. */
-@media(min-width:901px){
- .command-bar-status{flex:1 1 380px}
- .command-bar-actions>#readyState,.command-bar-actions>#linkState{
-  min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
- .command-bar-actions{min-width:0}
-}
 /* Narrow layouts keep the wrapped command bar and the per-destination
    descriptions, but the oversized controls and padding are campaign chrome at
    every width. */
@@ -445,21 +438,6 @@ html{background:#e9eef5}body{color:var(--ink);background:radial-gradient(circle 
  .workspace-nav #workspaceTabs .workspace-tab{min-height:0;padding:.3rem .55rem}
  #gameScreen #monthlyReviewDetails>summary{padding:.2rem 0}
  .command-bar-status{flex:1 1 100%}
-}
-/* The seat name must survive truncation; the "solid / circle" map legend that
-   follows it is the part that may be clipped when the bar is tight. */
-@media(min-width:901px){
- .command-bar-status{flex:1 1 420px}
- .command-bar-status .bank-identity .bank-label{display:inline-flex;align-items:center;gap:.25rem;min-width:0}
- .command-bar-status .bank-identity .bank-label b{flex:0 0 auto}
- .command-bar-row>.summary-grid{margin-right:.35rem}
- .command-bar-actions{gap:.5rem}
-}
-@media(min-width:901px){
- .command-bar .headline-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
- .command-bar-row>.summary-grid{margin-right:.75rem}
- .command-bar .headline-grid .summary b,.command-bar .headline-grid .summary span{
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
 }
 /* Market risk on the board. Losing a market is the most consequential thing that
    happens to a seat; it should be visible where the markets are, not only as a
@@ -21599,7 +21577,7 @@ function render(){const v=currentView();if(!v)return;if(expandedInterfaceEnabled
 function renderBankIdentity(v){
  const me=E.bankColor(v.me.color),rival=E.bankColor(v.rival.color,1);
  document.documentElement.style.setProperty('--bank-me',me);document.documentElement.style.setProperty('--bank-rival',rival);
- $('#bankIdentity').innerHTML=`<span class="bank-label">${bankIdentityMarkup(v.me,{size:'small'})}<b>YOU · ${esc(v.me.name)}</b> · solid</span><span class="bank-label">${bankIdentityMarkup(v.rival,{seat:1,size:'small'})}<b>RIVAL · ${esc(v.rival.name)}</b> · dashed</span>`;
+ $('#bankIdentity').innerHTML=`<span class="bank-label" title="You: ${esc(v.me.name)}, solid lines on charts and maps">${bankIdentityMarkup(v.me,{size:'small'})}<b>YOU · ${esc(v.me.name)}</b><span class="bank-line-style">· solid</span></span><span class="bank-label" title="Rival: ${esc(v.rival.name)}, dashed lines on charts and maps">${bankIdentityMarkup(v.rival,{seat:1,size:'small'})}<b>RIVAL · ${esc(v.rival.name)}</b><span class="bank-line-style">· dashed</span></span>`;
 }
 function renderAnalytics(v){const trend=(v.trend&&v.trend.length?v.trend:[{cycle:0,meScore:v.me.score,rivalScore:v.rival.score}]),W=720,H=180,P=28,vals=trend.flatMap(x=>[x.meScore,x.rivalScore]),lo=Math.floor(Math.min(...vals)/50)*50,hi=Math.max(lo+100,Math.ceil(Math.max(...vals)/50)*50),x=i=>P+(trend.length===1?(W-2*P):i*(W-2*P)/(trend.length-1)),y=n=>H-P-(n-lo)*(H-2*P)/(hi-lo),path=key=>trend.map((p,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(p[key]).toFixed(1)}`).join(' '),last=trend[trend.length-1],grid=[0,.25,.5,.75,1].map(f=>{const yy=P+f*(H-2*P),val=Math.round(hi-f*(hi-lo));return`<line class="chart-grid" x1="${P}" y1="${yy}" x2="${W-P}" y2="${yy}"/><text class="chart-label" x="2" y="${yy+3}">${val}</text>`}).join('');$('#trendChart').innerHTML=`<svg class="trend-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Enterprise value trend"><defs><linearGradient id="scoreArea" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--bank-me)"/><stop offset="1" stop-color="var(--bank-me)" stop-opacity="0"/></linearGradient></defs>${grid}<path class="chart-area" d="${path('meScore')} L${x(trend.length-1)},${H-P} L${x(0)},${H-P} Z"/><path class="chart-me" d="${path('meScore')}"/><path class="chart-rival" d="${path('rivalScore')}"/><circle class="chart-dot-me" cx="${x(trend.length-1)}" cy="${y(last.meScore)}" r="4"/><circle class="chart-dot-rival" cx="${x(trend.length-1)}" cy="${y(last.rivalScore)}" r="4"/><text class="chart-value" x="${P}" y="14">YOU ${Number(last.meScore).toFixed(1)}</text><text class="chart-value" text-anchor="end" x="${W-P}" y="14">RIVAL ${Number(last.rivalScore).toFixed(1)}</text><text class="chart-label" x="${P}" y="${H-4}">OPEN</text><text class="chart-label" text-anchor="end" x="${W-P}" y="${H-4}">CYCLE ${last.cycle}</text></svg>`;const gap=v.me.score-v.rival.score;$('#scoreGap').textContent=`${gap>=0?'LEADING':'TRAILING'} ${Math.abs(gap).toFixed(1)} VALUE`;$('#scoreGap').className=`small ${gap>=0?'good':'bad'}`;const maxAsset=Math.max(v.me.stats.deposits,v.rival.stats.deposits,v.me.stats.loans,v.rival.stats.loans,1),bar=(label,a,b)=>`<div class="micro">${label}</div><div class="versus-row"><span class="versus-bank">${money(a)}</span><div style="width:125px"><div class="versus-bar"><span class="me" style="width:${a/maxAsset*100}%"></span></div><div class="versus-bar" style="margin-top:3px"><span class="rival" style="width:${b/maxAsset*100}%"></span></div></div><span class="versus-bank rival">${money(b)}</span></div>`;$('#portfolioIntel').innerHTML=`<h3>BALANCE-SHEET CONTEST</h3><div class="row micro"><span>YOU // ${esc(v.me.name)}</span><span>RIVAL // ${esc(v.rival.name)}</span></div>${bar('DEPOSITS',v.me.stats.deposits,v.rival.stats.deposits)}${bar('LOANS',v.me.stats.loans,v.rival.stats.loans)}`;const liquidity=v.me.stats.cash/Math.max(1,v.me.stats.deposits)*100,risk=v.me.stats.compliance+v.me.stats.attention,initials=v.me.doctrine.name.split(' ').map(x=>x[0]).join('').slice(0,2),rivalStrategy=v.rival.primaryStrategy?v.strategyBranches[v.rival.primaryStrategy].name:'UNCOMMITTED';$('#doctrineIntel').innerHTML=`<h3>INSTITUTIONAL CHARACTER &amp; SIGNALS</h3><div class="doctrine-line"><div class="doctrine-mark">${esc(initials)}</div><div><b>${esc(v.me.doctrine.name)}</b><div class="micro muted">${esc(v.me.doctrine.desc)}</div><div class="micro">RIVAL ROADMAP // <b>${esc(rivalStrategy)}</b> · BOARD CONCESSIONS ${v.rival.boardConcessions}</div></div></div><div class="doctrine-profile">${Object.entries(v.me.doctrineProfile).sort((a,b)=>b[1]-a[1]).map(([k,share])=>`<div class="profile-row ${k===v.me.doctrine.key?'lead':''}"><span>${esc(v.doctrines[k].name)}</span><div class="profile-bar"><span style="width:${Math.round(share*100)}%"></span></div><b>${Math.round(share*100)}%</b></div>`).join('')}<div class="micro muted">Character is read from what you have built and how you staff the bank. It shifts as you do.</div></div><div class="signal-grid"><div class="signal ${liquidity>=4?'safe':liquidity>=2?'watch':'hot'}"><span>LIQUIDITY</span><b>${liquidity.toFixed(1)}%</b></div><div class="signal ${risk<65?'safe':'hot'}"><span>RISK LOAD</span><b>${risk}</b></div><div class="signal ${v.me.stats.lastProfit>=0?'safe':'hot'}"><span>PROFIT</span><b>${money(v.me.stats.lastProfit)}</b></div></div><div class="reg-standing"><div class="micro muted">REGULATORY STANDING</div><div class="reg-row"><span class="reg-who">YOU</span><span class="reg-tier ${tierClass(v.me.capitalTier.key)}">${esc(v.me.capitalTier.name)}</span><span class="reg-ratio">${v.me.capitalRatio.toFixed(1)}%</span></div><div class="reg-row"><span class="reg-who rival">RIVAL</span><span class="reg-tier ${tierClass(v.rival.capitalTier.key)}">${esc(v.rival.capitalTier.name)}</span><span class="reg-ratio">${v.rival.capitalRatio.toFixed(1)}%</span></div>${v.me.distress?`<div class="micro bad">RECEIVERSHIP WARNING // ${v.me.distress} of ${v.receivershipCycles} critical cycles used. Raise capital or shrink the balance sheet.</div>`:''}${v.rival.distress?`<div class="micro good">Your rival has burned ${v.rival.distress} of ${v.receivershipCycles} cycles before receivership.</div>`:''}<div class="micro muted">${esc(v.me.capitalTier.text)}</div></div>`}
 function coreDecisionOutcome(event,choice){

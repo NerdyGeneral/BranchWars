@@ -31,17 +31,25 @@
    lobby and results keep their full presentation. */
 .shell:has(#gameScreen:not(.hidden))>.mast{display:none}
 .shell:has(#gameScreen:not(.hidden)) #gameScreen>.panel{margin-bottom:.35rem;padding:.4rem .7rem}
-.command-bar-row{display:flex;align-items:center;gap:.9rem;flex-wrap:wrap}
-.command-bar-status{display:flex;flex-direction:column;gap:.02rem;min-width:0;flex:1 1 340px}
+.command-bar-row{display:flex;align-items:center;gap:.5rem .9rem;flex-wrap:wrap}
+/* The command bar is one wrapping row. Each group has a floor it never shrinks
+   below: the status and bank names stack on their own lines, the four headline
+   figures always show in full, and the seat/connection text and buttons wrap
+   inside the actions group (or below the figures) instead of clipping them. */
+.command-bar-status{display:flex;flex-direction:column;gap:.1rem;min-width:min(17rem,100%);flex:1 1 17rem}
 .command-bar-status .kicker{line-height:1.2}
-.command-bar-status .bank-identity{margin:0;font-size:.7rem;display:flex;gap:.6rem;flex-wrap:nowrap;overflow:hidden;white-space:nowrap}
-.command-bar-status .bank-identity .bank-label{overflow:hidden;text-overflow:ellipsis}
-.command-bar-status>.small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
-.command-bar-actions{margin-left:auto;flex:0 0 auto;align-items:center;gap:.4rem;flex-wrap:nowrap;min-width:0}
-.command-bar .headline-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.55rem;flex:1 1 290px;min-width:0;overflow:hidden}
-.command-bar .headline-grid .summary{padding:0;border:0;background:none;min-height:0;overflow:hidden;box-shadow:none;min-width:0}
-.command-bar .headline-grid .summary span{font-size:.62rem;letter-spacing:.04em}
-.command-bar .headline-grid .summary b{display:block;font-size:1rem;margin:0;line-height:1.2}
+.command-bar-status>.small{line-height:1.5}
+.command-bar-status .bank-identity{margin:0;font-size:.72rem;display:flex;flex-direction:column;align-items:flex-start;gap:.15rem}
+.command-bar-status .bank-identity .bank-label{display:flex;align-items:center;gap:.3rem;min-width:0;max-width:100%}
+.command-bar-status .bank-identity .bank-label b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bank-line-style{flex:none;white-space:nowrap;color:var(--muted);font-weight:400}
+.command-bar-actions{margin-left:auto;flex:2 1 15rem;justify-content:flex-end;align-items:center;gap:.4rem .5rem;flex-wrap:wrap;min-width:0}
+.command-bar-actions>#readyState,.command-bar-actions>#linkState,#gameScreen .command-bar-actions .btn{white-space:nowrap}
+.command-bar .headline-grid{display:grid;grid-template-columns:repeat(4,minmax(max-content,1fr));gap:.2rem 1.1rem;flex:0 0 auto}
+.command-bar .headline-grid .summary{padding:0;border:0;border-radius:0;background:none;min-height:0;overflow:visible;box-shadow:none}
+.command-bar .headline-grid .summary::after{position:static;display:block;margin-top:.25rem}
+.command-bar .headline-grid .summary span{font-size:.72rem;letter-spacing:.04em;white-space:nowrap;color:#566a80}
+.command-bar .headline-grid .summary b{display:block;font-size:1rem;margin:0;line-height:1.2;white-space:nowrap}
 .command-bar .summary-more{margin-top:.3rem}
 .command-bar .summary-more>summary{cursor:pointer;font-size:.72rem;color:var(--muted);padding:.1rem 0}
 .command-bar .summary-more .summary-grid{grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:.45rem;margin-top:.3rem}
@@ -59,11 +67,9 @@
 #gameScreen #monthlyPlanReview>summary{padding:.25rem 0;font-size:.84rem}
 @media(max-width:900px){
  .command-bar-row{gap:.5rem}
- .command-bar-actions{margin-left:0;width:100%}
+ .command-bar-actions{margin-left:0;flex-basis:100%;justify-content:flex-start}
  .command-bar .headline-grid{flex-basis:100%}
 }
-/* Keep the bar on one line on desktop; the figures shrink before it wraps. */
-@media(min-width:1100px){.command-bar-row{flex-wrap:nowrap}}
 .workspace-nav .workspace-destinations{align-items:center;gap:.5rem}
 @media(min-width:901px){
  .workspace-nav #gameHelpOpen{padding:.28rem .55rem;font-size:.82rem}
@@ -97,7 +103,7 @@
 @media(min-width:901px){
  .shell:has(#gameScreen:not(.hidden)){padding-top:.5rem}
  .shell:has(#gameScreen:not(.hidden)) #gameScreen>.panel{margin-bottom:.3rem;padding:.35rem .7rem}
- #gameScreen .command-bar-status .kicker,#gameScreen .command-bar-status>.small{line-height:1.2}
+ #gameScreen .command-bar-status .kicker{line-height:1.2}
  #gameScreen .command-bar .summary-more{margin-top:.15rem}
  #gameScreen .readybar>div:first-child{gap:.5rem}
  #gameScreen .readybar .checklist{line-height:1.2}
@@ -108,19 +114,6 @@
 .command-bar-row>.summary-more{flex:0 0 auto;margin:0}
 .command-bar-row>.summary-more[open]{flex-basis:100%;margin-top:.3rem}
 .command-bar-row>.summary-more:not([open])>summary{white-space:nowrap}
-/* The open disclosure asks for a full row of its own, which only works while the
-   row wraps. Above 1100px the row is nowrap, so flex-basis:100% with no shrink
-   crushed the seat/status block and the headline figures to zero width and ran
-   the tiles outside the panel. Let the row wrap for as long as it is open. */
-@media(min-width:1100px){.command-bar-row:has(>.summary-more[open]){flex-wrap:wrap}}
-/* Bank names identify the seats and must stay readable; the planning/connection
-   text is the part that may shorten when the row is tight. */
-@media(min-width:901px){
- .command-bar-status{flex:1 1 380px}
- .command-bar-actions>#readyState,.command-bar-actions>#linkState{
-  min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
- .command-bar-actions{min-width:0}
-}
 /* Narrow layouts keep the wrapped command bar and the per-destination
    descriptions, but the oversized controls and padding are campaign chrome at
    every width. */
@@ -132,21 +125,6 @@
  .workspace-nav #workspaceTabs .workspace-tab{min-height:0;padding:.3rem .55rem}
  #gameScreen #monthlyReviewDetails>summary{padding:.2rem 0}
  .command-bar-status{flex:1 1 100%}
-}
-/* The seat name must survive truncation; the "solid / circle" map legend that
-   follows it is the part that may be clipped when the bar is tight. */
-@media(min-width:901px){
- .command-bar-status{flex:1 1 420px}
- .command-bar-status .bank-identity .bank-label{display:inline-flex;align-items:center;gap:.25rem;min-width:0}
- .command-bar-status .bank-identity .bank-label b{flex:0 0 auto}
- .command-bar-row>.summary-grid{margin-right:.35rem}
- .command-bar-actions{gap:.5rem}
-}
-@media(min-width:901px){
- .command-bar .headline-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
- .command-bar-row>.summary-grid{margin-right:.75rem}
- .command-bar .headline-grid .summary b,.command-bar .headline-grid .summary span{
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
 }
 /* Market risk on the board. Losing a market is the most consequential thing that
    happens to a seat; it should be visible where the markets are, not only as a
