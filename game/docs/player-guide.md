@@ -1133,7 +1133,11 @@ for new games. Use the six current Quick start steps above instead.
    to their own department; their premium salary is paid even when reassigned.
    Generalists and specialists share a limit of six recruits per month.
    Recruitment pays the combined size-adjusted signing cost plus specialist
-   premiums. New bankers begin work next month, at skill 20.
+   premiums. New bankers begin work next month, at skill 20. Recruitment
+   shows the signing cost of the next hire before you enter a number (often
+   about ten times its monthly pay). The cost is a one-time expense that
+   lowers bank capital, so the quote also shows its share of capital and the
+   capital ratio with only that cost deducted.
    Give each department a recurring training ceiling and protect a bank-wide
    cash reserve. Training costs $1K per skill point per existing specialist,
    up to four points a month and skill 100. Skill applies the following month.
