@@ -309,6 +309,19 @@ channel). Relays are untrusted pipes: decrypted messages still go through
 `handleMessage` validation. WebSocket, timers, clock and randomness are
 injected, so `tests/online_*.test.js` run against an in-memory relay network.
 
+[`network/online-play.js`](../src/network/online-play.js) is the only DOM-bound
+part. It keeps one `online` session (beside `lan` and `gh` in `ui/state.js`):
+`send()` routes to it first, its `onMessage` feeds `handleMessage`, and
+`resetLink()` closes it, so Exit and every other mode withdraw the listing.
+After each `peer-joined`/`peer-rejoined` channel the host re-challenges and the
+guest re-sends `hello`, exactly like a fresh Direct channel. Online campaigns
+use the relayed `lan` mode value, as Repository Link does. The listing's `rules`
+field is a hash of `E.campaignCapabilities()`, so only the same build can join.
+The resume token (the room's private key) is checkpointed to sessionStorage on
+unload only while a rival is seated; otherwise unload withdraws the listing.
+`onlineConnectOptions()` is the single seam tests replace to inject the
+in-memory relay environment.
+
 Detailed historical transport and institution contracts remain [archived](archive/architecture-history-2026-09-13.md#multiplayer-reliability); their checkpoint status is not a current release claim.
 
 ## Safe extension checklist

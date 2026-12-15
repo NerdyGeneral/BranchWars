@@ -1,5 +1,40 @@
 # Changelog
 
+## Online Game — play over the internet without port forwarding
+
+- New start-screen mode **Online Game**, listed first among the multiplayer
+  options. The host presses *Host game*; the game appears under *Open games*
+  for every player using the same build, and a friend presses *Join*. An
+  *Unlisted* game is hidden from the list and joined with an eight-character
+  room code (`ABCD-EFGH`). Both then pass through the existing shared lobby,
+  feature handshake, state sync, plans, recall and rematch.
+- Transport: public relay servers over secure WebSockets, used as a dumb
+  message board. Both browsers only make outbound connections, so no port
+  forwarding, NAT traversal or WebRTC is involved. Five default relays, a
+  validated custom relay list under *Relay servers (advanced)*, and a truthful
+  "3 of 5 relay servers connected" status.
+- All room traffic is end-to-end encrypted (x-only ECDH on secp256k1, HKDF,
+  AES-256-GCM with a random IV and an AAD binding version, room, sender,
+  recipient and sequence), gzip-compressed when the browser offers it, chunked
+  and delivered in order exactly once over a reliable channel with
+  acknowledgements and retransmission. Decrypted messages still go through the
+  normal `handleMessage` validation. Listings are public signed events with an
+  expiry; unlisted listings are encrypted with a key derived from the room code.
+- Seats: the first valid join takes the seat; later players are told "That game
+  already has two players." A player who reloads the page presses *Rejoin game*
+  in the same browser tab (the room key lives in sessionStorage only, never in a
+  save). A host reload keeps the seat reserved and knocks the rival back in. The
+  host's *Reopen seat* is the only way for a different player to take a seat; the
+  running campaign then returns to the shared lobby as a resumed save. A rival who
+  leaves the lobby reopens the seat automatically.
+- Clock skew is detected from relay refusals and reported as a plain request to
+  correct the computer's date and time. Unsupported browsers get a plain message.
+- Online rooms reuse the existing relayed `lan` campaign mode (host autosave,
+  rematch, Continue). No engine or content change; no save-version change.
+- Tests: `online_crypto`, `online_relay`, `online_directory`, `online_room`,
+  `online_integration` and `online_play` (the interface wiring end to end over an
+  in-memory relay network), all in the fast gate.
+
 ## Local V3.1 candidate — technically verified, not published
 
 ### Group8 accounting book version4 — premises capitalised

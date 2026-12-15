@@ -732,8 +732,10 @@ expansion remains future work; the existing twelve-market legacy map is retained
 
 1. Extract the player ZIP, keeping its files together. In the development
    checkout, use the local game's launchers, not a frozen release folder.
-2. Open **OPEN_BRANCH_WARS.bat** for solo, hotseat or direct-link play. For LAN,
-   the host opens **OPEN_LAN_GAME.bat** and shares the server's displayed address.
+2. Open **OPEN_BRANCH_WARS.bat** for solo, hotseat, online or direct-link play.
+   To play a friend over the internet, both choose **Online Game**: the host
+   presses Host game and the friend presses Join in Open games. For LAN, the
+   host opens **OPEN_LAN_GAME.bat** and shares the server's displayed address.
 3. For a new campaign, choose **Core** or **Expanded**. Expanded is one connected
    package, not a dependency checklist; it uses two regions and six markets.
 4. Choose your bank identity, color, scenario and opponent. In multiplayer,
@@ -1505,7 +1507,56 @@ PASS & PLAY
 Two people use one computer. Each prepares a sealed plan behind a privacy
 handoff screen; both plans then resolve simultaneously.
 
-INTRANET ROOM (RECOMMENDED FOR TWO COMPUTERS)
+ONLINE GAME (EASIEST FOR TWO COMPUTERS)
+Play a friend anywhere with an internet connection. Nothing to install, no
+account, no port forwarding and no router or firewall changes.
+
+1. Both players open the same game file and choose Online Game.
+2. The host enters a bank name (and, optionally, a player name), picks the
+   campaign size and economy, and presses Host game.
+3. The friend finds the game under Open games and presses Join. Both players
+   then confirm the shared lobby, and the host starts the campaign.
+
+Choose Unlisted to keep the game out of the list. The connection desk shows an
+eight-character room code such as ABCD-EFGH; the friend types it under Join
+with a room code (case, spaces and the dash do not matter). Listed games show a
+room code too. Games hosted from a different version of the game appear in the
+list but cannot be joined; both players need the same game file.
+
+How it works: both browsers make ordinary secure web connections (wss, port
+443) to a handful of public relay servers run by volunteers, and the game uses
+them as a message board. Everything the two players send during a game is
+end-to-end encrypted (AES-256-GCM with keys only the two browsers know); the
+relays see only scrambled data, timing and sizes. The listing itself is public:
+player name, bank name and campaign settings are visible to anyone browsing
+open games. This is a fictional game; never enter real customer or company
+information. Relays are free and best-effort: the game connects to several at
+once and keeps going if one is busy or down.
+
+The status line reads, for example, "Listed in Open games · room code
+ABCD-EFGH · waiting for a rival · 4 of 5 relay servers connected", and during
+play "Online game · connected to Rival Bank". If it says the relay servers are
+refusing messages because the computer clock is wrong, set the date and time to
+update automatically and try again.
+
+Drops and reloads. A short network drop or relay restart is handled on its own.
+A player who reloads the page or restarts the browser tab sees Rejoin game on
+the Online Game panel and returns to the same seat; the rejoin key is kept only
+in that browser tab, never in a save file. If the host reloads, the rival's
+game reconnects by itself once the host presses Rejoin game. If the rival is
+gone for good (for example, the tab was closed), the host's header offers
+Reopen seat. The next player to join, found in the list or by room code,
+confirms the running campaign in the shared lobby as a resumed save, and play
+continues from the same month. Nobody else can take the seat without that
+explicit host action. Exit on either computer ends the room and withdraws the
+listing. The host's browser also keeps an automatic local recovery save, and
+EXPORT works at any time.
+
+Advanced: Relay servers (advanced) on the Online Game panel replaces the relay
+list with your own wss:// addresses (one per line). Both players need at least
+one relay in common. Leave the list empty to return to the defaults.
+
+INTRANET ROOM (FOR A SHARED LOCAL NETWORK WITHOUT INTERNET)
 The host runs OPEN_LAN_GAME.bat. The bundled PowerShell server displays a local
 address and serves a private two-player room. Both browsers plan concurrently;
 the host is authoritative and plans stay sealed until both players are ready.
@@ -1529,7 +1580,8 @@ Both players plan concurrently in separate browsers. WebRTC exchanges plans
 directly using manually copied invitation and response codes. You do not run a
 separate room server or room database. The peers still need a reachable network
 path; invitation codes contain connection candidates, and the network-address
-field can help on supported intranets. No public relay is bundled.
+field can help on supported intranets. Direct P2P uses no relay or STUN server;
+for play across the internet, use Online Game instead.
 
 The connection desk reports two separate things, because a network link can come
 up while the channel the game actually runs on does not:

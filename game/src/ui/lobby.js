@@ -241,7 +241,8 @@ function startLobbyCampaign(){
   // Both players confirmed the lobby as published. If the host no longer holds the
   // save it announced (a reload, say), refuse rather than start something else.
   if(!!lobby.resume!==!!lobbyResumeCampaign){clearLobbyResume('The announced save is no longer loaded here. Choose it again with Resume from save.');return}
-  const transport=(lan.active||gh.active)?'lan':'p2p';
+  // Relayed rooms (LAN, Repository, Online) share the host-autosaving 'lan' mode.
+  const transport=(lan.active||gh.active||online.active)?'lan':'p2p';
   let created;
   if(lobbyResumeCampaign){
    // Keep the campaign exactly as saved, bank names and colors included; only its

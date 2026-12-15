@@ -42,8 +42,19 @@ Read the [rc4 notes](releases/v4-rc4-notes.md) for the research design and the
 
 ## Multiplayer
 
-LAN/Intranet, Direct P2P and Repository Link are all supported from the lobby. The host can
-also **resume a campaign from a save** in the lobby instead of starting a new one.
+**Online Game** is the easy way to play a friend on another network. Both players open the
+same game file and choose *Online Game*. The host presses *Host game*; the game appears under
+*Open games* for everyone using that build, and the friend presses *Join*. Choose *Unlisted*
+to share an eight-character room code instead. There is no account, no install and no port
+forwarding: both browsers make ordinary secure connections to a few public relay servers run
+by volunteers. All game messages are end-to-end encrypted. The listing (names and campaign
+settings) is public, and the relays are best-effort. A player who reloads the page rejoins
+from the same browser tab; the host can reopen a seat for a different player. See
+[Play modes](game/docs/player-guide.md#play-modes).
+
+LAN/Intranet, Direct P2P and Repository Link remain available for networks without internet
+access or where public relays are blocked. All modes share the same lobby. The host can also
+**resume a campaign from a save** in the lobby instead of starting a new one.
 
 ## Known rough edges
 

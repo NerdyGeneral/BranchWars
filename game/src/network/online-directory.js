@@ -205,14 +205,14 @@ const OnlineDirectory=(()=>{
    // Several independent hosts all looking minutes off means our clock is wrong.
    return{loaded,connected:relays.connected,total:relays.total,clock:relays.clock||skewed>=2&&skewed*2>liveHosts.size};
   }
-  function emit(){
+  function emitList(){
    emitTimer=null;if(closed)return;
    const current=list(),snapshot=state(),json=JSON.stringify([current.map(x=>[x.id,x.updated,x.joinable,x.reason]),snapshot]);
    if(json===lastJson)return;
    lastJson=json;
    try{onChange(current,snapshot)}catch(e){}
   }
-  const schedule=()=>{if(!closed&&emitTimer===null)emitTimer=env.setTimeout(emit,EMIT_DELAY_MS)};
+  const schedule=()=>{if(!closed&&emitTimer===null)emitTimer=env.setTimeout(emitList,EMIT_DELAY_MS)};
   function prune(){
    pruneTimer=null;if(closed)return;
    const now=env.now();

@@ -48,13 +48,13 @@ const OnlineRoom=(()=>{
   }
   return C.concat(...parts);
  }
- function defaultEnv(){
+ function roomEnv(){
   const g=globalThis,streams=typeof g.CompressionStream==='function'&&typeof g.DecompressionStream==='function'&&typeof g.Blob==='function'&&typeof g.Response==='function';
   return{...OnlineRelay.defaultEnv(),subtle:g.crypto&&g.crypto.subtle||null,gzip:streams?gzip:null,gunzip:streams?gunzip:null};
  }
- const makeEnv=options=>({...defaultEnv(),...(options&&options.env||{})});
+ const makeEnv=options=>({...roomEnv(),...(options&&options.env||{})});
  // '' when online play can run here, otherwise a player-facing explanation.
- function supported(env=defaultEnv()){
+ function supported(env=roomEnv()){
   if(typeof BigInt!=='function')return'This browser is too old for online play. Open the game in a current version of Chrome, Edge or Firefox.';
   if(typeof env.WebSocket!=='function')return'This browser cannot open the secure connections that online play needs.';
   if(!env.subtle||typeof env.subtle.encrypt!=='function'||typeof env.random!=='function')return'This browser does not offer the encryption that online play needs. Open the game in a current version of Chrome, Edge or Firefox.';
@@ -108,7 +108,7 @@ const OnlineRoom=(()=>{
   const myName=D.cleanText(setup.name||'',36);
   if(role==='guest'&&setup.resume){joinN=setup.resume.n;lastKnock=Number.isSafeInteger(setup.resume.knock)?setup.resume.knock:0;hostName=D.cleanText(setup.resume.hostName||'',36)}
 
-  function status(){
+  function sessionStatus(){
    const relays=pool.status();
    return{role,state,reason,detail,room:session.room,code:session.code,listed:session.listed,
     peer:role==='host'?(seat?{name:seat.name,key:seat.pub}:null):(hostPub?{name:hostName,key:hostPub}:null),peerState,
@@ -116,8 +116,8 @@ const OnlineRoom=(()=>{
     listing:announcer?announcer.state():null,
     pending:channel&&!channel.dead?channel.unacked.size+channel.queue.length:0};
   }
-  function emit(change){if(typeof session.onStatus==='function')try{session.onStatus({...status(),change})}catch(e){}}
-  function setState(next,change,why=''){state=next;reason=why;emit(change)}
+  function notify(change){if(typeof session.onStatus==='function')try{session.onStatus({...sessionStatus(),change})}catch(e){}}
+  function setState(next,change,why=''){state=next;reason=why;notify(change)}
 
   // ---- keys and frames ----
   async function peerKeys(pub){
@@ -222,7 +222,7 @@ const OnlineRoom=(()=>{
   }
   function heard(ch,url){
    const now=env.now();ch.lastHeard=now;if(url)ch.via.set(url,now);
-   if(peerState!=='ok'){peerState='ok';emit('peer-back')}
+   if(peerState!=='ok'){peerState='ok';notify('peer-back')}
   }
   // Returns true when the packet completed a message.
   function assemble(ch,packet){
@@ -247,7 +247,7 @@ const OnlineRoom=(()=>{
    const now=env.now();
    if(now-ch.lastSent>=KEEPALIVE_MS)sendAck(ch,true);
    let oldest=Infinity;for(const packet of ch.unacked.values())if(packet.first<oldest)oldest=packet.first;
-   if(peerState==='ok'&&(now-ch.lastHeard>=QUIET_MS||now-oldest>=STALL_MS)){peerState='quiet';emit('peer-quiet')}
+   if(peerState==='ok'&&(now-ch.lastHeard>=QUIET_MS||now-oldest>=STALL_MS)){peerState='quiet';notify('peer-quiet')}
    tick=env.setTimeout(onTick,TICK_MS);
   }
   async function onChannelFrame(frame,from,meta){
@@ -321,7 +321,7 @@ const OnlineRoom=(()=>{
   function sendJoin(){
    lastJoinAt=env.now();
    handshake(T_JOIN,peers.get(hostPub),{t:'join',nonce:guestNonce,n:joinN,name:myName,gz:env.gzip&&env.gunzip?1:0}).then(result=>{
-    if(!closed&&state==='joining'&&result.sent&&!result.ok&&result.refused.length&&result.refused.every(r=>r.kind==='clock'))emit('relays');
+    if(!closed&&state==='joining'&&result.sent&&!result.ok&&result.refused.length&&result.refused.every(r=>r.kind==='clock'))notify('relays');
    });
   }
   function beginJoin(change){
@@ -384,7 +384,7 @@ const OnlineRoom=(()=>{
    // The id is checked on arrival; the sender is proven by decryption, so the
    // slower signature check is skipped for room traffic.
    sub=pool.subscribe(filter,{verify:false,onEvent,onRelay});
-   unwatch=pool.watch(()=>{if(!closed)emit('relays')});
+   unwatch=pool.watch(()=>{if(!closed)notify('relays')});
   }
   function finish(why,sayGoodbye){
    if(closed)return finished;
@@ -394,7 +394,7 @@ const OnlineRoom=(()=>{
    if(announcer)tasks.push(announcer.close());
    env.clearTimeout(joinTimer);joinTimer=null;
    closeChannel();peerState=peerState?'left':null;
-   state='closed';reason=why||'closed';emit('closed');
+   state='closed';reason=why||'closed';notify('closed');
    // Give the goodbye and the listing removal a moment to leave before the
    // shared connections may be released.
    finished=new Promise(resolve=>{const timer=env.setTimeout(resolve,CLOSE_WAIT_MS);Promise.all(tasks).then(()=>{env.clearTimeout(timer);resolve()},()=>resolve())})
@@ -402,7 +402,7 @@ const OnlineRoom=(()=>{
    return finished;
   }
 
-  session.status=status;
+  session.status=sessionStatus;
   session.send=message=>{
    const ch=channel;
    if(closed||state!=='open'||!ch||ch.dead)throw Error('The online game is not connected.');
@@ -455,7 +455,7 @@ const OnlineRoom=(()=>{
    announcer=D.createAnnouncer(pool,env,{secret,room:session.room,code:session.code,listed:session.listed,info:setup.info});
    announcer.onState=listing=>{
     if(closed)return;
-    if(state==='connecting'&&listing.published)setState('waiting','listed');else emit('listing');
+    if(state==='connecting'&&listing.published)setState('waiting','listed');else notify('listing');
    };
    const resume=setup.resume;
    if(resume&&resume.seat){
@@ -468,7 +468,7 @@ const OnlineRoom=(()=>{
   }
   async function startGuest(){
    if(state==='finding'){
-    emit('finding');
+    notify('finding');
     const found=await D.lookupCode(pool,env,session.code,{rules:setup.rules,check:setup.check});
     if(closed)return;
     if(!found.listing){finish(found.reason||'not-found');return}
@@ -519,7 +519,7 @@ const OnlineRoom=(()=>{
   const hold=acquire(options,env),browser=D.createBrowser(hold.pool,env,{rules:options.rules,check:options.check},onChange);
   return{list:browser.list,state:browser.state,close(){browser.close();hold.release()}};
  }
- return{ROOM_KIND,VERSION,REASONS,supported,reasonText,relaySummary,defaultEnv,gzip,gunzip,hostRoom,joinRoom,browseRooms,validResume,
+ return{ROOM_KIND,VERSION,REASONS,supported,reasonText,relaySummary,defaultEnv:roomEnv,gzip,gunzip,hostRoom,joinRoom,browseRooms,validResume,
   limits:{CHUNK_BYTES,WINDOW,RECEIVE_AHEAD,FANOUT,MAX_MESSAGE_BYTES,MAX_PACKED_BYTES,MAX_BUFFERED_BYTES,GZIP_MIN_BYTES,STRANGER_MAX,REFUSE_PER_MINUTE},
   timing:{RTO_MS,RTO_MAX_MS,ACK_DELAY_MS,TICK_MS,KEEPALIVE_MS,QUIET_MS,STALL_MS,RESEND_GAP_MS,JOIN_RETRY_MS,CLOSE_WAIT_MS,POOL_LINGER_MS,STRANGER_WINDOW_MS,REFUSE_GAP_MS}};
 })();

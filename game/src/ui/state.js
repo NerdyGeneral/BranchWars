@@ -2,9 +2,11 @@
 'use strict';
 const E=window.BWEngine,$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function emptyLan(){return{active:false,room:'',token:'',after:0,outbox:[],busy:false,polling:false,failures:0,retryTimer:null}}
+// Online Game: one relay room session at a time; see network/online-play.js.
+function emptyOnline(){return{active:false,session:null,role:'',room:'',code:'',listed:true,state:'',status:null,away:'',label:'',reseat:false,resumed:false}}
 function emptyGh(){return{active:false,api:'',repo:'',branch:'',private:true,room:'',token:'',side:'',mine:0,published:0,seen:0,sha:'',etag:'',outbox:[],busy:false,sendFailures:0,pollFailures:0,retryTimer:null,cooldownUntil:0,lastWrite:0,lastContact:0,paused:false,polling:false}}
 
-let mode='ai',game=null,view=null,seat=0,draft=null,draftOwner='',lastCycle=0,lastResolutionId=0,privacyNext=null,pc=null,dc=null,p2pRole='',p2pConfig=null,storageWarned=false,lan=emptyLan(),handshakeTimer=null,handshakeTries=0,linkWatch=null,planAckTimer=null,linkText='',linkCls='warn',linkSession='',dropGrace=null,relinking=false,linkReady=false,lanIp='',gh=emptyGh(),ghPendingPlan=null,ghIncomingCommit=null;
+let mode='ai',game=null,view=null,seat=0,draft=null,draftOwner='',lastCycle=0,lastResolutionId=0,privacyNext=null,pc=null,dc=null,p2pRole='',p2pConfig=null,storageWarned=false,lan=emptyLan(),handshakeTimer=null,handshakeTries=0,linkWatch=null,planAckTimer=null,linkText='',linkCls='warn',linkSession='',dropGrace=null,relinking=false,linkReady=false,lanIp='',gh=emptyGh(),ghPendingPlan=null,ghIncomingCommit=null,online=emptyOnline();
 let workspaceTab='overview';
 // Lobby state belongs to the connection, never to simulation state or its RNG.
 let lobby=null,lobbyPending=null,lobbyDirty=false,lobbySettingsDirty=false;
@@ -17,7 +19,7 @@ let presentationCampaignState=null;
 function presentationCampaignIdentity(v=currentView()){
  if(!v){presentationCampaignState=null;return null;}
  const context={source:game,owner:v.me.id,mode:v.mode,scope:v.scope,scenario:v.scenario,
-  attempt:connectionAttempt,connection:featureConnectionGeneration,link:linkSession,repository:gh,lan};
+  attempt:connectionAttempt,connection:featureConnectionGeneration,link:linkSession,repository:gh,lan,online};
  const previous=presentationCampaignState;
  if(!previous||Object.entries(context).some(([key,value])=>previous[key]!==value)||
     v.cycle<previous.cycle||v.resolutionId<previous.resolution||previous.ended&&!v.gameOver){
@@ -42,4 +44,4 @@ function marketEntries(v){
 function toast(t){$('#toast').textContent=t;$('#toast').classList.remove('hidden');clearTimeout(toast.t);toast.t=setTimeout(()=>$('#toast').classList.add('hidden'),2600)}
 function show(id){if(id!=='#gameScreen'&&typeof closeGameHelp==='function')closeGameHelp(false);['#startScreen','#connectScreen','#lobbyScreen','#gameScreen','#gameOver'].forEach(x=>$(x).classList.add('hidden'));$(id).classList.remove('hidden')}
 function setStartMessage(t){$('#startMsg').textContent=t||''}
-function setMode(next){mode=next;$$('.mode').forEach(x=>x.classList.toggle('active',x.dataset.mode===mode));$('#aiSetup').classList.toggle('hidden',mode!=='ai');$('#hotseatSetup').classList.toggle('hidden',mode!=='hotseat');$('#lanSetup').classList.toggle('hidden',mode!=='lan');$('#p2pSetup').classList.toggle('hidden',mode!=='p2p');$('#ghGuide').classList.toggle('hidden',mode!=='gh');$('#ghSetup').classList.toggle('hidden',mode!=='gh');setStartMessage('');renderSetupBankIdentities()}
+function setMode(next){mode=next;$$('.mode').forEach(x=>x.classList.toggle('active',x.dataset.mode===mode));$('#aiSetup').classList.toggle('hidden',mode!=='ai');$('#hotseatSetup').classList.toggle('hidden',mode!=='hotseat');$('#lanSetup').classList.toggle('hidden',mode!=='lan');$('#p2pSetup').classList.toggle('hidden',mode!=='p2p');$('#ghGuide').classList.toggle('hidden',mode!=='gh');$('#ghSetup').classList.toggle('hidden',mode!=='gh');$('#onlineSetup').classList.toggle('hidden',mode!=='online');setStartMessage('');renderSetupBankIdentities();onlineSetPanel(mode==='online')}
