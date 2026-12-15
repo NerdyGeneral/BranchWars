@@ -1,7 +1,7 @@
 // Owner-only lifecycle desk. Versioned engine rules own prices, shared staff,
 // authored proximity and licenses; UI only compares and stages complete plans.
 let lifecycleUi={owner:null,campaign:null,cycle:null,signature:null,basePolicy:null,office:null,open:false,form:null,revision:0,notice:''};
-function lifecycleMoney(n){return '$'+Math.round(Number(n)||0).toLocaleString();}
+function lifecycleMoney(n){const r=Math.round(Number(n)||0);return (r<0?'−':'')+'$'+Math.abs(r).toLocaleString();}
 function lifecycleStaffTime(quarters){
  if(!Number.isFinite(quarters))return 'Unavailable';
  const whole=Math.floor(quarters/4),part=quarters%4*25;

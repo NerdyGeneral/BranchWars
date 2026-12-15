@@ -21,10 +21,23 @@ function monthlyPlanReview(v,plan=draft){
  if(unallocated!==0||Object.values(plan.allocation||{}).some(x=>!Number.isInteger(x)||x<0))add('allocation','Allocate your employees',unallocated>0?unallocated+' employee'+(unallocated===1?'':'s')+' remain'+(unallocated===1?'s':'')+' unallocated.':unallocated<0?Math.abs(unallocated)+' employee'+(Math.abs(unallocated)===1?' is':'s are')+' over-allocated.':'Staff allocations must be non-negative whole numbers.','operations','monthly','#staffGrid');
  const project=check('project-quote','Review project instructions','operations','projects','#projectGrid',()=>E.projectPlanStatus(p,plan,v));
  const quote=project?.quote||check('budget-quote','Review shared spending','operations','forecast','#planBudget',()=>E.planBudget(p,plan,v));
- if(quote&&(quote.discretionaryRemaining??quote.remaining)<0)add('budget','Reduce optional commitments','Optional spending exceeds available cash or capital room by '+cash(-(quote.discretionaryRemaining??quote.remaining))+'. Existing obligations remain owed.','operations','projects','#planBudget');
- if(project&&!project.eligible)add('projects','Resolve initiative conflict',project.reason,'operations','projects','#projectGrid');
+ // One spending overrun is one blocker. It names the limit that binds and lists
+ // each optional item with a link to its editor; initiative and office checks
+ // that fail only because of the same overrun are folded into it.
+ const limit=quote?planSpendingLimit(v,plan,quote):null;
+ if(limit?.over>0){
+  add('budget','Reduce optional commitments','Optional spending is over the '+limit.name+' by '+cash(limit.over)+'.'+(limit.items.length?' It includes '+limit.items.map(x=>x.label.toLowerCase()+' '+cash(x.amount)).join(', ')+'.':'')+' Existing obligations remain owed.','operations','projects','#planBudget');
+  const budget=blockers.find(x=>x.id==='budget'),routed=limit.items.filter(x=>x.route);
+  budget.links=routed.map(x=>({label:'Change '+x.label.toLowerCase(),...x.route}));
+  if(limit.items.length===1&&routed.length===1)Object.assign(budget,routed[0].route);
+ }
+ if(project&&!project.eligible&&!(limit?.over>0&&['cash','capital-reserve'].includes(project.code)))add('projects','Resolve initiative conflict',project.reason,'operations','projects','#projectGrid');
  const lifecycle=p.facilityLifecycle?check('facility-quote','Review office instructions','markets',null,'#facilityLifecyclePanel',()=>E.lifecycleInstructionQuote(v,p,plan)):null;
- if(lifecycle&&!lifecycle.status.eligible)add('facilities','Resolve office staffing or funding',lifecycle.status.reason,'markets',null,'#facilityLifecyclePanel');
+ const lifecycleOverrun=lifecycle&&!lifecycle.status.eligible&&!!lifecycle.policy&&PLAN_MONEY_REASONS.includes(lifecycle.status.reason);
+ if(lifecycle&&!lifecycle.status.eligible&&!(lifecycleOverrun&&limit?.over>0)){
+  add('facilities','Resolve office staffing or funding',planLimitReason(v,plan,lifecycle.status.reason),'markets',null,'#facilityLifecyclePanel');
+  if(lifecycleOverrun)Object.assign(blockers.find(x=>x.id==='facilities'),{workspace:'markets',view:'compare',context:{}});
+ }
  if(p.facilityExtensions)check('office-suite','Review commercial suite instructions','markets',null,'#facilityLifecyclePanel',()=>E.normalizeFacilityExtensionPlan(v,p,JSON.parse(JSON.stringify(plan))));
  if(p.sharedPremises){
   const premises=E.sharedPremisesPlanReview(v,p,plan);
@@ -89,6 +102,35 @@ function monthlyPlanReview(v,plan=draft){
   if(agency&&(p.agency.status==='active'||plan.agencyPolicy?.launch)&&agency.professional.phase!=='authorized')warnings.push({id:'agency-permission',title:'Agency delivery is not yet authorized',text:agency.professional.phase==='registration pending'?'Registration becomes ready in month '+agency.professional.readyCycle+'. Funded salaries and overhead still apply; no covers can be serviced before then.':'Registration or producer credentials are missing or overdue. Review qualified roles and maintenance. Ordinary Business bankers do not replace agency producers.',tab:'group',groupDesk:'agency',target:'#agencyDesk'});
  }
  return {blockers,warnings,quote,project,lifecycle,functions,unallocated};
+}
+// Display only: these read existing quotes and never change the plan.
+// Engine reasons for an office plan that fails only on money, not on rules.
+const PLAN_MONEY_REASONS=['Shared plan commitments exceed protected cash.','Maintenance and renovation exceed cash after other commitments and reserves.'];
+function planSpendingLimit(v,plan,quote){
+ const p=v.me,q=quote||E.planBudget(p,plan,v),cashRoom=q.discretionaryCashAvailable??q.cash,capitalRoom=q.discretionaryCapitalAvailable??q.capitalBudget;
+ const office=(p.facilityNetwork?.offices||[]).find(o=>o.closedCycle===null)?.id,initiative=E.planInitiatives(plan)[0];
+ const initiativeRoute=initiative&&typeof interfaceChangeRoute==='function'?interfaceChangeRoute(v,{path:['newProjects',initiative]}):null;
+ const parts=[['Advertising and sponsorship','advertising',{workspace:'strategy',view:'campaigns',context:{campaignType:'advertising'}}],
+  ['Office maintenance and renovation','facilityLifecycle',office?{workspace:'markets',view:'compare',context:{}}:null],['New initiatives','projects',initiativeRoute],
+  ['Research','research',{workspace:'strategy',view:'research',context:{}}],['Recruiting','recruiting',{workspace:'people',view:'recruitment',context:{}}],
+  ['Competitive action','action',{workspace:'strategy',view:'campaigns',context:{campaignType:'competitive'}}],['Training','training',{workspace:'people',view:'training',context:{}}],
+  ['Office conversion','facilityConversion',{workspace:'markets',view:'convert',context:{office:plan.facilityPolicy?.convert?.officeId}}],['Commercial suite construction','facilityExtensions',null],
+  ['Shared office construction','sharedPremises',null],['Purchased department work','departmentFunctions',{workspace:'people',view:'coverage',context:{}}],
+  ['Relationship offers','relationshipOffers',{workspace:'banking',view:'deposits',context:{objectId:'offers'}}],['Application processing','onboarding',{workspace:'banking',view:'deposits',context:{objectId:'applications'}}],
+  ['Product retirement','productRetirement',null]];
+ const items=parts.filter(([,key])=>Number(q[key])>0).map(([label,key,route])=>({label,amount:q[key],route})).sort((a,b)=>b.amount-a.amount);
+ const capital=Number.isFinite(capitalRoom)&&capitalRoom<cashRoom;
+ return {capital,name:capital?'capital spending limit':'cash available after obligations',over:Math.max(0,-(q.discretionaryRemaining??q.remaining)),items};
+}
+// The engine's office reasons name protected cash even when capital is the
+// limit that binds. Name the real limit and the gap instead.
+function planLimitReason(v,plan,reason){
+ if(!PLAN_MONEY_REASONS.includes(reason))return reason;
+ try{
+  const p=v.me,b=E.planBudget(p,plan,v),room=E.facilityLifecycleProtectedBudget(p,plan,b,v),cashRoom=p.stats.cash-(p.accounting?.accounts.payables||0)-room.mandatory-room.reserve;
+  const capital=Number.isFinite(b.capitalBudget)&&b.capitalBudget-room.mandatory<cashRoom;
+  return 'Optional spending is over the '+(capital?'capital spending limit':'cash left after obligations and the protected reserve')+(room.remaining<0?' by $'+Math.round(-room.remaining).toLocaleString('en-US'):'')+'.';
+ }catch(error){return reason;}
 }
 function navigatePlanReview(item){
  if(typeof expandedInterfaceEnabled==='function'&&expandedInterfaceEnabled(currentView()))return interfaceNavigate(item);

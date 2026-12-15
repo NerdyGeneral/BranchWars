@@ -79,7 +79,7 @@ function interfaceMarketsBudget(v,plan){
   return '<div class="im-quote-facts"><div><span>Whole-plan commitments</span><b>'+lifecycleMoney(b.total)+'</b></div><div><span>Available after protected commitments</span><b>'+lifecycleMoney(protectedCash.remaining)+'</b></div><div><span>Shared execution remaining</span><b>'+Number(b.freeCapacity).toFixed(2)+'</b></div></div>';
  }catch(error){return '<p class="im-status bad">'+esc(error.message)+'</p>';}
 }
-function interfaceMarketsStatus(result){return '<p class="im-status '+(result.eligible?'':'warn')+'" role="status">'+esc(result.eligible?'Fits the current monthly plan.':result.reason||'Unavailable in this campaign.')+'</p>';}
+function interfaceMarketsStatus(result){return '<p class="im-status '+(result.eligible&&!result.warning?'':'warn')+'" role="status">'+esc(result.warning||(result.eligible?'Fits the current monthly plan.':result.reason||'Unavailable in this campaign.'))+'</p>';}
 function interfaceMarketsButton(label,action,{disabled=false,primary=false,danger=false}={}){return '<button type="button" class="btn'+(primary?' primary':'')+(danger?' danger':'')+'" data-im-action="'+esc(action)+'"'+(disabled?' disabled':'')+'>'+esc(label)+'</button>';}
 function interfaceMarketsLink(label,view,context={},note=''){return '<button type="button" class="im-row" data-im-view="'+esc(view)+'" data-im-context="'+esc(JSON.stringify(context))+'"><span><b>'+esc(label)+'</b>'+(note?'<small>'+esc(note)+'</small>':'')+'</span><span aria-hidden="true">→</span></button>';}
 function interfaceMarketsFacts(rows){return '<dl class="im-facts">'+rows.map(([name,value])=>'<div><dt>'+esc(name)+'</dt><dd>'+esc(value)+'</dd></div>').join('')+'</dl>';}
@@ -132,9 +132,29 @@ function interfaceMarketsLifecycleProposal(v,office,form,action='settings'){
  if(action==='renovate'){policy.renovate=office.id;policy.cancel=null;}
  if(action==='cancel'){policy.renovate=null;policy.cancel=office.id;}
  if(action==='clear'){policy.renovate=null;policy.cancel=null;}
+ return interfaceMarketsLifecycleResult(v,plan,action==='settings');
+}
+// An over-limit plan must still accept cuts, or the player is locked out of
+// Ready. Office settings that raise neither commitments nor execution load can
+// always be staged, with a warning; Ready stays blocked until the whole plan
+// fits, and the engine still checks every instruction at resolution.
+function interfaceMarketsLifecycleResult(v,plan,settings){
  const review=E.lifecycleInstructionQuote(v,v.me,plan);
  if(review.policy)plan.facilityLifecyclePolicy=interfaceMarketsCopy(review.policy);
- return {eligible:review.status.eligible,reason:review.status.reason,plan,review};
+ const result={eligible:review.status.eligible,reason:planLimitReason(v,plan,review.status.reason),plan,review};
+ if(result.eligible||!settings||!review.policy)return result;
+ const before=E.planBudget(v.me,interfaceMarketsPlan(v,{values:{}}),v),after=E.planBudget(v.me,plan,v);
+ if(after.total>before.total||after.load>before.load||JSON.stringify(plan.facilityLifecyclePolicy)===JSON.stringify(draft.facilityLifecyclePolicy||E.defaultFacilityLifecyclePlan(v.me)))return result;
+ return {...result,eligible:true,warning:'You can add this change: it does not raise your commitments. The plan is still blocked: '+result.reason+' Make further cuts before Ready.'};
+}
+function interfaceMarketsMaintenanceLabel(key){return key[0].toUpperCase()+key.slice(1)+' · '+Math.round(E.FacilityLifecycle.modes[key].spend*12)+'% upkeep';}
+function interfaceMarketsNetworkPlan(v,mode){
+ const plan=interfaceMarketsCopy(draft);
+ if(mode.startsWith('maintenance:')){
+  plan.facilityLifecyclePolicy=interfaceMarketsCopy(draft.facilityLifecyclePolicy||E.defaultFacilityLifecyclePlan(v.me));
+  for(const o of v.me.facilityNetwork.offices)if(o.closedCycle===null&&plan.facilityLifecyclePolicy.offices[o.id])plan.facilityLifecyclePolicy.offices[o.id].maintenance=mode.slice(12);
+ }else plan.facilityLifecyclePolicy=(mode==='reset'?{policy:E.defaultFacilityLifecyclePlan(v.me)}:E.facilityLifecycleStaffProposal(v,v.me,plan)).policy;
+ return interfaceMarketsLifecycleResult(v,plan,true);
 }
 function interfaceMarketsOfficeControls(v,o,view){
  if(!v.me.facilityLifecycle)return {html:'<p class="im-status">This saved campaign does not track individual office condition or assignments.</p>',actions:{}};
@@ -151,7 +171,7 @@ function interfaceMarketsOfficeControls(v,o,view){
   }
   h+='</div><p class="im-caption">Business and wealth may draw from the same pool. Customer service, credit and department duties can reserve time before it reaches these offices.</p>'+interfaceMarketsCrossLink('Manage employment and bank allocations','people','staff',{market:o.market,office:o.id});
  }else if(view==='maintenance'){
-  h+='<h3>Maintenance &amp; hub support</h3><div class="im-options horizontal" role="group" aria-label="Maintenance level">'+Object.entries(E.FacilityLifecycle.modes).map(([key,d])=>'<button type="button" class="btn" data-im-value="'+esc(key)+'" data-im-path="'+esc(JSON.stringify(path('maintenance')))+'" aria-pressed="'+(value(path('maintenance'),row.maintenance)===key)+'"'+(locked?' disabled':'')+'>'+esc(key[0].toUpperCase()+key.slice(1))+' · '+Math.round(d.spend*12)+'% upkeep</button>').join('')+'</div><p>Basic and full maintenance reduce ongoing wear. Renovation is a separate paid project that restores condition after completion.</p><h4>Nearby support hub</h4>';
+  h+='<h3>Maintenance &amp; hub support</h3><div class="im-options horizontal" role="group" aria-label="Maintenance level">'+Object.keys(E.FacilityLifecycle.modes).map(key=>'<button type="button" class="btn" data-im-value="'+esc(key)+'" data-im-path="'+esc(JSON.stringify(path('maintenance')))+'" aria-pressed="'+(value(path('maintenance'),row.maintenance)===key)+'"'+(locked?' disabled':'')+'>'+esc(interfaceMarketsMaintenanceLabel(key))+'</button>').join('')+'</div><p>Basic and full maintenance reduce ongoing wear. Renovation is a separate paid project that restores condition after completion.</p><h4>Nearby support hub</h4>';
   const hubs=review.nearbyHubIds?.[o.id]||[];
   h+='<div class="im-options">'+[null,...hubs].map(id=>'<button type="button" class="im-row" data-im-path="'+esc(JSON.stringify(path('hubId')))+'" data-im-value="'+esc(id||'')+'" aria-pressed="'+(value(path('hubId'),row.hubId)===id)+'"'+(locked?' disabled':'')+'>'+esc(id?interfaceMarketsOfficeName(v,id):'No hub support')+'</button>').join('')+'</div><p class="im-caption">Support transfers finite regional hub capacity; it does not duplicate employees or capacity.</p>';
  }else{
@@ -299,12 +319,13 @@ function interfaceMarketsCompare(v){
  let h='<h3>Office network</h3><div class="im-table-scroll"><table><thead><tr><th>Office</th><th>Condition</th><th>Upkeep / month</th><th>Deposit capacity</th><th>Loan capacity</th></tr></thead><tbody>'+offices.map(o=>{const m=interfaceMarketsMetric(v,o),r=v.me.facilityLifecycle?.records[o.id];return '<tr><th>'+interfaceMarketsLink(facilityUiModel(o.model),'office',{market:o.market,office:o.id},v.territories[o.market]?.name+' · '+facilityUiOfficeLabel(o))+'</th><td>'+(r?(r.conditionBp/100).toFixed(0)+'%':'—')+'</td><td>'+(m?lifecycleMoney(m.expense):'—')+'</td><td>'+(m?lifecycleMoney(m.depositCapacity):'—')+'</td><td>'+(m?lifecycleMoney(m.loanCapacity):'—')+'</td></tr>';}).join('')+'</tbody></table></div>';
  const actions={};
  if(v.me.facilityLifecycle){h+='<h4>Network staffing</h4><p>Prepare an allocation across all offices using the existing bank workforce. This does not hire employees. Inspect proposed assignments before applying them.</p><div class="im-actions">'+interfaceMarketsButton('Prepare staffing proposal','prepare-network',{disabled:v.me.submitted||v.gameOver})+interfaceMarketsButton('Prepare reset to active settings','prepare-reset',{disabled:v.me.submitted||v.gameOver})+'</div>';
+  const locked=v.me.submitted||v.gameOver,current=draft.facilityLifecyclePolicy||E.defaultFacilityLifecyclePlan(v.me);
+  h+='<h4>Network maintenance</h4><p>Set one maintenance level at every office. Lower maintenance saves upkeep now; offices wear faster.</p><div class="im-actions">'+Object.keys(E.FacilityLifecycle.modes).map(key=>interfaceMarketsButton('All offices: '+interfaceMarketsMaintenanceLabel(key),'prepare-maintenance-'+key,{disabled:locked})).join('')+'</div>';
   if(form.mode){try{
-   const plan=interfaceMarketsCopy(draft),proposal=form.mode==='reset'?{policy:E.defaultFacilityLifecyclePlan(v.me)}:E.facilityLifecycleStaffProposal(v,v.me,plan);plan.facilityLifecyclePolicy=proposal.policy;
-   const q=E.lifecycleInstructionQuote(v,v.me,plan),result={eligible:q.status.eligible,reason:q.status.reason,plan};
-   h+='<h4>'+esc(form.mode==='reset'?'Reset all network instructions':'Proposed office assignments')+'</h4><div class="im-table-scroll"><table><thead><tr><th>Office</th>'+E.FacilityLifecycle.ROLES.map(role=>'<th>'+esc(lifecycleRole(role))+' time</th>').join('')+'</tr></thead><tbody>'+offices.map(o=>'<tr><th>'+esc(interfaceMarketsOfficeName(v,o.id))+'</th>'+E.FacilityLifecycle.ROLES.map(role=>'<td>'+esc(lifecycleStaffTime(proposal.policy.offices[o.id].staffQuarters[role]))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'+
-    (form.mode==='reset'?'<p class="im-status warn">This restores all office assignments, maintenance and hub links to active settings and removes staged renovation/cancellation orders throughout the bank.</p>':'<p class="im-caption">Maintenance, hub links and existing work instructions are retained. Each row shares the same finite bank role pools.</p>')+interfaceMarketsStatus(result)+interfaceMarketsBudget(v,plan)+interfaceMarketsButton('Update network plan','network',{primary:true,disabled:!result.eligible||v.me.submitted||v.gameOver})+' '+interfaceMarketsButton('Discard proposal','discard');
-   actions.network=now=>{const plan=interfaceMarketsCopy(draft),q=form.mode==='reset'?{policy:E.defaultFacilityLifecyclePlan(now.me)}:E.facilityLifecycleStaffProposal(now,now.me,plan);plan.facilityLifecyclePolicy=q.policy;const r=E.lifecycleInstructionQuote(now,now.me,plan);return {eligible:r.status.eligible,reason:r.status.reason,plan};};
+   const result=interfaceMarketsNetworkPlan(v,form.mode),policy=result.plan.facilityLifecyclePolicy,maintenance=form.mode.startsWith('maintenance:');
+   h+='<h4>'+esc(form.mode==='reset'?'Reset all network instructions':maintenance?'Maintenance at every office':'Proposed office assignments')+'</h4><div class="im-table-scroll"><table><thead><tr><th>Office</th>'+(maintenance?'<th>Maintenance now</th><th>After this change</th>':E.FacilityLifecycle.ROLES.map(role=>'<th>'+esc(lifecycleRole(role))+' time</th>').join(''))+'</tr></thead><tbody>'+offices.map(o=>'<tr><th>'+esc(interfaceMarketsOfficeName(v,o.id))+'</th>'+(maintenance?'<td>'+esc(interfaceMarketsMaintenanceLabel(current.offices[o.id].maintenance))+'</td><td>'+esc(interfaceMarketsMaintenanceLabel(policy.offices[o.id].maintenance))+'</td>':E.FacilityLifecycle.ROLES.map(role=>'<td>'+esc(lifecycleStaffTime(policy.offices[o.id].staffQuarters[role]))+'</td>').join(''))+'</tr>').join('')+'</tbody></table></div>'+
+    (form.mode==='reset'?'<p class="im-status warn">This restores all office assignments, maintenance and hub links to active settings and removes staged renovation/cancellation orders throughout the bank.</p>':maintenance?'<p class="im-caption">Staff assignments, hub links and renovation orders are kept.</p>':'<p class="im-caption">Maintenance, hub links and existing work instructions are retained. Each row shares the same finite bank role pools.</p>')+interfaceMarketsStatus(result)+interfaceMarketsBudget(v,result.plan)+interfaceMarketsButton('Update network plan','network',{primary:true,disabled:!result.eligible||locked})+' '+interfaceMarketsButton('Discard proposal','discard');
+   actions.network=now=>interfaceMarketsNetworkPlan(now,form.mode);
   }catch(error){h+='<p class="im-status warn">'+esc(error.message)+'</p>';}}
  }
  const closed=v.me.facilityNetwork?.offices.filter(o=>o.closedCycle!==null)||[];if(closed.length)h+='<h4>Closed offices</h4><ul>'+closed.map(o=>'<li>'+esc(facilityUiModel(o.model)+' · '+v.territories[o.market]?.name+' · '+facilityUiOfficeLabel(o)+' · closed month '+o.closedCycle)+'</li>').join('')+'</ul>';
@@ -358,11 +379,12 @@ function renderInterfaceMarkets(v,route,mount){
   if(action==='discard'){if(content.formKey)delete interfaceMarketsState.forms[content.formKey];refresh();return;}
   if(!interfaceMarketsCurrent(token))return;
   if(['staff-reference','staff-clear'].includes(action)&&office&&view==='staff'){const form=interfaceMarketsForm(currentView(),content.formKey),reference=currentView().me.facilityExtensions?E.facilityExtensionStaffReference(currentView().me,office):E.FacilityLifecycle.CATALOG[office.model].staffQuarters;for(const role of E.FacilityLifecycle.ROLES)form.values[JSON.stringify(['facilityLifecyclePolicy','offices',office.id,'staffQuarters',role])]=action==='staff-clear'?0:(reference[role]||0)/4;refresh();return;}
-  if(['prepare-focus','prepare-cancel','prepare-remove','prepare-network','prepare-reset','prepare-premises-reset'].includes(action)){
+  if(['prepare-focus','prepare-cancel','prepare-remove','prepare-network','prepare-reset','prepare-premises-reset'].includes(action)||action.startsWith('prepare-maintenance-')){
    const form=interfaceMarketsForm(currentView(),content.formKey);
    if(action==='prepare-focus')form.focus=!form.focus;
    else if(action==='prepare-premises-reset')form.reset=true;
    else if(action==='prepare-network'||action==='prepare-reset')form.mode=action==='prepare-network'?'proposal':'reset';
+   else if(action.startsWith('prepare-maintenance-'))form.mode='maintenance:'+action.slice(20);
    else form.action=action.slice(8);refresh();return;
   }
   const proposal=content.actions[action];if(proposal)interfaceMarketsStage(token,proposal,content.formKey);
