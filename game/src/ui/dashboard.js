@@ -6,8 +6,8 @@ const MAP_LINKS=[['downtown','northside'],['downtown','industrial'],['downtown',
 function unassigned(v){return v.me.stats.staff-Object.values(draft.allocation).reduce((a,b)=>a+b,0)}
 function planReady(v){return !!draft.focus&&!!draft.decision&&unassigned(v)===0}
 function renderCompetitiveActions(v){
- const quote=E.planBudget(v.me,draft,v),rival=v.competitiveActions[v.rival.lastCompetitiveAction]||v.competitiveActions.none;
- $('#competitiveBrief').innerHTML=`<div><span>FOCUS MARKET</span><b>${esc(v.territories[draft.focus].name)}</b></div><div><span>COMMITTED SPEND · ENTIRE PLAN</span><b>${money(quote.total)}</b><div class="micro muted">Action ${money(quote.action)} · Initiatives ${money(quote.projects)} · Research ${money(quote.research)} · Recruiting ${money(quote.recruiting)}</div></div><div><span>LAST RIVAL ACTION</span><b>${esc(rival.name)}</b><div class="micro muted">Known only after resolution</div></div>`;
+ const quote=E.planBudget(v.me,draft,v),call=executiveCallPayment(v),rival=v.competitiveActions[v.rival.lastCompetitiveAction]||v.competitiveActions.none;
+ $('#competitiveBrief').innerHTML=`<div><span>FOCUS MARKET</span><b>${esc(v.territories[draft.focus].name)}</b></div><div><span>PLANNED SPEND · FROM SPENDING ROOM</span><b>${money(quote.total)}</b><div class="micro muted">Action ${money(quote.action)} · Initiatives ${money(quote.projects)} · Research ${money(quote.research)} · Recruiting ${money(quote.recruiting)}${call?` · Executive call ${money(call)} paid on resolution, outside spending room`:''}</div></div><div><span>LAST RIVAL ACTION</span><b>${esc(rival.name)}</b><div class="micro muted">Known only after resolution</div></div>`;
  $('#competitiveActions').innerHTML=Object.entries(v.competitiveActions).map(([key,a])=>{const selected=draft.competitiveAction===key,poor=quote.discretionaryRemaining!==undefined?(key==='none'?false:quote.discretionaryRemaining+quote.action-a.cost<0):quote.total-quote.action+a.cost>quote.cash,influence=a.minInfluence&&v.me.stats.influence<a.minInfluence,disabled=v.me.submitted||(!!v.me.departmentOffice&&!!v.gameOver)||(!selected&&(poor||influence)),why=poor?(quote.discretionaryRemaining!==undefined?'Not enough optional spending room after existing obligations. Reduce another optional commitment first.':'Not enough uncommitted cash. Reduce another commitment first.'):influence?`Requires ${a.minInfluence} influence.`:a.desc;return`<button type="button" class="competitive-action ${selected?'selected':''}" data-competitive-action="${key}" ${disabled?'disabled':''}><span class="action-head"><span>${esc(a.name)}</span><span>${money(a.cost)}</span></span><span class="action-meta">${esc(a.kind.toUpperCase())} · COUNTER: ${esc(a.counter)}</span><span class="action-meta">${esc(why)}</span></button>`}).join('');
  const campaign=v.me.departmentOffice?(game||view):null,signature=v.me.departmentOffice?JSON.stringify(draft):null;
  $$('[data-competitive-action]').forEach(b=>b.addEventListener('click',()=>{
@@ -200,9 +200,16 @@ function renderPlanBudget(v){
 function renderThreatBoard(v){$('#threatBoard').innerHTML=(v.competitiveForecast||[]).map(x=>`<div class="threat-line ${x.severity==='stable'?'':esc(x.severity)}"><b>${esc(x.title)}</b><div>${esc(x.text)}</div></div>`).join('')}
 // Core header: the Expanded header's "Available to spend" (cash left after this
 // month's planned commitments and protected reserves).
+function coreSpendingRoom(v){return bankFinancialOverview(v,monthlyPlanReview(v)).room;}
+// The selected executive response is paid when the call resolves. It is quoted
+// beside the spending room, never deducted from it.
+function executiveCallPayment(v){
+ if(!draft?.decision||!v.event)return 0;
+ try{return Math.max(0,Number(E.decisionQuote(v.me,v.event,draft.decision).paid)||0);}catch(error){return 0;}
+}
 function renderCoreSpendable(v){
  const el=$('#mySpendable');if(!el)return;
- try{const f=bankFinancialOverview(v,monthlyPlanReview(v));el.textContent=Number.isFinite(f.room)?money(f.room):'Unavailable';el.className=f.room<0?'bad':'';el.title='Cash left after this month’s planned commitments and protected reserves';}
+ try{const room=coreSpendingRoom(v),call=executiveCallPayment(v);el.textContent=Number.isFinite(room)?money(room):'Unavailable';el.className=room<0?'bad':'';el.title='Cash left after this month’s planned commitments and protected reserves'+(call?'. The executive call’s '+money(call)+' is paid when the call resolves and is not deducted here':'');}
  catch(error){el.textContent='Unavailable';el.className='';el.title=error.message;}
 }
 // The capital figure turns amber before the ratio crosses its tier floor, and
