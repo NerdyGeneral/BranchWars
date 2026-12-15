@@ -6,8 +6,9 @@ const interfacePanelHomes=new Map();
 let interfaceHeaderObserver=null;
 let interfaceTickerPaused=false;
 function interfaceHeaderSpacing(){
- const header=$('#interfaceHeader'),measure=()=>{const height=header?.getBoundingClientRect?.().height;if(Number.isFinite(height))document.documentElement?.style?.setProperty('--interface-header-height',height+'px');};
- measure();if(!interfaceHeaderObserver&&typeof ResizeObserver==='function'&&header){interfaceHeaderObserver=new ResizeObserver(measure);interfaceHeaderObserver.observe(header);}
+ // The header only stays pinned on roomy screens (interface-shell.css); when it scrolls away, nothing needs clearing.
+ const header=$('#interfaceHeader'),measure=()=>{const height=header?.getBoundingClientRect?.().height,pinned=typeof getComputedStyle!=='function'||getComputedStyle(header).position==='sticky';if(Number.isFinite(height))document.documentElement?.style?.setProperty('--interface-header-height',(pinned?height:0)+'px');};
+ measure();if(!interfaceHeaderObserver&&typeof ResizeObserver==='function'&&header){interfaceHeaderObserver=new ResizeObserver(measure);interfaceHeaderObserver.observe(header);window.addEventListener?.('resize',measure);}
 }
 function expandedInterfaceEnabled(v){return !!(v?.me?.financialGroup||v?.financialGroupVersion);}
 function interfaceToken(v=currentView()){
