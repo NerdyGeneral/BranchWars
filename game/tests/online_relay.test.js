@@ -207,17 +207,89 @@ test('the paced fallback relay only gets listings, slowly, and never room traffi
   pool.stop();
 });
 
-test('relays refusing our timestamps point at this computer clock', async () => {
+test('a clock a little off is corrected from relay refusals; only a hopeless one is reported', async () => {
+  // Real relays drop short-lived events about a minute old: a computer two minutes slow.
   const world = relayWorld(online);
-  const env = world.env(9), skewed = { ...env, now: () => world.clock.now() + 2 * 3600 * 1000 };
-  const pool = R.createPool({ urls: world.relays, env: skewed }).start();
+  for (const relay of world.net.relays.values()) relay.ephemeralMaxAgeS = 60;
+  const env = world.env(9), slow = { ...env, now: () => world.clock.now() - 120 * 1000 };
+  const pool = R.createPool({ urls: world.relays, env: slow }).start();
   await world.clock.advance(200);
-  const pending = pool.publish(C.signEvent({ created_at: Math.floor(skewed.now() / 1000), kind: 21420, tags: [], content: 'late' }, SECRET, new Uint8Array(32)));
+  assert.equal(pool.stamp(21420), Math.floor(slow.now() / 1000) + R.timing.EPHEMERAL_LEAD_S, 'short-lived events are stamped a little ahead');
+  const first = pool.publish(C.signEvent({ created_at: pool.stamp(21420), kind: 21420, tags: [], content: 'early' }, SECRET, new Uint8Array(32)));
   await world.clock.advance(500);
-  const result = await pending;
-  assert.equal(result.ok, false);
-  assert(result.refused.every(r => r.kind === 'clock'));
-  assert.equal(pool.status().clock, true);
+  const refused = await first;
+  assert.equal(refused.ok, false);
+  assert(refused.refused.every(r => r.kind === 'clock'));
+  assert.equal(pool.status().clock, false, 'one correction step is tried before the player is told');
+  assert.equal(pool.status().clockOffset, R.timing.CLOCK_STEP_S, 'moved once although three relays refused the same event');
+  const second = pool.publish(C.signEvent({ created_at: pool.stamp(21420), kind: 21420, tags: [], content: 'again' }, SECRET, new Uint8Array(32)));
+  await world.clock.advance(500);
+  assert.equal((await second).ok, true, 'the corrected stamp is accepted');
+  assert.equal(pool.status().clock, false);
+  pool.stop();
+
+  // Hours off: the correction runs out and the clock problem is reported.
+  const far = relayWorld(online);
+  const fast = { ...far.env(10), now: () => far.clock.now() + 2 * 3600 * 1000 };
+  const pool2 = R.createPool({ urls: far.relays, env: fast }).start();
+  await far.clock.advance(200);
+  let result = null, rounds = 0;
+  while (!pool2.status().clock && rounds < 20) {
+    rounds++;
+    const pending = pool2.publish(C.signEvent({ created_at: pool2.stamp(21420), kind: 21420, tags: [], content: 'late' + rounds }, SECRET, new Uint8Array(32)));
+    await far.clock.advance(500);
+    result = await pending;
+    assert.equal(result.ok, false);
+    assert(result.refused.every(r => r.kind === 'clock'));
+  }
+  assert.equal(pool2.status().clock, true, 'reported after ' + rounds + ' rounds');
+  assert(rounds <= 7, 'the correction gives up within a few rounds: ' + rounds);
+  assert.equal(pool2.status().clockOffset, -R.timing.CLOCK_MAX_S);
+  assert.equal(R.clockDirection('invalid: created_at too late', 30078), 'ahead');
+  assert.equal(R.clockDirection('invalid: ephemeral event expired', 21420), 'behind');
+  assert.equal(R.clockDirection('invalid: created_at is too far off', 21420), 'behind');
+  assert.equal(R.clockDirection('invalid: created_at is too far off', 30078), '');
+  pool2.stop();
+});
+
+test('a socket that stays open but stops answering is closed and reconnected', async () => {
+  const world = relayWorld(online, { relays: ['wss://one.test', 'wss://two.test'] });
+  const pool = R.createPool({ urls: world.relays, env: world.env(12) }).start();
+  await world.clock.advance(500);
+  assert.equal(pool.status().connected, 2);
+  const one = world.net.relays.get('wss://one.test');
+  const zombie = [...one.sockets][0];
+  // Frames still go out, but nothing comes back, and no close ever arrives.
+  one.sockets.delete(zombie);
+  zombie.send = () => {};
+  assert.equal(zombie.readyState, 1);
+  const opened = () => world.net.sockets.filter(s => s.url === 'wss://one.test').length;
+  await world.clock.advance(R.timing.IDLE_PING_MS + R.timing.PING_CHECK_MS + R.timing.PING_ANSWER_MS + 5000);
+  assert.equal(opened(), 2, 'a new socket was opened');
+  assert.equal(pool.status().connected, 2);
+  // Busy sockets are caught by unanswered publishes even sooner.
+  const two = world.net.relays.get('wss://two.test');
+  const quiet = [...two.sockets][0];
+  two.sockets.delete(quiet); quiet.send = () => {};
+  for (let i = 0; i < R.timing.MAX_SILENT_TIMEOUTS; i++) pool.publish(signed(world.clock), { urls: ['wss://two.test'] });
+  await world.clock.advance(R.timing.PUBLISH_TIMEOUT_MS + 3000);
+  assert.equal(world.net.sockets.filter(s => s.url === 'wss://two.test').length, 2);
+  await world.clock.advance(3000);
+  assert.equal(pool.status().connected, 2);
+  pool.stop();
+});
+
+test('with every relay unreachable the status says so', async () => {
+  const world = relayWorld(online, { relays: ['wss://gone.test', 'wss://away.test'] });
+  for (const relay of world.net.relays.values()) relay.up = false;
+  const pool = R.createPool({ urls: world.relays, env: world.env(13) }).start();
+  assert.equal(pool.status().unreachable, false, 'not before every relay was tried');
+  await world.clock.advance(2000);
+  assert.equal(pool.status().unreachable, true);
+  assert.match(online.OnlineRoom.relaySummary(pool.status()), /Cannot reach any relay server/);
+  for (const relay of world.net.relays.values()) relay.up = true;
+  await world.clock.advance(R.timing.BACKOFF_MAX_MS);
+  assert.equal(pool.status().unreachable, false);
   pool.stop();
 });
 
@@ -241,5 +313,20 @@ test('idle sockets get a rare, tiny keepalive and inbound floods are capped', as
   for (let i = 0; i < R.timing.INBOUND_MAX_EVENTS + 50; i++) one.push(socket, ['EVENT', sub.id, signed(world.clock)], 1);
   await world.clock.advance(50);
   assert.equal(got.length, R.timing.INBOUND_MAX_EVENTS);
+  // A trusted author (the seated rival) keeps its own budget during a flood.
+  const friendSecret = '33'.repeat(32), friend = C.publicKey(friendSecret);
+  sub.trust([friend]);
+  for (let i = 0; i < 50; i++) one.push(socket, ['EVENT', sub.id, signed(world.clock)], 1);
+  const fromFriend = C.signEvent({ created_at: Math.floor(world.clock.now() / 1000), kind: 21420, tags: [], content: 'from the rival' }, friendSecret, new Uint8Array(32));
+  one.push(socket, ['EVENT', sub.id, fromFriend], 2);
+  await world.clock.advance(50);
+  assert(got.includes(fromFriend.id), 'the rival is heard although strangers used up their budget');
+  // Events the subscription did not ask for do not count against the budget at all.
+  await world.clock.advance(R.timing.INBOUND_WINDOW_MS + 100);
+  const before = got.length;
+  for (let i = 0; i < R.timing.INBOUND_MAX_EVENTS + 50; i++) one.push(socket, ['EVENT', sub.id, signed(world.clock, { kind: 1 })], 1);
+  one.push(socket, ['EVENT', sub.id, signed(world.clock)], 2);
+  await world.clock.advance(50);
+  assert.equal(got.length, before + 1);
   pool.stop();
 });

@@ -31,8 +31,8 @@ function setupBankIdentity(number,name,preview=false){return readBankIdentityFie
 let bankIdentityPreviewMode='',bankIdentityPreviewNameField=null;
 function renderSetupBankIdentities(event){
  if(bankIdentityPreviewMode!==mode){bankIdentityPreviewMode=mode;bankIdentityPreviewNameField=null;}
- if(event?.target?.id&&['aiName','hotName1','lanHostName','lanGuestName','hostName','guestName','ghHostName','ghGuestName'].includes(event.target.id))bankIdentityPreviewNameField='#'+event.target.id;
- const hostNames={ai:'#aiName',hotseat:'#hotName1',lan:'#lanHostName',p2p:'#hostName',gh:'#ghHostName'},name1=$(bankIdentityPreviewNameField||hostNames[mode]||'#aiName')?.value||'Your Bank';
+ if(event?.target?.id&&['aiName','hotName1','lanHostName','lanGuestName','hostName','guestName','ghHostName','ghGuestName','onlineBank'].includes(event.target.id))bankIdentityPreviewNameField='#'+event.target.id;
+ const hostNames={ai:'#aiName',hotseat:'#hotName1',lan:'#lanHostName',p2p:'#hostName',gh:'#ghHostName',online:'#onlineBank'},name1=$(bankIdentityPreviewNameField||hostNames[mode]||'#aiName')?.value||'Your Bank';
  $('#rivalIdentitySetup')?.classList.toggle('hidden',!['ai','hotseat'].includes(mode));
  const name2=mode==='hotseat'?$('#hotName2')?.value||'Second Bank':'Synergy Holdings AI';
  for(const [number,name] of [[1,name1],[2,name2]]){
@@ -49,7 +49,7 @@ function renderLobbyIdentityPreview(){
 }
 function initializeBankIdentityControls(){
  for(const id of ['#bankColor1','#bankColor2','#bankCrest1','#bankCrest2','#bankMonogram1','#bankMonogram2',
-  '#aiName','#hotName1','#hotName2','#lanHostName','#lanGuestName','#hostName','#guestName','#ghHostName','#ghGuestName'])
+  '#aiName','#hotName1','#hotName2','#lanHostName','#lanGuestName','#hostName','#guestName','#ghHostName','#ghGuestName','#onlineBank'])
   $(id)?.addEventListener('input',renderSetupBankIdentities);
  for(const key of Object.keys(bankLogoDrafts)){
   $('#'+key+'LogoFile')?.addEventListener('change',event=>{const file=event.target.files?.[0];event.target.value='';if(file)uploadBankLogo(key,file);});

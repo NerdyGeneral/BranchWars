@@ -29,7 +29,18 @@ const OnlineRelay=(()=>{
  const RATE_LIMIT_PAUSE_MS=60000,BAN_PAUSE_MS=600000,INBOUND_WINDOW_MS=10000,INBOUND_MAX_EVENTS=400,SEEN_LIMIT=1500;
  // Some networks and relays drop sockets that stay silent for about 100 s; a tiny
  // lookup on an otherwise idle socket keeps it open without chatter.
- const IDLE_PING_MS=45000,PING_CHECK_MS=15000,PING_ID='bwping';
+ // A socket can also stay open while nothing gets through any more (a hung relay
+ // or a silently dropped connection): a lookup that gets no answer, or several
+ // unanswered publishes in a row, closes it so the normal backoff reconnects.
+ const IDLE_PING_MS=45000,PING_CHECK_MS=15000,PING_ANSWER_MS=15000,MAX_SILENT_TIMEOUTS=3,PING_ID='bwping';
+ // Relays refuse events whose created_at is far from their own clock, and drop
+ // short-lived (ephemeral) events after about a minute. Ephemeral events (room
+ // traffic, whose receivers ignore created_at) are stamped a little ahead, and a
+ // refusal that says which way we are off moves a learned correction for them
+ // (doubling steps, capped) before the player is told to fix the computer's
+ // clock. Listings keep this computer's own time: other players rank and age
+ // them, and relays accept them minutes off.
+ const EPHEMERAL_LEAD_S=30,CLOCK_STEP_S=60,CLOCK_MAX_S=900;
  const ZERO_ID='0'.repeat(64);
 
  // Accepts wss:// anywhere and ws:// for this computer only (local test relays).
@@ -92,6 +103,16 @@ const OnlineRelay=(()=>{
   if(/duplicate/.test(text))return'duplicate';
   return'other';
  }
+ const ephemeral=kind=>kind>=20000&&kind<30000;
+ // Which way a clock refusal says our timestamp was off: 'behind' (too old),
+ // 'ahead' (too new) or '' when the relay does not say.
+ function clockDirection(message,kind){
+  const text=String(message||'').toLowerCase();
+  if(/too late|in the future|too new|newer than|too far ahead/.test(text))return'ahead';
+  if(/event expired|too old|too early|older than|expired/.test(text))return'behind';
+  // A vague answer about a short-lived event almost always means "too old".
+  return ephemeral(kind)&&/created_at|too far|timestamp/.test(text)?'behind':'';
+ }
  function defaultEnv(){
   const g=globalThis;
   return{WebSocket:g.WebSocket,setTimeout:(fn,ms)=>g.setTimeout(fn,ms),clearTimeout:id=>g.clearTimeout(id),now:()=>Date.now(),
@@ -105,22 +126,25 @@ const OnlineRelay=(()=>{
   const parsed=parseRelayList(options.urls&&options.urls.length?options.urls:DEFAULT_RELAYS);
   const relays=parsed.urls.map(url=>({url,profile:profile(url),ws:null,state:'idle',attempts:0,timer:null,connectTimer:null,openedAt:0,lastSent:0,error:'',notice:'',
    pending:new Map(),ready:new Set(),outbox:[],tokens:profile(url).burst,refilledAt:0,drainTimer:null,
-   limitedUntil:0,restricted:false,clockKind:null,inbound:[],dropped:0,subRetry:new Map()}));
+   limitedUntil:0,restricted:false,clockKind:null,inbound:[],trustedInbound:[],dropped:0,subRetry:new Map(),lastReceived:0,pingAt:0,timeouts:0}));
   const subs=new Map();
-  let started=false,stopped=false,subCounter=0,lastSummary='',pingTimer=null;
+  let started=false,stopped=false,subCounter=0,lastSummary='',pingTimer=null,clockOffset=0,clockStep=0;
   const listeners=new Set();
   const pool={onStatus:options.onStatus||null,urls:parsed.urls.slice()};
   const send=(relay,frame)=>{try{if(relay.ws&&relay.state==='open'){relay.ws.send(JSON.stringify(frame));relay.lastSent=env.now();return true}}catch(e){}return false};
   function status(){
    const now=env.now(),connected=relays.filter(r=>r.state==='open').length,skewed=relays.filter(r=>r.clockKind!==null).length;
    return{total:relays.length,connected,started,stopped,
+    // Every relay has failed at least once and none is open: most likely this
+    // computer cannot reach them at all (offline, or a network that blocks them).
+    unreachable:started&&!stopped&&connected===0&&relays.every(r=>r.attempts>0),clockOffset,
     // One odd relay proves nothing; half of the connected ones refusing our
     // timestamps points at this computer's clock.
     clock:skewed>0&&skewed*2>=Math.max(1,connected),
     relays:relays.map(r=>({url:r.url,state:r.state,limited:r.limitedUntil>now,restricted:r.restricted,error:r.error,notice:r.notice,queued:r.outbox.length}))};
   }
   function changed(){
-   const s=status(),summary=s.connected+'/'+s.total+'/'+s.clock+'/'+s.stopped+'/'+s.relays.map(r=>r.state[0]+(r.limited?'l':'')+(r.restricted?'r':'')).join('');
+   const s=status(),summary=s.connected+'/'+s.total+'/'+s.clock+'/'+s.stopped+'/'+s.unreachable+'/'+s.relays.map(r=>r.state[0]+(r.limited?'l':'')+(r.restricted?'r':'')).join('');
    if(summary===lastSummary)return;
    lastSummary=summary;
    if(typeof pool.onStatus==='function')try{pool.onStatus(s)}catch(e){}
@@ -129,6 +153,12 @@ const OnlineRelay=(()=>{
   function settle(relay,id,result){
    const waiting=relay.pending.get(id);if(!waiting)return;
    relay.pending.delete(id);env.clearTimeout(waiting.timer);waiting.done(result);
+  }
+  // A publish nobody answered: a few in a row with no other traffic from the
+  // relay means the socket is dead even though it still looks open.
+  function timedOut(relay,id){
+   settle(relay,id,{ok:false,message:'no answer',kind:'timeout'});
+   if(++relay.timeouts>=MAX_SILENT_TIMEOUTS&&relay.state==='open')drop(relay,'No answer.');
   }
   // ---- paced publishing: a token bucket and a bounded queue per relay ----
   function refill(relay){
@@ -146,7 +176,7 @@ const OnlineRelay=(()=>{
     relay.tokens-=1;
     // The answer clock starts when the event actually leaves.
     const waiting=relay.pending.get(item.event.id);
-    waiting.timer=env.setTimeout(()=>settle(relay,item.event.id,{ok:false,message:'no answer',kind:'timeout'}),item.timeout);
+    waiting.timer=env.setTimeout(()=>timedOut(relay,item.event.id),item.timeout);
    }
    if(relay.outbox.length&&relay.state==='open')relay.drainTimer=env.setTimeout(()=>{relay.drainTimer=null;drain(relay)},Math.max(20,Math.ceil((1-relay.tokens)*1000/relay.profile.rate)));
   }
@@ -154,7 +184,7 @@ const OnlineRelay=(()=>{
    // Called once per socket: forget it, fail what was waiting on it, retry later.
    const stable=relay.state==='open'&&env.now()-relay.openedAt>=STABLE_MS;
    env.clearTimeout(relay.connectTimer);relay.connectTimer=null;env.clearTimeout(relay.drainTimer);relay.drainTimer=null;
-   const ws=relay.ws;relay.ws=null;relay.ready.clear();relay.outbox.length=0;
+   const ws=relay.ws;relay.ws=null;relay.ready.clear();relay.outbox.length=0;relay.pingAt=0;relay.timeouts=0;
    if(ws){ws.onopen=ws.onmessage=ws.onclose=ws.onerror=null;try{ws.close()}catch(e){}}
    for(const id of [...relay.pending.keys()])settle(relay,id,{ok:false,message:'disconnected',kind:'offline'});
    for(const timer of relay.subRetry.values())env.clearTimeout(timer.id);relay.subRetry.clear();
@@ -176,19 +206,33 @@ const OnlineRelay=(()=>{
    ws.onopen=()=>{
     if(relay.ws!==ws)return;
     env.clearTimeout(relay.connectTimer);relay.connectTimer=null;
-    relay.state='open';relay.openedAt=relay.lastSent=env.now();relay.error='';relay.tokens=relay.profile.burst;relay.refilledAt=env.now();
+    relay.state='open';relay.openedAt=relay.lastSent=relay.lastReceived=env.now();relay.error='';relay.tokens=relay.profile.burst;relay.refilledAt=env.now();
     for(const sub of subs.values())send(relay,['REQ',sub.id,...sub.filters]);
     changed();
     for(const sub of [...subs.values()])if(sub.onRelay)try{sub.onRelay(relay.url)}catch(e){}
    };
-   ws.onmessage=message=>{if(relay.ws===ws)receive(relay,message&&message.data)};
+   ws.onmessage=message=>{if(relay.ws!==ws)return;relay.lastReceived=env.now();relay.timeouts=0;receive(relay,message&&message.data)};
    ws.onclose=()=>{if(relay.ws===ws)drop(relay,relay.state==='connecting'?'Could not connect.':'Connection lost.')};
    ws.onerror=()=>{if(relay.ws===ws)drop(relay,relay.state==='connecting'?'Could not connect.':'Connection lost.')};
    changed();
   }
-  function noteRefusal(relay,message,eventKind){
-   const kind=refusalKind(message),now=env.now();
-   if(kind==='clock')relay.clockKind=eventKind;
+  // Moves the learned clock correction one (growing) step. False when it is
+  // already at the limit, which means the computer's clock really is wrong.
+  function adjustClock(direction,stampedWith){
+   // Several relays refusing the same event move the correction only once.
+   if(stampedWith!==clockOffset)return true;
+   const sign=direction==='behind'?1:-1;
+   clockStep=clockStep*sign>0?clockStep*2:sign*CLOCK_STEP_S;
+   const next=Math.max(-CLOCK_MAX_S,Math.min(CLOCK_MAX_S,clockOffset+clockStep));
+   if(next===clockOffset)return false;
+   clockOffset=next;return true;
+  }
+  function noteRefusal(relay,message,waiting){
+   const kind=refusalKind(message),eventKind=waiting.kind;
+   if(kind==='clock'){
+    const direction=ephemeral(eventKind)?clockDirection(message,eventKind):'';
+    if(!direction||!adjustClock(direction,waiting.offset))relay.clockKind=eventKind;
+   }
    else if(kind==='rate')pause(relay,message);
    else if(kind==='restricted')relay.restricted=true;
    return kind;
@@ -199,11 +243,13 @@ const OnlineRelay=(()=>{
    const queued=relay.outbox.splice(0);
    for(const item of queued)settle(relay,item.event.id,{ok:false,message:'rate-limited',kind:'rate'});
   }
-  function withinBudget(relay){
-   const now=env.now();
-   while(relay.inbound.length&&now-relay.inbound[0]>INBOUND_WINDOW_MS)relay.inbound.shift();
-   if(relay.inbound.length>=INBOUND_MAX_EVENTS){relay.dropped++;return false}
-   relay.inbound.push(now);return true;
+  // Separate budgets for authors a subscription trusts (the seated rival) and
+  // for everyone else, so strangers cannot use up the rival's share.
+  function withinBudget(relay,trusted){
+   const now=env.now(),window=trusted?relay.trustedInbound:relay.inbound;
+   while(window.length&&now-window[0]>INBOUND_WINDOW_MS)window.shift();
+   if(window.length>=INBOUND_MAX_EVENTS){relay.dropped++;return false}
+   window.push(now);return true;
   }
   function receive(relay,data){
    if(typeof data!=='string'||data.length>MAX_FRAME_CHARS)return;
@@ -212,15 +258,18 @@ const OnlineRelay=(()=>{
    const type=frame[0];
    if(type==='EVENT'){
     const sub=typeof frame[1]==='string'?subs.get(frame[1]):null,event=frame[2];
-    if(!sub||!withinBudget(relay)||!OnlineCrypto.wellFormedEvent(event,MAX_EVENT_CONTENT))return;
+    // Cheap checks first; only events this subscription asked for count
+    // against the inbound budget, and only then is the id hashed.
+    if(!sub||!OnlineCrypto.wellFormedEvent(event,MAX_EVENT_CONTENT))return;
     if(sub.seen.has(event.id)||!sub.filters.some(filter=>matchFilter(filter,event)))return;
+    if(!withinBudget(relay,sub.trusted.has(event.pubkey)))return;
     // Only a verified id is remembered, so a forged frame cannot shadow the real event.
     if(!OnlineCrypto.verifyEvent(event,sub.verify,MAX_EVENT_CONTENT))return;
     sub.seen.add(event.id);
     if(sub.seen.size>SEEN_LIMIT)sub.seen.delete(sub.seen.values().next().value);
     try{sub.onEvent(event,{url:relay.url,live:relay.ready.has(sub.id)})}catch(e){}
    }else if(type==='EOSE'){
-    if(frame[1]===PING_ID){send(relay,['CLOSE',PING_ID]);return}
+    if(frame[1]===PING_ID){relay.pingAt=0;send(relay,['CLOSE',PING_ID]);return}
     const sub=typeof frame[1]==='string'?subs.get(frame[1]):null;if(!sub)return;
     relay.ready.add(sub.id);
     if(sub.onEose)try{sub.onEose(relay.url)}catch(e){}
@@ -228,7 +277,7 @@ const OnlineRelay=(()=>{
     if(typeof frame[1]!=='string')return;
     const ok=frame[2]===true,message=typeof frame[3]==='string'?frame[3].slice(0,200):'';
     const waiting=relay.pending.get(frame[1]);if(!waiting)return;
-    const kind=ok?'':noteRefusal(relay,message,waiting.kind);
+    const kind=ok?'':noteRefusal(relay,message,waiting);
     // The same kind of event being accepted again clears the clock suspicion.
     if(ok&&relay.clockKind===waiting.kind)relay.clockKind=null;
     settle(relay,frame[1],{ok:ok||kind==='duplicate',message,kind});
@@ -254,7 +303,13 @@ const OnlineRelay=(()=>{
   function pingIdle(){
    pingTimer=null;if(stopped)return;
    const now=env.now();
-   for(const relay of relays)if(relay.state==='open'&&now-relay.lastSent>=IDLE_PING_MS)send(relay,['REQ',PING_ID,{ids:[ZERO_ID],limit:1}]);
+   for(const relay of relays){
+    if(relay.state!=='open')continue;
+    if(relay.pingAt&&relay.lastReceived>relay.pingAt)relay.pingAt=0;
+    // The last lookup got no answer, and nothing else came back either.
+    if(relay.pingAt&&now-relay.pingAt>=PING_ANSWER_MS){drop(relay,'No answer.');continue}
+    if(!relay.pingAt&&(now-relay.lastSent>=IDLE_PING_MS||now-relay.lastReceived>=IDLE_PING_MS)&&send(relay,['REQ',PING_ID,{ids:[ZERO_ID],limit:1}]))relay.pingAt=now;
+   }
    pingTimer=env.setTimeout(pingIdle,PING_CHECK_MS);
   }
   pool.start=()=>{
@@ -271,6 +326,9 @@ const OnlineRelay=(()=>{
    subs.clear();changed();listeners.clear();
   };
   pool.status=status;
+  // created_at for a new event: this computer's clock; short-lived events add
+  // a small lead and the learned correction.
+  pool.stamp=kind=>Math.floor(env.now()/1000)+(ephemeral(kind)?EPHEMERAL_LEAD_S+clockOffset:0);
   pool.watch=listener=>{listeners.add(listener);return()=>{listeners.delete(listener)}};
   pool.connected=()=>relays.filter(r=>r.state==='open').map(r=>r.url);
   // handlers: onEvent(event,{url,live}) once per event id; onEose(url); onRelay(url)
@@ -279,10 +337,11 @@ const OnlineRelay=(()=>{
   pool.subscribe=(filters,handlers={})=>{
    if(stopped)throw Error('Online play is not connected.');
    const id='bw'+(++subCounter).toString(36)+OnlineCrypto.toHex(env.random(4));
-   const sub={id,filters:(Array.isArray(filters)?filters:[filters]).slice(0,4),onEvent:handlers.onEvent||(()=>{}),onEose:handlers.onEose||null,onRelay:handlers.onRelay||null,verify:handlers.verify!==false,seen:new Set()};
+   const sub={id,filters:(Array.isArray(filters)?filters:[filters]).slice(0,4),onEvent:handlers.onEvent||(()=>{}),onEose:handlers.onEose||null,onRelay:handlers.onRelay||null,verify:handlers.verify!==false,seen:new Set(),trusted:new Set()};
    subs.set(id,sub);
    for(const relay of relays)send(relay,['REQ',id,...sub.filters]);
-   return{id,close(){
+   // trust(pubkeys): events from these authors get their own inbound budget.
+   return{id,trust(keys){sub.trusted=new Set((Array.isArray(keys)?keys:[]).filter(key=>typeof key==='string').slice(0,4))},close(){
     if(!subs.delete(id))return;
     for(const relay of relays){relay.ready.delete(id);const retry=relay.subRetry.get(id);if(retry){env.clearTimeout(retry.id);relay.subRetry.delete(id)}send(relay,['CLOSE',id])}
    }};
@@ -311,7 +370,7 @@ const OnlineRelay=(()=>{
    for(const relay of open){
     if(relay.pending.has(event.id))continue;
     result.sent++;waiting++;
-    relay.pending.set(event.id,{kind:event.kind,timer:null,
+    relay.pending.set(event.id,{kind:event.kind,offset:clockOffset,timer:null,
      done:answer=>{waiting--;if(answer.ok){result.ok=true;result.accepted.push(relay.url)}else result.refused.push({url:relay.url,message:answer.message,kind:answer.kind||'other'});finish()}});
     relay.outbox.push({event,timeout:choice.timeout||PUBLISH_TIMEOUT_MS});
    }
@@ -320,6 +379,6 @@ const OnlineRelay=(()=>{
   });
   return pool;
  }
- return{DEFAULT_RELAYS,RELAY_PROFILES,NORMAL_PROFILE,RELAY_STORAGE_KEY,MAX_RELAYS,MAX_EVENT_CONTENT,normalizeRelayUrl,parseRelayList,loadRelays,saveRelays,matchFilter,refusalKind,defaultEnv,createPool,
-  timing:{CONNECT_TIMEOUT_MS,PUBLISH_TIMEOUT_MS,BACKOFF_MIN_MS,BACKOFF_MAX_MS,STABLE_MS,RATE_LIMIT_PAUSE_MS,BAN_PAUSE_MS,INBOUND_WINDOW_MS,INBOUND_MAX_EVENTS,IDLE_PING_MS,PING_CHECK_MS}};
+ return{DEFAULT_RELAYS,RELAY_PROFILES,NORMAL_PROFILE,RELAY_STORAGE_KEY,MAX_RELAYS,MAX_EVENT_CONTENT,normalizeRelayUrl,parseRelayList,loadRelays,saveRelays,matchFilter,refusalKind,clockDirection,defaultEnv,createPool,
+  timing:{CONNECT_TIMEOUT_MS,PUBLISH_TIMEOUT_MS,BACKOFF_MIN_MS,BACKOFF_MAX_MS,STABLE_MS,RATE_LIMIT_PAUSE_MS,BAN_PAUSE_MS,INBOUND_WINDOW_MS,INBOUND_MAX_EVENTS,IDLE_PING_MS,PING_CHECK_MS,PING_ANSWER_MS,MAX_SILENT_TIMEOUTS,EPHEMERAL_LEAD_S,CLOCK_STEP_S,CLOCK_MAX_S}};
 })();

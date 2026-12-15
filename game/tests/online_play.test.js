@@ -111,7 +111,20 @@ async function main() {
   const listing = guest.run("onlineGames.find(g=>g.bank==='Test Bank A')");
   assert.equal(listing.name, 'Test Host');
   assert.equal(listing.joinable, true);
-  assert.match(markup, /Test Bank A<\/b><span class="online-game-host">hosted by Test Host<\/span><span class="online-game-facts">Town · Balanced economy · Core [0-9.]+ · just now/);
+  // Each row also shows a short fingerprint, which the host's own screen repeats,
+  // so look-alike listings can be told apart.
+  assert.match(markup, /Test Bank A<\/b><span class="online-game-host">hosted by Test Host<\/span><span class="online-game-facts">Town · Balanced economy · Core [0-9.]+ · ID ([A-HJKMNP-Z2-9]{4})<\/span><span class="online-game-age" data-online-age="[0-9a-f:]+">just now<\/span>/);
+  const shownId = markup.match(/Core [0-9.]+ · ID ([A-HJKMNP-Z2-9]{4})/)[1];
+  assert.equal(shownId, host.state().online.status.fingerprint);
+  assert(host.element('#connectInstructions').innerHTML.includes('with ID <b>' + shownId + '</b>'), 'the host is told how the game looks in the list');
+  assert.match(guest.element('#onlineGamesCount').textContent, /^2 open games to join\.$/);
+  // With no relay reachable the status line says why, and the empty list does
+  // not repeat it word for word.
+  guest.run('savedState=onlineBrowseState;savedGames=onlineGames');
+  guest.run("onlineBrowseState={loaded:false,connected:0,total:2,unreachable:true,clock:false};onlineGames=[];onlinePaintList()");
+  assert.match(guest.element('#onlineRelayStatus').textContent, /^Cannot reach any relay server\. Check your internet connection/);
+  assert.match(guest.element('#onlineGames').innerHTML, /<li class="online-empty">Open games appear here once a relay server can be reached\. The game keeps trying\.<\/li>/);
+  guest.run('onlineBrowseState=savedState;onlineGames=savedGames;onlinePaintList()');
   guest.c.pick = listing.id;
   guest.run('onlineJoinListed(pick)');
   assert.equal(guest.run('onlineBrowse'), null, 'browsing stops once a game is chosen');
@@ -128,8 +141,10 @@ async function main() {
   third.element('#onlineBank').value = 'Test Bank C';
   third.c.roomCode = code.toLowerCase().replace(/(....)/, '$1 ');
   third.run('onlineJoin(roomCode)');
-  await until(() => third.shown() === '#startScreen' && third.element('#startMsg').textContent, 60000);
-  assert.equal(third.element('#startMsg').textContent, 'That game already has two players.');
+  await until(() => third.shown() === '#startScreen' && third.element('#onlineJoinMsg').textContent, 60000);
+  assert.equal(third.element('#onlineJoinMsg').textContent, 'That game already has two players.');
+  assert.equal(third.element('#onlineJoinMsg').classList.contains('hidden'), false, 'shown in the Online panel, next to the list');
+  assert.equal(third.element('#startMsg').textContent, '', 'not at the foot of the start screen');
   assert.equal(third.state().online.active, false);
 
   // --- lobby -> campaign -> two months of plans ---------------------------------------
@@ -217,15 +232,19 @@ async function main() {
   const hostSaved = JSON.parse(host.session.get('branchWarsOnlineResume'));
   assert.equal(hostSaved.role, 'host'); assert(hostSaved.token.seat && hostSaved.game, 'the seated rival and the campaign are kept for the reload');
   host.pool.stop();
+  // Meanwhile the rival marks Ready: the plan goes into a channel nobody reads any more.
+  newcomer.c.plan = host.run('E.chooseBot(game,1)');
+  newcomer.run('draft=JSON.parse(JSON.stringify(plan));draftOwner=String(view.cycle);submitPlan()');
+  assert.equal(newcomer.state().view.me.submitted, true);
   const hostAgain = tab('host-reloaded', { session: host.session, local: host.local });
   hostAgain.run('onlineResume()');
   assert.equal(hostAgain.state().game.cycle, cycleBefore);
   await until(() => hostAgain.state().online.state === 'open' && hostAgain.state().linkReady && newcomer.state().linkCls === 'good');
+  // The renewed channel dropped it, so the rival's page sends it again by itself.
+  await until(() => hostAgain.state().game.players[1].submitted, 60000);
+  assert(newcomer.toasts.some(t => /did not reach the host .* sent again/.test(t)), 'and says so');
   {
     const cycle = hostAgain.state().game.cycle;
-    newcomer.c.plan = hostAgain.run('E.chooseBot(game,1)');
-    newcomer.run("send(turnMessage('plan',{plan}))");
-    await until(() => hostAgain.state().game.players[1].submitted);
     hostAgain.c.plan = hostAgain.run('E.chooseBot(game,0)');
     hostAgain.run('E.submit(game,0,plan);syncPeers()');
     await until(() => newcomer.state().view.cycle === cycle + 1);
@@ -251,7 +270,7 @@ async function main() {
   fill(quiet, 'Test Bank E');
   quiet.element('#onlineScope').value = '';
   quiet.run('onlineHost()');
-  assert.equal(quiet.element('#startMsg').textContent, 'Choose a campaign size and an economy.');
+  assert.equal(quiet.element('#onlineJoinMsg').textContent, 'Choose a campaign size and an economy.');
   quiet.element('#onlineScope').value = 'regional';
   quiet.element('#onlineUnlisted').checked = true;
   quiet.run('onlineHost()');
@@ -275,10 +294,10 @@ async function main() {
   const typo = tab('typo');
   typo.element('#onlineBank').value = 'Test Bank G';
   typo.run("onlineJoin('ab')");
-  assert.equal(typo.element('#startMsg').textContent, 'Enter the eight-character room code.');
+  assert.equal(typo.element('#onlineJoinMsg').textContent, 'Enter the eight-character room code.');
   typo.run("onlineConnectOptions=()=>({env:{...testEnv,subtle:null},pool:testPool})");
   typo.run('onlineHost()');
-  assert.match(typo.element('#startMsg').textContent, /encryption/);
+  assert.match(typo.element('#onlineJoinMsg').textContent, /encryption/);
   typo.run('onlinePaintProblem(onlineProblem())');
   assert.equal(typo.element('#onlineHostBtn').disabled, true);
   typo.run("onlineSaveRelays('https://not-secure.example')");
@@ -295,14 +314,56 @@ async function main() {
   assert.equal(skewed.state().linkCls, 'bad');
   skewed.run('leaveGame()');
 
+  // --- a waiting host that closes the page withdraws its listing --------------------------------
+  const leaver = tab('leaver');
+  fill(leaver, 'Test Bank I');
+  leaver.run('onlineHost()');
+  await until(() => leaver.state().online.state === 'waiting');
+  const looker = tab('looker');
+  fill(looker, 'Test Bank K', '#22aa55');
+  looker.run('onlineSetPanel(true)');
+  await until(() => looker.run('onlineGames').some(g => g.bank === 'Test Bank I'));
+  leaver.run('onlineUnload()');
+  assert.equal(leaver.session.has('branchWarsOnlineResume'), false, 'nobody was seated: nothing to resume');
+  assert.equal(leaver.state().online.active, false);
+  await until(() => !looker.run('onlineGames').some(g => g.bank === 'Test Bank I'), 20000);
+
+  // --- a host whose page died: progress while waiting, then a visible answer and no dead Join ------
+  const ghost = tab('ghost');
+  fill(ghost, 'Test Bank J');
+  ghost.run('onlineHost()');
+  await until(() => ghost.state().online.state === 'waiting');
+  await until(() => looker.run('onlineGames').some(g => g.bank === 'Test Bank J'));
+  ghost.pool.stop();
+  looker.c.pick = looker.run("onlineGames.find(g=>g.bank==='Test Bank J').id");
+  looker.run('onlineJoinListed(pick)');
+  await until(() => /^Still waiting for Test Bank J to answer \(attempt 2 of 5\)/.test(looker.state().linkText), 20000);
+  await until(() => looker.shown() === '#startScreen' && looker.element('#onlineJoinMsg').textContent, 90000);
+  assert.match(looker.element('#onlineJoinMsg').textContent, /host did not answer/);
+  await until(() => looker.run('onlineGames').some(g => g.id === pick()), 20000);
+  function pick() { return looker.c.pick; }
+  const deadRow = looker.element('#onlineGames').innerHTML.split('</li>').find(row => row.includes('Test Bank J'));
+  assert.match(deadRow, /Did not answer just now\./);
+  assert(!deadRow.includes('data-online-join'), 'no Join button on the game that just failed');
+  looker.run('onlineSetPanel(false)');
+
+  // --- the start-screen preview uses the Online panel's institution name ------------------------
+  const preview = tab('preview');
+  preview.run("setMode('online')");
+  preview.element('#onlineBank').value = 'Test Bank Q';
+  preview.run('renderSetupBankIdentities()');
+  assert(preview.element('#bankLogoPreview1').innerHTML.includes('Test Bank Q'), 'logo preview follows #onlineBank');
+  preview.run('onlineSetPanel(false)');
+
   // --- source contracts --------------------------------------------------------------------
   const sendBody = client.slice(client.indexOf('function send(msg)'), client.indexOf('\n', client.indexOf('function send(msg)')));
   assert(sendBody.indexOf('online.active') < sendBody.indexOf('gh.active'), 'send() routes to the live online room first');
   assert(/function resetLink\(\)\{[^\n]*onlineStop\(\)/.test(client), 'every new connection and Exit closes the online room');
+  assert(/addEventListener\('pagehide',onlineUnload\)/.test(html), 'closing the page also withdraws a waiting listing');
 
   evil.close(); old.close(); odd.close();
   await world.clock.advance(5000);
-  for (const t of [host, hostAgain, guest, reloaded, third, newcomer, watcher, quiet, finder, typo, skewed]) t.pool.stop();
+  for (const t of [host, hostAgain, guest, reloaded, third, newcomer, watcher, quiet, finder, typo, skewed, leaver, looker, ghost, preview]) t.pool.stop();
   strangerPool.stop();
   assert.deepEqual(world.clock.errors, [], 'no timer threw');
   console.log('Online play interface passed: host, list, join, full, lobby, ' + (playedTo - 1) + '+1 months, guest reload, reopen seat, host reload, unlisted code, leave, hostile listings, relay list, clock.');

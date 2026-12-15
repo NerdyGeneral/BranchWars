@@ -8,7 +8,11 @@ const ONLINE_RESUME_KEY='branchWarsOnlineResume',ONLINE_PROFILE_KEY='branchWarsO
 const ONLINE_SCOPES={town:'Town',regional:'Region',state:'State',national:'National'};
 const ONLINE_ECONOMIES={balanced:'Balanced economy',rate:'Rate shock',regulatory:'Regulatory siege',growth:'Growth frenzy'};
 const ONLINE_CLOCK_TEXT='Relay servers are refusing messages from this computer because its clock is wrong. Set the date and time to update automatically, then try again.';
-let onlineBrowse=null,onlineBrowseToken=null,onlinePanelOpen=false,onlineGames=[],onlineBrowseState=null,onlineRulesSignature='';
+let onlineBrowse=null,onlineBrowseToken=null,onlinePanelOpen=false,onlineGames=[],onlineBrowseState=null,onlineRulesSignature='',onlineListShape='',onlineListCount=-1;
+// Listings this tab just failed to join, kept until that host refreshes again:
+// id -> {updated, reason}. A dead game must not keep offering a Join button.
+const onlineFailedListings=new Map();
+const ONLINE_FAILED_TEXT={'no-answer':'Did not answer just now.',full:'Already has two players.',closed:'Has closed.'};
 
 // Same build, same rules: a listing is joinable only when both game files
 // advertise identical campaign capabilities. The existing hello handshake
@@ -69,28 +73,48 @@ function onlinePaintProblem(problem){
  box.textContent=problem||'';box.classList.toggle('hidden',!problem);
  for(const id of ['#onlineHostBtn','#onlineJoinCode'])if($(id))$(id).disabled=!!problem;
 }
+// Rows are rebuilt only when the list itself changes; the ages tick in place,
+// so keyboard focus stays on a Join button and screen readers are not handed
+// the whole list again. Count changes are announced on their own.
 function onlinePaintList(){
  const box=$('#onlineGames'),line=$('#onlineRelayStatus');if(!box||!line)return;
  const state=onlineBrowseState,list=onlineGames;
  if(state&&state.clock){line.textContent=ONLINE_CLOCK_TEXT;line.className='small bad'}
- else{line.textContent=state?OnlineRoom.relaySummary(state):onlineBrowse?'Connecting to relay servers...':'';line.className='small muted'}
- if(!onlineBrowse){box.innerHTML='';return}
- if(!list.length){
-  box.innerHTML='<li class="online-empty">'+(state&&state.loaded?'No open games right now. Host one and it appears here for other players, or join a friend with their room code.':'Looking for open games...')+'</li>';
-  return;
- }
- box.innerHTML=list.map(game=>{
-  const scope=ONLINE_SCOPES[game.scope]||game.scope||'Unknown size',economy=ONLINE_ECONOMIES[game.scenario]||game.scenario||'Unknown economy';
-  const facts=[scope,economy,game.edition||'Unknown edition',onlineAge(game.ageSeconds)].map(esc).join(' · ');
-  return '<li class="online-game'+(game.joinable?'':' blocked')+'"><div class="online-game-main"><b>'+esc(game.bank||'Unnamed bank')+'</b>'+
-   (game.name?'<span class="online-game-host">hosted by '+esc(game.name)+'</span>':'')+'<span class="online-game-facts">'+facts+'</span></div>'+
-   (game.joinable?'<button type="button" class="btn primary" data-online-join="'+esc(game.id)+'">Join</button>':'<span class="online-game-reason">'+esc(game.reason||'Cannot be joined.')+'</span>')+'</li>';
- }).join('');
+ else{line.textContent=state?OnlineRoom.relaySummary(state):onlineBrowse?'Connecting to relay servers...':'';line.className='small '+(state&&state.unreachable&&!state.connected?'bad':'muted')}
+ const rows=onlineBrowse?list.map(game=>{
+  const failed=onlineFailedListings.get(game.id),blocked=failed&&failed.updated>=game.updated?ONLINE_FAILED_TEXT[failed.reason]:'';
+  const joinable=game.joinable&&!blocked,bank=esc(game.bank||'Unnamed bank'),id=esc(game.id),scope=ONLINE_SCOPES[game.scope]||game.scope||'Unknown size',economy=ONLINE_ECONOMIES[game.scenario]||game.scenario||'Unknown economy';
+  const facts=[scope,economy,game.edition||'Unknown edition',game.fingerprint?'ID '+game.fingerprint:''].filter(Boolean).map(esc).join(' · ');
+  // The age is filled in separately (see below), so it is not part of `head`.
+  return {id:game.id,age:onlineAge(game.ageSeconds),joinable,
+   head:'<li class="online-game'+(joinable?'':' blocked')+'"><div class="online-game-main"><b>'+bank+'</b>'+(game.name?'<span class="online-game-host">hosted by '+esc(game.name)+'</span>':'')+
+    '<span class="online-game-facts">'+facts+'</span><span class="online-game-age" data-online-age="'+id+'">',
+   tail:'</span></div>'+(joinable?'<button type="button" class="btn primary" data-online-join="'+id+'" aria-label="Join '+bank+(game.fingerprint?' (ID '+esc(game.fingerprint)+')':'')+'">Join</button>':'<span class="online-game-reason">'+esc(blocked||game.reason||'Cannot be joined.')+'</span>')+'</li>'};
+ }):[];
+ const empty=!onlineBrowse?'':state&&state.unreachable&&!state.connected?'Open games appear here once a relay server can be reached. The game keeps trying.':state&&state.loaded?'No open games right now. Host one and it appears here for other players, or join a friend with their room code.':'Looking for open games...';
+ const shape=!onlineBrowse?'':rows.length?rows.map(row=>row.head+row.tail).join(''):'<li class="online-empty">'+esc(empty)+'</li>';
+ if(shape!==onlineListShape){
+  // Keep focus on the same game's Join button across a rebuild.
+  const active=typeof document!=='undefined'?document.activeElement:null,focused=active&&active.dataset?active.dataset.onlineJoin:'';
+  onlineListShape=shape;
+  box.innerHTML=rows.length?rows.map(row=>row.head+esc(row.age)+row.tail).join(''):shape;
+  if(focused)for(const button of box.querySelectorAll('[data-online-join]'))if(button.dataset.onlineJoin===focused){button.focus();break}
+ }else for(const span of box.querySelectorAll('[data-online-age]')){const row=rows.find(entry=>entry.id===span.dataset.onlineAge);if(row&&span.textContent!==row.age)span.textContent=row.age}
+ const count=onlineBrowse&&state&&state.loaded?rows.filter(row=>row.joinable).length:-1;
+ if(count!==onlineListCount){onlineListCount=count;const say=$('#onlineGamesCount');if(say)say.textContent=count<0?'':count===0?'No open games to join.':count===1?'1 open game to join.':count+' open games to join.'}
 }
-function onlinePaintResume(){
+// A failed or refused join is shown inside the Online panel, next to the list,
+// and brought into view; the page does not jump away from it.
+function onlineNotice(message){
+ const box=$('#onlineJoinMsg');if(!box)return;
+ box.textContent=message||'';box.classList.toggle('hidden',!message);
+ if(message&&typeof box.scrollIntoView==='function')try{box.scrollIntoView({block:'center'})}catch{}
+}
+function onlinePaintResume(reveal){
  const box=$('#onlineResume');if(!box)return;
  const saved=online.active?null:onlineSavedResume();
  box.classList.toggle('hidden',!saved);
+ if(saved&&reveal&&typeof box.scrollIntoView==='function')try{box.scrollIntoView({block:'center'})}catch{}
  if(saved)$('#onlineResumeText').textContent='You were '+(saved.role==='host'?'hosting':'playing in')+' an online game'+(typeof saved.peer==='string'&&saved.peer?' with '+saved.peer.slice(0,36):'')+(saved.code?' (room '+onlineCodeText(saved.code)+')':'')+' in this browser tab. Rejoin it to carry on where you left off.';
 }
 
@@ -100,7 +124,7 @@ function onlineHost(){
  try{
   if(featureSelectionPending())throw Error('Confirm or cancel the pending feature changes before hosting.');
   const problem=onlineProblem();if(problem)throw Error(problem);
-  setStartMessage('');
+  setStartMessage('');onlineNotice('');
   const bank=validName('#onlineBank'),player=onlinePlayerName(),options=readSetupFeatureOptions(),listed=!$('#onlineUnlisted').checked;
   const scope=$('#onlineScope').value,scenario=$('#onlineScenario').value;
   if(!ONLINE_SCOPES[scope]||!ONLINE_ECONOMIES[scenario])throw Error('Choose a campaign size and an economy.');
@@ -117,7 +141,7 @@ function onlineJoin(target){
  let attempt=connectionAttempt;
  try{
   const problem=onlineProblem();if(problem)throw Error(problem);
-  setStartMessage('');
+  setStartMessage('');onlineNotice('');
   if(typeof target==='string'&&!OnlineDirectory.cleanRoomCode(target))throw Error(OnlineRoom.reasonText('code'));
   const bank=validName('#onlineBank');
   resetLink();attempt=connectionAttempt;onlineBrowseStop();onlineRememberProfile();
@@ -125,17 +149,17 @@ function onlineJoin(target){
   p2pConfig={lobbyRequired:true,...readSetupFeatureOptions(),color:$('#bankColor1').value,identity:setupBankIdentity(1,bank),guestName:bank,doctrine:'commercial'};
   const session=OnlineRoom.joinRoom(target,{...onlineConnectOptions(),name:onlinePlayerName()||bank,rules:onlineRules(),check:onlineCheckListing});
   onlineAttach(session,'guest');
-  if(target&&typeof target==='object')online.label=String(target.bank||target.name||'');
+  if(target&&typeof target==='object'){online.label=String(target.bank||target.name||'');online.listing={id:String(target.id||''),updated:Number(target.updated)||0}}
   onlineDesk();show('#connectScreen');onlinePaint();
  }catch(e){if(attempt!==connectionAttempt)return;onlineFailed(e.message)}
 }
 function onlineJoinListed(id){
  const listing=onlineGames.find(entry=>entry.id===id);
- if(!listing||!listing.joinable){setStartMessage('That game is no longer open. Choose another one.');return}
+ if(!listing||!listing.joinable){onlineNotice('That game is no longer open. Choose another one.');return}
  onlineJoin(listing);
 }
 function onlineFailed(message){
- onlineStop();show('#startScreen');setMode('online');setStartMessage(message);
+ onlineStop();show('#startScreen');setMode('online');setStartMessage('');onlineNotice(message);
 }
 function onlineAttach(session,role){
  const current={...emptyOnline(),active:true,session,role,room:session.room,code:session.code,listed:session.listed};
@@ -158,7 +182,7 @@ function onlineSend(message){
 }
 function onlineReceive(message){
  const current=online;
- const done=()=>{if(online===current)onlineAfterMessage()};
+ const done=()=>{if(online===current)onlineAfterMessage(message)};
  const failed=error=>{
   if(online!==current)return;
   console.error('Branch Wars could not process an online message',error);
@@ -169,12 +193,21 @@ function onlineReceive(message){
   if(result&&typeof result.then==='function')result.then(done,failed);else done();
  }catch(error){failed(error)}
 }
-function onlineAfterMessage(){
+function onlineAfterMessage(message){
  // A new player took a reopened seat: the running campaign returns to the shared
  // lobby as a resumed save, so both players confirm it like any other resume.
  if(online.reseat&&p2pRole==='host'&&lobby&&!game&&lobbyResumeCampaign){
   online.reseat=false;
   if(!lobby.resume)publishLobbyResume(lobbyResumeSummary(lobbyResumeCampaign));
+ }
+ // A plan sent just before the channel was renewed may never have reached the
+ // host: the first state after the new handshake tells, and the plan goes again.
+ if(p2pRole==='guest'&&online.replan!==null&&message&&message.type==='state'&&view&&view.me){
+  const cycle=online.replan;online.replan=null;
+  if(view.cycle===cycle&&!view.gameOver&&!view.me.submitted){
+   if(planReady(view)){toast('Your plan did not reach the host before the connection was renewed. It has been sent again.');submitPlan()}
+   else toast('Your plan did not reach the host. Mark Ready again.');
+  }
  }
  if(online.state==='open'&&linkReady&&(p2pRole!=='host'||peerFeatureStatus().compatible))onlinePaint();
 }
@@ -189,6 +222,7 @@ function onlineHandshake(change){
   }
   try{challengePeerFeatures()}catch{}
  }else{
+  online.replan=view&&view.me&&view.me.submitted&&!view.gameOver?view.cycle:null;
   try{send(makeFeatureHello())}catch{}
  }
 }
@@ -199,12 +233,15 @@ function onlineStatus(status){
  if(status.state==='away'&&['peer-left','resumed','rejoining'].includes(status.change))online.away=status.change;
  if(status.state==='open'&&(status.change==='peer-joined'||status.change==='peer-rejoined'))onlineHandshake(status.change);
  if(status.state==='closed'){onlineClosed(status);return}
- if(p2pRole==='host'&&status.change==='peer-left'&&!game){
-  // A rival who leaves the lobby is gone for good: open the seat again at once.
+ if(p2pRole==='host'&&!game&&(status.change==='peer-left'||status.change==='peer-quiet'&&status.state==='open')){
+  // Before the campaign starts nothing is lost by opening the seat again: a
+  // rival who left the lobby, or stopped answering there, frees it at once
+  // (they can still take it back if nobody else has).
   lobby=null;lobbyPending=null;lobbyDirty=false;lobbySettingsDirty=false;resetFeaturePeer();linkReady=false;
-  online.session.reopenSeat();onlineDesk();show('#connectScreen');toast('Your rival left the lobby. The game is open for a new player.');return;
+  online.session.reopenSeat();onlineDesk();show('#connectScreen');
+  toast(status.change==='peer-left'?'Your rival left the lobby. The game is open for a new player.':'Your rival stopped responding. The game is open again: they can rejoin, or another player can take the seat.');return;
  }
- if(p2pRole==='host'&&!game&&!lobby&&(status.change==='listed'||status.change==='seat-open'))onlineDesk();
+ if(p2pRole==='host'&&!game&&!lobby&&['listed','seat-open','listing'].includes(status.change))onlineDesk();
  if(p2pRole==='host'&&status.change==='seat-open'&&game)toast('The seat is open. The next player to join takes it.');
  if(status.change==='peer-quiet')toast((status.peer&&status.peer.name||'Your rival')+' has gone quiet. The game keeps trying to reach them.');
  // Relay churn must not hide a rejection message the game itself is showing.
@@ -216,6 +253,11 @@ function onlineClosed(status){
  if(status.reason==='incompatible'&&status.detail)why=status.detail;
  if(status.clock||status.reason==='clock')why=ONLINE_CLOCK_TEXT;
  linkReady=false;
+ // That listing failed for this tab: no Join button until its host refreshes it.
+ if(online.listing&&online.listing.id&&ONLINE_FAILED_TEXT[status.reason]){
+  onlineFailedListings.set(online.listing.id,{updated:online.listing.updated,reason:status.reason});
+  if(onlineFailedListings.size>50)onlineFailedListings.delete(onlineFailedListings.keys().next().value);
+ }
  if(!game&&!view&&!lobby){onlineFailed(why);return}
  setConnection(why,'bad');paintRelink();
  if(!$('#lobbyScreen').classList.contains('hidden')&&$('#lobbyError'))$('#lobbyError').textContent=why;
@@ -253,8 +295,10 @@ function onlinePaint(){
    :'Waiting for '+peer+' to reconnect...'+onlineRelayWarning(s);
   else text='Online game · '+s.state;
  }else{
+  const again=s.change==='rejoining'||online.resumed||view||lobby;
   if(s.state==='finding')text='Looking up room code '+code+'... · '+relays;
-  else if(s.state==='connecting'||s.state==='joining')text=(s.change==='rejoining'||online.resumed||view||lobby?'Reconnecting to ':'Joining ')+peer+'... · '+relays;
+  else if(s.state==='joining'&&!again&&s.join&&s.join.attempt>1)text='Still waiting for '+peer+' to answer (attempt '+s.join.attempt+' of '+s.join.of+'). They may have left; you can cancel and pick another game. · '+relays;
+  else if(s.state==='connecting'||s.state==='joining')text=(again?'Reconnecting to ':'Joining ')+peer+'... · '+relays;
   else text='Online game · '+s.state;
  }
  if(s.relays&&!s.relays.connected&&s.relays.total)text='Cannot reach any relay server · '+text;
@@ -266,11 +310,13 @@ function onlineDesk(){
  $('#answerArea').classList.add('hidden');$('#rejoinBtn').classList.add('hidden');$('#copyStatus').textContent='';
  $('#outCodeLabel').textContent='ROOM CODE';$('#outCode').classList.add('room-code');$('#outCode').value=code;
  if(host){
+  const s=online.status,published=!!(s&&s.listing&&s.listing.published),seen=s&&s.fingerprint?' In Open games it shows as <b>'+esc($('#onlineBank')?.value||'your bank')+'</b> with ID <b>'+esc(s.fingerprint)+'</b>.':'';
   $('#connectInstructions').innerHTML=online.resumed&&!online.reseat
    ?'<b>Reconnecting to your rival.</b> Their seat is kept for them. The shared lobby opens again when they are back.'
    :online.reseat
    ?'<b>Seat reopened.</b> Your campaign is kept. When a player joins, both of you confirm it in the shared lobby, then play continues.'
-   :online.listed?'<b>Your game is listed.</b> Players using this same game file see it under Open games and can join with one click. You can also send a friend the room code below.'
+   :!published?'<b>Opening your game...</b> It is listed as soon as a relay server accepts it. Keep this page open.'
+   :online.listed?'<b>Your game is listed.</b> Players using this same game file see it under Open games and can join with one click.'+seen+' You can also send a friend the room code below; a code always finds this game.'
    :'<b>Your unlisted game is ready.</b> It does not appear in Open games. Send your friend the room code below: they choose Online Game, then join with the room code.';
   $('#connectHint').textContent='Keep this page open. When your rival joins, the shared lobby opens on both computers.';
  }else{
@@ -289,7 +335,7 @@ function onlineRelinkUseful(){
 function onlineRelink(){
  const session=online.session;if(!session)return;
  if(p2pRole==='host'){
-  const ask='Open the second seat to a different player? Your current rival will no longer be able to rejoin. The next player to join confirms the campaign with you in the shared lobby.';
+  const ask='Open the second seat? The next player to join, which may be your previous rival, confirms the campaign with you in the shared lobby before play continues.';
   if(typeof confirm==='function'&&!confirm(ask))return;
   session.reopenSeat();return;
  }

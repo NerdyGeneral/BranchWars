@@ -18,7 +18,19 @@ const OnlineRoom=(()=>{
  const RTO_MS=2500,RTO_MAX_MS=15000,ACK_DELAY_MS=120,TICK_MS=5000,KEEPALIVE_MS=25000,QUIET_MS=150000,STALL_MS=20000,RESEND_GAP_MS=1000;
  const JOIN_RETRY_MS=[3000,5000,8000,12000,17000],CLOSE_WAIT_MS=1500,POOL_LINGER_MS=2000;
  const MAX_MESSAGE_BYTES=4*1024*1024,MAX_PACKED_BYTES=2*1024*1024,MAX_BUFFERED_BYTES=8*1024*1024,GZIP_MIN_BYTES=256;
- const STRANGER_WINDOW_MS=10000,STRANGER_MAX=12,REFUSE_GAP_MS=20000,REFUSE_PER_MINUTE=6,PEER_CACHE=32;
+ // A join request must carry a small proof of work bound to the joiner's key,
+ // the host and the room. The host checks it with one hash before any key
+ // agreement, so junk requests cost the sender far more than the host; only
+ // requests that pass count against the budget for new keys. The honest joiner
+ // pays once per key (about half a second), in slices that keep the page responsive.
+ const JOIN_POW_BITS=16,POW_SLICE=4000,STRANGER_WINDOW_MS=10000,STRANGER_MAX=100,REFUSE_GAP_MS=20000,REFUSE_PER_MINUTE=6,PEER_CACHE=32;
+ // A seat is only offered until the joiner's first channel packet proves it got
+ // the answer; until then the game stays listed and nothing is announced.
+ // A host whose seated rival is away knocks again when it hears the rival's old
+ // channel, and keeps knocking slowly for as long as the rival is away.
+ // Several joiners may hold an offer at once (the first to confirm wins, the
+ // oldest offer gives way), so a joiner who never confirms blocks nobody.
+ const OFFER_MS=20000,MAX_OFFERS=4,STALE_KNOCK_GAP_MS=10000,AWAY_KNOCK_MS=60000;
  const REASONS={
   full:'That game already has two players.',
   closed:'That game has closed.',
@@ -32,6 +44,10 @@ const OnlineRoom=(()=>{
   clock:'Relay servers refused this computer\'s messages because its clock looks wrong. Check the date, time and time zone, then try again.',
   unsupported:'This browser cannot run online play.'
  };
+ const POW_LABEL='branchwars-join-pow-1|';
+ const powPrefix=(guest,host,room)=>C.utf8(POW_LABEL+guest+'|'+host+'|'+room+'|');
+ function leadingZeroBits(hash){let bits=0;for(const byte of hash){if(byte){bits+=Math.clz32(byte)-24;break}bits+=8}return bits}
+ const powValid=(guest,host,room,nonce)=>nonce.length===8&&leadingZeroBits(C.sha256(C.concat(powPrefix(guest,host,room),nonce)))>=JOIN_POW_BITS;
  const put32=(bytes,at,value)=>{bytes[at]=value>>>24;bytes[at+1]=value>>>16&255;bytes[at+2]=value>>>8&255;bytes[at+3]=value&255};
  const get32=(bytes,at)=>(bytes[at]<<24|bytes[at+1]<<16|bytes[at+2]<<8|bytes[at+3])>>>0;
 
@@ -64,6 +80,7 @@ const OnlineRoom=(()=>{
  function relaySummary(status){
   const total=status&&status.total||0,connected=status&&status.connected||0;
   if(!total)return'No relay servers are set up.';
+  if(!connected&&status.unreachable)return'Cannot reach any relay server. Check your internet connection; some office networks block this.';
   if(!connected)return'Connecting to relay servers...';
   return connected+' of '+total+' relay server'+(total===1?'':'s')+' connected';
  }
@@ -94,25 +111,33 @@ const OnlineRoom=(()=>{
  function validResume(token,role){
   if(!token||typeof token!=='object'||token.v!==1||token.role!==role||typeof token.secret!=='string'||!/^[0-9a-f]{64}$/.test(token.secret)||!validRoom(token.room))return false;
   if(token.code&&!D.cleanRoomCode(token.code))return false;
-  if(role==='guest')return C.isPublicKey(token.host)&&Number.isSafeInteger(token.n);
+  if(token.pow!==undefined&&!(typeof token.pow==='string'&&/^[0-9a-f]{16}$/.test(token.pow)))return false;
+  // An unlisted room's handshake needs its code.
+  if(role==='guest')return C.isPublicKey(token.host)&&Number.isSafeInteger(token.n)&&(token.listed!==false||!!token.code);
   return !token.seat||C.isPublicKey(token.seat.pub)&&Number.isSafeInteger(token.seat.n);
  }
 
  function createSession(setup){
   const env=setup.env,pool=setup.pool,role=setup.role,secret=setup.secret,me=C.publicKey(secret);
   const session={role,room:setup.room||'',code:setup.code||'',listed:!!setup.listed,onMessage:null,onStatus:null};
-  const peers=new Map(),retired=new Map(),strangers=[],refusals=new Map();
+  const peers=new Map(),retired=new Map(),strangers=[],refusals=new Map(),offers=new Map();
   let state=setup.code&&!setup.room?'finding':'connecting',reason='',detail='',closed=false,finished=null,peerState=null,channel=null;
   let sub=null,unwatch=null,announcer=null,tick=null,inbound=Promise.resolve(),outbound=Promise.resolve();
-  let seat=null,hostPub=setup.host||'',hostName=D.cleanText(setup.hostName||'',36),guestNonce='',joinN=0,lastKnock=0,joinTimer=null,joinAttempt=0,lastJoinAt=-Infinity,knockAttempt=0,refusedRecently=[];
+  let seat=null,hostPub=setup.host||'',hostName=D.cleanText(setup.hostName||'',36),guestNonce='',joinN=0,lastKnock=0,joinTimer=null,joinAttempt=0,lastJoinAt=-Infinity,knockAttempt=0,lastStaleKnock=-Infinity,refusedRecently=[];
+  // Unlisted rooms: the handshake key also depends on the room code, so only
+  // someone who was given the code can take the seat.
+  let codeAuth=null,powNonce=setup.resume&&typeof setup.resume.pow==='string'?C.fromHex(setup.resume.pow):null,mining=null;
+  const stamp=()=>typeof pool.stamp==='function'?pool.stamp(ROOM_KIND):Math.floor(env.now()/1000);
   const myName=D.cleanText(setup.name||'',36);
   if(role==='guest'&&setup.resume){joinN=setup.resume.n;lastKnock=Number.isSafeInteger(setup.resume.knock)?setup.resume.knock:0;hostName=D.cleanText(setup.resume.hostName||'',36)}
 
   function sessionStatus(){
-   const relays=pool.status();
+   const relays=pool.status(),hostKey=role==='host'?me:hostPub;
    return{role,state,reason,detail,room:session.room,code:session.code,listed:session.listed,
+    fingerprint:hostKey&&session.room?D.fingerprint(hostKey,session.room):'',
     peer:role==='host'?(seat?{name:seat.name,key:seat.pub}:null):(hostPub?{name:hostName,key:hostPub}:null),peerState,
-    relays:{connected:relays.connected,total:relays.total},clock:relays.clock,
+    join:role==='guest'&&state==='joining'?{attempt:joinAttempt+1,of:JOIN_RETRY_MS.length}:null,
+    relays:{connected:relays.connected,total:relays.total,unreachable:!!relays.unreachable},clock:relays.clock,
     listing:announcer?announcer.state():null,
     pending:channel&&!channel.dead?channel.unacked.size+channel.queue.length:0};
   }
@@ -124,7 +149,7 @@ const OnlineRoom=(()=>{
    let peer=peers.get(pub);
    if(peer){peers.delete(pub);peers.set(pub,peer);return peer}
    const shared=C.sharedSecret(secret,pub);
-   peer={pub,shared,hsKey:await C.aesKey(env.subtle,C.hkdf(shared,C.utf8(session.room),'branchwars-online/1 handshake'))};
+   peer={pub,shared,hsKey:await C.aesKey(env.subtle,C.hkdf(codeAuth?C.concat(shared,codeAuth):shared,C.utf8(session.room),'branchwars-online/1 handshake'))};
    peers.set(pub,peer);
    if(peers.size>PEER_CACHE)for(const key of peers.keys())if(key!==hostPub&&!(seat&&seat.pub===key)){peers.delete(key);break}
    return peer;
@@ -132,14 +157,19 @@ const OnlineRoom=(()=>{
   const aad=(sender,recipient,head)=>C.concat(C.utf8(AAD_PREFIX+session.room+'|'+sender+'|'+recipient+'|'),head);
   // Encrypt, sign and hand to the pool strictly in call order. The chain waits
   // for encryption only, never for a relay's answer.
-  function post(type,epoch,seq,key,recipient,body,choice){
+  // A refusal over our timestamp moves the pool's clock correction, so the
+  // packet is sent once more, freshly stamped, before anyone is told.
+  function post(type,epoch,seq,key,recipient,body,choice,again){
    return new Promise(resolve=>{
     outbound=outbound.then(async()=>{
      const frame=new Uint8Array(HEADER),iv=env.random(12);
      frame[0]=VERSION;frame[1]=type;put32(frame,2,epoch);put32(frame,6,seq);frame.set(iv,10);
      const sealed=await C.aesEncrypt(env.subtle,key,iv,body,aad(me,recipient,frame.subarray(0,10)));
-     const event=C.signEvent({created_at:Math.floor(env.now()/1000),kind:ROOM_KIND,tags:[['p',recipient]],content:C.toBase64(C.concat(frame,sealed))},secret,env.random(32));
-     pool.publish(event,choice).then(resolve);
+     const event=C.signEvent({created_at:stamp(),kind:ROOM_KIND,tags:[['p',recipient]],content:C.toBase64(C.concat(frame,sealed))},secret,env.random(32));
+     pool.publish(event,choice).then(result=>{
+      if(!again&&!closed&&!result.ok&&result.refused.some(r=>r.kind==='clock')&&!pool.status().clock)post(type,epoch,seq,key,recipient,body,choice,true).then(resolve);
+      else resolve(result);
+     });
     }).catch(()=>resolve({ok:false,sent:0,accepted:[],refused:[]}));
    });
   }
@@ -154,15 +184,20 @@ const OnlineRoom=(()=>{
    let message;try{message=JSON.parse(C.utf8Decode(body))}catch(e){return null}
    return message&&typeof message==='object'&&!Array.isArray(message)&&message.t===type&&message.room===session.room?message:null;
   }
-  const handshake=(type,peer,message)=>post(type,0,0,peer.hsKey,peer.pub,C.utf8(JSON.stringify({...message,v:VERSION,room:session.room})),{});
+  // nonce: the join's proof of work, carried in the header's epoch and sequence fields.
+  const handshake=(type,peer,message,nonce)=>post(type,nonce?get32(nonce,0):0,nonce?get32(nonce,4):0,peer.hsKey,peer.pub,C.utf8(JSON.stringify({...message,v:VERSION,room:session.room})),{});
 
   // ---- reliable channel ----
-  async function openChannel(peer,guestSide,hostSide,compress){
-   closeChannel();
+  async function channelKeys(peer,guestSide,hostSide){
    const info=direction=>'branchwars-online/1 channel '+guestSide+' '+hostSide+' '+direction,salt=C.utf8(session.room);
    const [sendKey,recvKey]=await Promise.all([C.aesKey(env.subtle,C.hkdf(peer.shared,salt,info(role==='host'?'h2g':'g2h'))),C.aesKey(env.subtle,C.hkdf(peer.shared,salt,info(role==='host'?'g2h':'h2g')))]);
+   return{epoch:get32(C.sha256(C.utf8('epoch|'+guestSide+'|'+hostSide)),0)||1,sendKey,recvKey};
+  }
+  async function openChannel(peer,guestSide,hostSide,compress,keys){
+   if(!keys){closeChannel();keys=await channelKeys(peer,guestSide,hostSide)}
+   closeChannel();
    const now=env.now();
-   channel={epoch:get32(C.sha256(C.utf8('epoch|'+guestSide+'|'+hostSide)),0)||1,peer,sendKey,recvKey,gzip:!!compress&&!!env.gzip&&!!env.gunzip,dead:false,
+   channel={epoch:keys.epoch,peer,sendKey:keys.sendKey,recvKey:keys.recvKey,gzip:!!compress&&!!env.gzip&&!!env.gunzip,dead:false,
     nextSeq:1,unacked:new Map(),queue:[],buffered:0,packing:Promise.resolve(),rtoTimer:null,
     cum:0,ahead:new Map(),parts:null,partBytes:0,partGzip:false,partBad:false,sinceAck:0,ackTimer:null,ackCount:0,peerAckCount:0,deliver:Promise.resolve(),
     lastHeard:now,lastSent:now,via:new Map()};
@@ -229,7 +264,9 @@ const OnlineRoom=(()=>{
    if(packet.flags&F_FIRST){ch.parts=[];ch.partBytes=0;ch.partGzip=!!(packet.flags&F_GZIP);ch.partBad=false}
    else if(!ch.parts)return !!(packet.flags&F_LAST);
    ch.partBytes+=packet.payload.length;
-   if(ch.partBytes>MAX_PACKED_BYTES){ch.partBad=true;ch.parts=[]}else if(!ch.partBad)ch.parts.push(packet.payload);
+   // The same limits the sender applies: compressed bodies up to MAX_PACKED_BYTES,
+   // uncompressed ones up to MAX_MESSAGE_BYTES.
+   if(ch.partBytes>(ch.partGzip?MAX_PACKED_BYTES:MAX_MESSAGE_BYTES)){ch.partBad=true;ch.parts=[]}else if(!ch.partBad)ch.parts.push(packet.payload);
    if(!(packet.flags&F_LAST))return false;
    const parts=ch.parts,packed=ch.partGzip,bad=ch.partBad;ch.parts=null;
    if(!bad)ch.deliver=ch.deliver.then(async()=>{
@@ -247,18 +284,31 @@ const OnlineRoom=(()=>{
    const now=env.now();
    if(now-ch.lastSent>=KEEPALIVE_MS)sendAck(ch,true);
    let oldest=Infinity;for(const packet of ch.unacked.values())if(packet.first<oldest)oldest=packet.first;
-   if(peerState==='ok'&&(now-ch.lastHeard>=QUIET_MS||now-oldest>=STALL_MS)){peerState='quiet';notify('peer-quiet')}
+   if(state==='open'&&peerState==='ok'&&(now-ch.lastHeard>=QUIET_MS||now-oldest>=STALL_MS)){peerState='quiet';notify('peer-quiet')}
    tick=env.setTimeout(onTick,TICK_MS);
   }
   async function onChannelFrame(frame,from,meta){
+   const offered=role==='host'?offers.get(from):null;
+   if(offered&&frame.epoch===offered.keys.epoch){
+    // The first packet on an offered channel: that joiner has our answer.
+    if(!await unseal(frame,offered.keys.recvKey,from)||closed||offers.get(from)!==offered)return;
+    if(frame.type===T_BYE){dropOffer(from);return}
+    await takeOffer(offered);
+   }
    const ch=channel;
-   if(!ch||from!==ch.peer.pub||frame.epoch!==ch.epoch)return;
+   if(!ch||from!==ch.peer.pub||frame.epoch!==ch.epoch){
+    // Our seated rival is still talking on a channel this page no longer has
+    // (it reloaded, or the rival was offline while we knocked): knock again.
+    if(role==='host'&&!ch&&seat&&from===seat.pub&&state==='away'&&env.now()-lastStaleKnock>=STALE_KNOCK_GAP_MS){lastStaleKnock=env.now();sendKnock()}
+    return;
+   }
    if(frame.type===T_DATA&&(frame.seq<1||frame.seq>ch.cum+RECEIVE_AHEAD))return;
    const body=await unseal(frame,ch.recvKey,from);
    if(!body||channel!==ch||closed)return;
    if(frame.type===T_BYE){
-    let why='closed';try{why=JSON.parse(C.utf8Decode(body)).reason==='replaced'?'replaced':'closed'}catch(e){}
-    if(role==='guest'){finish(why==='replaced'?'replaced':'host-left');return}
+    let why='closed';try{why=JSON.parse(C.utf8Decode(body)).reason}catch(e){}
+    // 'full': another joiner confirmed first.
+    if(role==='guest'){finish(why==='replaced'||why==='full'?why:'host-left');return}
     closeChannel();peerState='left';setState('away','peer-left');return;
    }
    if(frame.type===T_ACK){
@@ -296,31 +346,93 @@ const OnlineRoom=(()=>{
    if(refusals.size>64)refusals.delete(refusals.keys().next().value);
    handshake(T_REFUSE,peer,{t:'refuse',nonce,reason:why});
   }
-  const sendAccept=()=>handshake(T_ACCEPT,peers.get(seat.pub),{t:'accept',nonce:seat.guestNonce,host:seat.hostNonce,gz:env.gzip&&env.gunzip?1:0});
+  const sendAccept=target=>handshake(T_ACCEPT,peers.get(target.pub),{t:'accept',nonce:target.guestNonce,host:target.hostNonce,gz:env.gzip&&env.gunzip?1:0});
+  function trustSeat(){if(sub&&typeof sub.trust==='function')sub.trust(seat?[seat.pub]:[])}
+  // An offered joiner answered on its new channel: the seat is theirs, and
+  // every other offer lapses (those joiners are told the room is full when
+  // they ask again).
+  async function takeOffer(taken){
+   for(const other of offers.values()){
+    env.clearTimeout(other.timer);
+    if(other!==taken)post(T_BYE,other.keys.epoch,0,other.keys.sendKey,other.pub,C.utf8(JSON.stringify({t:'bye',reason:'full'})),{});
+   }
+   offers.clear();
+   seat={pub:taken.pub,name:taken.name,n:taken.n,guestNonce:taken.guestNonce,hostNonce:taken.hostNonce,acceptedAt:taken.acceptedAt};
+   trustSeat();
+   await openChannel(taken.peer,taken.guestNonce,taken.hostNonce,taken.gz,taken.keys);
+   if(announcer)announcer.setStatus('full');
+   setState('open','peer-joined');
+  }
+  // A joiner that never confirmed (lost answer, gave up, cancelled): nothing
+  // was taken, the room stays open for anyone.
+  function dropOffer(pub){
+   const offered=offers.get(pub);if(!offered)return;
+   env.clearTimeout(offered.timer);offers.delete(pub);
+   if(!closed)notify('offer-dropped');
+  }
   async function onJoin(frame,from){
    if(role!=='host'||from===me||!C.isPublicKey(from))return;
+   // One hash rejects requests without the proof, before any key agreement.
+   if(!powValid(from,me,session.room,frame.head.subarray(2,10)))return;
    if(!peers.has(from)&&!strangerAllowed())return;
    let peer;try{peer=await peerKeys(from)}catch(e){return}
    const message=await readHandshake(frame,peer,'join');
    if(!message||closed||!validNonce(message.nonce)||!Number.isSafeInteger(message.n)||message.n<=0)return;
    const now=env.now();
    if(seat&&seat.pub===from){
-    if(message.nonce===seat.guestNonce){if(now-seat.acceptedAt>=RESEND_GAP_MS){seat.acceptedAt=now;sendAccept()}return}
+    if(message.nonce===seat.guestNonce){if(now-seat.acceptedAt>=RESEND_GAP_MS){seat.acceptedAt=now;sendAccept(seat)}return}
     // An older counter is a replayed request, not a reload.
     if(message.n<=seat.n)return;
-   }else if(seat){refuse(peer,message.nonce,'full');return}
-   else if(retired.has(from)&&message.n<=retired.get(from))return;
-   const again=!!seat;
-   seat={pub:from,name:D.cleanText(message.name,36),n:message.n,guestNonce:message.nonce,hostNonce:C.toHex(env.random(8)),acceptedAt:now};
-   env.clearTimeout(joinTimer);joinTimer=null;
-   await openChannel(peer,seat.guestNonce,seat.hostNonce,message.gz===1);
-   sendAccept();
-   if(announcer)announcer.setStatus('full');
-   setState('open',again?'peer-rejoined':'peer-joined');
+    // The seated player reloaded: same seat, new channel.
+    seat={pub:from,name:D.cleanText(message.name,36),n:message.n,guestNonce:message.nonce,hostNonce:C.toHex(env.random(8)),acceptedAt:now};
+    env.clearTimeout(joinTimer);joinTimer=null;
+    await openChannel(peer,seat.guestNonce,seat.hostNonce,message.gz===1);
+    sendAccept(seat);
+    setState('open','peer-rejoined');
+    return;
+   }
+   if(seat){refuse(peer,message.nonce,'full');return}
+   if(retired.has(from)&&message.n<=retired.get(from))return;
+   const previous=offers.get(from);
+   if(previous){
+    // The answer was lost: say it again.
+    if(message.nonce===previous.guestNonce){if(now-previous.acceptedAt>=RESEND_GAP_MS){previous.acceptedAt=now;sendAccept(previous)}return}
+    if(message.n<=previous.n)return;
+    dropOffer(from);
+   }
+   const offered={pub:from,peer,name:D.cleanText(message.name,36),n:message.n,guestNonce:message.nonce,hostNonce:C.toHex(env.random(8)),acceptedAt:now,gz:message.gz===1,keys:null,timer:null};
+   offered.keys=await channelKeys(peer,offered.guestNonce,offered.hostNonce);
+   if(closed||seat||offers.has(from))return;
+   while(offers.size>=MAX_OFFERS)dropOffer(offers.keys().next().value);
+   offers.set(from,offered);
+   offered.timer=env.setTimeout(()=>{if(offers.get(from)===offered)dropOffer(from)},OFFER_MS);
+   sendAccept(offered);
   }
-  function sendJoin(){
+  // A joiner that leaves before its seat is confirmed says so with the handshake key.
+  async function onJoinerBye(frame,from){
+   const offered=role==='host'?offers.get(from):null;if(!offered)return;
+   const message=await readHandshake(frame,offered.peer,'bye');
+   if(message&&offers.get(from)===offered&&message.nonce===offered.guestNonce)dropOffer(from);
+  }
+  // The join's proof of work, found once per key and room in short slices.
+  function joinProof(){
+   if(powNonce&&powValid(me,hostPub,session.room,powNonce))return Promise.resolve(powNonce);
+   if(!mining)mining=(async()=>{
+    const prefix=powPrefix(me,hostPub,session.room),buffer=new Uint8Array(prefix.length+8),start=env.random(8);
+    buffer.set(prefix);buffer.set(start,prefix.length);
+    for(let counter=get32(start,4),i=1;;i++,counter=counter+1>>>0){
+     put32(buffer,prefix.length+4,counter);
+     if(leadingZeroBits(C.sha256(buffer))>=JOIN_POW_BITS){powNonce=buffer.slice(prefix.length);return powNonce}
+     if(i%POW_SLICE===0){await new Promise(resolve=>env.setTimeout(resolve,0));if(closed)throw Error('Closed.')}
+    }
+   })();
+   return mining;
+  }
+  async function sendJoin(){
    lastJoinAt=env.now();
-   handshake(T_JOIN,peers.get(hostPub),{t:'join',nonce:guestNonce,n:joinN,name:myName,gz:env.gzip&&env.gunzip?1:0}).then(result=>{
+   let nonce;try{nonce=await joinProof()}catch(e){return}
+   if(closed||state!=='joining')return;
+   handshake(T_JOIN,peers.get(hostPub),{t:'join',nonce:guestNonce,n:joinN,name:myName,gz:env.gzip&&env.gunzip?1:0},nonce).then(result=>{
     if(!closed&&state==='joining'&&result.sent&&!result.ok&&result.refused.length&&result.refused.every(r=>r.kind==='clock'))notify('relays');
    });
   }
@@ -333,7 +445,7 @@ const OnlineRoom=(()=>{
     joinTimer=env.setTimeout(()=>{
      joinTimer=null;if(closed||state!=='joining')return;
      if(++joinAttempt>=JOIN_RETRY_MS.length){finish(pool.status().connected?(pool.status().clock?'clock':'no-answer'):'offline');return}
-     sendJoin();next();
+     sendJoin();notify('join-retry');next();
     },JOIN_RETRY_MS[joinAttempt]);
    };
    env.clearTimeout(joinTimer);next();
@@ -345,7 +457,9 @@ const OnlineRoom=(()=>{
     const message=await readHandshake(frame,peer,'accept');
     if(!message||closed||state!=='joining'||message.nonce!==guestNonce||!validNonce(message.host))return;
     env.clearTimeout(joinTimer);joinTimer=null;
-    await openChannel(peer,guestNonce,message.host,message.gz===1);
+    const ch=await openChannel(peer,guestNonce,message.host,message.gz===1);
+    // Confirm at once: the host keeps the seat only once it hears from us.
+    sendAck(ch,true);
     setState('open','peer-joined');
    }else if(frame.type===T_REFUSE){
     const message=await readHandshake(frame,peer,'refuse');
@@ -358,18 +472,23 @@ const OnlineRoom=(()=>{
     lastKnock=message.n;beginJoin('rejoining');
    }
   }
+  const sendKnock=()=>{const peer=seat&&peers.get(seat.pub);if(peer)handshake(T_KNOCK,peer,{t:'knock',n:Math.max(env.now(),1)})};
+  // Quickly at first, then once a minute for as long as the rival is away.
   function knock(){
    if(closed||!seat||channel||role!=='host')return;
-   handshake(T_KNOCK,peers.get(seat.pub),{t:'knock',n:Math.max(env.now(),1)});
-   if(knockAttempt<JOIN_RETRY_MS.length)joinTimer=env.setTimeout(()=>{joinTimer=null;knock()},JOIN_RETRY_MS[knockAttempt++]);
+   sendKnock();
+   const delay=knockAttempt<JOIN_RETRY_MS.length?JOIN_RETRY_MS[knockAttempt++]:AWAY_KNOCK_MS;
+   env.clearTimeout(joinTimer);joinTimer=env.setTimeout(()=>{joinTimer=null;knock()},delay);
   }
   function onEvent(event,meta){
    inbound=inbound.then(()=>{
     if(closed||event.kind!==ROOM_KIND)return;
     const frame=parseFrame(event);if(!frame)return;
+    // Channel epochs are never 0; a goodbye on epoch 0 comes from a joiner.
+    if(frame.type===T_BYE&&frame.epoch===0)return onJoinerBye(frame,event.pubkey);
     if(frame.type===T_DATA||frame.type===T_ACK||frame.type===T_BYE)return onChannelFrame(frame,event.pubkey,meta);
-    if(frame.epoch!==0||frame.seq!==0)return;
     if(frame.type===T_JOIN)return onJoin(frame,event.pubkey);
+    if(frame.epoch!==0||frame.seq!==0)return;
     return onHostFrame(frame,event.pubkey);
    }).catch(()=>{});
   }
@@ -384,13 +503,18 @@ const OnlineRoom=(()=>{
    // The id is checked on arrival; the sender is proven by decryption, so the
    // slower signature check is skipped for room traffic.
    sub=pool.subscribe(filter,{verify:false,onEvent,onRelay});
+   if(role==='host')trustSeat();else if(typeof sub.trust==='function')sub.trust([hostPub]);
    unwatch=pool.watch(()=>{if(!closed)notify('relays')});
   }
   function finish(why,sayGoodbye){
    if(closed)return finished;
    closed=true;
-   const tasks=[],ch=channel;
+   const tasks=[],ch=channel,hostPeer=role==='guest'&&hostPub?peers.get(hostPub):null;
    if(sayGoodbye&&ch&&!ch.dead)tasks.push(post(T_BYE,ch.epoch,0,ch.sendKey,ch.peer.pub,C.utf8(JSON.stringify({t:'bye',reason:'closed'})),{}));
+   // Leaving while the join is under way: the host may be holding the seat for us.
+   else if(sayGoodbye&&state==='joining'&&hostPeer)tasks.push(handshake(T_BYE,hostPeer,{t:'bye',nonce:guestNonce}));
+   for(const offered of offers.values())env.clearTimeout(offered.timer);
+   offers.clear();
    if(announcer)tasks.push(announcer.close());
    env.clearTimeout(joinTimer);joinTimer=null;
    closeChannel();peerState=peerState?'left':null;
@@ -415,7 +539,9 @@ const OnlineRoom=(()=>{
    ch.packing=ch.packing.then(async()=>{
     if(ch.dead)return;
     let body=raw,flags=0;
-    if(ch.gzip&&raw.length>=GZIP_MIN_BYTES)try{const packed=await env.gzip(raw);if(packed&&packed.length<raw.length){body=packed;flags=F_GZIP}}catch(e){}
+    // A compressed body over the receiver's packed limit goes uncompressed
+    // instead (it is at most MAX_MESSAGE_BYTES, which the receiver accepts).
+    if(ch.gzip&&raw.length>=GZIP_MIN_BYTES)try{const packed=await env.gzip(raw);if(packed&&packed.length<raw.length&&packed.length<=MAX_PACKED_BYTES){body=packed;flags=F_GZIP}}catch(e){}
     if(ch.dead)return;
     ch.buffered+=body.length-raw.length;
     const count=Math.max(1,Math.ceil(body.length/CHUNK_BYTES));
@@ -430,7 +556,7 @@ const OnlineRoom=(()=>{
   // this room's private key: keep it in sessionStorage, never in a save file.
   session.resumeToken=()=>role==='host'
    ?{v:1,role,secret,room:session.room,code:session.code,listed:session.listed,info:D.cleanInfo(setup.info),relays:pool.urls.slice(),seat:seat?{pub:seat.pub,name:seat.name,n:seat.n}:null}
-   :{v:1,role,secret,room:session.room,code:session.code,host:hostPub,hostName,name:myName,relays:pool.urls.slice(),n:joinN,knock:lastKnock};
+   :{v:1,role,secret,room:session.room,code:session.code,listed:session.listed,host:hostPub,hostName,name:myName,relays:pool.urls.slice(),n:joinN,knock:lastKnock,...(powNonce?{pow:C.toHex(powNonce)}:{})};
   if(role==='host'){
    // The explicit host action that lets a different player take the seat.
    session.reopenSeat=()=>{
@@ -439,7 +565,8 @@ const OnlineRoom=(()=>{
     if(ch&&!ch.dead)post(T_BYE,ch.epoch,0,ch.sendKey,ch.peer.pub,C.utf8(JSON.stringify({t:'bye',reason:'replaced'})),{});
     if(seat)retired.set(seat.pub,seat.n);
     if(retired.size>64)retired.delete(retired.keys().next().value);
-    env.clearTimeout(joinTimer);joinTimer=null;closeChannel();seat=null;peerState=null;
+    env.clearTimeout(joinTimer);joinTimer=null;for(const offered of offers.values())env.clearTimeout(offered.timer);offers.clear();
+    closeChannel();seat=null;peerState=null;trustSeat();
     announcer.setStatus('open');setState('waiting','seat-open');
    };
    session.updateListing=info=>{setup.info=D.cleanInfo(info);if(!closed)announcer.update(setup.info)};
@@ -451,6 +578,8 @@ const OnlineRoom=(()=>{
   }
 
   async function startHost(){
+   if(!session.listed)codeAuth=(await D.codeKeys(env.subtle,session.code)).auth;
+   if(closed)return;
    listen();
    announcer=D.createAnnouncer(pool,env,{secret,room:session.room,code:session.code,listed:session.listed,info:setup.info});
    announcer.onState=listing=>{
@@ -463,6 +592,7 @@ const OnlineRoom=(()=>{
     const peer=await peerKeys(resume.seat.pub);
     if(closed)return;
     seat={pub:peer.pub,name:D.cleanText(resume.seat.name,36),n:resume.seat.n,guestNonce:'',hostNonce:'',acceptedAt:0};
+    trustSeat();
     announcer.setStatus('full');peerState='left';setState('away','resumed');knock();
    }else announcer.start();
   }
@@ -474,6 +604,11 @@ const OnlineRoom=(()=>{
     if(!found.listing){finish(found.reason||'not-found');return}
     if(!found.listing.joinable){detail=found.listing.reason;finish(found.listing.status==='full'?'full':'incompatible');return}
     hostPub=found.listing.host;session.room=found.listing.room;session.listed=found.listing.listed;hostName=found.listing.bank||found.listing.name;
+   }
+   if(!session.listed){
+    if(!session.code){finish('code');return}
+    codeAuth=(await D.codeKeys(env.subtle,session.code)).auth;
+    if(closed)return;
    }
    await peerKeys(hostPub);
    if(closed)return;
@@ -506,7 +641,9 @@ const OnlineRoom=(()=>{
   let room='',host='',code='',listed=true,hostName='';
   if(resume){room=resume.room;host=resume.host;code=D.cleanRoomCode(resume.code||'')}
   else if(typeof target==='string'){code=D.cleanRoomCode(target);if(!code)throw Error(REASONS.code)}
-  else if(target&&typeof target==='object'&&validRoom(target.room)&&C.isPublicKey(target.host)){room=target.room;host=target.host;listed=target.listed!==false;hostName=D.cleanText(target.bank||target.name||'',36)}
+  else if(target&&typeof target==='object'&&validRoom(target.room)&&C.isPublicKey(target.host)){room=target.room;host=target.host;listed=target.listed!==false;hostName=D.cleanText(target.bank||target.name||'',36);
+   // An unlisted room is joined with its code, never by its key and room alone.
+   if(!listed)throw Error(REASONS.code)}
   else throw Error('Choose a game to join.');
   const hold=acquire(resume?{...options,relays:options.relays||resume.relays}:options,env);
   const session=createSession({role:'guest',env,pool:hold.pool,release:hold.release,secret:resume?resume.secret:C.secretFromRandom(env.random),room,host,hostName,code,listed,
@@ -520,6 +657,7 @@ const OnlineRoom=(()=>{
   return{list:browser.list,state:browser.state,close(){browser.close();hold.release()}};
  }
  return{ROOM_KIND,VERSION,REASONS,supported,reasonText,relaySummary,defaultEnv:roomEnv,gzip,gunzip,hostRoom,joinRoom,browseRooms,validResume,
-  limits:{CHUNK_BYTES,WINDOW,RECEIVE_AHEAD,FANOUT,MAX_MESSAGE_BYTES,MAX_PACKED_BYTES,MAX_BUFFERED_BYTES,GZIP_MIN_BYTES,STRANGER_MAX,REFUSE_PER_MINUTE},
-  timing:{RTO_MS,RTO_MAX_MS,ACK_DELAY_MS,TICK_MS,KEEPALIVE_MS,QUIET_MS,STALL_MS,RESEND_GAP_MS,JOIN_RETRY_MS,CLOSE_WAIT_MS,POOL_LINGER_MS,STRANGER_WINDOW_MS,REFUSE_GAP_MS}};
+  joinProofPrefix:powPrefix,leadingZeroBits,
+  limits:{CHUNK_BYTES,WINDOW,RECEIVE_AHEAD,FANOUT,MAX_MESSAGE_BYTES,MAX_PACKED_BYTES,MAX_BUFFERED_BYTES,GZIP_MIN_BYTES,STRANGER_MAX,REFUSE_PER_MINUTE,JOIN_POW_BITS,MAX_OFFERS},
+  timing:{RTO_MS,RTO_MAX_MS,ACK_DELAY_MS,TICK_MS,KEEPALIVE_MS,QUIET_MS,STALL_MS,RESEND_GAP_MS,JOIN_RETRY_MS,CLOSE_WAIT_MS,POOL_LINGER_MS,STRANGER_WINDOW_MS,REFUSE_GAP_MS,OFFER_MS,STALE_KNOCK_GAP_MS,AWAY_KNOCK_MS}};
 })();

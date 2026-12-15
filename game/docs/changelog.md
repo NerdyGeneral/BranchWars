@@ -34,6 +34,44 @@
 - Tests: `online_crypto`, `online_relay`, `online_directory`, `online_room`,
   `online_integration` and `online_play` (the interface wiring end to end over an
   in-memory relay network), all in the fast gate.
+- Hardening after review:
+  - Unlisted rooms bind the join handshake to the room code, so a watcher who
+    copies the host key and room id from a sealed listing cannot take the seat.
+    A code lookup only trusts listings that prove the code (sealed content, or
+    an HMAC proof tag bound to the author's key and room on listed rooms), so a
+    copied code tag cannot redirect a player to an impostor; a code topic
+    stuffed with junk only delays the lookup until the host's next refresh.
+  - Join requests carry a 16-bit proof of work bound to the joiner's key, the
+    host and the room (paid once per key, in slices); the host rejects junk with
+    one hash before any key agreement, and the budget for new keys was raised.
+  - A seat is only offered until the joiner's first channel packet arrives: a
+    lost answer, a cancelled join or a joiner who gives up no longer leaves a
+    ghost seat and a withdrawn listing. Several offers may be outstanding; the
+    first to confirm wins and the others are told the room is full.
+  - Clock: short-lived room events are stamped slightly ahead and a learned
+    correction follows relay refusals, so a clock a minute or two slow still
+    plays; only a hopeless clock is reported. Other people's listings no longer
+    raise the clock warning.
+  - A reloaded host knocks again whenever it hears the rival's old channel, and
+    keeps knocking once a minute while the rival is away. A plan marked Ready
+    while the channel was being renewed is sent again automatically.
+  - Relay sockets that stay open but stop answering are detected (unanswered
+    keepalive lookup or publishes) and reconnected. Inbound budgets are charged
+    only after the subscription filter, and the seated rival has its own budget.
+  - The public list ranks and ages games by when this computer saw them, so
+    future-dated listings gain nothing; a burst of new keys cannot evict games
+    already tracked. Each row shows a short ID that the host's desk repeats.
+  - Interface: join failures appear in the Online panel and are scrolled into
+    view; a waiting join shows its attempts; a game that did not answer loses its
+    Join button until its host refreshes; the list no longer rebuilds every 15 s
+    (focus stays put, ages tick in place, counts are announced separately);
+    "Cannot reach any relay server" replaces an endless "Connecting"; the host
+    desk says "Opening your game" until the listing is accepted; the bank preview
+    follows the Online panel's name; closing the page (pagehide) withdraws a
+    waiting listing; the privacy note mentions that relays see internet
+    addresses.
+  - Without compression, messages up to the 4 MiB limit now arrive (the
+    receiver applied the 2 MiB compressed limit to uncompressed bodies).
 
 ## Local V3.1 candidate — technically verified, not published
 

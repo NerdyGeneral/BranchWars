@@ -259,3 +259,57 @@ test('hostile listings are rejected, clamped, capped and marked when not joinabl
   assert(hostEnv);
   browser.close(); pool.stop(); browsePool.stop();
 });
+
+test('claimed timestamps cannot push real games out of the list, and bursts of new keys do not evict them', async () => {
+  const { world, browseEnv, browsePool, hostEnv, hostPool } = setup(6);
+  await world.clock.advance(200);
+  const { browser, seen } = browse(browsePool, browseEnv);
+  const pools = world.relays.map((url, i) => R.createPool({ urls: [url], env: world.env(60 + i) }).start());
+  await world.clock.advance(200);
+  const nowS = () => Math.floor(world.clock.now() / 1000);
+  let n = 0;
+  // Look-alikes of a real game, dated almost two minutes into the future.
+  const forge = (offsetS, status = 'open', hostedS = 0) => {
+    const secret = C.toHex(C.sha256('forger ' + (++n))), room = C.toHex(C.sha256('forged room ' + n)).slice(0, 16), at = nowS() + offsetS;
+    return C.signEvent({ created_at: at, kind: D.LISTING_KIND, tags: [['d', room], ['t', D.LOBBY_TOPIC], ['expiration', String(at + 300)]], content: JSON.stringify({ v: 1, app: D.APP, room, ...INFO, status, created: at - hostedS }) }, secret, new Uint8Array(32));
+  };
+  for (let i = 0; i < 60; i++) { pools[i % pools.length].publish(forge(110)); if (i % 6 === 5) await world.clock.advance(1100); }
+  await world.clock.advance(30000);
+  // The real game is hosted after them.
+  const announcer = D.createAnnouncer(hostPool, hostEnv, { secret: C.toHex(C.sha256('honest host')), room: 'cccccccccccccccc', listed: true, info: INFO }).start();
+  await world.clock.until(() => seen.list.some(x => x.room === 'cccccccccccccccc'), 20000);
+  assert.equal(seen.list.length, D.limits.MAX_SHOWN);
+  assert.equal(seen.list[0].room, 'cccccccccccccccc', 'the newest real game sorts first, ahead of future-dated look-alikes');
+  assert(seen.list.every(x => x.ageSeconds >= 0 && x.ageSeconds < 120), 'ages come from this computer, not the claims');
+  assert.match(seen.list[0].fingerprint, /^[A-HJKMNP-Z2-9]{4}$/, 'each row has a short fingerprint to tell look-alikes apart');
+  assert.equal(seen.list[0].fingerprint, D.fingerprint(C.publicKey(C.toHex(C.sha256('honest host'))), 'cccccccccccccccc'));
+  assert.equal(new Set(seen.list.map(x => x.fingerprint)).size > 40, true);
+  // A burst of hundreds of new keys (older games, so they sort below it) does
+  // not evict the real game from the tracked set.
+  for (let i = 0; i < D.limits.MAX_TRACKED + 20; i++) { pools[i % pools.length].publish(forge(0, 'open', 3600)); if (i % 9 === 8) await world.clock.advance(1100); }
+  await world.clock.advance(3000);
+  assert.equal(browser.list()[0].room, 'cccccccccccccccc', 'still listed first after the burst');
+  // Forged listings with wild timestamps never raise the clock warning.
+  for (let i = 0; i < 6; i++) pools[i % pools.length].publish(forge(-500, 'closed'));
+  await world.clock.advance(3000);
+  assert.equal(browser.state().clock, false, 'other people\'s listings say nothing about our clock');
+  announcer.close(); await world.clock.advance(3000);
+  browser.close(); for (const pool of pools) pool.stop(); browsePool.stop(); hostPool.stop();
+});
+
+test('a code lookup only trusts listings that prove the code', async () => {
+  const { world, hostEnv, hostPool, browsePool, browseEnv } = setup(7);
+  await world.clock.advance(200);
+  const code = 'ABCDEFGH', keys = await drive(world, D.codeKeys(hostEnv.subtle, code));
+  const secret = C.toHex(C.sha256('real host')), room = 'dddddddddddddddd';
+  const event = await drive(world, D.buildListing(hostEnv, { secret, room, info: INFO, status: 'open', listed: true, keys, created: Math.floor(world.clock.now() / 1000), createdAt: Math.floor(world.clock.now() / 1000) }));
+  const proof = event.tags.find(t => t[0] === 'c');
+  assert(proof && /^[0-9a-f]{64}$/.test(proof[1]), 'a listed room with a code carries the proof');
+  assert(await drive(world, D.parseCodeListing(hostEnv, event, keys)), 'the proof checks out');
+  // The same tags copied onto someone else's listing do not.
+  const copy = C.signEvent({ created_at: event.created_at + 5, kind: D.LISTING_KIND, tags: event.tags, content: event.content }, C.toHex(C.sha256('copycat')), new Uint8Array(32));
+  assert.equal(await drive(world, D.parseCodeListing(hostEnv, copy, keys)), null);
+  const bare = C.signEvent({ created_at: event.created_at + 5, kind: D.LISTING_KIND, tags: event.tags.filter(t => t[0] !== 'c'), content: event.content }, secret, new Uint8Array(32));
+  assert.equal(await drive(world, D.parseCodeListing(hostEnv, bare, keys)), null, 'no proof, no match');
+  hostPool.stop(); browsePool.stop(); assert(browseEnv);
+});

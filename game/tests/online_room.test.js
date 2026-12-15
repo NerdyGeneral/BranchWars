@@ -6,6 +6,7 @@
 // keepalive politeness and clock-skew reporting.
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
+const { createHash, webcrypto } = require('node:crypto');
 const { loadOnline, relayWorld, seededRandom } = require('./online_harness.js');
 
 const online = loadOnline();
@@ -18,6 +19,29 @@ function watch(session) {
   session.onStatus = status => { log.changes.push(status.change); log.last = plain(status); };
   session.onMessage = message => log.messages.push(plain(message));
   return log;
+}
+// The join proof of work, found with Node's native hash (as an attacker would).
+function mine(guest, host, room, bits = O.limits.JOIN_POW_BITS) {
+  const prefix = Buffer.from(O.joinProofPrefix(guest, host, room)), buffer = Buffer.alloc(prefix.length + 8);
+  prefix.copy(buffer);
+  for (let i = 0; ; i++) {
+    buffer.writeUInt32BE(i, prefix.length + 4);
+    if (O.leadingZeroBits(createHash('sha256').update(buffer).digest()) >= bits) return new Uint8Array(buffer.subarray(prefix.length));
+  }
+}
+// A join request sealed exactly as a guest page seals it. pow: true (mined),
+// false (all zero) or a nonce; code: the room code for an unlisted room.
+async function craftJoin({ secret, hostKey, room, clock, rng, name = 'Test Stranger', pow = true, code = '' }) {
+  const sender = C.publicKey(secret), head = new Uint8Array(22), iv = rng.bytes(12);
+  head[0] = O.VERSION; head[1] = 1; head.set(iv, 10);
+  if (pow) head.set(pow === true ? mine(sender, hostKey, room) : pow, 2);
+  const shared = C.sharedSecret(secret, hostKey);
+  const ikm = code ? C.concat(shared, (await D.codeKeys(webcrypto.subtle, code)).auth) : shared;
+  const key = await C.aesKey(webcrypto.subtle, C.hkdf(ikm, C.utf8(room), 'branchwars-online/1 handshake'));
+  const body = C.utf8(JSON.stringify({ t: 'join', nonce: C.toHex(rng.bytes(8)), n: clock.now(), name, gz: 1, v: O.VERSION, room }));
+  const aad = C.concat(C.utf8('branchwars-online/1|' + room + '|' + sender + '|' + hostKey + '|'), head.subarray(0, 10));
+  const sealed = await C.aesEncrypt(webcrypto.subtle, key, iv, body, aad);
+  return C.signEvent({ created_at: Math.floor(clock.now() / 1000), kind: O.ROOM_KIND, tags: [['p', hostKey]], content: C.toBase64(C.concat(head, sealed)) }, secret, new Uint8Array(32));
 }
 function peer(world, seed, urls = world.relays) {
   const env = world.env(seed);
@@ -55,6 +79,7 @@ test('support checks and status wording are plain', () => {
   assert.equal(O.reasonText('nonsense'), '');
   assert.throws(() => O.hostRoom({ env: { subtle: null } }), /encryption|secure connections/);
   assert.throws(() => O.joinRoom('bad', { env: relayWorld(online).env(1) }), /room code/);
+  assert.equal(O.relaySummary({ total: 5, connected: 0, unreachable: true }), 'Cannot reach any relay server. Check your internet connection; some office networks block this.');
 });
 
 test('a listed room: join, encrypted ordered messages both ways, the seat fills and strangers are told', async () => {
@@ -241,22 +266,14 @@ test('hostile join floods are rate-capped and refusals are rationed', async () =
   const hostKey = C.publicKey(hostSession.resumeToken().secret), guestKey = hostLog.last.peer.key, room = hostSession.room;
   const attacker = peer(world, 20, ['wss://one.test']);
   await world.clock.advance(500);
-  const rng = seededRandom(9), subtle = require('node:crypto').webcrypto.subtle;
-  // A correctly sealed join request, exactly as a real guest page would send it.
-  async function join(secret, name) {
-    const sender = C.publicKey(secret), head = new Uint8Array(22), iv = rng.bytes(12);
-    head[0] = O.VERSION; head[1] = 1; head.set(iv, 10);
-    const key = await C.aesKey(subtle, C.hkdf(C.sharedSecret(secret, hostKey), C.utf8(room), 'branchwars-online/1 handshake'));
-    const body = C.utf8(JSON.stringify({ t: 'join', nonce: C.toHex(rng.bytes(8)), n: world.clock.now(), name, gz: 1, v: O.VERSION, room }));
-    const aad = C.concat(C.utf8('branchwars-online/1|' + room + '|' + sender + '|' + hostKey + '|'), head.subarray(0, 10));
-    const sealed = await C.aesEncrypt(subtle, key, iv, body, aad);
-    return C.signEvent({ created_at: Math.floor(world.clock.now() / 1000), kind: O.ROOM_KIND, tags: [['p', hostKey]], content: C.toBase64(C.concat(head, sealed)) }, secret, new Uint8Array(32));
-  }
+  const rng = seededRandom(9);
   const strangers = [];
   for (let i = 0; i < 40; i++) {
     const secret = C.secretFromRandom(rng.bytes);
     strangers.push(C.publicKey(secret));
-    attacker.pool.publish(await join(secret, '<script>alert(' + i + ')</script>'));
+    // Eight carry the proof of work, so the host does read them; the rest are
+    // dropped after a single hash, before any key agreement.
+    attacker.pool.publish(await craftJoin({ secret, hostKey, room, clock: world.clock, rng, name: '<script>alert(' + i + ')</script>', pow: i % 5 === 0 }));
     // Garbage alongside the well-formed requests.
     attacker.pool.publish(C.signEvent({ created_at: Math.floor(world.clock.now() / 1000), kind: O.ROOM_KIND, tags: [['p', hostKey]], content: C.toBase64(rng.bytes(80)) }, secret, new Uint8Array(32)));
     await world.clock.advance(300);
@@ -311,4 +328,242 @@ test('a computer with a wrong clock is told to check it', async () => {
   assert.equal(log.last.clock, true);
   hostSession.close(); await world.clock.advance(3000);
   host.pool.stop(); pool.stop();
+});
+
+test('an unlisted room needs its code: a watcher who copies the host key and room cannot take the seat', async () => {
+  const world = relayWorld(online, { seed: 91 });
+  const host = peer(world, 30), bot = peer(world, 31), friend = peer(world, 32);
+  const hostSession = O.hostRoom({ ...INFO, listed: false, env: host.env, pool: host.pool });
+  const hostLog = watch(hostSession);
+  await world.clock.until(() => hostLog.last && hostLog.last.state === 'waiting', 20000);
+  // Anyone watching relays sees the sealed listing's author and room id.
+  const sealed = world.net.relays.get('wss://one.test').store.find(e => e.kind === D.LISTING_KIND && e.content.startsWith(D.SEALED_PREFIX));
+  const target = { host: sealed.pubkey, room: sealed.tags.find(t => t[0] === 'd')[1] };
+  assert.throws(() => O.joinRoom({ ...target, listed: false }, { env: bot.env, pool: bot.pool }), /room code/, 'an unlisted target without its code is refused at once');
+  const snipe = O.joinRoom(target, { name: 'Test Bot', env: bot.env, pool: bot.pool });
+  const snipeLog = watch(snipe);
+  await world.clock.until(() => snipeLog.last && snipeLog.last.state === 'closed', 120000, 500);
+  assert.equal(snipeLog.last.reason, 'no-answer');
+  assert.equal(hostLog.last.state, 'waiting', 'the seat is still free');
+  assert.equal(hostLog.last.listing.status, 'open');
+  // A hand-made join with a valid proof of work but no code is dropped too.
+  const rng = seededRandom(3);
+  bot.pool.publish(await craftJoin({ secret: C.secretFromRandom(rng.bytes), hostKey: target.host, room: target.room, clock: world.clock, rng }));
+  await world.clock.advance(5000);
+  assert.equal(hostLog.last.state, 'waiting');
+  // The friend with the code gets in.
+  const friendSession = O.joinRoom(D.formatRoomCode(hostSession.code), { name: 'Test Guest', env: friend.env, pool: friend.pool, rules: INFO.rules });
+  const friendLog = watch(friendSession);
+  await world.clock.until(() => friendLog.last && friendLog.last.state === 'open' && hostLog.last.state === 'open', 60000);
+  assert.equal(hostLog.last.peer.name, 'Test Guest');
+  friendSession.send({ type: 'hello' });
+  await world.clock.until(() => hostLog.messages.length === 1, 20000);
+  hostSession.close(); await world.clock.advance(3000);
+  host.pool.stop(); bot.pool.stop(); friend.pool.stop();
+});
+
+test('a copied code tag cannot redirect a code join, and stuffing the code topic only delays it', async () => {
+  for (const listed of [true, false]) {
+    const world = relayWorld(online, { seed: listed ? 92 : 93 });
+    const host = peer(world, 33), attacker = peer(world, 34), guest = peer(world, 35);
+    const hostSession = O.hostRoom({ ...INFO, listed, env: host.env, pool: host.pool });
+    const hostLog = watch(hostSession);
+    await world.clock.until(() => hostLog.last && hostLog.last.state === 'waiting', 20000);
+    const victim = world.net.relays.get('wss://one.test').store.find(e => e.kind === D.LISTING_KIND && e.pubkey === C.publicKey(hostSession.resumeToken().secret));
+    const rng = seededRandom(listed ? 4 : 5);
+    // Lookalike listings carrying the victim's tags (code topic and its proof),
+    // newer timestamps, the attacker's own key and an open status.
+    const forge = (secret, offset) => {
+      const room = C.toHex(rng.bytes(8)), copied = victim.tags.filter(t => t[0] === 't' || t[0] === 'c');
+      const content = JSON.stringify({ v: 1, app: 'branchwars', room, ...INFO, bank: 'Test Bank A', status: 'open', created: Math.floor(world.clock.now() / 1000) });
+      return C.signEvent({ created_at: Math.floor(world.clock.now() / 1000) + offset, kind: D.LISTING_KIND, tags: [['d', room], ['t', D.LOBBY_TOPIC], ...copied.filter(t => t[1] !== D.LOBBY_TOPIC), ['expiration', String(Math.floor(world.clock.now() / 1000) + 300)]], content }, secret, new Uint8Array(32));
+    };
+    const impostor = C.secretFromRandom(rng.bytes);
+    attacker.pool.publish(forge(impostor, 60));
+    for (let i = 0; i < D.limits.LOOKUP_LIMIT + 5; i++) attacker.pool.publish(forge(C.secretFromRandom(rng.bytes), 30 + i % 20));
+    await world.clock.advance(20000);
+    const joiner = O.joinRoom(hostSession.code, { name: 'Test Guest', env: guest.env, pool: guest.pool, rules: INFO.rules });
+    const joinerLog = watch(joiner);
+    await world.clock.until(() => joinerLog.last && ['open', 'closed'].includes(joinerLog.last.state), 180000, 500);
+    assert.equal(joinerLog.last.state, 'open', (listed ? 'listed' : 'unlisted') + ' code join reaches the real host');
+    assert.equal(joinerLog.last.peer.key, victim.pubkey);
+    assert.equal(hostLog.last.peer.name, 'Test Guest');
+    hostSession.close(); await world.clock.advance(3000);
+    host.pool.stop(); attacker.pool.stop(); guest.pool.stop();
+  }
+});
+
+test('junk join floods without the proof of work cannot keep a listed room from being joined', async () => {
+  const world = relayWorld(online, { seed: 94 });
+  const host = peer(world, 36), attacker = peer(world, 37), guest = peer(world, 38);
+  const hostSession = O.hostRoom({ ...INFO, env: host.env, pool: host.pool });
+  const hostLog = watch(hostSession);
+  await world.clock.until(() => hostLog.last && hostLog.last.state === 'waiting', 20000);
+  const hostKey = C.publicKey(hostSession.resumeToken().secret), room = hostSession.room, rng = seededRandom(6);
+  // 30 fresh keys a second, each with a well-sealed request but no proof of work.
+  const junk = [];
+  for (let i = 0; i < 60; i++) junk.push(await craftJoin({ secret: C.secretFromRandom(rng.bytes), hostKey, room, clock: world.clock, rng, pow: false }));
+  // Raw sockets, so no client-side pacing slows the attacker down: 30 a second on every relay.
+  const sockets = world.relays.map(url => new world.net.WebSocket(url));
+  await world.clock.advance(200);
+  let flooding = true, sent = 0;
+  const burst = () => {
+    if (!flooding) return;
+    for (let k = 0; k < 3; k++) { const event = junk[sent++ % junk.length]; for (const socket of sockets) socket.send(JSON.stringify(['EVENT', event])); }
+    world.clock.setTimeout(burst, 100);
+  };
+  burst();
+  await world.clock.advance(3000);
+  // A few strangers who do pay the proof of work stay within the budget.
+  for (let i = 0; i < 3; i++) attacker.pool.publish(await craftJoin({ secret: C.secretFromRandom(rng.bytes), hostKey, room, clock: world.clock, rng }));
+  const joiner = O.joinRoom({ host: hostKey, room }, { name: 'Test Guest', env: guest.env, pool: guest.pool, rules: INFO.rules });
+  const joinerLog = watch(joiner);
+  const started = world.clock.now();
+  await world.clock.until(() => joinerLog.last && ['open', 'closed'].includes(joinerLog.last.state), 120000, 100);
+  flooding = false;
+  assert.equal(joinerLog.last.state, 'open');
+  assert(world.clock.now() - started < 15000, 'joined in ' + (world.clock.now() - started) + ' ms during the flood');
+  assert(sent > 80, 'the flood ran: ' + sent);
+  await world.clock.advance(1000);
+  hostSession.close(); await world.clock.advance(3000);
+  host.pool.stop(); attacker.pool.stop(); guest.pool.stop();
+});
+
+test('a seat is only taken once the joiner confirms: lost answers and cancelled joins leave the room open', async () => {
+  const world = relayWorld(online, { seed: 95 });
+  const host = peer(world, 39), first = peer(world, 40), second = peer(world, 41), third = peer(world, 42);
+  const hostSession = O.hostRoom({ ...INFO, env: host.env, pool: host.pool });
+  const hostLog = watch(hostSession);
+  await world.clock.until(() => hostLog.last && hostLog.last.state === 'waiting', 20000);
+  const hostKey = C.publicKey(hostSession.resumeToken().secret), target = { host: hostKey, room: hostSession.room };
+  const isAccept = event => event.kind === O.ROOM_KIND && event.pubkey === hostKey && C.fromBase64(event.content)[1] === 2;
+  // Every answer from the host is lost.
+  for (const relay of world.net.relays.values()) relay.refuse = event => (isAccept(event) ? 'error: lost in transit' : null);
+  const lost = O.joinRoom(target, { name: 'Test Lost', env: first.env, pool: first.pool });
+  const lostLog = watch(lost);
+  await world.clock.until(() => lostLog.last && lostLog.last.state === 'closed', 120000, 500);
+  assert.equal(lostLog.last.reason, 'no-answer');
+  assert(lostLog.changes.includes('join-retry'), 'the joiner sees its attempts');
+  await world.clock.advance(O.timing.OFFER_MS);
+  assert.equal(hostLog.last.state, 'waiting', 'no ghost seat');
+  assert(!hostLog.changes.includes('peer-joined'));
+  assert.equal(hostLog.last.listing.status, 'open', 'still listed');
+  // A joiner who cancels while waiting frees the offered seat at once.
+  const cancel = O.joinRoom(target, { name: 'Test Cancel', env: second.env, pool: second.pool });
+  watch(cancel);
+  await world.clock.advance(5000);
+  const before = hostLog.changes.length;
+  cancel.close();
+  await world.clock.advance(1500);
+  assert(hostLog.changes.slice(before).includes('offer-dropped'), 'the host heard the cancelled join');
+  // One lost answer is recovered by the joiner's retry.
+  let dropped = 0;
+  for (const relay of world.net.relays.values()) relay.refuse = event => (isAccept(event) && dropped++ < 3 ? 'error: lost in transit' : null);
+  const late = O.joinRoom(target, { name: 'Test Guest', env: third.env, pool: third.pool });
+  const lateLog = watch(late);
+  await world.clock.until(() => lateLog.last && lateLog.last.state === 'open' && hostLog.last.state === 'open', 60000);
+  assert.equal(hostLog.last.peer.name, 'Test Guest');
+  assert(dropped >= 3);
+  hostSession.close(); await world.clock.advance(3000);
+  host.pool.stop(); first.pool.stop(); second.pool.stop(); third.pool.stop();
+});
+
+test('a reloaded host reaches a rival who was offline while it knocked', async () => {
+  const world = relayWorld(online, { seed: 96 });
+  const host = peer(world, 43);
+  const hostSession = O.hostRoom({ ...INFO, env: host.env, pool: host.pool });
+  const hostLog = watch(hostSession);
+  await world.clock.until(() => hostLog.last && hostLog.last.state === 'waiting', 20000);
+  let outage = false;
+  const Base = world.net.WebSocket;
+  class GuestSocket extends Base { constructor(url) { super(url); if (outage) { this.readyState = 3; world.clock.setTimeout(() => { if (this.onerror) this.onerror({}); if (this.onclose) this.onclose({}); }, 5); } } }
+  const guestEnv = { ...world.env(44), WebSocket: GuestSocket }, guestPool = R.createPool({ urls: world.relays, env: guestEnv }).start();
+  const guestSession = O.joinRoom({ room: hostSession.room, host: C.publicKey(hostSession.resumeToken().secret) }, { name: 'Test Guest', env: guestEnv, pool: guestPool });
+  const guestLog = watch(guestSession);
+  await world.clock.until(() => hostLog.last.state === 'open' && guestLog.last && guestLog.last.state === 'open', 60000);
+  const token = plain(hostSession.resumeToken());
+  hostSession.onStatus = null; host.pool.stop();
+  outage = true;
+  for (const socket of world.net.sockets) if (socket instanceof GuestSocket && socket.readyState === 1) for (const relay of world.net.relays.values()) if (relay.sockets.has(socket)) relay.disconnect(socket);
+  await world.clock.advance(3000);
+  const back = peer(world, 45);
+  const resumed = O.hostRoom({ resume: token, env: back.env, pool: back.pool });
+  const resumedLog = watch(resumed);
+  await world.clock.advance(60000);
+  assert.equal(resumedLog.last.state, 'away', 'every quick knock went unheard');
+  outage = false;
+  await world.clock.until(() => resumedLog.last.state === 'open' && guestLog.last.state === 'open' && guestLog.changes.includes('rejoining'), 120000, 500);
+  resumed.send({ type: 'state', cycle: 3 });
+  await world.clock.until(() => guestLog.messages.some(m => m.cycle === 3), 30000);
+  resumed.close(); await world.clock.advance(3000);
+  back.pool.stop(); guestPool.stop();
+});
+
+test('a host clock 90 s slow still plays: room traffic is stamped ahead and corrected', async () => {
+  const world = relayWorld(online, { seed: 97 });
+  for (const relay of world.net.relays.values()) relay.ephemeralMaxAgeS = 60;
+  const hostEnv = { ...world.env(46), now: () => world.clock.now() - 90 * 1000 };
+  const hostPool = R.createPool({ urls: world.relays, env: hostEnv }).start();
+  const guest = peer(world, 47);
+  const hostSession = O.hostRoom({ ...INFO, env: hostEnv, pool: hostPool });
+  const hostLog = watch(hostSession);
+  await world.clock.until(() => hostLog.last && hostLog.last.state === 'waiting', 20000);
+  const guestSession = O.joinRoom({ room: hostSession.room, host: C.publicKey(hostSession.resumeToken().secret) }, { name: 'Test Guest', env: guest.env, pool: guest.pool });
+  const guestLog = watch(guestSession);
+  await world.clock.until(() => hostLog.last.state === 'open' && guestLog.last && guestLog.last.state === 'open', 30000);
+  hostSession.send({ type: 'state' });
+  await world.clock.until(() => guestLog.messages.length === 1, 20000);
+  assert.equal(hostLog.last.clock, false, 'no clock warning was needed');
+  // Five minutes slow: the correction catches up as well.
+  const slower = relayWorld(online, { seed: 98 });
+  for (const relay of slower.net.relays.values()) relay.ephemeralMaxAgeS = 60;
+  const env2 = { ...slower.env(48), now: () => slower.clock.now() - 300 * 1000 }, pool2 = R.createPool({ urls: slower.relays, env: env2 }).start();
+  const guest2 = { env: slower.env(49) }; guest2.pool = R.createPool({ urls: slower.relays, env: guest2.env }).start();
+  const host2 = O.hostRoom({ ...INFO, env: env2, pool: pool2 }), host2Log = watch(host2);
+  await slower.clock.until(() => host2Log.last && host2Log.last.state === 'waiting', 30000);
+  const join2 = O.joinRoom({ room: host2.room, host: C.publicKey(host2.resumeToken().secret) }, { name: 'Test Guest', env: guest2.env, pool: guest2.pool });
+  const join2Log = watch(join2);
+  await slower.clock.until(() => join2Log.last && ['open', 'closed'].includes(join2Log.last.state) && host2Log.last.state === 'open', 120000, 250);
+  assert.equal(join2Log.last.state, 'open');
+  hostSession.close(); host2.close(); await world.clock.advance(3000); await slower.clock.advance(3000);
+  hostPool.stop(); guest.pool.stop(); pool2.stop(); guest2.pool.stop();
+});
+
+test('without compression a message up to the size limit still arrives', async () => {
+  const world = relayWorld(online, { seed: 99 });
+  const host = peer(world, 50), env = { ...world.env(51), gzip: null, gunzip: null };
+  const guestPool = R.createPool({ urls: world.relays, env }).start();
+  const hostSession = O.hostRoom({ ...INFO, env: host.env, pool: host.pool });
+  const hostLog = watch(hostSession);
+  await world.clock.until(() => hostLog.last && hostLog.last.state === 'waiting', 20000);
+  const guestSession = O.joinRoom({ room: hostSession.room, host: C.publicKey(hostSession.resumeToken().secret) }, { name: 'Test Guest', env, pool: guestPool });
+  const guestLog = watch(guestSession);
+  await world.clock.until(() => hostLog.last.state === 'open' && guestLog.last && guestLog.last.state === 'open', 30000);
+  const big = { type: 'state', blob: 'x'.repeat(2.5 * 1024 * 1024) };
+  hostSession.send(big);
+  hostSession.send({ type: 'after' });
+  await world.clock.until(() => guestLog.messages.length === 2, 600000, 1000);
+  assert.equal(guestLog.messages[0].blob.length, big.blob.length);
+  assert.equal(guestLog.messages[1].type, 'after');
+  hostSession.close(); await world.clock.advance(3000);
+  host.pool.stop(); guestPool.stop();
+});
+
+test('two players joining at the same moment: one takes the seat, the other is told it is full', async () => {
+  const world = relayWorld(online, { seed: 100 });
+  const host = peer(world, 52), a = peer(world, 53), b = peer(world, 54);
+  const hostSession = O.hostRoom({ ...INFO, env: host.env, pool: host.pool });
+  const hostLog = watch(hostSession);
+  await world.clock.until(() => hostLog.last && hostLog.last.state === 'waiting', 20000);
+  const target = { room: hostSession.room, host: C.publicKey(hostSession.resumeToken().secret) };
+  const first = O.joinRoom(target, { name: 'Test A', env: a.env, pool: a.pool }), second = O.joinRoom(target, { name: 'Test B', env: b.env, pool: b.pool });
+  const firstLog = watch(first), secondLog = watch(second);
+  await world.clock.until(() => hostLog.last.state === 'open' && [firstLog, secondLog].every(log => log.last && (log.last.state === 'closed' || log.last.state === 'open' && log.last.peerState === 'ok')) && [firstLog, secondLog].some(log => log.last.state === 'closed'), 120000, 250);
+  const [winner, loser] = firstLog.last.state === 'open' ? [firstLog, secondLog] : [secondLog, firstLog];
+  assert.equal(winner.last.state, 'open');
+  assert.equal(loser.last.reason, 'full');
+  assert.equal(hostLog.last.peer.name, winner === firstLog ? 'Test A' : 'Test B');
+  assert.equal(hostLog.changes.filter(c => c === 'peer-joined').length, 1);
+  hostSession.close(); await world.clock.advance(3000);
+  host.pool.stop(); a.pool.stop(); b.pool.stop();
 });

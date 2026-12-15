@@ -3,7 +3,7 @@
 const E=window.BWEngine,$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function emptyLan(){return{active:false,room:'',token:'',after:0,outbox:[],busy:false,polling:false,failures:0,retryTimer:null}}
 // Online Game: one relay room session at a time; see network/online-play.js.
-function emptyOnline(){return{active:false,session:null,role:'',room:'',code:'',listed:true,state:'',status:null,away:'',label:'',reseat:false,resumed:false}}
+function emptyOnline(){return{active:false,session:null,role:'',room:'',code:'',listed:true,state:'',status:null,away:'',label:'',reseat:false,resumed:false,listing:null,replan:null}}
 function emptyGh(){return{active:false,api:'',repo:'',branch:'',private:true,room:'',token:'',side:'',mine:0,published:0,seen:0,sha:'',etag:'',outbox:[],busy:false,sendFailures:0,pollFailures:0,retryTimer:null,cooldownUntil:0,lastWrite:0,lastContact:0,paused:false,polling:false}}
 
 let mode='ai',game=null,view=null,seat=0,draft=null,draftOwner='',lastCycle=0,lastResolutionId=0,privacyNext=null,pc=null,dc=null,p2pRole='',p2pConfig=null,storageWarned=false,lan=emptyLan(),handshakeTimer=null,handshakeTries=0,linkWatch=null,planAckTimer=null,linkText='',linkCls='warn',linkSession='',dropGrace=null,relinking=false,linkReady=false,lanIp='',gh=emptyGh(),ghPendingPlan=null,ghIncomingCommit=null,online=emptyOnline();

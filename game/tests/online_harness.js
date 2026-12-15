@@ -114,7 +114,9 @@ class FakeRelay {
     this.accepted = []; this.frames = []; this.okDelay = 5;
     this.latency = options.latency || [10, 30];
     this.loss = 0; this.duplicate = 0; this.rateLimit = null; this.refuse = null; this.silent = false; this.tamper = null;
-    this.maxSkewS = 900; this.connectDelay = 15;
+    // Real relays accept events up to about 15 minutes off but drop short-lived
+    // (ephemeral) ones after about a minute: set ephemeralMaxAgeS to model that.
+    this.maxSkewS = 900; this.ephemeralMaxAgeS = null; this.connectDelay = 15;
   }
   delay() { const [lo, hi] = this.latency; return lo + Math.floor(this.net.rng.next() * (hi - lo + 1)); }
   attach(socket) { this.sockets.add(socket); socket.subs = new Map(); socket.recent = []; }
@@ -165,7 +167,7 @@ class FakeRelay {
     const now = this.net.clock.now(), nowS = Math.floor(now / 1000);
     if (!event || eventId(event) !== event.id) { this.answer(socket, event && event.id, false, 'invalid: bad event id'); return; }
     if (event.created_at > nowS + this.maxSkewS) { this.answer(socket, event.id, false, 'invalid: created_at too late'); return; }
-    if (ephemeral(event.kind) && event.created_at < nowS - this.maxSkewS) { this.answer(socket, event.id, false, 'invalid: ephemeral event expired'); return; }
+    if (ephemeral(event.kind) && event.created_at < nowS - (this.ephemeralMaxAgeS ?? this.maxSkewS)) { this.answer(socket, event.id, false, 'invalid: ephemeral event expired'); return; }
     if (this.rateLimit) {
       socket.recent = socket.recent.filter(at => now - at < this.rateLimit.windowMs);
       if (socket.recent.length >= this.rateLimit.max) { this.answer(socket, event.id, false, 'rate-limited: you are noting too much'); return; }

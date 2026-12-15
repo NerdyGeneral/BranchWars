@@ -32,7 +32,8 @@ label.online-choice span{font-size:.88rem;color:#38516e}
 .online-game.blocked{background:#f5f7fa;color:#5c6f85}
 .online-game-main{display:flex;flex-direction:column;min-width:0;gap:1px}
 .online-game-main b{overflow-wrap:anywhere}
-.online-game-host,.online-game-facts{font-size:.84rem;color:#4b627c;overflow-wrap:anywhere}
+.online-game-host,.online-game-facts,.online-game-age{font-size:.84rem;color:#4b627c;overflow-wrap:anywhere}
+#onlineJoinMsg{margin:6px 0 2px}
 .online-game .btn{flex:0 0 auto}
 .online-game-reason{font-size:.82rem;color:#7a5a12;text-align:right;max-width:46%}
 .online-empty{padding:16px 12px;border:1px dashed #c9d6e4;border-radius:9px;color:#4b627c;text-align:center;font-size:.92rem}

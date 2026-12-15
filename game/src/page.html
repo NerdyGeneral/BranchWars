@@ -62,7 +62,7 @@
       <div class="online-intro"><p><b>Play a friend over the internet.</b> Host a game and it appears under Open games for everyone using this same game file. Your friend picks it and clicks Join. No accounts, no port forwarding, nothing to install.</p>
         <details class="online-how"><summary>How online play works</summary><ul>
           <li>Games travel through public relay servers run by volunteers. Both computers only make ordinary secure web connections, so home routers and firewalls rarely get in the way.</li>
-          <li>Everything you and your rival send during a game is end-to-end encrypted. Relay servers see only scrambled data, its timing and its size.</li>
+          <li>Everything you and your rival send during a game is end-to-end encrypted. Relay servers see only scrambled data, when and how much is sent, and, like any website you visit, your internet address.</li>
           <li>A listing is public: your name, bank name and campaign settings are visible to anyone browsing open games. Choose Unlisted to share a game only through its room code.</li>
           <li>This is a fictional game. Never enter real customer or company information.</li>
           <li>Relay servers are free and best-effort. If one is busy or down the game uses the others and reconnects by itself. The host can export the campaign at any time.</li>
@@ -81,7 +81,8 @@
           <button id="onlineHostBtn" class="btn primary online-host-btn" type="button">Host game</button>
         </section>
         <section class="online-browse" aria-labelledby="onlineBrowseTitle"><div class="online-browse-head"><h3 id="onlineBrowseTitle">Open games</h3><span id="onlineRelayStatus" class="small muted" role="status"></span></div>
-          <ul id="onlineGames" class="online-games" aria-live="polite"></ul>
+          <div id="onlineJoinMsg" class="warning hidden" role="alert"></div>
+          <ul id="onlineGames" class="online-games" aria-labelledby="onlineBrowseTitle"></ul><span id="onlineGamesCount" class="sr-only" role="status"></span>
           <div class="online-code"><label for="onlineCode">JOIN WITH A ROOM CODE</label><div class="online-code-row"><input id="onlineCode" class="field" maxlength="12" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="ABCD-EFGH"><button id="onlineJoinCode" class="btn" type="button">Join</button></div></div>
         </section>
       </div>
