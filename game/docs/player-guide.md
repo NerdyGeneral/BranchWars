@@ -165,8 +165,8 @@ In **Financial Group**, Insurance and Investment / Brokerage begin as locked
 expansions. Choose **Prepare expansion**, review the real parent funding, setup,
 operating costs and permission requirements, and use **Plan expansion people**
 for the correct employer. People preserves those working staff choices and
-returns to the expansion review. **Add expansion to monthly plan** stages the
-complete launch together. Removing it from Review also removes its dependent
+returns to the expansion review. **Add to monthly plan** (**Update planned action**
+once it is planned) stages the complete launch together. Removing it from Review also removes its dependent
 launch staffing and permissions. The company unlocks only when funded settlement
 actually opens it; regulatory waiting periods and qualifications still apply.
 Existing operating companies stay open, and supported closed companies can
@@ -646,7 +646,8 @@ financial merger; you can inspect the ending and rematch without corrupted books
 Original Core campaigns retain their historical aggregate ending rules.
 
 The final screen offers **Review final month** (the last month's results),
-**Export final save** and **Rematch**. In solo and pass-and-play games a
+**Final reports** (read-only Reports, including History and the campaign log;
+Core shows the campaign log), **Export final save** and **Rematch**. In solo and pass-and-play games a
 rematch replaces the finished campaign saved in this browser, so the button
 asks first; export the final save if you want to keep it. Continue does not
 reopen a finished campaign, but importing the exported file does.
@@ -885,7 +886,7 @@ regional release; final integration and human multiplayer acceptance are pending
   streak before the final failure check; unpaid debt covenants still apply.
   The two fields explicitly show **Bank → parent** and **Parent → bank**.
   **Preview transfer** checks the complete staged plan, including committed
-  agency capital. Working entries survive switching desks; **Discard unstaged
+  agency capital. Working entries survive switching desks; **Discard
   edits** restores the already-staged amounts, not a previously resolved month.
 - Capital transfer amounts reset to zero for the next month. The last settled
   request/result and reconciled balance sheets appear in Group. Your rival
@@ -1962,7 +1963,7 @@ internal rent does not create group profit. Estimates cannot guarantee future
 permissions, funding or customer demand.
 
 **Stage premises changes** updates the draft, not cash or employees. Bank-office
-staffing edits remain separate until staged. **Discard editor changes** keeps the
+staffing edits remain separate until staged. **Discard edits** keeps the
 existing draft; **Reset premises draft to standing policy** removes its premises
 changes. Cancelling unfinished fit-out or removing open space gives no refund.
 One new shared fit-out, cancellation or removal may be instructed per month;

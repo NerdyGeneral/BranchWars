@@ -372,3 +372,4 @@
 .resolution-actions{position:sticky;bottom:-22px;margin:0 -22px -22px;padding:12px 22px;background:inherit;border-top:1px solid rgba(120,140,160,.35)}
 
 .rematch-confirm{margin-top:12px;padding:12px 14px;border-left:3px solid #bd8d3c;background:#faf0db}.rematch-confirm p{margin:0 0 10px}
+.final-reports{margin-top:14px}.final-report-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.final-report-tabs .btn[aria-pressed=true]{outline:2px solid currentColor}.final-report-body{max-height:70vh;overflow:auto}

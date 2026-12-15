@@ -103,7 +103,7 @@ function renderDepartmentLeadership(v,navigation=''){
     departmentUiField('salesFloor','Minimum commercial sales staff',m.salesFloor,disabled)+departmentUiField('trainingTarget','Delegated training skill target',m.trainingTarget,disabled)+
     '<label for="department-training">Training proposal<select id="department-training"'+disabled+'><option value="off"'+(!m.training?' selected':'')+'>Off · preserve training instructions</option><option value="on"'+(m.training?' selected':'')+'>Prepare training within ceilings</option></select></label></div></details>'+
     '<div class="object-action-strip"><button type="button" class="btn" id="previewDepartments"'+disabled+'>Preview all department edits</button> <button type="button" class="btn" id="stageDepartments"'+disabled+'>Stage limits and leader orders</button>'+
-    ' <button type="button" class="btn" id="discardDepartmentForm"'+disabled+'>Discard unstaged edits</button></div>'+
+    ' <button type="button" class="btn" id="discardDepartmentForm"'+disabled+'>Discard edits</button></div>'+
     '<p id="departmentInstructionStatus" class="small" role="status">Form changes are not staged until you choose Stage.</p><div id="departmentQuote" aria-live="polite">'+quoteContent+'</div>'+
     '<details><summary>Prepare a bounded operating proposal</summary><p class="small">Uses your staged mandate, not unstaged form edits. Prepare never applies a plan. Review exact changes before choosing Stage proposal. Managers cannot borrow, hire, close facilities, acquire, change products or submit a turn.</p>'+
     '<button type="button" class="btn" id="prepareDepartmentDraft"'+disabled+'>Prepare proposal from staged limits</button><div id="departmentProposal" aria-live="polite"></div></details>'+

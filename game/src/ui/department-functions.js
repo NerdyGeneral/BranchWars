@@ -5,6 +5,8 @@
 // names, department totals and employee-month rounding.
 const departmentTaskNames={offerSales:'Relationship offers',commercialRelationships:'Commercial relationships',householdSupport:'Household service',applicationProcessing:'Application processing',commercialDelivery:'Contract delivery',creditAdministration:'Credit administration',collections:'Collections',technology:'Technology operations',risk:'Risk and compliance',treasury:'Treasury operations',people:'People management'};
 function employeeMonths(quarters){return Number((quarters/4).toFixed(2));}
+// A shortfall too small to show at two decimals is still a shortfall, never '0 short'.
+function employeeMonthsShort(quarters){const months=employeeMonths(quarters);return quarters>.000001&&!months?'under 0.01':months;}
 function departmentCoverageRows(q){
  const rows=q?.dispatch?.rows||[];
  return E.DepartmentFunctions.IDS.map(id=>{const tasks=rows.filter(r=>r.department===id),work=tasks.reduce((n,r)=>n+r.workload,0),served=tasks.reduce((n,r)=>n+r.served,0);return {id,name:E.DepartmentFunctions.FUNCTIONS[id].name,work,served,gap:Math.max(0,work-served)};});
