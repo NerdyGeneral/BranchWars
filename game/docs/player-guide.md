@@ -1504,7 +1504,9 @@ No network, server, Python, PowerShell, installation, or firewall permission.
 
 PASS & PLAY
 Two people use one computer. Each prepares a sealed plan behind a privacy
-handoff screen; both plans then resolve simultaneously.
+handoff screen; both plans then resolve simultaneously. A save file holds both
+banks' confidential mandates and any sealed plan, so Export save asks before
+writing it during a Pass & Play campaign.
 
 INTRANET ROOM (RECOMMENDED FOR TWO COMPUTERS)
 The host runs OPEN_LAN_GAME.bat. The bundled PowerShell server displays a local
