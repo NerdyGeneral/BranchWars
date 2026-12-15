@@ -25,6 +25,8 @@ function readBankIdentityFields(crestSelector,monogramSelector,name,seat=0,previ
  if(logo.busy&&!preview)throw Error('Wait for the logo preview to finish, or choose Use crest instead.');
  const identity={version:1,crest:$(crestSelector)?.value|| (seat===1?'diamond':'shield'),
   monogram:String($(monogramSelector)?.value||'').trim().toUpperCase()||E.bankMonogram(name),...(logo.jpeg?{jpeg:logo.jpeg}:{})};
+ // A monogram typo gets its own message; the engine's combined crest/logo message stays for everything else.
+ if(!E.validBankIdentity({version:1,crest:'shield',monogram:identity.monogram}))throw Error('Monogram: use one to three letters or numbers, or leave it blank to use the bank’s initials.');
  return E.bankIdentity(E.validateBankIdentity(identity),name,seat);
 }
 function setupBankIdentity(number,name,preview=false){return readBankIdentityFields('#bankCrest'+number,'#bankMonogram'+number,name,number-1,preview)}

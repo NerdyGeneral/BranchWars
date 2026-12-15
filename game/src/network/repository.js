@@ -244,7 +244,7 @@ function ghRestore(){try{const saved=JSON.parse(localStorage.getItem('branchWars
  if($('#ghApi')&&!$('#ghApi').value&&saved.api&&saved.api!=='https://api.github.com')$('#ghApi').value=saved.api;
  if($('#ghGuestApi')&&!$('#ghGuestApi').value&&saved.api&&saved.api!=='https://api.github.com')$('#ghGuestApi').value=saved.api;
  const token=sessionStorage.getItem('branchWarsGhToken')||'';if($('#ghToken')&&!$('#ghToken').value)$('#ghToken').value=token;if($('#ghGuestToken')&&!$('#ghGuestToken').value)$('#ghGuestToken').value=token}catch{}}
-function ghForget(){try{sessionStorage.removeItem('branchWarsGhToken')}catch{}['#ghToken','#ghGuestToken'].forEach(id=>{if($(id))$(id).value=''});setStartMessage('Session token removed from this browser.')}
+function ghForget(){try{sessionStorage.removeItem('branchWarsGhToken')}catch{}['#ghToken','#ghGuestToken'].forEach(id=>{if($(id))$(id).value=''});setStartMessage('Session token removed from this browser.',{info:true})}
 function ghRoomCode(){const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',bytes=new Uint8Array(8);if(globalThis.crypto&&crypto.getRandomValues)crypto.getRandomValues(bytes);else for(let i=0;i<bytes.length;i++)bytes[i]=Math.floor(Math.random()*256);return [...bytes].map(x=>alphabet[x%alphabet.length]).join('')}
 async function ghCreateRoom(){
  let attempt=connectionAttempt;

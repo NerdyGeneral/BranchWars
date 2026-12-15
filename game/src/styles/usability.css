@@ -376,3 +376,12 @@
 .market-node .node-meta small{display:block;font-size:inherit;letter-spacing:.02em}
 .market-node .node-meta .node-status{grid-column:1/-1;font-weight:700;color:#31425a}
 @media(min-width:1200px){.market-workbench .map-board{min-height:660px}}
+
+/* Start screen: the saved campaign (or the import route) comes first, named,
+   so a returning player sees what Continue opens before any setup controls. */
+.resume-strip{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px}
+.resume-strip .resume-text{min-width:0;flex:1 1 320px}
+.resume-strip .resume-title{font-size:1rem;margin:0 0 3px}
+.resume-strip p{margin:0}
+.resume-strip .row{flex-wrap:wrap;gap:8px}
+.resume-strip #startMsg{flex:1 1 100%}

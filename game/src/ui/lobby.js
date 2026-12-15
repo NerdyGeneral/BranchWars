@@ -217,7 +217,7 @@ function stageLobbyResume(file){
  const reader=new FileReader();
  reader.onload=()=>{
   try{
-   const restored=migrateGame(JSON.parse(reader.result));
+   const restored=openSaveText(reader.result);
    if(!restored||!Array.isArray(restored.players)||restored.players.length!==2)throw Error('That file is not a two-bank campaign save.');
    if(restored.gameOver)throw Error('That campaign is already complete. Start a new one.');
    // The save carries its own campaign rules; the peer must support them.
@@ -225,7 +225,7 @@ function stageLobbyResume(file){
    lobbyResumeCampaign=restored;
    $('#lobbyError').textContent='';
    publishLobbyResume(lobbyResumeSummary(restored));
-  }catch(e){clearLobbyResume('That save could not be loaded: '+e.message)}
+  }catch(e){clearLobbyResume('That save could not be loaded. '+e.message)}
  };
  reader.onerror=()=>clearLobbyResume('That save file could not be read.');
  reader.readAsText(file);

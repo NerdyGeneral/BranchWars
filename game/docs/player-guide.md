@@ -1996,6 +1996,13 @@ changes, and stays until a save succeeds; select **Export now**. Exports are
 named after the first bank, month and date. If a stored campaign is damaged or
 was made by a newer version, the start screen says so and offers **Download
 saved data**; starting or importing a campaign replaces it.
+
+This browser keeps one saved campaign. The top of the start screen names it
+(banks, month, edition and mode) next to **Continue saved campaign** and
+**Import save**, whichever game mode is selected. Starting a new campaign, or
+importing a different campaign or an earlier month of the same one, first asks
+**Replace your saved campaign?** and offers **Export saved campaign**. An import
+that cannot be opened says why and replaces nothing.
 Keep the prior export until the new one has been imported successfully.
 
 The player ZIP contains exactly these six files:

@@ -69,5 +69,8 @@ function holdToast(event){
  clearTimeout(toast.t);if(['mouseleave','focusout'].includes(event.type)&&!box.matches(':hover')&&!box.contains(event.relatedTarget))toast.t=setTimeout(hideToast,toast.ms||4000);
 }
 function show(id){if(id!=='#gameScreen'&&typeof closeGameHelp==='function')closeGameHelp(false);['#startScreen','#connectScreen','#lobbyScreen','#gameScreen','#gameOver'].forEach(x=>$(x).classList.add('hidden'));$(id).classList.remove('hidden')}
-function setStartMessage(t){$('#startMsg').textContent=t||''}
+// Start-screen feedback: errors are red alerts, information is plain text. The message goes to the end of the
+// area it concerns (by default the start screen, right after the open setup panel) and scrolls into view.
+// Clearing returns it to that default place.
+function setStartMessage(t,{info=false,near='#startScreen'}={}){const box=$('#startMsg'),text=String(t||'');$(near)?.append?.(box);box.className=info?'small':'bad';box.textContent=text;if(text)box.scrollIntoView?.({block:'nearest'})}
 function setMode(next){mode=next;$$('.mode').forEach(x=>x.classList.toggle('active',x.dataset.mode===mode));$('#aiSetup').classList.toggle('hidden',mode!=='ai');$('#hotseatSetup').classList.toggle('hidden',mode!=='hotseat');$('#lanSetup').classList.toggle('hidden',mode!=='lan');$('#p2pSetup').classList.toggle('hidden',mode!=='p2p');$('#ghGuide').classList.toggle('hidden',mode!=='gh');$('#ghSetup').classList.toggle('hidden',mode!=='gh');$('#onlineSetup').classList.toggle('hidden',mode!=='online');setStartMessage('');renderSetupBankIdentities();onlineSetPanel(mode==='online')}

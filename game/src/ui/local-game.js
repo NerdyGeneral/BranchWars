@@ -1,14 +1,19 @@
 function startLocal(which) {
   if (featureSelectionPending()) { setStartMessage('Confirm or cancel the optional-system changes before starting.'); return; }
+  let created;
   try {
     const options = { ...readSetupFeatureOptions(), startingWorkforce:'covered', color1: $('#bankColor1').value, color2: $('#bankColor2').value };
-    const created = which === 'ai' ? E.createGame({ ...options, mode: 'ai', name1: validName('#aiName'), name2: 'Synergy Holdings AI', identity1:setupBankIdentity(1,validName('#aiName')), identity2:setupBankIdentity(2,'Synergy Holdings AI'),
+    created = which === 'ai' ? E.createGame({ ...options, mode: 'ai', name1: validName('#aiName'), name2: 'Synergy Holdings AI', identity1:setupBankIdentity(1,validName('#aiName')), identity2:setupBankIdentity(2,'Synergy Holdings AI'),
       scope: $('#aiScope').value, scenario: $('#aiScenario').value, difficulty: $('#aiDifficulty').value }) :
       E.createGame({ ...options, mode: 'hotseat', name1: validName('#hotName1'), name2: validName('#hotName2'), identity1:setupBankIdentity(1,validName('#hotName1')), identity2:setupBankIdentity(2,validName('#hotName2')),
         scope: $('#hotScope').value, scenario: $('#hotScenario').value, difficulty: 'vp' });
-    resetLink(); view = null; p2pRole = ''; game = created;
-    mode = which; seat = 0; draft = null; draftOwner = ''; lastCycle = 0; lastResolutionId = 0; saveLocal(); enterGame(true);
-  } catch (error) { setStartMessage(error.message); }
+  } catch (error) { setStartMessage(error.message); return; }
+  confirmReplaceSaved(created, 'Starting a new campaign', () => {
+    try {
+      resetLink(); view = null; p2pRole = ''; game = created;
+      mode = which; seat = 0; draft = null; draftOwner = ''; lastCycle = 0; lastResolutionId = 0; saveLocal(); enterGame(true);
+    } catch (error) { setStartMessage(error.message); }
+  });
 }
 function resumeLocalCampaign(restored) {
   if (['lan', 'p2p'].includes(restored.mode)) restored.mode = 'hotseat';
@@ -20,19 +25,49 @@ function resumeLocalCampaign(restored) {
     showPrivacy(1, `PASS COMPUTER TO ${game.players[1].name}`, `${game.players[0].name}'s saved plan is sealed.`);
   } else enterGame(true);
 }
-function continueSave(){try{resumeLocalCampaign(migrateGame(savedGame()))}catch(e){setStartMessage(e.message)}}
+function continueSave(){try{resumeLocalCampaign(openSaveRecord(savedGame()))}catch(e){setStartMessage(e.message,{near:'#resumeStrip'})}}
 let localImportRequest = 0;
 function importSave(file) {
   const request = ++localImportRequest, generation = connectionAttempt;
   const reader = new FileReader();
   const current = () => request === localImportRequest && generation === connectionAttempt;
+  const fail = text => setStartMessage(text + ' Nothing was replaced.', {near:'#resumeStrip'});
   reader.onload = () => {
     if (!current()) return;
-    try { resumeLocalCampaign(migrateGame(JSON.parse(reader.result))); toast('Campaign imported.'); }
-    catch (error) { setStartMessage(error.message); }
+    let restored;
+    try { restored = openSaveText(reader.result); } catch (error) { fail(error.message); return; }
+    confirmReplaceSaved(restored, `Importing this file (${describeSavedCampaign(restored)})`, () => {
+      if (!current()) return;
+      const previous = storedSaveRecord();
+      try { resumeLocalCampaign(restored); toast('Campaign imported.'); }
+      catch (error) { restoreStoredSave(previous); leaveGame(); fail('This save could not be opened: ' + error.message); }
+    });
   };
-  reader.onerror = () => { if (current()) setStartMessage('The save file could not be read. Your current campaign is unchanged.'); };
+  reader.onerror = () => { if (current()) fail('The save file could not be read.'); };
   reader.readAsText(file);
+}
+// The browser keeps one saved campaign. Before a different campaign (or an earlier month of the
+// same one) replaces it, name what would be lost and offer to export it. With nothing saved, go on.
+let replaceConfirm = null;
+function confirmReplaceSaved(incoming, action, proceed) {
+  const saved = $('#continueBtn').classList.contains('hidden') ? null : savedGame();
+  if (!saved || !E.campaignVersionSupported(saved.version) || saved.gameOver || (incoming && incoming.created === saved.created && incoming.cycle >= saved.cycle)) { proceed(); return; }
+  const same = incoming && incoming.created === saved.created;
+  replaceConfirm = { proceed, saved, back: document.activeElement };
+  $('#replaceConfirmText').textContent = `This browser keeps one saved campaign: ${describeSavedCampaign(saved)}. ${action} replaces it${same ? ` with month ${incoming.cycle} of the same campaign` : ''}. Export it first if you may want to return to it. ${exportPrivacyWarning(saved)}`.trim();
+  $('#replaceConfirmStatus').textContent = '';
+  const dialog = $('#replaceConfirmDialog'); dialog.classList.remove('hidden'); if (dialog.showModal && !dialog.open) dialog.showModal(); $('#replaceConfirmCancel').focus?.();
+}
+function closeReplaceConfirm(replace) {
+  const pending = replaceConfirm, dialog = $('#replaceConfirmDialog'); replaceConfirm = null;
+  if (dialog.close && dialog.open) dialog.close(); dialog.classList.add('hidden');
+  if (replace && pending) pending.proceed(); else pending?.back?.focus?.();
+}
+// The dialog text already carries Export save's Pass & Play privacy warning.
+function exportReplacedSave() {
+  const saved = replaceConfirm?.saved; if (!saved) return;
+  downloadFile(exportFileName(saved), JSON.stringify(saved), 'application/json');
+  $('#replaceConfirmStatus').textContent = 'Saved campaign exported. You can replace it now.';
 }
 // A Pass & Play save holds both banks' private choices. Say what the file reveals before writing it.
 function exportPrivacyWarning(g){
@@ -78,4 +113,4 @@ function requestExit(){
  const dialog=$('#exitConfirmDialog');dialog.classList.remove('hidden');if(dialog.showModal&&!dialog.open)dialog.showModal();$('#exitConfirmCancel').focus?.();
 }
 function closeExitConfirm(leave){const dialog=$('#exitConfirmDialog');if(dialog.close&&dialog.open)dialog.close();dialog.classList.add('hidden');if(leave)leaveGame();else $('#exitBtn').focus?.()}
-function leaveGame(){resetLink();clearTimeout(gh.retryTimer);gh=emptyGh();lan.active=false;clearTimeout(lan.retryTimer);lan=emptyLan();game=null;view=null;p2pRole='';draft=null;draftOwner='';lastCycle=0;lastResolutionId=0;show('#startScreen');updateContinue();paintSavedProblem();onlineBrowseSync()}
+function leaveGame(){resetLink();clearTimeout(gh.retryTimer);gh=emptyGh();lan.active=false;clearTimeout(lan.retryTimer);lan=emptyLan();game=null;view=null;p2pRole='';draft=null;draftOwner='';lastCycle=0;lastResolutionId=0;setStartMessage('');show('#startScreen');paintSavedCampaign(updateContinue());onlineBrowseSync()}
