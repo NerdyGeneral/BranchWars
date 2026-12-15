@@ -370,3 +370,5 @@
 .resolution-list li.resolution-group{border-bottom:0;padding:.25rem 0}.resolution-list li.resolution-group:before{content:none}
 .resolution-group summary{cursor:pointer;font-weight:700;padding:.35rem 0}.resolution-group .resolution-list{margin:.2rem 0 .4rem}
 .resolution-actions{position:sticky;bottom:-22px;margin:0 -22px -22px;padding:12px 22px;background:inherit;border-top:1px solid rgba(120,140,160,.35)}
+
+.rematch-confirm{margin-top:12px;padding:12px 14px;border-left:3px solid #bd8d3c;background:#faf0db}.rematch-confirm p{margin:0 0 10px}

@@ -645,6 +645,12 @@ rival's loans, deposits or customers. The final score and result are not a funde
 financial merger; you can inspect the ending and rematch without corrupted books.
 Original Core campaigns retain their historical aggregate ending rules.
 
+The final screen offers **Review final month** (the last month's results),
+**Export final save** and **Rematch**. In solo and pass-and-play games a
+rematch replaces the finished campaign saved in this browser, so the button
+asks first; export the final save if you want to keep it. Continue does not
+reopen a finished campaign, but importing the exported file does.
+
 Choose **Core edition** for the original rules or **Expanded edition** for the
 connected six-market simulation. Expanded confirms its five main additions, not
 a checklist of internal dependencies. Opening a subsidiary remains optional.
