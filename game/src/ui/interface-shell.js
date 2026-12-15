@@ -285,7 +285,6 @@ function interfaceChangeTitle(v,row){
  if(row.initiative)return (v.projects[id]?.name||id)+' · '+(v.territories[draft.projectTargets?.[id]||draft.focus]?.name||'Bank-wide');
  if(key==='investments')return 'Research · '+(v.strategyBranches?.[id]?.name||id);
  if(key==='allocation')return 'Bank staffing · '+(v.roles?.[id]?.name||id);
- if(key==='specialistHires')return 'Recruitment · '+id;
  return monthlyChangeName(row.path);
 }
 function renderInterfaceReview(v,route,mount,review,f){

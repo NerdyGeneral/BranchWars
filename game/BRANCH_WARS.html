@@ -24215,6 +24215,8 @@ function bindProductPricingDesk(v,token=productContext(v)){
  });
 }
 // One inspected product; presentation state never enters a campaign or plan.
+// Sales emphasis weights 0-4, shared by every editor and the plan review.
+const salesEmphasisLabels=['Closed','Low','Standard','High','Priority'];
 let productWorkspace={identity:null,owner:null,product:'essential',segment:'everyday',pending:null};
 function productContext(v){return {...opportunityToken(v),attempt:connectionAttempt};}
 function productContextCurrent(token,write=true,exact=true){return opportunityCurrent(token,write)&&token.attempt===connectionAttempt&&(!exact||token.stamp===JSON.stringify(draft));}
@@ -24263,7 +24265,7 @@ function productTargetsContent(v,key,preview,token){
  const market=v.territories[inspectedProductMarket]?inspectedProductMarket:draft.focus,segment=productWorkspace.segment,row=draft.productProgramPolicy.markets[market][segment],fit=E.customerDemand(preview,v,market).segments.find(s=>s.key===segment).fit,closed=key!=='essential'&&(!v.me.productDeployment.ready[key]||draft.productProgramPolicy.retire.includes(key)),total=Object.values(row).reduce((a,b)=>a+b,0);
  return '<h4>Where to sell '+esc(productName(v,key))+'</h4><div class="product-choice-strip" role="group" aria-label="Sales market">'+marketEntries(v).map(([id,t])=>'<button type="button" class="btn" id="product-market-'+id+'" aria-pressed="'+(id===market)+'">'+esc(t.name)+'</button>').join('')+'</div><div class="product-choice-strip" role="group" aria-label="Customer audience">'+Object.entries(E.CUSTOMER_SEGMENTS).map(([id,s])=>'<button type="button" class="btn" id="product-audience-'+id+'" aria-pressed="'+(id===segment)+'">'+esc(s.name)+'</button>').join('')+'</div><p class="small"><b>'+esc(v.territories[market].name)+' / '+esc(E.CUSTOMER_SEGMENTS[segment].name)+'</b> · Staged combined offer fit '+Math.round(fit*100)+'%. 100% is neutral acquisition strength, not a probability of winning.</p>'+
  (closed?'<p class="notice warn">This product is not open for new sales. Finish its rollout or cancel the staged retirement before editing its targets.</p>':'')+
- '<div class="product-choice-strip" role="group" aria-label="Selected product sales emphasis">'+['Closed','Low','Standard','High','Priority'].map((label,n)=>'<button type="button" class="btn" id="product-emphasis-'+n+'" aria-pressed="'+(row[key]===n)+'" '+(closed||!productContextCurrent(token)?'disabled':'')+'>'+label+'</button>').join('')+'</div><p class="micro">Edits stage immediately for this product and audience only. Keep at least one available offer. Inspection never changes the focus market.</p><h4>This audience’s complete offer mix</h4><div class="product-mix">'+Object.entries(row).map(([id,n])=>'<div><span>'+esc(productName(v,id))+'</span><meter min="0" max="'+total+'" value="'+n+'" aria-label="'+esc(productName(v,id))+' relative sales emphasis"></meter><b>'+['Closed','Low','Standard','High','Priority'][n]+'</b></div>').join('')+'</div><p class="small muted">Weights compete with the other open offers in this audience. Suitability then changes the actual acquisition split. Existing accounts, terms and guarantees do not change. Closing savings locally affects fallback only when guarantees expire; no new demand, staff or deposits are created.</p>';
+ '<div class="product-choice-strip" role="group" aria-label="Selected product sales emphasis">'+salesEmphasisLabels.map((label,n)=>'<button type="button" class="btn" id="product-emphasis-'+n+'" aria-pressed="'+(row[key]===n)+'" '+(closed||!productContextCurrent(token)?'disabled':'')+'>'+label+'</button>').join('')+'</div><p class="micro">Edits stage immediately for this product and audience only. Keep at least one available offer. Inspection never changes the focus market.</p><h4>This audience’s complete offer mix</h4><div class="product-mix">'+Object.entries(row).map(([id,n])=>'<div><span>'+esc(productName(v,id))+'</span><meter min="0" max="'+total+'" value="'+n+'" aria-label="'+esc(productName(v,id))+' relative sales emphasis"></meter><b>'+salesEmphasisLabels[n]+'</b></div>').join('')+'</div><p class="small muted">Weights compete with the other open offers in this audience. Suitability then changes the actual acquisition split. Existing accounts, terms and guarantees do not change. Closing savings locally affects fallback only when guarantees expire; no new demand, staff or deposits are created.</p>';
 }
 function productCatalogueContent(v,preview,book,vendor,token){
  const key=productSelection(v),section=productDeskView==='pricing'?'pricing':productDeskView==='targets'?'sales':'delivery';
@@ -25140,9 +25142,10 @@ function monthlyChangeName(path){
  if(path[0]==='facilityExtensionPolicy')return 'Commercial suite construction'+(path[1]==='cancel'?' cancellation':'');
  if(path[0]==='commercialAccountPolicy')return path[1]==='target'?'Business account pursuit':'Business account work · quarter employee-months';
  if(path[0]==='agencyPolicy')return 'Agency instruction'+(path.length>1?' · '+path.slice(1).join(' · '):'');
- const names={allocation:'Staff allocation',hires:'Generalist recruitment',specialistHires:'Specialist recruitment',investments:'Research funding',newProjects:'New initiatives',focus:'Action target',decision:'Executive response',competitiveAction:'Competitive action',capitalAction:'Emergency board request',departmentFunctionsPolicy:'Department delivery',facilityLifecyclePolicy:'Facility instructions',departmentPolicy:'Department budgets',leaderOrders:'Leader instructions',workforcePolicy:'Workforce policy',specializations:'Operating model',products:'Product settings',contractBid:'Service bid',contractExit:'Contract exit',opportunity:'Relationship pursuit'};
+ const names={allocation:'Staff allocation',hires:'Generalist recruitment',specialistHires:'Specialist recruitment',investments:'Research funding',nodeFunding:'Research funding',retailMix:'Deposit sales emphasis',groupPolicy:'Group policy',newProjects:'New initiatives',focus:'Action target',decision:'Executive response',competitiveAction:'Competitive action',capitalAction:'Emergency board request',departmentFunctionsPolicy:'Department delivery',facilityLifecyclePolicy:'Facility instructions',departmentPolicy:'Department budgets',leaderOrders:'Leader instructions',workforcePolicy:'Workforce policy',specializations:'Operating model',products:'Product settings',contractBid:'Service bid',contractExit:'Contract exit',opportunity:'Relationship pursuit'};
  const words=value=>String(value).replace(/([a-z])([A-Z])/g,'$1 $2').replace(/[_-]/g,' ');
- return path.map((part,i)=>i===0?(names[part]||words(part)):words(part)).join(' · ');
+ const label=(part,i)=>i===0?names[part]:i===1&&path[0]==='specialistHires'?E.SPECIALIST_ROLES[part]?.name:i===1&&path[0]==='retailMix'?E.PRODUCT_PORTFOLIOS.retail.options[part]?.name:i===1&&part==='creditAllocation'?'Origination portfolio':i===2&&path[1]==='creditAllocation'?E.PRODUCT_PORTFOLIOS.credit.options[part]?.name:null;
+ return path.map((part,i)=>label(part,i)||words(part)).join(' · ');
 }
 function monthlyChangeValue(v,value,path){
  if(value===undefined||value===null||value==='none'||value==='')return 'None';
@@ -25159,13 +25162,31 @@ function monthlyChangeValue(v,value,path){
  if(path[0]==='facilityExtensionPolicy'&&typeof value==='string'){const o=v.me.facilityNetwork?.offices.find(o=>o.id===value);return o?(v.territories[o.market]?.name||o.market)+' · '+E.FacilityLifecycle.CATALOG[o.model].name:String(value);}
  if(path[0]==='commercialAccountPolicy'&&path[1]==='target'){const company=v.commercialAccountMarket?.rows.find(r=>r.id===value),agreement=v.serviceAgreements?.find(c=>c.market===company?.market);return agreement?E.clientProfile(agreement).name:String(value);}
  if(path.length===1&&path[0]==='agencyPolicy'&&value.roles)return agencyInstructionSummary(value);
+ // Grouped review rows hold {field:value}; a single field shows its value.
+ if(value&&typeof value==='object'&&!Array.isArray(value)&&path.length>1&&Object.keys(value).length===1&&Object.hasOwn(value,path.at(-1)))return monthlyChangeValue(v,value[path.at(-1)],path);
+ if(path[0]==='groupPolicy'&&path[1]==='creditAllocation'){
+  const share=(key,n)=>(E.PRODUCT_PORTFOLIOS.credit.options[key]?.name||key)+' '+n+'%';
+  return typeof value==='object'?Object.entries(value).filter(([,n])=>n>0).map(([key,n])=>share(key,n)).join(' · ')||'None':share(path[2],value);
+ }
+ if(path[0]==='productProgramPolicy'&&path[1]==='markets'&&path.length>=4){
+  const level=(key,n)=>(E.PRODUCT_PORTFOLIOS.retail.options[key]?.name||key)+': '+(salesEmphasisLabels[n]||n);
+  return typeof value==='object'?Object.entries(value).map(([key,n])=>level(key,n)).join(' · '):level(path[4],value);
+ }
+ if(path[0]==='retailMix'&&typeof value==='number')return salesEmphasisLabels[value]||String(value);
+ if(path[0]==='facilityLifecyclePolicy'&&path[1]==='offices'){
+  if(path[3]==='staffQuarters'&&typeof value==='number')return lifecycleStaffTime(value);
+  if(path[3]==='maintenance')return ({off:'Off',basic:'Basic',full:'Full'}[value]||value)+' maintenance';
+  if(path[3]==='hubId'){const hub=v.me.facilityNetwork?.offices.find(o=>o.id===value);return hub?'Supported by '+(v.territories[hub.market]?.name||hub.market)+' · '+E.FacilityLifecycle.CATALOG[hub.model].name:'No hub support';}
+ }
+ if((path[0]==='nodeFunding'||path[0]==='investments')&&typeof value==='number')return 'Fund '+money(value);
+ if(path[0]==='specialistHires'&&typeof value==='number')return value?'Hire '+value+' '+(E.SPECIALIST_ROLES[path[1]]?.name||path[1]):'No hires';
+ if(path[0]==='hires'&&typeof value==='number')return value?'Hire '+value+' generalist'+(value===1?'':'s'):'No hires';
  if(typeof value==='boolean')return value?'Requested':'Not requested';
  if(Array.isArray(value))return value.length?value.map(x=>monthlyChangeValue(v,x,path)).join(', '):'None';
  if(typeof value==='object')return Object.entries(value).map(([k,x])=>monthlyChangeName([k])+': '+monthlyChangeValue(v,x,path)).join('; ');
  if(path[0]==='focus')return v.territories[value]?.name||String(value);
  if(path[0]==='newProjects')return v.projects[value]?.name||String(value);
- if(path[0]==='decision')return 'Response '+String(value).toUpperCase();
- if(path[0]==='investments')return '$'+Number(value).toLocaleString('en-US');
+ if(path[0]==='decision')return v.event?.[value]||'Response '+String(value).toUpperCase();
  return String(value).replace(/([a-z])([A-Z])/g,'$1 $2').replace(/[_-]/g,' ');
 }
 function monthlyChangeTiming(path){
@@ -25181,7 +25202,7 @@ function monthlyChangeTiming(path){
    case 'commercialAccountPolicy':return 'Standing instructions. Existing Business work is reserved; qualification and company cash allocations settle at month-end. No immediate payment, hire or guaranteed account win.';
   case 'agencyPolicy':return 'The entire agency instruction is staged together. Recruitment, funding and permissions change only at resolution; closed agencies incur no ongoing charge without launch.';
   case 'hires':case 'specialistHires':return 'Reports next month; recurring payroll follows. Shared recruitment limit applies.';
-  case 'investments':return 'Funding settles this month; completed capability benefits begin next month.';
+  case 'investments':case 'nodeFunding':return 'Funding settles this month; completed capability benefits begin next month.';
   case 'newProjects':return 'Starts at resolution if eligible; completion depends on project workload and execution capacity.';
   case 'specializations':return 'Becomes permanent at resolution when its capability prerequisite is met.';
   case 'focus':return 'Changes the target used by market-dependent instructions. Review those orders together.';
@@ -26402,7 +26423,8 @@ function interfacePlanRows(v){
    rows.push({path,before:old,after:next,title:label(id,next[0]||old[0]),route:routeFor(id,next[0]||old[0]),array:{path,id,before:copy(old),key}});
   }
  };
- const officeName=id=>{const office=v.me.facilityNetwork?.offices.find(o=>o.id===id);return office?(v.territories[office.market]?.name||office.market)+' · '+(E.FacilityLifecycle?.CATALOG[office.model]?.name||office.model)+' · '+id:id;};
+ // Market and model name an office; the number appears only when that pair repeats.
+ const officeName=id=>{const offices=v.me.facilityNetwork?.offices||[],office=offices.find(o=>o.id===id);if(!office)return id;const twins=offices.filter(o=>o.market===office.market&&o.model===office.model);return (v.territories[office.market]?.name||office.market)+' · '+(E.FacilityLifecycle?.CATALOG[office.model]?.name||office.model)+(twins.length>1?' '+(twins.indexOf(office)+1):'');};
  const clientName=id=>v.me.investmentSnapshot?.clients?.find(c=>c.id===id)?.name||id;
  const companyName=id=>{const company=v.me.companySnapshot?.world?.companies.find(c=>c.id===id);return company?E.ANCHOR_CLIENTS[company.clientIndex]?.name||id:id;};
  const controlCompany=id=>[...(v.me.companyControl?.deals||[]),...(v.companyControlSnapshot?.offers||[])].find(row=>row.offer.id===id)?.offer.issuer;
@@ -26465,7 +26487,7 @@ function interfacePlanRows(v){
   }else if(key==='productProgramPolicy'){
    for(const [market,segments]of Object.entries(draft[key].markets||{}))for(const [segment,mix]of Object.entries(segments)){
     const product=Object.keys(mix).find(k=>mix[k]!==baseline[key]?.markets?.[market]?.[segment]?.[k]);
-    addGroup([[key,'markets',market,segment]],'Deposit sales · '+(v.territories[market]?.name||market)+' · '+segment,{workspace:'banking',view:'deposits',context:{productId:product,marketId:market,segment,mode:'sales'}});
+    addGroup([[key,'markets',market,segment]],'Deposit sales · '+(v.territories[market]?.name||market)+' · '+(E.CUSTOMER_SEGMENTS[segment]?.name||segment),{workspace:'banking',view:'deposits',context:{productId:product,marketId:market,segment,mode:'sales'}});
    }
    for(const product of Object.keys(draft[key].pricingBp||{}))addGroup([[key,'pricingBp',product]],'Deposit pricing · '+(v.productPortfolios.retail.options[product]?.name||product),{workspace:'banking',view:'deposits',context:{productId:product,mode:'terms'}});
    array([key,'retire'],id=>id,id=>'Retire new sales · '+(v.productPortfolios.retail.options[id]?.name||id),id=>({workspace:'banking',view:'deposits',context:{productId:id,mode:'delivery',projectId:'retire'}}));
@@ -26480,7 +26502,7 @@ function interfacePlanRows(v){
   }else walk(baseline[key],draft[key],[key]);
  }
  for(const row of rows){
-  if(row.path[0]==='facilityLifecyclePolicy'&&row.path[1]==='offices')row.title=officeName(row.path[2])+' · '+(row.path[3]==='staffQuarters'?'local '+row.path[4]+' time':row.path[3]==='hubId'?'hub support':'maintenance');
+  if(row.path[0]==='facilityLifecyclePolicy'&&row.path[1]==='offices')row.title=officeName(row.path[2])+' · '+(row.path[3]==='staffQuarters'?lifecycleRole(row.path[4])+' staff time':row.path[3]==='hubId'?'hub support':'maintenance');
  }
  return rows;
 }
@@ -26828,7 +26850,6 @@ function interfaceChangeTitle(v,row){
  if(row.initiative)return (v.projects[id]?.name||id)+' · '+(v.territories[draft.projectTargets?.[id]||draft.focus]?.name||'Bank-wide');
  if(key==='investments')return 'Research · '+(v.strategyBranches?.[id]?.name||id);
  if(key==='allocation')return 'Bank staffing · '+(v.roles?.[id]?.name||id);
- if(key==='specialistHires')return 'Recruitment · '+id;
  return monthlyChangeName(row.path);
 }
 function renderInterfaceReview(v,route,mount,review,f){
@@ -27426,7 +27447,7 @@ function financeDepositSales(v,mount,product,c){
  if(!v.me.productPrograms){mount.innerHTML=financeNote('Local sales programmes are not enabled in these saved rules.');return;}
  const initial={weight:draft.productProgramPolicy.markets[market][segment][product]},markets=Object.entries(v.territories),segments=Object.entries(E.CUSTOMER_SEGMENTS);
  mount.insertAdjacentHTML('beforebegin','<div class="finance-option-list" aria-label="Inspect sales market">'+markets.map(([key,t],i)=>'<button class="btn" id="financeSalesMarket'+i+'" aria-pressed="'+(key===market)+'">'+esc(t.name)+'</button>').join('')+'</div><div class="finance-option-list" aria-label="Inspect audience">'+segments.map(([key,t],i)=>'<button class="btn" id="financeSalesSegment'+i+'" aria-pressed="'+(key===segment)+'">'+esc(t.name)+'</button>').join('')+'</div>');const guard=financeGuard(v),go=change=>{if(guard(false))financeRoute('banking','deposits',{...c,objectId:product,productId:product,mode:'sales',marketId:market,segment,...change});};markets.forEach(([key],i)=>$('#financeSalesMarket'+i).onclick=()=>go({marketId:key}));segments.forEach(([key],i)=>$('#financeSalesSegment'+i).onclick=()=>go({segment:key}));
- financeEdit(v,mount,{key:'deposit-sales:'+product+':'+market+':'+segment,initial,fields:[{path:'weight',label:v.territories[market].name+' / '+E.CUSTOMER_SEGMENTS[segment].name+' sales emphasis',choices:[[0,'Closed'],[1,'Low'],[2,'Standard'],[3,'High'],[4,'Priority']]}],build:(now,f,candidate)=>{candidate.productProgramPolicy.markets[market][segment][product]=f.weight;return {...financeValidate(now,candidate),notes:['Relative weights compete with other available offers. At least one offer must remain open for each audience. Inspection and sales targeting do not change monthly focus.']};}});
+ financeEdit(v,mount,{key:'deposit-sales:'+product+':'+market+':'+segment,initial,fields:[{path:'weight',label:v.territories[market].name+' / '+E.CUSTOMER_SEGMENTS[segment].name+' sales emphasis',choices:salesEmphasisLabels.map((label,n)=>[n,label])}],build:(now,f,candidate)=>{candidate.productProgramPolicy.markets[market][segment][product]=f.weight;return {...financeValidate(now,candidate),notes:['Relative weights compete with other available offers. At least one offer must remain open for each audience. Inspection and sales targeting do not change monthly focus.']};}});
 }
 function financeDepositDelivery(v,mount,product,c){
  if(product==='essential'){mount.innerHTML=financeNote('Essential Banking is already available and cannot be retired.');return;}

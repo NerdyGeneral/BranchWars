@@ -211,9 +211,10 @@ function monthlyChangeName(path){
  if(path[0]==='facilityExtensionPolicy')return 'Commercial suite construction'+(path[1]==='cancel'?' cancellation':'');
  if(path[0]==='commercialAccountPolicy')return path[1]==='target'?'Business account pursuit':'Business account work · quarter employee-months';
  if(path[0]==='agencyPolicy')return 'Agency instruction'+(path.length>1?' · '+path.slice(1).join(' · '):'');
- const names={allocation:'Staff allocation',hires:'Generalist recruitment',specialistHires:'Specialist recruitment',investments:'Research funding',newProjects:'New initiatives',focus:'Action target',decision:'Executive response',competitiveAction:'Competitive action',capitalAction:'Emergency board request',departmentFunctionsPolicy:'Department delivery',facilityLifecyclePolicy:'Facility instructions',departmentPolicy:'Department budgets',leaderOrders:'Leader instructions',workforcePolicy:'Workforce policy',specializations:'Operating model',products:'Product settings',contractBid:'Service bid',contractExit:'Contract exit',opportunity:'Relationship pursuit'};
+ const names={allocation:'Staff allocation',hires:'Generalist recruitment',specialistHires:'Specialist recruitment',investments:'Research funding',nodeFunding:'Research funding',retailMix:'Deposit sales emphasis',groupPolicy:'Group policy',newProjects:'New initiatives',focus:'Action target',decision:'Executive response',competitiveAction:'Competitive action',capitalAction:'Emergency board request',departmentFunctionsPolicy:'Department delivery',facilityLifecyclePolicy:'Facility instructions',departmentPolicy:'Department budgets',leaderOrders:'Leader instructions',workforcePolicy:'Workforce policy',specializations:'Operating model',products:'Product settings',contractBid:'Service bid',contractExit:'Contract exit',opportunity:'Relationship pursuit'};
  const words=value=>String(value).replace(/([a-z])([A-Z])/g,'$1 $2').replace(/[_-]/g,' ');
- return path.map((part,i)=>i===0?(names[part]||words(part)):words(part)).join(' · ');
+ const label=(part,i)=>i===0?names[part]:i===1&&path[0]==='specialistHires'?E.SPECIALIST_ROLES[part]?.name:i===1&&path[0]==='retailMix'?E.PRODUCT_PORTFOLIOS.retail.options[part]?.name:i===1&&part==='creditAllocation'?'Origination portfolio':i===2&&path[1]==='creditAllocation'?E.PRODUCT_PORTFOLIOS.credit.options[part]?.name:null;
+ return path.map((part,i)=>label(part,i)||words(part)).join(' · ');
 }
 function monthlyChangeValue(v,value,path){
  if(value===undefined||value===null||value==='none'||value==='')return 'None';
@@ -230,13 +231,31 @@ function monthlyChangeValue(v,value,path){
  if(path[0]==='facilityExtensionPolicy'&&typeof value==='string'){const o=v.me.facilityNetwork?.offices.find(o=>o.id===value);return o?(v.territories[o.market]?.name||o.market)+' · '+E.FacilityLifecycle.CATALOG[o.model].name:String(value);}
  if(path[0]==='commercialAccountPolicy'&&path[1]==='target'){const company=v.commercialAccountMarket?.rows.find(r=>r.id===value),agreement=v.serviceAgreements?.find(c=>c.market===company?.market);return agreement?E.clientProfile(agreement).name:String(value);}
  if(path.length===1&&path[0]==='agencyPolicy'&&value.roles)return agencyInstructionSummary(value);
+ // Grouped review rows hold {field:value}; a single field shows its value.
+ if(value&&typeof value==='object'&&!Array.isArray(value)&&path.length>1&&Object.keys(value).length===1&&Object.hasOwn(value,path.at(-1)))return monthlyChangeValue(v,value[path.at(-1)],path);
+ if(path[0]==='groupPolicy'&&path[1]==='creditAllocation'){
+  const share=(key,n)=>(E.PRODUCT_PORTFOLIOS.credit.options[key]?.name||key)+' '+n+'%';
+  return typeof value==='object'?Object.entries(value).filter(([,n])=>n>0).map(([key,n])=>share(key,n)).join(' · ')||'None':share(path[2],value);
+ }
+ if(path[0]==='productProgramPolicy'&&path[1]==='markets'&&path.length>=4){
+  const level=(key,n)=>(E.PRODUCT_PORTFOLIOS.retail.options[key]?.name||key)+': '+(salesEmphasisLabels[n]||n);
+  return typeof value==='object'?Object.entries(value).map(([key,n])=>level(key,n)).join(' · '):level(path[4],value);
+ }
+ if(path[0]==='retailMix'&&typeof value==='number')return salesEmphasisLabels[value]||String(value);
+ if(path[0]==='facilityLifecyclePolicy'&&path[1]==='offices'){
+  if(path[3]==='staffQuarters'&&typeof value==='number')return lifecycleStaffTime(value);
+  if(path[3]==='maintenance')return ({off:'Off',basic:'Basic',full:'Full'}[value]||value)+' maintenance';
+  if(path[3]==='hubId'){const hub=v.me.facilityNetwork?.offices.find(o=>o.id===value);return hub?'Supported by '+(v.territories[hub.market]?.name||hub.market)+' · '+E.FacilityLifecycle.CATALOG[hub.model].name:'No hub support';}
+ }
+ if((path[0]==='nodeFunding'||path[0]==='investments')&&typeof value==='number')return 'Fund '+money(value);
+ if(path[0]==='specialistHires'&&typeof value==='number')return value?'Hire '+value+' '+(E.SPECIALIST_ROLES[path[1]]?.name||path[1]):'No hires';
+ if(path[0]==='hires'&&typeof value==='number')return value?'Hire '+value+' generalist'+(value===1?'':'s'):'No hires';
  if(typeof value==='boolean')return value?'Requested':'Not requested';
  if(Array.isArray(value))return value.length?value.map(x=>monthlyChangeValue(v,x,path)).join(', '):'None';
  if(typeof value==='object')return Object.entries(value).map(([k,x])=>monthlyChangeName([k])+': '+monthlyChangeValue(v,x,path)).join('; ');
  if(path[0]==='focus')return v.territories[value]?.name||String(value);
  if(path[0]==='newProjects')return v.projects[value]?.name||String(value);
- if(path[0]==='decision')return 'Response '+String(value).toUpperCase();
- if(path[0]==='investments')return '$'+Number(value).toLocaleString('en-US');
+ if(path[0]==='decision')return v.event?.[value]||'Response '+String(value).toUpperCase();
  return String(value).replace(/([a-z])([A-Z])/g,'$1 $2').replace(/[_-]/g,' ');
 }
 function monthlyChangeTiming(path){
@@ -252,7 +271,7 @@ function monthlyChangeTiming(path){
    case 'commercialAccountPolicy':return 'Standing instructions. Existing Business work is reserved; qualification and company cash allocations settle at month-end. No immediate payment, hire or guaranteed account win.';
   case 'agencyPolicy':return 'The entire agency instruction is staged together. Recruitment, funding and permissions change only at resolution; closed agencies incur no ongoing charge without launch.';
   case 'hires':case 'specialistHires':return 'Reports next month; recurring payroll follows. Shared recruitment limit applies.';
-  case 'investments':return 'Funding settles this month; completed capability benefits begin next month.';
+  case 'investments':case 'nodeFunding':return 'Funding settles this month; completed capability benefits begin next month.';
   case 'newProjects':return 'Starts at resolution if eligible; completion depends on project workload and execution capacity.';
   case 'specializations':return 'Becomes permanent at resolution when its capability prerequisite is met.';
   case 'focus':return 'Changes the target used by market-dependent instructions. Review those orders together.';

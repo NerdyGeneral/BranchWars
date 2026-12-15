@@ -15,7 +15,8 @@ function interfacePlanRows(v){
    rows.push({path,before:old,after:next,title:label(id,next[0]||old[0]),route:routeFor(id,next[0]||old[0]),array:{path,id,before:copy(old),key}});
   }
  };
- const officeName=id=>{const office=v.me.facilityNetwork?.offices.find(o=>o.id===id);return office?(v.territories[office.market]?.name||office.market)+' · '+(E.FacilityLifecycle?.CATALOG[office.model]?.name||office.model)+' · '+id:id;};
+ // Market and model name an office; the number appears only when that pair repeats.
+ const officeName=id=>{const offices=v.me.facilityNetwork?.offices||[],office=offices.find(o=>o.id===id);if(!office)return id;const twins=offices.filter(o=>o.market===office.market&&o.model===office.model);return (v.territories[office.market]?.name||office.market)+' · '+(E.FacilityLifecycle?.CATALOG[office.model]?.name||office.model)+(twins.length>1?' '+(twins.indexOf(office)+1):'');};
  const clientName=id=>v.me.investmentSnapshot?.clients?.find(c=>c.id===id)?.name||id;
  const companyName=id=>{const company=v.me.companySnapshot?.world?.companies.find(c=>c.id===id);return company?E.ANCHOR_CLIENTS[company.clientIndex]?.name||id:id;};
  const controlCompany=id=>[...(v.me.companyControl?.deals||[]),...(v.companyControlSnapshot?.offers||[])].find(row=>row.offer.id===id)?.offer.issuer;
@@ -78,7 +79,7 @@ function interfacePlanRows(v){
   }else if(key==='productProgramPolicy'){
    for(const [market,segments]of Object.entries(draft[key].markets||{}))for(const [segment,mix]of Object.entries(segments)){
     const product=Object.keys(mix).find(k=>mix[k]!==baseline[key]?.markets?.[market]?.[segment]?.[k]);
-    addGroup([[key,'markets',market,segment]],'Deposit sales · '+(v.territories[market]?.name||market)+' · '+segment,{workspace:'banking',view:'deposits',context:{productId:product,marketId:market,segment,mode:'sales'}});
+    addGroup([[key,'markets',market,segment]],'Deposit sales · '+(v.territories[market]?.name||market)+' · '+(E.CUSTOMER_SEGMENTS[segment]?.name||segment),{workspace:'banking',view:'deposits',context:{productId:product,marketId:market,segment,mode:'sales'}});
    }
    for(const product of Object.keys(draft[key].pricingBp||{}))addGroup([[key,'pricingBp',product]],'Deposit pricing · '+(v.productPortfolios.retail.options[product]?.name||product),{workspace:'banking',view:'deposits',context:{productId:product,mode:'terms'}});
    array([key,'retire'],id=>id,id=>'Retire new sales · '+(v.productPortfolios.retail.options[id]?.name||id),id=>({workspace:'banking',view:'deposits',context:{productId:id,mode:'delivery',projectId:'retire'}}));
@@ -93,7 +94,7 @@ function interfacePlanRows(v){
   }else walk(baseline[key],draft[key],[key]);
  }
  for(const row of rows){
-  if(row.path[0]==='facilityLifecyclePolicy'&&row.path[1]==='offices')row.title=officeName(row.path[2])+' · '+(row.path[3]==='staffQuarters'?'local '+row.path[4]+' time':row.path[3]==='hubId'?'hub support':'maintenance');
+  if(row.path[0]==='facilityLifecyclePolicy'&&row.path[1]==='offices')row.title=officeName(row.path[2])+' · '+(row.path[3]==='staffQuarters'?lifecycleRole(row.path[4])+' staff time':row.path[3]==='hubId'?'hub support':'maintenance');
  }
  return rows;
 }
