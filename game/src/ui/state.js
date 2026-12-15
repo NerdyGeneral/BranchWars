@@ -8,6 +8,8 @@ let mode='ai',game=null,view=null,seat=0,draft=null,draftOwner='',lastCycle=0,la
 let workspaceTab='overview';
 // Last successful autosave of the campaign in memory; drives the persistent failure notice.
 let saveHealth={game:null,cycle:0,failing:false};
+// Solo vs AI: Ready was pressed and the rival is choosing its plan; blocks a second submit.
+let rivalPlanning=false;
 // Lobby state belongs to the connection, never to simulation state or its RNG.
 let lobby=null,lobbyPending=null,lobbyDirty=false,lobbySettingsDirty=false;
 // Capability acknowledgements are connection-local, never saved campaign rules.

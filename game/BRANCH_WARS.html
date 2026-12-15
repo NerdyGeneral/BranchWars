@@ -1838,7 +1838,7 @@ function projectLocationsIssue(g,p,plan){
  }
  return '';
 }
-function planBudget(p,plan,g=null){return p.departmentFunctions&&!p._departmentFunctionsRaw&&!departmentFunctionExecution(p)?departmentFunctionPlanningBudget(p,plan,g):planBudgetBase(p,plan,g);}
+function planBudget(p,plan,g=null){return planningMemoized('budget',[p,plan,g],()=>p.departmentFunctions&&!p._departmentFunctionsRaw&&!departmentFunctionExecution(p)?departmentFunctionPlanningBudget(p,plan,g):planBudgetBase(p,plan,g));}
 function planBudgetBase(p,plan,g=null){
  if(regionalOperations(p))p={...p,focus:plan.focus||p.focus};
  const initiatives=planInitiatives(plan),action=(COMPETITIVE_ACTIONS[plan.competitiveAction]||COMPETITIVE_ACTIONS.none).cost;
@@ -2387,6 +2387,7 @@ function projectOperatingForecast(copy,forecastOpeningOwner=null){
  return result;
 }
 function operatingPreview(p,plan,economy,g=null,includeCommercial=false){
+ return planningMemoized('forecast',[p,plan,economy,g,includeCommercial],()=>{
  if(p.companyCredit&&plan.companyCreditOrders?.length){
   if(!g)throw Error('Current public campaign context is required to forecast company offers.');
   const q=companyCreditPlanForecast({...g,economy},p,plan),result={...q.funded,companyCreditAssumptions:q.assumptions};
@@ -2408,6 +2409,7 @@ function operatingPreview(p,plan,economy,g=null,includeCommercial=false){
   return projectOperatingForecast(copy,includeCommercial?p:null);
  }
  return projectOperatingForecast(finishOperatingForecast(prepareOperatingForecast(p,plan,g),economy),includeCommercial?p:null);
+ });
 }
 function deleverage(g,p){if(tierRank(p)<2||p.stats.loans<250000)return'';const sold=Math.round(p.stats.loans*.03),haircut=Math.round(sold*.07);delta(p,'loans',-sold);delta(p,'cash',sold-haircut);delta(p,'capital',-haircut);return`${p.name} sold $${sold.toLocaleString()} of loans under its consent order at a $${haircut.toLocaleString()} loss.`}
 // Forecast drivers for Forecast & books: what limits growth this month, what a
@@ -14820,6 +14822,7 @@ function initializeDepartmentFunctions(g){
   for(const p of g.players){p.departmentFunctions=DepartmentFunctions.initialize(p,g.cycle,true).departmentFunctions;p.departmentFunctionDelivery=null;}
 }
 function departmentFunctionsQuote(v,p,draft={}){
+ return planningMemoized('department functions',[v,p,draft],()=>{
   if(!p.departmentFunctions)return {enabled:false,policy:null,status:{eligible:false,reason:'Department functions require a new supported campaign.'}};
   try{
     const budget=planBudget(p,draft,v),built=DepartmentFunctionContext.build(v,p,draft,{vendorSupply:DepartmentProvider.supply(),budget}),
@@ -14830,6 +14833,7 @@ function departmentFunctionsQuote(v,p,draft={}){
     return {...built,...quote,budget,status:{eligible:quote.eligible,reason:quote.reason},dispatch,delivery,
       ...(selectedOpportunity&&delivery?{opportunity:departmentOpportunityQuote(p,selectedOpportunity,delivery,true)}:{})};
   }catch(error){return {enabled:true,policy:draft.departmentFunctionsPolicy??defaultDepartmentFunctionsPolicy(p),eligible:false,reason:error.message,status:{eligible:false,reason:error.message}};}
+ });
 }
 function normalizeDepartmentFunctionsPlan(g,p,plan){
   if(!p.departmentFunctions){if(plan.departmentFunctionsPolicy!==undefined)throw Error('Unversioned department function instructions.');return;}
@@ -15963,7 +15967,39 @@ function resolveCycle(g) {
 }
 
 // Intent preparation is ordered and uses the same policy rules as human plans.
-function chooseOpenBot(g,index){return withCorporateForecast(g,()=>{
+// One AI plan quotes the same drafts many times: each planner re-checks the
+// budget, department functions and the operating forecast of drafts that an
+// earlier planner already priced. Inside chooseOpenBot those quotes are pure
+// functions of their arguments and this campaign, so a repeated draft reuses
+// the first answer. The key keeps undefined, -0, NaN and Infinity distinct; a
+// stored answer is a private copy and every reuse returns a fresh copy, so
+// callers may still edit what they receive. Quotes taken inside a live
+// forecast scope (credit or deposit world, ledger, accounting or limit
+// capture) are always recomputed. Results, saves and randomness are unchanged.
+let planningMemo=null;
+const PLANNING_MEMO_LIMIT=32;
+function withPlanningMemo(g,fn){
+  const previous=planningMemo;planningMemo={g,corporate:corporateForecastContext,entries:new Map()};
+  try{return fn()}finally{planningMemo=previous}
+}
+function planningMemoCopy(value){
+  if(value===null||typeof value!=='object')return value;
+  if(Array.isArray(value))return value.map(planningMemoCopy);
+  const out={};for(const key of Object.keys(value))out[key]=planningMemoCopy(value[key]);return out;
+}
+function planningMemoized(kind,args,compute){
+  const memo=planningMemo;
+  if(!memo||memo.corporate!==corporateForecastContext||(marketContext!==null&&marketContext!==memo.g)||creditWorld||depositWorld||creditBypass||depositBypass||
+    forecastLimitCapture||ledgerContext||accountingSuppressed||accountingSource!=='transaction')return compute();
+  const key=kind+(marketContext?'@market':'')+JSON.stringify(args,(name,value)=>value===memo.g?'\u0000campaign':value===undefined?'\u0000undefined':
+    typeof value==='number'&&(!Number.isFinite(value)||Object.is(value,-0))?'\u0000'+(Object.is(value,-0)?'-0':String(value)):value);
+  if(memo.entries.has(key))return planningMemoCopy(memo.entries.get(key));
+  const result=compute();
+  memo.entries.set(key,planningMemoCopy(result));
+  if(memo.entries.size>PLANNING_MEMO_LIMIT)memo.entries.delete(memo.entries.keys().next().value);
+  return result;
+}
+function chooseOpenBot(g,index){return withCorporateForecast(g,()=>withPlanningMemo(g,()=>{
  let plan=chooseOpenBotCore(g,index);
  plan=planCommercialAccounts(g,index,plan);
  plan=planFacilityExtensions(g,index,plan);
@@ -15973,7 +16009,7 @@ function chooseOpenBot(g,index){return withCorporateForecast(g,()=>{
  plan=planSharedPremises(g,index,plan);
  if(g.commercialServiceVersion===1)plan=commercialServicePlanReview(g,index,plan).plan;
  return MonetaryPolicy.bot(g,index,planCompanyCredit(g,index,plan));
-});}
+}));}
 function chooseOpenBotCore(g, index) {
   const initial = () => {
     let plan = withRandom(g, 'aiState', () => chooseBaselinePlan(g, index));
@@ -19445,6 +19481,8 @@ let mode='ai',game=null,view=null,seat=0,draft=null,draftOwner='',lastCycle=0,la
 let workspaceTab='overview';
 // Last successful autosave of the campaign in memory; drives the persistent failure notice.
 let saveHealth={game:null,cycle:0,failing:false};
+// Solo vs AI: Ready was pressed and the rival is choosing its plan; blocks a second submit.
+let rivalPlanning=false;
 // Lobby state belongs to the connection, never to simulation state or its RNG.
 let lobby=null,lobbyPending=null,lobbyDirty=false,lobbySettingsDirty=false;
 // Capability acknowledgements are connection-local, never saved campaign rules.
@@ -26373,7 +26411,15 @@ function validateFacilitySubmission(v,plan){
  const lifecycle=E.lifecycleInstructionQuote(v,v.me,plan);
  if(!lifecycle.status.eligible)throw Error(lifecycle.status.reason);
 }
-async function submitPlan(){try{const v=currentView();requireDepartmentPeer(v);validateFacilitySubmission(v,draft);if(!planReady(v))throw Error('Complete the focus, decision, and staff allocation first.');const plan=JSON.parse(JSON.stringify(draft)),oldCycle=v.cycle;if(p2pRole==='guest'){if(gh.active){const session=gh,sourceView=view;if(await ghCommitPlan(plan)===false||gh!==session||!session.active||view!==sourceView||view.cycle!==oldCycle)return}else send(turnMessage('plan',{plan}));view.me.submitted=true;render();$('#submitMsg').textContent=gh.active?'SEALED COMMITMENT SENT // PLAN REVEALS AFTER RIVAL LOCKS':'PLAN SENT // WAITING FOR HOST CONFIRMATION';clearTimeout(planAckTimer);const ackMs=gh.active?30000:lan.active?18000:10000;planAckTimer=setTimeout(()=>{planAckTimer=null;if(view&&view.me&&view.me.submitted){if(gh.active){ghCheckpoint();$('#submitMsg').textContent='DELIVERY DELAYED // Your sealed plan is retained and queued. Keep this tab open; use RETRY REPOSITORY LINK. Do not submit a different plan.';setConnection('REPOSITORY DELAYED // SEALED PLAN RETAINED','warn');return}view.me.submitted=false;ghPendingPlan=null;render();$('#submitMsg').textContent='THE HOST NEVER CONFIRMED THIS PLAN. Check the connection status and mark Ready again.';const label=gh.active?'REPOSITORY LINK':lan.active?'LAN LINK':'DIRECT LINK';setConnection(`${label} UNCONFIRMED // The host did not acknowledge the plan.`,'bad')}},ackMs);return}E.submit(game,seat,plan);if(['p2p','lan'].includes(game.mode)){syncPeers();return}saveLocal();if(game.mode==='hotseat'){if(game.cycle===oldCycle&&!game.gameOver)showPrivacy(1-seat,`PASS COMPUTER TO ${game.players[1-seat].name}`,`${game.players[seat].name}'s operating plan is sealed.`);else showPrivacy(0,game.gameOver?'FINAL RESULTS READY':`CYCLE ${oldCycle} RESOLVED`,game.gameOver?'Pass the computer back to Institution One.':'Pass the computer back to Institution One to review the simulation.')}else render()}catch(e){$('#submitMsg').textContent=e.message}}
+async function submitPlan(){try{const v=currentView();requireDepartmentPeer(v);validateFacilitySubmission(v,draft);if(!planReady(v))throw Error('Complete the focus, decision, and staff allocation first.');const plan=JSON.parse(JSON.stringify(draft)),oldCycle=v.cycle;if(p2pRole==='guest'){if(gh.active){const session=gh,sourceView=view;if(await ghCommitPlan(plan)===false||gh!==session||!session.active||view!==sourceView||view.cycle!==oldCycle)return}else send(turnMessage('plan',{plan}));view.me.submitted=true;render();$('#submitMsg').textContent=gh.active?'SEALED COMMITMENT SENT // PLAN REVEALS AFTER RIVAL LOCKS':'PLAN SENT // WAITING FOR HOST CONFIRMATION';clearTimeout(planAckTimer);const ackMs=gh.active?30000:lan.active?18000:10000;planAckTimer=setTimeout(()=>{planAckTimer=null;if(view&&view.me&&view.me.submitted){if(gh.active){ghCheckpoint();$('#submitMsg').textContent='DELIVERY DELAYED // Your sealed plan is retained and queued. Keep this tab open; use RETRY REPOSITORY LINK. Do not submit a different plan.';setConnection('REPOSITORY DELAYED // SEALED PLAN RETAINED','warn');return}view.me.submitted=false;ghPendingPlan=null;render();$('#submitMsg').textContent='THE HOST NEVER CONFIRMED THIS PLAN. Check the connection status and mark Ready again.';const label=gh.active?'REPOSITORY LINK':lan.active?'LAN LINK':'DIRECT LINK';setConnection(`${label} UNCONFIRMED // The host did not acknowledge the plan.`,'bad')}},ackMs);return}if(game.mode==='ai'&&!game.players[1-seat].submitted){if(rivalPlanning)return;const session=game;await showRivalPlanning();if(game!==session||game.cycle!==oldCycle||game.players[seat].submitted){endRivalPlanning();return}}E.submit(game,seat,plan);rivalPlanning=false;if(['p2p','lan'].includes(game.mode)){syncPeers();return}saveLocal();if(game.mode==='hotseat'){if(game.cycle===oldCycle&&!game.gameOver)showPrivacy(1-seat,`PASS COMPUTER TO ${game.players[1-seat].name}`,`${game.players[seat].name}'s operating plan is sealed.`);else showPrivacy(0,game.gameOver?'FINAL RESULTS READY':`CYCLE ${oldCycle} RESOLVED`,game.gameOver?'Pass the computer back to Institution One.':'Pass the computer back to Institution One to review the simulation.')}else render()}catch(e){endRivalPlanning();$('#submitMsg').textContent=e.message}}
+// Solo vs AI: the rival plans inside E.submit on this page's only thread, which
+// takes seconds in Expanded campaigns. Say so, and let it paint, before the pause.
+function showRivalPlanning(){
+ rivalPlanning=true;$('#readyBtn').disabled=true;
+ $('#submitMsg').textContent=`${game.players[1-seat].name} is planning its month. This can take a few seconds.`;
+ return new Promise(resolve=>{let done=false;const go=()=>{if(!done){done=true;setTimeout(resolve,0)}};requestAnimationFrame(go);setTimeout(go,100)});
+}
+function endRivalPlanning(){if(!rivalPlanning)return;rivalPlanning=false;$('#readyBtn').disabled=false}
 function recallPlan(){try{requireDepartmentPeer(currentView());if(p2pRole==='guest'){send(turnMessage('recall'));if(gh.active&&ghPendingPlan){ghPendingPlan.recallRequested=true;ghCheckpoint()}clearTimeout(planAckTimer);planAckTimer=null;$('#submitMsg').textContent='RECALL REQUESTED // WAITING FOR HOST CONFIRMATION';return}const other=game.players[1-seat];if(game.players[seat].submitted&&!other.submitted)game.players[seat].submitted=null;if(['p2p','lan'].includes(game.mode))syncPeers();else{saveLocal();render()}}catch(e){toast(e.message)}}
 function renderFinal(v){show('#gameOver');const winner=v.winnerId;const failedName=v.failedId?(v.failedId===v.me.id?v.me.name:v.rival.name):'';$('#winnerText').textContent=v.endReason==='receivership'?(!winner?'BOTH INSTITUTIONS FAILED. THE REGULATOR CLOSED THE MARKET.':`${failedName?failedName+' WAS PLACED INTO RECEIVERSHIP. ':''}${winner===v.me.id?v.me.name:v.rival.name} ASSUMED THE FRANCHISE.`):(!winner?'THE CAMPAIGN ENDS IN A DEAD HEAT.':`${winner===v.me.id?v.me.name:v.rival.name} WINS THE MARKET WAR.`);$('#winnerText').className=v.endReason==='receivership'?'bad':'';$('#endingNote').textContent=v.endReason==='receivership'?`Receivership ends a campaign immediately: ${v.receivershipCycles} consecutive cycles below a 2% capital ratio.`:'The campaign ends only through receivership, total market domination, or a hostile buyout.';
   // Accounting pilots resolve failed institutions without awarding a free
