@@ -143,7 +143,7 @@
    below it, reachable from an identified office without visiting Operations. */
 .market-workbench{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:1rem;align-items:start}
 .market-workbench .map{min-width:0;margin:0}
-.market-workbench .map-board:after{content:"MARKET MAP · SELECT TO INSPECT"}
+.market-workbench .map-board:after{content:"MARKET MAP · SELECT TO INSPECT";max-width:120px;line-height:1.35}
 .market-inspector{min-width:0;padding:1rem;border:1px solid #bbcbd7;border-radius:10px;background:#f6f9fb;color:#203648}
 .market-inspector h3{font-size:1.2rem;margin:.2rem 0}
 .market-inspector h4{margin:.8rem 0 .4rem}

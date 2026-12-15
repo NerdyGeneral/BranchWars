@@ -459,7 +459,7 @@ html{background:#e9eef5}body{color:var(--ink);background:radial-gradient(circle 
    below it, reachable from an identified office without visiting Operations. */
 .market-workbench{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:1rem;align-items:start}
 .market-workbench .map{min-width:0;margin:0}
-.market-workbench .map-board:after{content:"MARKET MAP · SELECT TO INSPECT"}
+.market-workbench .map-board:after{content:"MARKET MAP · SELECT TO INSPECT";max-width:120px;line-height:1.35}
 .market-inspector{min-width:0;padding:1rem;border:1px solid #bbcbd7;border-radius:10px;background:#f6f9fb;color:#203648}
 .market-inspector h3{font-size:1.2rem;margin:.2rem 0}
 .market-inspector h4{margin:.8rem 0 .4rem}
@@ -708,7 +708,7 @@ html{background:#e9eef5}body{color:var(--ink);background:radial-gradient(circle 
 .market-local-projects article{background:#fff;border:1px solid #ccd9e4;border-radius:7px;padding:12px}.market-local-projects h4{margin-top:0}
 .market-local-projects .project-effect{font-size:.76rem}.market-inspector .staged-market-orders{border-top:1px solid #cdd8e2;margin-top:16px}
 @media(max-width:1199px){.market-workbench{grid-template-columns:1fr}.market-inspector{grid-row:auto}.market-workbench .map-board{min-height:560px}}
-@media(max-width:900px){.market-workbench{grid-template-columns:1fr}.market-inspector{grid-row:auto}.market-workbench .map-board{min-height:480px}.market-local-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.market-workbench{grid-template-columns:1fr}.market-inspector{grid-row:auto}.market-local-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.office-staff-row{grid-template-columns:minmax(0,1fr) 85px}.office-staff-row>small,.office-staff-row .office-time-readout{grid-column:1/-1}.market-office-toolbar .object-action-strip{display:flex;flex-wrap:wrap}}
 
 #marketOfficeEditorMount #facilityLifecyclePanel:not(.market-office-services) .office-capability-controls{display:none}
@@ -21430,7 +21430,11 @@ function renderHiringImpact(v){
 }
 function tierClass(key){return key==='strong'?'good':key==='watch'?'warn':'bad'}
 function ownerLabel(share){return share>=55?['YOU CONTROL','me']:share<=45?['RIVAL CONTROLS','rival']:['CONTESTED','contested']}
-const MAP_POSITIONS={downtown:[24,29],northside:[43,14],industrial:[13,53],suburbs:[42,48],county_seat:[61,31],university:[64,9],metro_core:[64,59],state_capital:[83,29],agricultural:[29,75],innovation:[84,53],logistics:[58,82],resort:[84,80]};
+// City districts sit on a four-column grid (x 14/38/62/86) with rows 25 points
+// apart (cards are drawn 7 points lower), so neighbouring cards stay apart
+// wherever the map is drawn (761px and wider) and the bottom-left corner stays
+// free for the map caption.
+const MAP_POSITIONS={downtown:[14,30],northside:[38,5],industrial:[14,55],suburbs:[38,42],county_seat:[62,30],university:[62,5],metro_core:[62,55],state_capital:[86,30],agricultural:[38,80],innovation:[86,55],logistics:[62,80],resort:[86,80]};
 function mapPosition(key,t){const regional={downtown:[22,25],northside:[43,17],industrial:[25,64],suburbs:[55,52],county_seat:[77,68],university:[77,28]};return(t&&t.region?regional[key]:null)||MAP_POSITIONS[key]||[50,50]}
 const MAP_LINKS=[['downtown','northside'],['downtown','industrial'],['downtown','suburbs'],['northside','university'],['suburbs','county_seat'],['industrial','agricultural'],['county_seat','state_capital'],['county_seat','metro_core'],['university','innovation'],['metro_core','innovation'],['metro_core','logistics'],['agricultural','logistics'],['logistics','resort'],['innovation','resort'],['state_capital','innovation']];
 function unassigned(v){return v.me.stats.staff-Object.values(draft.allocation).reduce((a,b)=>a+b,0)}

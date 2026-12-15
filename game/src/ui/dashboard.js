@@ -1,6 +1,10 @@
 function tierClass(key){return key==='strong'?'good':key==='watch'?'warn':'bad'}
 function ownerLabel(share){return share>=55?['YOU CONTROL','me']:share<=45?['RIVAL CONTROLS','rival']:['CONTESTED','contested']}
-const MAP_POSITIONS={downtown:[24,29],northside:[43,14],industrial:[13,53],suburbs:[42,48],county_seat:[61,31],university:[64,9],metro_core:[64,59],state_capital:[83,29],agricultural:[29,75],innovation:[84,53],logistics:[58,82],resort:[84,80]};
+// City districts sit on a four-column grid (x 14/38/62/86) with rows 25 points
+// apart (cards are drawn 7 points lower), so neighbouring cards stay apart
+// wherever the map is drawn (761px and wider) and the bottom-left corner stays
+// free for the map caption.
+const MAP_POSITIONS={downtown:[14,30],northside:[38,5],industrial:[14,55],suburbs:[38,42],county_seat:[62,30],university:[62,5],metro_core:[62,55],state_capital:[86,30],agricultural:[38,80],innovation:[86,55],logistics:[62,80],resort:[86,80]};
 function mapPosition(key,t){const regional={downtown:[22,25],northside:[43,17],industrial:[25,64],suburbs:[55,52],county_seat:[77,68],university:[77,28]};return(t&&t.region?regional[key]:null)||MAP_POSITIONS[key]||[50,50]}
 const MAP_LINKS=[['downtown','northside'],['downtown','industrial'],['downtown','suburbs'],['northside','university'],['suburbs','county_seat'],['industrial','agricultural'],['county_seat','state_capital'],['county_seat','metro_core'],['university','innovation'],['metro_core','innovation'],['metro_core','logistics'],['agricultural','logistics'],['logistics','resort'],['innovation','resort'],['state_capital','innovation']];
 function unassigned(v){return v.me.stats.staff-Object.values(draft.allocation).reduce((a,b)=>a+b,0)}
