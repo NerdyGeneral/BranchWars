@@ -50,6 +50,7 @@ const text=peer=>peer.elements.get('#lobbyNote').textContent;
  const resumed=pair.host.state().game;
  assert.equal(resumed.cycle,4);assert.equal(pair.guest.state().view.cycle,4);assert.equal(resumed.version,saved.version);
  assert.deepEqual(copy(resumed.players.map(p=>p.name)),banks,'saved banks keep their names');
+ assert.equal(pair.host.run('lastResolutionId'),resumed.resolutionId||0,'the host does not replay results the save already reviewed');
  assert.deepEqual(copy(resumed.players.map(p=>p.stats)),copy(saved.players.map(p=>p.stats)),'the saved banks are unchanged');
  await month(pair,transport);
  assert.equal(pair.host.state().game.cycle,5);assert.equal(pair.guest.state().view.cycle,5);
@@ -76,6 +77,12 @@ const text=peer=>peer.elements.get('#lobbyNote').textContent;
   lost.host.run('lobbyResumeCampaign=null;startLobbyCampaign()');await lost.drain();
   assert.equal(lost.host.state().game,null);assert.equal(lost.guest.state().lobby.resume,undefined);
   assert.match(lost.host.elements.get('#lobbyError').textContent,/no longer loaded/);
+
+  // A save staged in an earlier lobby is not carried into a new lobby.
+  const fresh=await room(transport,edition);await stage(fresh,save);
+  fresh.host.run("lobby=null;openLobby({lobbySupported:1,name:'Next Guest',color:'#e1505c'})");
+  assert(fresh.host.state().lobby&&!fresh.host.state().lobby.resume);
+  assert.equal(fresh.host.run('lobbyResumeCampaign'),null,'so the first Start is not refused as a lost save');
 
   // A malformed announcement is refused before the guest adopts it.
   const bad=await room(transport,edition);

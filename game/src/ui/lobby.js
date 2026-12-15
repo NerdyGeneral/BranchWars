@@ -60,6 +60,8 @@ function publishLobby(){
 function openLobby(peer){
  if(peer.lobbySupported!==1){$('#connectHint').textContent='Update the game file on both computers to use the campaign lobby.';send({type:'error',code:'lobby_required',message:'The campaign lobby requires this updated game on both computers.'});setConnection('LOBBY REFUSED // Update both game files.','bad');return}
  if(!lobby){
+  // A save staged for an earlier lobby is not part of this one; only an Online Game seat reopened mid-campaign carries its campaign over.
+  if(!online.reseat)clearLobbyResume();
   const host=lobbyIdentity({name:p2pConfig.name,color:E.bankColor(p2pConfig.color),...(p2pConfig.identity?{identity:p2pConfig.identity}:{})},0);
   const guest=lobbyIdentity({name:peer.name,color:E.bankColor(peer.color,1),...(peer.identity!==undefined?{identity:peer.identity}:{})},1);
   const adjusted=lobbyColorsClash(host.color,guest.color);if(adjusted)guest.color=lobbyAlternative(host.color);
@@ -265,7 +267,8 @@ function startLobbyCampaign(){
   created=E.createGame({...s,startingWorkforce:'covered',campaignRulesVersion:s.campaignRulesVersion||undefined,mode:transport,name1:host.name,name2:guest.name,color1:host.color,color2:guest.color,...(host.identity?{identity1:host.identity}:{}),...(guest.identity?{identity2:guest.identity}:{}),difficulty:'vp',doctrine1:p2pConfig.doctrine});
   }
   p2pConfig={...p2pConfig,...s,name:host.name,color:host.color,...(host.identity?{identity:host.identity}:{})};
-  game=created;seat=0;draft=null;lastResolutionId=0;linkReady=true;syncPeers();
+  // A resumed save's last results were already reviewed; enterGame then opens the host on the overview at the top, as the guest is.
+  game=created;seat=0;draft=null;lastResolutionId=created.resolutionId||0;linkReady=true;syncPeers();enterGame(true);
  }catch(e){$('#lobbyError').textContent=e.message}
 }
 function markLobbyDirty(){lobbyDirty=true;renderLobbyIdentityPreview();renderLobbyControls()}
