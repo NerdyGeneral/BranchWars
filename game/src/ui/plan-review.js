@@ -2,7 +2,7 @@
 // normalize authoritative state merely to render an explanation.
 function monthlyPlanReview(v,plan=draft){
  const blockers=[],warnings=[];
- const cash=value=>'$'+Math.round(value).toLocaleString('en-US');
+ const cash=value=>(Math.round(value)<0?'−':'')+'$'+Math.abs(Math.round(value)).toLocaleString('en-US');
  const add=(id,title,text,tab,desk,target)=>{if(!blockers.some(x=>x.id===id))blockers.push({id,title,text,tab,desk,target});};
  const check=(id,title,tab,desk,target,read)=>{try{return read();}catch(error){add(id,title,error.message,tab,desk,target);return null;}};
  const p=v.me,assigned=Object.values(plan.allocation||{}).reduce((n,x)=>n+Number(x||0),0),unallocated=p.stats.staff-assigned;
@@ -21,10 +21,23 @@ function monthlyPlanReview(v,plan=draft){
  if(unallocated!==0||Object.values(plan.allocation||{}).some(x=>!Number.isInteger(x)||x<0))add('allocation','Allocate your employees',unallocated>0?unallocated+' employee'+(unallocated===1?'':'s')+' remain'+(unallocated===1?'s':'')+' unallocated.':unallocated<0?Math.abs(unallocated)+' employee'+(Math.abs(unallocated)===1?' is':'s are')+' over-allocated.':'Staff allocations must be non-negative whole numbers.','operations','monthly','#staffGrid');
  const project=check('project-quote','Review project instructions','operations','projects','#projectGrid',()=>E.projectPlanStatus(p,plan,v));
  const quote=project?.quote||check('budget-quote','Review shared spending','operations','forecast','#planBudget',()=>E.planBudget(p,plan,v));
- if(quote&&(quote.discretionaryRemaining??quote.remaining)<0)add('budget','Reduce optional commitments','Optional spending exceeds available cash or capital room by '+cash(-(quote.discretionaryRemaining??quote.remaining))+'. Existing obligations remain owed.','operations','projects','#planBudget');
- if(project&&!project.eligible)add('projects','Resolve initiative conflict',project.reason,'operations','projects','#projectGrid');
+ // One spending overrun is one blocker. It names the limit that binds and lists
+ // each optional item with a link to its editor; initiative and office checks
+ // that fail only because of the same overrun are folded into it.
+ const limit=quote?planSpendingLimit(v,plan,quote):null;
+ if(limit?.over>0){
+  add('budget','Reduce optional commitments','Optional spending is over the '+limit.name+' by '+cash(limit.over)+'.'+(limit.items.length?' It includes '+limit.items.map(x=>x.label.toLowerCase()+' '+cash(x.amount)).join(', ')+'.':'')+' Existing obligations remain owed.','operations','projects','#planBudget');
+  const budget=blockers.find(x=>x.id==='budget'),routed=limit.items.filter(x=>x.route);
+  budget.links=routed.map(x=>({label:'Change '+x.label.toLowerCase(),...x.route}));
+  if(limit.items.length===1&&routed.length===1)Object.assign(budget,routed[0].route);
+ }
+ if(project&&!project.eligible&&!(limit?.over>0&&['cash','capital-reserve'].includes(project.code)))add('projects',typeof expandedInterfaceEnabled==='function'&&expandedInterfaceEnabled(v)?'Resolve project conflict':'Resolve initiative conflict',project.reason,'operations','projects','#projectGrid');
  const lifecycle=p.facilityLifecycle?check('facility-quote','Review office instructions','markets',null,'#facilityLifecyclePanel',()=>E.lifecycleInstructionQuote(v,p,plan)):null;
- if(lifecycle&&!lifecycle.status.eligible)add('facilities','Resolve office staffing or funding',lifecycle.status.reason,'markets',null,'#facilityLifecyclePanel');
+ const lifecycleOverrun=lifecycle&&!lifecycle.status.eligible&&!!lifecycle.policy&&PLAN_MONEY_REASONS.includes(lifecycle.status.reason);
+ if(lifecycle&&!lifecycle.status.eligible&&!(lifecycleOverrun&&limit?.over>0)){
+  add('facilities','Resolve office staffing or funding',planLimitReason(v,plan,lifecycle.status.reason),'markets',null,'#facilityLifecyclePanel');
+  if(lifecycleOverrun)Object.assign(blockers.find(x=>x.id==='facilities'),{workspace:'markets',view:'compare',context:{}});
+ }
  if(p.facilityExtensions)check('office-suite','Review commercial suite instructions','markets',null,'#facilityLifecyclePanel',()=>E.normalizeFacilityExtensionPlan(v,p,JSON.parse(JSON.stringify(plan))));
  if(p.sharedPremises){
   const premises=E.sharedPremisesPlanReview(v,p,plan);
@@ -47,13 +60,16 @@ function monthlyPlanReview(v,plan=draft){
  }
  const functions=p.departmentFunctions?check('functions-quote','Review department instructions','workforce',null,'#departmentPanel',()=>E.departmentFunctionsQuote(v,p,plan)):null;
  if(functions&&!functions.status.eligible)add('functions','Resolve department capacity or funding',functions.status.reason,'workforce',null,'#departmentPanel');
- if(functions?.delivery?.rows){const uncovered=functions.delivery.rows.filter(row=>row.planned.shortfall>0);if(uncovered.length)warnings.push({id:'coverage',title:'Allocated staff does not mean all work is covered',text:uncovered.map(row=>row.id.replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase().replace(/^./,c=>c.toUpperCase())+': '+(Math.ceil(row.planned.shortfall)/4)+' employee-months of work uncovered').join(' · ')+'. These are work allocations, not additional hires. Review where existing employee time or paid vendors can cover the shortfall.',tab:'workforce',target:'#peopleOverview',peopleDesk:'overview',functionId:(uncovered[0].functionId||({technology:'technology',risk:'risk',treasury:'treasury',people:'people',creditAdministration:'credit',commercialRelationships:'relationships'}[uncovered[0].id]))});}
+ if(functions?.delivery?.rows){const uncovered=departmentCoverageRows(functions).filter(row=>row.gap>.000001);if(uncovered.length)warnings.push({id:'coverage',title:'Allocated staff does not mean all work is covered',text:uncovered.map(row=>row.name+': '+employeeMonthsShort(row.gap)+' short ('+employeeMonths(row.served)+' of '+employeeMonths(row.work)+' employee-months covered)').join(' · ')+'. These are work allocations, not additional hires. Review where existing employee time or paid vendors can cover the shortfall.',tab:'workforce',target:'#peopleOverview',peopleDesk:'coverage',functionId:uncovered[0].id});}
 
- // A market closes after a run of cycles below 12% share, and the last cycle of
+ const idle=idleSpecialists(p,plan.allocation);
+ if(idle.length)warnings.push({id:'idle-specialists',title:'Specialists are working outside their role',text:idle.map(idleSpecialistText).join(' · ')+'. Assign at least as many employees to each role as it has specialists.',tab:'workforce',target:'#workforcePanel',workspace:'people',view:'staff',context:{role:idle[0].role}});
+
+ // A market closes after a run of cycles below 12% share, and the last month of
  // that run is the one worth interrupting the plan for.
  const exitLimit=v.regionalEconomyVersion===1?6:3;
  const failing=Object.entries(v.territories||{}).filter(([,t])=>((t.exitStreak&&t.exitStreak[0])||0)>=exitLimit-1&&!(t.exited&&t.exited[0]));
- if(failing.length)warnings.push({id:'market-exit',title:'A market closes next cycle unless its share recovers',
+ if(failing.length)warnings.push({id:'market-exit',title:'A market closes next month unless its share recovers',
   text:failing.map(([,t])=>t.name+' is at '+t.shares[0].toFixed(1)+'% share, '+((t.exitStreak&&t.exitStreak[0])||0)+' of '+exitLimit+
    ' cycles below the 12% line').join(' · ')+'. Service upgrades, deposit defense or a focus change can still hold it.',
   tab:'markets',desk:null,target:'#marketMap'});
@@ -73,7 +89,7 @@ function monthlyPlanReview(v,plan=draft){
  if(plan.opportunity&&!v.opportunities?.some(o=>o.id===plan.opportunity))add('opportunity','Review expired opportunity','This opportunity is no longer available. Choose another pursuit or clear it.','markets',null,'#pipeline');
  if(E.planHires(plan)>E.hireLimit(p))add('hires','Reduce combined recruitment','Generalists and specialists share the '+E.hireLimit(p)+'-banker monthly limit.','operations','projects','#hiringPanel');
  if(typeof pendingDepartmentForm==='function'&&pendingDepartmentForm(v))warnings.push({id:'unstaged-leaders',title:'Leadership form has unstaged edits',text:'These entries are not in your monthly plan. Preview and stage them, or explicitly discard them.',tab:'workforce',target:'#departmentPanel'});
- if(typeof pendingAnnouncementEdits==='function'&&pendingAnnouncementEdits(v))warnings.push({id:'unstaged-announcement',title:'Announcement has unstaged edits',text:'Preview and stage the message in Overview, or discard its edits. Only the staged message is included with your plan.',tab:'overview',target:'#bankAnnouncements'});
+ if(typeof pendingAnnouncementEdits==='function'&&pendingAnnouncementEdits(v))warnings.push({id:'unstaged-announcement',title:'Announcement has unstaged edits',text:'Add the announcement to your monthly plan or discard its edits. Only the staged message is included with your plan.',tab:'overview',target:'#bankAnnouncements'});
  if(p.workforce&&typeof workforceForm==='function'&&workforceForm(v).dirty)warnings.push({id:'unstaged-training',title:'Training form has unstaged edits',text:'Training and reserve entries are not yet in your monthly plan. Preview and stage them, or discard them.',tab:'workforce',target:'#workforcePanel'});
  if(p.commercialAccounts){
   const q=check('business-accounts','Review business account instructions','markets',null,'#commercialClientWorkspace',()=>E.commercialAccountReview(v,p,plan));
@@ -88,7 +104,67 @@ function monthlyPlanReview(v,plan=draft){
   const problem=blockers.find(x=>x.id==='agency-plan');if(problem)problem.groupDesk='agency';
   if(agency&&(p.agency.status==='active'||plan.agencyPolicy?.launch)&&agency.professional.phase!=='authorized')warnings.push({id:'agency-permission',title:'Agency delivery is not yet authorized',text:agency.professional.phase==='registration pending'?'Registration becomes ready in month '+agency.professional.readyCycle+'. Funded salaries and overhead still apply; no covers can be serviced before then.':'Registration or producer credentials are missing or overdue. Review qualified roles and maintenance. Ordinary Business bankers do not replace agency producers.',tab:'group',groupDesk:'agency',target:'#agencyDesk'});
  }
+ const capital=capitalReviewWarning(v,quote?.total);if(capital)warnings.push(capital);
  return {blockers,warnings,quote,project,lifecycle,functions,unallocated};
+}
+// Display only: these read existing quotes and never change the plan.
+// Engine reasons for an office plan that fails only on money, not on rules.
+const PLAN_MONEY_REASONS=['Shared plan commitments exceed protected cash.','Maintenance and renovation exceed cash after other commitments and reserves.'];
+function planSpendingLimit(v,plan,quote){
+ const p=v.me,q=quote||E.planBudget(p,plan,v),cashRoom=q.discretionaryCashAvailable??q.cash,capitalRoom=q.discretionaryCapitalAvailable??q.capitalBudget;
+ const office=(p.facilityNetwork?.offices||[]).find(o=>o.closedCycle===null)?.id,initiative=E.planInitiatives(plan)[0];
+ const initiativeRoute=initiative&&typeof interfaceChangeRoute==='function'?interfaceChangeRoute(v,{path:['newProjects',initiative]}):null;
+ const parts=[['Advertising and sponsorship','advertising',{workspace:'strategy',view:'campaigns',context:{campaignType:'advertising'}}],
+  ['Office maintenance and renovation','facilityLifecycle',office?{workspace:'markets',view:'compare',context:{}}:null],['New initiatives','projects',initiativeRoute],
+  ['Research','research',{workspace:'strategy',view:'research',context:{}}],['Recruiting','recruiting',{workspace:'people',view:'recruitment',context:{}}],
+  ['Competitive action','action',{workspace:'strategy',view:'campaigns',context:{campaignType:'competitive'}}],['Training','training',{workspace:'people',view:'training',context:{}}],
+  ['Office conversion','facilityConversion',{workspace:'markets',view:'convert',context:{office:plan.facilityPolicy?.convert?.officeId}}],['Commercial suite construction','facilityExtensions',null],
+  ['Shared office construction','sharedPremises',null],['Purchased department work','departmentFunctions',{workspace:'people',view:'coverage',context:{}}],
+  ['Relationship offers','relationshipOffers',{workspace:'banking',view:'deposits',context:{objectId:'offers'}}],['Application processing','onboarding',{workspace:'banking',view:'deposits',context:{objectId:'applications'}}],
+  ['Product retirement','productRetirement',null]];
+ const items=parts.filter(([,key])=>Number(q[key])>0).map(([label,key,route])=>({label,amount:q[key],route})).sort((a,b)=>b.amount-a.amount);
+ const capital=Number.isFinite(capitalRoom)&&capitalRoom<cashRoom;
+ return {capital,name:capital?'capital spending limit':'cash available after obligations',over:Math.max(0,-(q.discretionaryRemaining??q.remaining)),items};
+}
+// The engine's office reasons name protected cash even when capital is the
+// limit that binds. Name the real limit and the gap instead.
+function planLimitReason(v,plan,reason){
+ if(!PLAN_MONEY_REASONS.includes(reason))return reason;
+ try{
+  const p=v.me,b=E.planBudget(p,plan,v),room=E.facilityLifecycleProtectedBudget(p,plan,b,v),cashRoom=p.stats.cash-(p.accounting?.accounts.payables||0)-room.mandatory-room.reserve;
+  const capital=Number.isFinite(b.capitalBudget)&&b.capitalBudget-room.mandatory<cashRoom;
+  return 'Optional spending is over the '+(capital?'capital spending limit':'cash left after obligations and the protected reserve')+(room.remaining<0?' by $'+Math.round(-room.remaining).toLocaleString('en-US'):'')+'.';
+ }catch(error){return reason;}
+}
+// Specialists beyond the employees assigned to their own role work as
+// generalists: the engine's skill bonus counts at most the role's allocation.
+// Display-only; the allocation rule itself is unchanged.
+function idleSpecialists(p,allocation){
+ if(!p.workforce)return [];
+ return Object.entries(p.workforce.departments).map(([role,row])=>({role,name:E.ROLES[role]?.name||role,count:row.count,assigned:Number(allocation?.[role])||0})).filter(r=>r.count>r.assigned).map(r=>({...r,idle:r.count-r.assigned}));
+}
+function idleSpecialistText(row){return row.name+': '+row.count+' specialists but '+row.assigned+' employee'+(row.assigned===1?'':'s')+' assigned, so '+row.idle+' work'+(row.idle===1?'s':'')+' as a generalist with no skill bonus';}
+// Display only: where the capital ratio sits against the floor of its current
+// regulatory tier (the public tier table). Never changes state or the plan.
+// Staged spending is expensed against capital, so its exact effect on the ratio
+// is subtracted first. Loan growth and other monthly results commonly move the
+// ratio by one to two points more, so "near" starts 2.5 points above the floor.
+function capitalCushion(v,spend=0,p=v.me){
+ const tiers=v.capitalTiers||[],tier=p?.capitalTier,ratio=Number(p?.capitalRatio),capital=Number(p?.stats?.capital),cost=Math.max(0,Number(spend)||0);
+ if(!tier||!Number.isFinite(ratio))return null;
+ const index=tiers.findIndex(t=>t.key===tier.key),below=index>=0?tiers[index+1]||null:null,floor=Number.isFinite(tier.min)?tier.min:null;
+ const plain=name=>String(name||'').charAt(0)+String(name||'').slice(1).toLowerCase();
+ const afterSpend=cost>0&&capital>0?ratio*Math.max(0,capital-cost)/capital:ratio;
+ return {ratio,afterSpend,spend:cost,tier,below,floor,healthy:tiers[0]||null,near:!!below&&floor!==null&&afterSpend<floor+2.5,plain};
+}
+function capitalReviewWarning(v,spend=0){
+ const c=capitalCushion(v,spend);if(!c||(c.tier.key==='strong'&&!c.near))return null;
+ const pct=x=>Number(x).toFixed(1)+'%',levers=' Slower loan growth (Lending standards) and less optional spending protect the ratio.';
+ const staged=c.spend>0&&c.afterSpend<c.ratio-0.05?' This month’s staged spending of $'+Math.round(c.spend).toLocaleString('en-US')+' comes out of capital and alone lowers it to about '+pct(c.afterSpend)+', before profit and loan growth.':'';
+ const drop=c.near?' Below '+pct(c.floor)+' it becomes '+c.plain(c.below.name)+': '+c.below.text:'';
+ if(c.tier.key==='strong')return {id:'capital',title:'Capital is close to '+c.plain(c.below.name),text:'Capital ratio '+pct(c.ratio)+'.'+staged+drop+' Loan growth alone often lowers the ratio by one to two points a month.'+levers,tab:'operations',desk:'funding',target:'#lendingPolicies'};
+ const restore=c.healthy&&Number.isFinite(c.healthy.min)?' Restrictions lift at '+pct(c.healthy.min)+' or above.':'';
+ return {id:'capital',title:'Capital: '+c.plain(c.tier.name),text:'Capital ratio '+pct(c.ratio)+'. '+c.tier.text+staged+drop+restore+levers,tab:'operations',desk:'funding',target:'#lendingPolicies'};
 }
 function navigatePlanReview(item){
  if(typeof expandedInterfaceEnabled==='function'&&expandedInterfaceEnabled(currentView()))return interfaceNavigate(item);
@@ -158,6 +234,8 @@ function monthlyChangeRows(v){
  // newProject is a compatibility alias for the first newProjects entry.
  return rows.filter(row=>!['newProject','projectTargets'].includes(row.path[0]));
 }
+// The count the player sees in Review month, in either edition.
+function stagedChangeCount(v){return (typeof expandedInterfaceEnabled==='function'&&expandedInterfaceEnabled(v)?interfacePlanRows(v):monthlyChangeRows(v)).length}
 function monthlyChangeName(path){
  if(path[0]==='treasuryPolicy')return 'Bank treasury';
  if(path[0]==='announcement')return 'Bank announcement';
@@ -169,9 +247,10 @@ function monthlyChangeName(path){
  if(path[0]==='facilityExtensionPolicy')return 'Commercial suite construction'+(path[1]==='cancel'?' cancellation':'');
  if(path[0]==='commercialAccountPolicy')return path[1]==='target'?'Business account pursuit':'Business account work · quarter employee-months';
  if(path[0]==='agencyPolicy')return 'Agency instruction'+(path.length>1?' · '+path.slice(1).join(' · '):'');
- const names={allocation:'Staff allocation',hires:'Generalist recruitment',specialistHires:'Specialist recruitment',investments:'Research funding',newProjects:'New initiatives',focus:'Action target',decision:'Executive response',competitiveAction:'Competitive action',capitalAction:'Emergency board request',departmentFunctionsPolicy:'Department delivery',facilityLifecyclePolicy:'Facility instructions',departmentPolicy:'Department budgets',leaderOrders:'Leader instructions',workforcePolicy:'Workforce policy',specializations:'Operating model',products:'Product settings',contractBid:'Service bid',contractExit:'Contract exit',opportunity:'Relationship pursuit'};
+ const names={allocation:'Staff allocation',hires:'Generalist recruitment',specialistHires:'Specialist recruitment',investments:'Research funding',nodeFunding:'Research funding',retailMix:'Deposit sales emphasis',groupPolicy:'Group policy',newProjects:'New initiatives',focus:'Action target',decision:'Executive response',competitiveAction:'Competitive action',capitalAction:'Emergency board request',departmentFunctionsPolicy:'Department delivery',facilityLifecyclePolicy:'Facility instructions',departmentPolicy:'Department budgets',leaderOrders:'Leader instructions',workforcePolicy:'Workforce policy',specializations:'Operating model',products:'Product settings',contractBid:'Service bid',contractExit:'Contract exit',opportunity:'Relationship pursuit'};
  const words=value=>String(value).replace(/([a-z])([A-Z])/g,'$1 $2').replace(/[_-]/g,' ');
- return path.map((part,i)=>i===0?(names[part]||words(part)):words(part)).join(' · ');
+ const label=(part,i)=>i===0?names[part]:i===1&&path[0]==='specialistHires'?E.SPECIALIST_ROLES[part]?.name:i===1&&path[0]==='retailMix'?E.PRODUCT_PORTFOLIOS.retail.options[part]?.name:i===1&&part==='creditAllocation'?'Origination portfolio':i===2&&path[1]==='creditAllocation'?E.PRODUCT_PORTFOLIOS.credit.options[part]?.name:null;
+ return path.map((part,i)=>label(part,i)||words(part)).join(' · ');
 }
 function monthlyChangeValue(v,value,path){
  if(value===undefined||value===null||value==='none'||value==='')return 'None';
@@ -188,13 +267,31 @@ function monthlyChangeValue(v,value,path){
  if(path[0]==='facilityExtensionPolicy'&&typeof value==='string'){const o=v.me.facilityNetwork?.offices.find(o=>o.id===value);return o?(v.territories[o.market]?.name||o.market)+' · '+E.FacilityLifecycle.CATALOG[o.model].name:String(value);}
  if(path[0]==='commercialAccountPolicy'&&path[1]==='target'){const company=v.commercialAccountMarket?.rows.find(r=>r.id===value),agreement=v.serviceAgreements?.find(c=>c.market===company?.market);return agreement?E.clientProfile(agreement).name:String(value);}
  if(path.length===1&&path[0]==='agencyPolicy'&&value.roles)return agencyInstructionSummary(value);
+ // Grouped review rows hold {field:value}; a single field shows its value.
+ if(value&&typeof value==='object'&&!Array.isArray(value)&&path.length>1&&Object.keys(value).length===1&&Object.hasOwn(value,path.at(-1)))return monthlyChangeValue(v,value[path.at(-1)],path);
+ if(path[0]==='groupPolicy'&&path[1]==='creditAllocation'){
+  const share=(key,n)=>(E.PRODUCT_PORTFOLIOS.credit.options[key]?.name||key)+' '+n+'%';
+  return typeof value==='object'?Object.entries(value).filter(([,n])=>n>0).map(([key,n])=>share(key,n)).join(' · ')||'None':share(path[2],value);
+ }
+ if(path[0]==='productProgramPolicy'&&path[1]==='markets'&&path.length>=4){
+  const level=(key,n)=>(E.PRODUCT_PORTFOLIOS.retail.options[key]?.name||key)+': '+(salesEmphasisLabels[n]||n);
+  return typeof value==='object'?Object.entries(value).map(([key,n])=>level(key,n)).join(' · '):level(path[4],value);
+ }
+ if(path[0]==='retailMix'&&typeof value==='number')return salesEmphasisLabels[value]||String(value);
+ if(path[0]==='facilityLifecyclePolicy'&&path[1]==='offices'){
+  if(path[3]==='staffQuarters'&&typeof value==='number')return lifecycleStaffTime(value);
+  if(path[3]==='maintenance')return ({off:'Off',basic:'Basic',full:'Full'}[value]||value)+' maintenance';
+  if(path[3]==='hubId'){const hub=v.me.facilityNetwork?.offices.find(o=>o.id===value);return hub?'Supported by '+(v.territories[hub.market]?.name||hub.market)+' · '+E.FacilityLifecycle.CATALOG[hub.model].name:'No hub support';}
+ }
+ if((path[0]==='nodeFunding'||path[0]==='investments')&&typeof value==='number')return 'Fund '+money(value);
+ if(path[0]==='specialistHires'&&typeof value==='number')return value?'Hire '+value+' '+(E.SPECIALIST_ROLES[path[1]]?.name||path[1]):'No hires';
+ if(path[0]==='hires'&&typeof value==='number')return value?'Hire '+value+' generalist'+(value===1?'':'s'):'No hires';
  if(typeof value==='boolean')return value?'Requested':'Not requested';
  if(Array.isArray(value))return value.length?value.map(x=>monthlyChangeValue(v,x,path)).join(', '):'None';
  if(typeof value==='object')return Object.entries(value).map(([k,x])=>monthlyChangeName([k])+': '+monthlyChangeValue(v,x,path)).join('; ');
  if(path[0]==='focus')return v.territories[value]?.name||String(value);
  if(path[0]==='newProjects')return v.projects[value]?.name||String(value);
- if(path[0]==='decision')return 'Response '+String(value).toUpperCase();
- if(path[0]==='investments')return '$'+Number(value).toLocaleString('en-US');
+ if(path[0]==='decision')return v.event?.[value]||'Response '+String(value).toUpperCase();
  return String(value).replace(/([a-z])([A-Z])/g,'$1 $2').replace(/[_-]/g,' ');
 }
 function monthlyChangeTiming(path){
@@ -210,7 +307,7 @@ function monthlyChangeTiming(path){
    case 'commercialAccountPolicy':return 'Standing instructions. Existing Business work is reserved; qualification and company cash allocations settle at month-end. No immediate payment, hire or guaranteed account win.';
   case 'agencyPolicy':return 'The entire agency instruction is staged together. Recruitment, funding and permissions change only at resolution; closed agencies incur no ongoing charge without launch.';
   case 'hires':case 'specialistHires':return 'Reports next month; recurring payroll follows. Shared recruitment limit applies.';
-  case 'investments':return 'Funding settles this month; completed capability benefits begin next month.';
+  case 'investments':case 'nodeFunding':return 'Funding settles this month; completed capability benefits begin next month.';
   case 'newProjects':return 'Starts at resolution if eligible; completion depends on project workload and execution capacity.';
   case 'specializations':return 'Becomes permanent at resolution when its capability prerequisite is met.';
   case 'focus':return 'Changes the target used by market-dependent instructions. Review those orders together.';

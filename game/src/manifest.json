@@ -154,8 +154,13 @@
       "network/lan.js",
       "network/repository.js",
       "network/peer-codecs.js",
+      "network/online-crypto.js",
+      "network/online-relay.js",
+      "network/online-directory.js",
+      "network/online-room.js",
       "network/direct.js",
       "network/protocol.js",
+      "network/online-play.js",
       "ui/earnings-bridge.js",
       "ui/income-review.js",
       "ui/forecast-drivers.js",
@@ -244,6 +249,7 @@
     "styles/interface-markets.css",
     "styles/interface-banking-group.css",
     "styles/interface-people-strategy.css",
-    "styles/brand-campaigns.css"
+    "styles/brand-campaigns.css",
+    "styles/online-play.css"
   ]
 }

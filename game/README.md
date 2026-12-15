@@ -1,10 +1,11 @@
 # Branch Wars
 
-A turn-based banking strategy game with Solo AI, Pass & Play, LAN and Repository Link multiplayer.
+A turn-based banking strategy game with Solo AI, Pass & Play, and Online, LAN, Direct P2P and Repository Link multiplayer.
 
 ## Play
 
 - **Solo / Pass & Play / Direct P2P:** run [OPEN_BRANCH_WARS.bat](OPEN_BRANCH_WARS.bat).
+- **Online Game (easiest for two computers):** both players choose Online Game; the host presses Host game and the friend joins it from Open games or with its room code. No port forwarding or setup; see [Play modes](docs/player-guide.md#play-modes).
 - **Local-network host:** run [OPEN_LAN_GAME.bat](OPEN_LAN_GAME.bat). Friends use the address and room code shown by the host.
 - **GitHub multiplayer:** follow the [player guide](docs/player-guide.md). Update both computers and export saves before switching builds.
 

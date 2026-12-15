@@ -4,7 +4,7 @@ const root=path.join(__dirname,'..');
 const source=process.argv.includes('--source')?require('../tools/build_game').assemble().html:fs.readFileSync(path.join(root,'BRANCH_WARS.html'),'utf8');
 const elements=new Map();let focused=null;
 function node(id){const classes=new Set(['hidden']);return {id,classes,inert:false,disabled:false,isConnected:true,textContent:'',innerHTML:'',focus(options){focused=this;this.focusOptions=options},classList:{add:k=>classes.add(k),remove:k=>classes.delete(k),contains:k=>classes.has(k)}}}
-for(const id of ['.shell','#privacyScreen','#resolutionScreen','#privacyContinue','#resolutionContinue','#privacyTitle','#privacyText','#resolutionTitle','#resolutionList'])elements.set(id,node(id));
+for(const id of ['.shell','#privacyScreen','#resolutionScreen','#privacyContinue','#resolutionContinue','#privacyTitle','#privacyText','#resolutionTitle','#resolutionSummary','#resolutionList'])elements.set(id,node(id));
 const origin=node('origin'),c={$:s=>elements.get(s),document:{activeElement:origin},lastResolutionId:0,esc:s=>s,seat:0,draft:{},draftOwner:'owner',lastCycle:1,privacyNext:null,render(){}};
 const card={scrollTop:900};elements.get('#resolutionScreen').querySelector=selector=>selector==='.resolution-card'?card:null;
 // Include the real owner-only display adapter now used by maybeResolution;
@@ -17,6 +17,8 @@ vm.runInContext(source.slice(source.indexOf('function initiativeFeedback('),sour
 const run=s=>vm.runInContext(s,c);
 run("maybeResolution({resolutionId:1,resolution:['test result'],cycle:2,gameOver:false})");
 assert.equal(elements.get('#resolutionList').innerHTML,'<li>test result</li>');
+assert.equal(elements.get('#resolutionTitle').textContent,'MONTH 1 RESULTS','Results use the same month numbering as the header');
+assert.equal(elements.get('#resolutionContinue').textContent,'Continue to month 2');
 assert.equal(focused,elements.get('#resolutionTitle'));
 assert.equal(focused.focusOptions.preventScroll,true);
 assert.equal(card.scrollTop,0,'Long results begin at the heading and first announcement');
@@ -28,8 +30,14 @@ run("closeGameOverlay('#resolutionScreen')");assert.equal(elements.get('.shell')
 card.scrollTop=900;run("maybeResolution({resolutionId:2,resolution:['next result'],cycle:3,gameOver:false})");
 assert.equal(card.scrollTop,0,'A later round resets the prior reading position');assert.equal(focused,elements.get('#resolutionTitle'));
 run("closeGameOverlay('#resolutionScreen')");
+// Escape continues from results (same handler as the button) but never skips the privacy handoff.
+let clicked=0;elements.get('#resolutionContinue').click=()=>{clicked++};elements.get('#privacyContinue').click=()=>{clicked+=10};
+run("maybeResolution({resolutionId:3,resolution:['third result'],cycle:4,gameOver:false})");
+c.key={key:'Escape',preventDefault(){}};run('gameOverlayKey(key)');assert.equal(clicked,1,'Escape continues from results');
+run("closeGameOverlay('#resolutionScreen')");c.key={key:'Tab',shiftKey:true,preventDefault(){prevented++}};
 run("showPrivacy(1,'Other bank','Plan sealed')");assert.equal(focused,elements.get('#privacyContinue'));assert.equal(elements.get('.shell').inert,true);
 run('gameOverlayKey(key)');assert.equal(prevented,2);assert.equal(focused,elements.get('#privacyContinue'));
+c.key={key:'Escape',preventDefault(){}};run('gameOverlayKey(key)');assert.equal(clicked,1,'Escape does not pass the privacy screen');c.key={key:'Tab',shiftKey:true,preventDefault(){prevented++}};
 run('privacyNext()');assert.equal(c.seat,1);assert.equal(c.draft,null);assert.equal(c.draftOwner,'');assert.equal(elements.get('.shell').inert,false);
 assert.equal(elements.get('#privacyScreen').classes.has('hidden'),true);
 run('gameOverlayKey(key)');assert.equal(prevented,2,'ordinary navigation is not trapped');

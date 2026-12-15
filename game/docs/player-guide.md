@@ -105,12 +105,15 @@ income after losses and the card book's activity. See
 and lending records, operating capacity and public rival information. **Review
 month** shows the shared plan, costs, blockers, warnings and working edits that
 have not been added. **Save & help** contains campaign export, connection recovery,
-exit and the reference guide. These are supporting destinations, not extra
-banking policies to maintain.
+exit and the reference guide. **Help & find controls**, under Save & help in
+the side navigation, opens the same guide from any workspace and lists topics
+for that workspace first. Ask in plain words (for example "how do I hire
+people" or "why is my capital ratio falling"); common words are ignored.
+These are supporting destinations, not extra banking policies to maintain.
 
 Choose a subject, edit visible controls, inspect the engine's quote, then use
 **Add** or **Update** to put that instruction into the monthly plan. Navigating
-or returning keeps working edits without adding them. **Discard working edits**
+or returning keeps working edits without adding them. **Discard edits**
 restores that editor's staged values. Removing a planned change in Review month
 restores its opening monthly value; it does not close an existing office or
 cancel all of its ongoing obligations. Read the action's quoted consequence.
@@ -129,10 +132,15 @@ budget can reduce either amount. The field then shows the staged total; no cash
 is paid until the month resolves. Operating models link to **Fund research** for
 the selected capability, retaining unfinished edits.
 
-Choose a crest, monogram, bank color or supported JPG logo in setup or the lobby.
+Choose a crest, monogram, bank color or supported JPG logo under **Bank look** on
+the start screen (**Change crest, color or logo**) or in the lobby. A monogram is
+one to three letters or numbers; left blank, it follows the bank's initials.
+In the lobby, **Confirm ready** also saves unsaved identity edits; any identity
+change asks the other player to confirm again.
 Both editions retain those identities in the campaign and results. In **This
-month → Announcement**, choose Public or Shareholders, enter up to 240 characters,
-preview, then explicitly add it to the plan. Core retains its Overview composer.
+month → Announcement**, choose Public or Shareholders and enter up to 240 characters.
+The exact published text appears as you type; add it to the plan explicitly. Core retains its
+Overview composer, collapsed under **Bank announcement** at the end of the Overview.
 It appears once at the start of the next month's events for both players. The
 audience is wording, not privacy; the announcement has no economic effect.
 
@@ -162,8 +170,8 @@ In **Financial Group**, Insurance and Investment / Brokerage begin as locked
 expansions. Choose **Prepare expansion**, review the real parent funding, setup,
 operating costs and permission requirements, and use **Plan expansion people**
 for the correct employer. People preserves those working staff choices and
-returns to the expansion review. **Add expansion to monthly plan** stages the
-complete launch together. Removing it from Review also removes its dependent
+returns to the expansion review. **Add to monthly plan** (**Update planned action**
+once it is planned) stages the complete launch together. Removing it from Review also removes its dependent
 launch staffing and permissions. The company unlocks only when funded settlement
 actually opens it; regulatory waiting periods and qualifications still apply.
 Existing operating companies stay open, and supported closed companies can
@@ -410,7 +418,10 @@ Opponents assess their own public opportunities and finances. Commercial and
 efficiency identities may pursue control; community banks are not forced to
 diversify. A paid review is not a promise to buy if the company deteriorates.
 Expect an opponent to retain a valuable stake, tender an attractive offer, or
-withdraw an unaffordable bid. Neither side can inspect the other's sealed plan.
+withdraw an unaffordable bid. Neither side can inspect the other's sealed plan
+in the game. On one shared computer (Pass & Play), sealing is a privacy screen:
+the browser save and any export taken mid-month contain a sealed plan, and
+Export save says so and asks before writing the file.
 
 ### Lending portfolios in new Expanded campaigns
 
@@ -642,9 +653,17 @@ rival's loans, deposits or customers. The final score and result are not a funde
 financial merger; you can inspect the ending and rematch without corrupted books.
 Original Core campaigns retain their historical aggregate ending rules.
 
+The final screen offers **Review final month** (the last month's results),
+**Final reports** (read-only Reports, including History and the campaign log;
+Core shows the campaign log), **Export final save** and **Rematch**. In solo and pass-and-play games a
+rematch replaces the finished campaign saved in this browser, so the button
+asks first; export the final save if you want to keep it. Continue does not
+reopen a finished campaign, but importing the exported file does.
+
 Choose **Core edition** for the original rules or **Expanded edition** for the
-connected six-market simulation. Expanded confirms its five main additions, not
-a checklist of internal dependencies. Opening a subsidiary remains optional.
+connected six-market simulation. The chosen card is marked **Selected**, and
+**Everything Expanded adds** lists the full package. Expanded confirms its five
+main additions, not a checklist of internal dependencies. Opening a subsidiary remains optional.
 Existing saves retain their rules; changing setup does not upgrade Continue.
 
 In current Expanded campaigns, inspect a market and use **Build here**
@@ -732,8 +751,10 @@ expansion remains future work; the existing twelve-market legacy map is retained
 
 1. Extract the player ZIP, keeping its files together. In the development
    checkout, use the local game's launchers, not a frozen release folder.
-2. Open **OPEN_BRANCH_WARS.bat** for solo, hotseat or direct-link play. For LAN,
-   the host opens **OPEN_LAN_GAME.bat** and shares the server's displayed address.
+2. Open **OPEN_BRANCH_WARS.bat** for solo, hotseat, online or direct-link play.
+   To play a friend over the internet, both choose **Online Game**: the host
+   presses Host game and the friend presses Join in Open games. For LAN, the
+   host opens **OPEN_LAN_GAME.bat** and shares the server's displayed address.
 3. For a new campaign, choose **Core** or **Expanded**. Expanded is one connected
    package, not a dependency checklist; it uses two regions and six markets.
 4. Choose your bank identity, color, scenario and opponent. In multiplayer,
@@ -741,7 +762,7 @@ expansion remains future work; the existing twelve-market legacy map is retained
    Both players need a compatible build. See Play modes for connection details.
 5. Review the executive decision, staff allocation and forecast. Building,
    hiring, research and diversification are optional, not compulsory purchases.
-6. **MARK READY** seals the monthly plan. Resolution waits for both institutions.
+6. **Mark ready** seals the monthly plan. Resolution waits for both institutions.
    Export before updating, changing browsers or closing a hosting session.
 
 ### Your first staffing and planning decisions
@@ -759,7 +780,9 @@ rules. For subsidiary staff, select the agency or investment employer; staffing
 and that business's operating editor share one working form. Inspection never
 hires, appoints, buys vendor work or submits the month. Review the inline quote
 and use the explicit Add/Update control. Unfinished fields survive navigation;
-Review month warns when they have not been added.
+Review month warns when they have not been added. The autosave keeps a plan
+only after Ready: Exit asks before discarding planned changes or edits not yet
+added, and the browser asks before a reload or tab close would discard them.
 
 New campaigns offer **Core** or **Expanded**, with the host controlling shared
 lobby rules. Current Expanded is Group 10/save 9.35 on the six-market regional
@@ -769,7 +792,10 @@ but are not a new-game checklist. Importing a save never upgrades it.
 **Markets:** select a district to inspect it without changing monthly focus.
 Its office list and **Build here** remain beside the selected market. An office
 opens visible task choices for staff time, maintenance, renovation, conversion
-and services. The market heading remains visible. **Compare offices** is the
+and services. **Staff time** shows the time still free in each shared
+department pool after every office's assignment; **Fill reference staffing**
+fills only free time and names any shortfall, and an over-assigned pool is
+named with the amount to cut. The market heading remains visible. **Compare offices** is the
 bank-wide comparison; return to the same subject to continue unfinished work.
 Inspection and construction quotes do not spend cash or submit a turn.
 
@@ -865,11 +891,15 @@ regional release; final integration and human multiplayer acceptance are pending
   parent cash. Choose one direction, stage it and submit the ordinary shared
   monthly plan. Transfers execute at month end after bank obligations and may
   be reduced. They do not create group profit or fund earlier same-month orders.
+  The editor names what sets each ceiling: the dividend ceiling is the lowest
+  of retained earnings, cash above the 5% deposit minimum and capital above
+  the 10% minimum (or zero while a safeguard restricts dividends); the support
+  ceiling is parent cash, which issuing holding-company shares can raise.
   A paid injection that restores non-critical capital clears that distress
   streak before the final failure check; unpaid debt covenants still apply.
   The two fields explicitly show **Bank → parent** and **Parent → bank**.
   **Preview transfer** checks the complete staged plan, including committed
-  agency capital. Working entries survive switching desks; **Discard unstaged
+  agency capital. Working entries survive switching desks; **Discard
   edits** restores the already-staged amounts, not a previously resolved month.
 - Capital transfer amounts reset to zero for the next month. The last settled
   request/result and reconciled balance sheets appear in Group. Your rival
@@ -1128,9 +1158,18 @@ for new games. Use the six current Quick start steps above instead.
    computers must update. Existing saves are not silently upgraded.
    Specialists are part of bank headcount. They add capacity only when assigned
    to their own department; their premium salary is paid even when reassigned.
+   New recruits, specialists included, join Retail & Service until you move
+   them. People > Staff, Leadership and Review flag specialists working
+   outside their role, and Staff offers a one-click move (unassigned
+   employees first, then the role with the most non-specialists) as a
+   working edit you then add to the plan.
    Generalists and specialists share a limit of six recruits per month.
    Recruitment pays the combined size-adjusted signing cost plus specialist
-   premiums. New bankers begin work next month, at skill 20.
+   premiums. New bankers begin work next month, at skill 20. Recruitment
+   shows the signing cost of the next hire before you enter a number (often
+   about ten times its monthly pay). The cost is a one-time expense that
+   lowers bank capital, so the quote also shows its share of capital and the
+   capital ratio with only that cost deducted.
    Give each department a recurring training ceiling and protect a bank-wide
    cash reserve. Training costs $1K per skill point per existing specialist,
    up to four points a month and skill 100. Skill applies the following month.
@@ -1183,7 +1222,7 @@ The market is paused while both institutions prepare. You may:
 - Request emergency board capital when the institution is in genuine distress
 - Answer the current executive call
 
-Click MARK READY when finished. Once both institutions are ready, the game
+Click **Mark ready** when finished. Once both institutions are ready, the game
 simulates the month: customer activity, deposit and loan production, credit
 losses, earnings, opportunity contests, project progress, branch influence,
 career milestones, and market-share movement all resolve simultaneously.
@@ -1459,7 +1498,7 @@ costs and research still compete for the same plan budget.
 
 ## CAMPAIGN MAPS
 
-The existing legacy map sizes are:
+Choose one of these under **Map size**:
 
 TOWN      4 markets // open-ended
 REGION    6 markets // open-ended
@@ -1471,7 +1510,8 @@ on cycle 10, State Capital on cycle 14, Agricultural Heartland on cycle 18,
 Innovation Hub on cycle 22, Logistics Gateway on cycle 26, and Coastal Resort
 District on cycle 30. Reach 55% share to control a market. Fall below 12% for
 three consecutive cycles and your institution permanently exits that market in
-the legacy rules. Regional Rivalry overrides the chosen size to six markets;
+the legacy rules. Regional Rivalry overrides the chosen size to six markets, so
+while Expanded is selected Map size shows Region · 6 markets and is locked;
 regional branch rules instead close one office after six exposed cycles below
 12%, respect establishment protection, and permit paid re-entry.
 
@@ -1497,18 +1537,100 @@ mix, research specialization, and the economic regime each cycle.
 
 ## PLAY MODES
 
+The start screen asks three things in order: how you want to play, the edition,
+and your bank name with the chosen mode's settings and start button. **On this
+computer** holds Solo vs Corporate AI and Pass & Play. **With someone on another
+computer** holds Online Game (recommended), Intranet Room (same office network),
+Repository Link (between offices) and Direct P2P (no server). The optional Bank
+look sits below the start button. Solo and Pass & Play need two different bank
+names; every mode needs clearly different bank colors.
+
 SOLO VS CORPORATE AI
 Runs entirely inside the browser. The market stays paused until you are ready.
+When you mark Ready, the rival chooses its plan on your computer. In the
+Expanded edition this can take a few seconds; the page says so and stays
+usable while the rival plans in the background.
 No network, server, Python, PowerShell, installation, or firewall permission.
 
 PASS & PLAY
 Two people use one computer. Each prepares a sealed plan behind a privacy
-handoff screen; both plans then resolve simultaneously.
+handoff screen; both plans then resolve simultaneously. A save file holds both
+banks' confidential mandates and any sealed plan, so Export save asks before
+writing it during a Pass & Play campaign.
 
-INTRANET ROOM (RECOMMENDED FOR TWO COMPUTERS)
+ONLINE GAME (EASIEST FOR TWO COMPUTERS)
+Play a friend anywhere with an internet connection. Nothing to install, no
+account, no port forwarding and no router or firewall changes.
+
+1. Both players open the same game file and choose Online Game.
+2. The host enters a bank name (and, optionally, a player name), picks the
+   map size and economy, and presses Host game.
+3. The friend finds the game under Open games and presses Join. Both players
+   then confirm the shared lobby, and the host starts the campaign.
+
+Choose Unlisted to keep the game out of the list. The connection desk shows an
+eight-character room code such as ABCD-EFGH; the friend types it under Join
+with a room code (case, spaces and the dash do not matter); only someone who
+has the code can take the seat. Listed games show a room code too, and a code
+always finds the right game. Each row in Open games ends with a short ID (for
+example "ID K7PQ"), and the host's connection desk shows the same ID, so two
+games with the same bank name can be told apart. Games hosted from a different
+version of the game appear in the list but cannot be joined; both players need
+the same game file.
+
+If a join fails (the game filled up, the code is wrong, or the host did not
+answer), the reason appears in the Online Game panel next to Open games. While
+a join is waiting, the status line counts the attempts. A game whose host did
+not answer is marked "Did not answer just now" until its host shows up again.
+
+How it works: both browsers make ordinary secure web connections (wss, port
+443) to a handful of public relay servers run by volunteers, and the game uses
+them as a message board. Everything the two players send during a game is
+end-to-end encrypted (AES-256-GCM with keys only the two browsers know); the
+relays see only scrambled data, when and how much is sent, and, like any
+website you visit, your internet address. The listing itself is public:
+player name, bank name and campaign settings are visible to anyone browsing
+open games. This is a fictional game; never enter real customer or company
+information. Relays are free and best-effort: the game connects to several at
+once and keeps going if one is busy or down. A connection that stays open but
+stops answering is noticed within about a minute and replaced.
+
+The status line reads, for example, "Listed in Open games · room code
+ABCD-EFGH · waiting for a rival · 4 of 5 relay servers connected", and during
+play "Online game · connected to Rival Bank". If it says the relay servers are
+refusing messages because the computer clock is wrong, set the date and time to
+update automatically and try again. A clock that is only a minute or two off is
+corrected for automatically.
+
+Drops and reloads. A short network drop or relay restart is handled on its own.
+A player who reloads the page or restarts the browser tab sees Rejoin game on
+the Online Game panel and returns to the same seat; the rejoin key is kept only
+in that browser tab, never in a save file. If the host reloads, the rival's
+game reconnects by itself once the host presses Rejoin game, even if the rival
+was briefly offline at that moment. A plan the rival marked Ready while the
+host was away is sent again automatically. If the rival is gone for good (for
+example, the tab was closed), the host's header offers Reopen seat. The next
+player to join, found in the list or by room code (this may be the previous
+rival), confirms the running campaign in the shared lobby as a resumed save,
+and play continues from the same month. Nobody else can take the seat without
+that explicit host action. Before the campaign starts, a rival who leaves the
+lobby or stops answering frees the seat automatically.
+
+Exit by the host ends the room and withdraws the listing; closing the host's
+page does the same while nobody has joined. If the rival exits, the host sees
+that they left and can press Reopen seat. The host's browser also keeps an
+automatic local recovery save, and EXPORT works at any time.
+
+Advanced: Relay servers (advanced) on the Online Game panel replaces the relay
+list with your own wss:// addresses (one per line). Both players need at least
+one relay in common. Leave the list empty to return to the defaults.
+
+INTRANET ROOM (FOR A SHARED LOCAL NETWORK WITHOUT INTERNET)
 The host runs OPEN_LAN_GAME.bat. The bundled PowerShell server displays a local
 address and serves a private two-player room. Both browsers plan concurrently;
 the host is authoritative and plans stay sealed until both players are ready.
+The host cannot export while only the guest is Ready; the host's browser save
+still holds the guest's sealed plan, so play with a host you trust.
 No internet account, cloud service, Python, Node.js, or installation is needed.
 
 Keep the server window and host browser open for the entire campaign. Windows
@@ -1529,7 +1651,8 @@ Both players plan concurrently in separate browsers. WebRTC exchanges plans
 directly using manually copied invitation and response codes. You do not run a
 separate room server or room database. The peers still need a reachable network
 path; invitation codes contain connection candidates, and the network-address
-field can help on supported intranets. No public relay is bundled.
+field can help on supported intranets. Direct P2P uses no relay or STUN server;
+for play across the internet, use Online Game instead.
 
 The connection desk reports two separate things, because a network link can come
 up while the channel the game actually runs on does not:
@@ -1554,7 +1677,7 @@ forwarded mail. If a code is refused, the message says why: the wrong kind of
 code, only part of one, a code damaged in transit, or a code that answers an
 invitation you have since replaced.
 
-A dropped link no longer ends the campaign. The header carries NEW LINK CODE:
+A dropped link no longer ends the campaign. The header carries **New link code**:
 the host generates a replacement invitation, the rival pastes it and returns a
 response, and play resumes on the cycle where it stopped. A brief interruption
 is given time to recover on its own before the game reports it as lost.
@@ -1648,7 +1771,7 @@ SHA-256 commitment, and the actual plan is revealed only after the host has also
 locked a plan. A changed reveal is rejected. Both players must use the same
 current game version; older clients that send plaintext plans are refused.
 The token is kept in session storage, not permanent local storage, and normally
-disappears when the browser session closes. FORGET SESSION TOKEN removes it
+disappears when the browser session closes. **Forget session token** removes it
 immediately. The repository name is remembered for convenience.
 
 Repository Link writes to the repository's default branch. Do not enable branch
@@ -1667,14 +1790,16 @@ so pasting a room code cannot redirect a player's token to another server.
 - Yellow can mean waiting for the first peer file, resuming, or a rate-limit
   cooldown. Read the status text instead of treating every yellow state as the
   same failure. Repeated Retry does not bypass GitHub's cooldown.
-- For an interruption, keep the original tab open and use **Retry Repository
-  Link**. A pending sealed plan is retained; do not create another room or join
+- For an interruption, keep the original tab open and use **Retry repository
+  link**. A pending sealed plan is retained; do not create another room or join
   the occupied seat from a second tab.
-- After reloading, select Repository Link and **Resume Repository Session** in
-  the same tab at the same address. If access was refused, reload first, enter
+- After reloading, select Repository Link and **Resume repository session** in
+  the same tab at the same address. The button appears at the top of the form
+  only when that tab holds a session; the first-time GitHub setup guide then
+  starts closed, below the form. If access was refused, reload first, enter
   your own replacement token on setup, then Resume. Do not share the token.
 - Recovery is a browser-session checkpoint, not cloud backup. Closing the tab,
-  clearing storage or changing the file/URL can lose it. The host should EXPORT
+  clearing storage or changing the file/URL can lose it. The host should use **Export save**
   regularly. Importing that campaign provides pass-and-play recovery; it does
   not recreate the old repository room or a missing guest seal.
 
@@ -1705,7 +1830,7 @@ contents with a bug report.
    it. Keep the tab open. No month should resolve before the host also locks a
    plan; Retry must not create a second charge or replace the guest's seal.
 6. With only the guest ready in a later month, reload each original tab once
-   and use **Resume Repository Session**. Both must retain the same room,
+   and use **Resume repository session**. Both must retain the same room,
    identities and month; the guest must still be ready. Submit the host plan
    and verify exactly one month resolves, then play two more months.
 7. Test a short sleep/wake on one computer while both are planning. Resume in
@@ -1879,9 +2004,21 @@ expired work with the ordinary growth you gave up.
 
 Large autosaves and GitHub tab checkpoints are compressed without removing
 campaign history. Older uncompressed records still load. Before reverting to
-an older game build, use **EXPORT**: older builds cannot read the new compressed
+an older game build, use **Export save**: older builds cannot read the new compressed
 browser records, but exports retain the ordinary campaign format. Storage still
-has browser-dependent limits; if a save warning appears, export immediately.
+has browser-dependent limits. If an autosave fails, a red notice names the
+month the browser still holds, or says its copy of this month lacks the latest
+changes, and stays until a save succeeds; select **Export now**. Exports are
+named after the first bank, month and date. If a stored campaign is damaged or
+was made by a newer version, the start screen says so and offers **Download
+saved data**; starting or importing a campaign replaces it.
+
+This browser keeps one saved campaign. The top of the start screen names it
+(banks, month, edition and mode) next to **Continue saved campaign** and
+**Import save**, whichever game mode is selected. Starting a new campaign, or
+importing a different campaign or an earlier month of the same one, first asks
+**Replace your saved campaign?** and offers **Export saved campaign**. An import
+that cannot be opened says why and replaces nothing.
 Keep the prior export until the new one has been imported successfully.
 
 The player ZIP contains exactly these six files:
@@ -1937,7 +2074,7 @@ internal rent does not create group profit. Estimates cannot guarantee future
 permissions, funding or customer demand.
 
 **Stage premises changes** updates the draft, not cash or employees. Bank-office
-staffing edits remain separate until staged. **Discard editor changes** keeps the
+staffing edits remain separate until staged. **Discard edits** keeps the
 existing draft; **Reset premises draft to standing policy** removes its premises
 changes. Cancelling unfinished fit-out or removing open space gives no refund.
 One new shared fit-out, cancellation or removal may be instructed per month;

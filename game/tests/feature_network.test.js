@@ -29,6 +29,8 @@ async function start(pair){
  guest.run("handleMessage({type:'hello_request'})");await pair.drain();
  assert(host.state().lobby,'Handshake opens lobby: '+pair.frames.filter(([,m])=>m.type==='error').map(([,m])=>m.message).join('; '));assert.equal(host.state().game,null);
  assert(host.run('peerFeatureStatus().compatible'));
+ // A compatible fresh hello completes the handshake: the host link must not stay amber (Direct P2P has no poll loop to repaint it).
+ assert.equal(host.state().linkCls,'good','Host link after handshake: '+host.state().linkText);
  host.run('editLobbyIdentity(true)');await pair.drain();
  guest.run('editLobbyIdentity(true)');await pair.drain();
  assert(host.state().lobby.players.every(p=>p.ready));
@@ -475,6 +477,8 @@ async function financialGroupPairs(){for(const rules of [1,2,3]){
   }
   assert.equal(host.state().game.cycle,2);
   assert.deepEqual(copy(guest.state().view.me.creditPortfolio.allocation),copy(plans[1].groupPolicy.creditAllocation));
+  const sentStates=pair.frames.filter(([,m])=>m.type==='state').map(([,m])=>m.state);
+  assert(sentStates.some(v=>v.trend.length)&&sentStates.every(v=>v.trend.every(month=>!('rivalCash' in month)&&'meCash' in month)),'A transmitted owner view leaked the host bank cash through its trend history');
   assert.equal(guest.state().view.rival.financialGroup,undefined);
   assert.equal(guest.state().view.lastPlans[host.state().game.players[0].id].groupPolicy,undefined);
   if(rules===3){

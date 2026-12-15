@@ -60,6 +60,8 @@ function publishLobby(){
 function openLobby(peer){
  if(peer.lobbySupported!==1){$('#connectHint').textContent='Update the game file on both computers to use the campaign lobby.';send({type:'error',code:'lobby_required',message:'The campaign lobby requires this updated game on both computers.'});setConnection('LOBBY REFUSED // Update both game files.','bad');return}
  if(!lobby){
+  // A save staged for an earlier lobby is not part of this one; only an Online Game seat reopened mid-campaign carries its campaign over.
+  if(!online.reseat)clearLobbyResume();
   const host=lobbyIdentity({name:p2pConfig.name,color:E.bankColor(p2pConfig.color),...(p2pConfig.identity?{identity:p2pConfig.identity}:{})},0);
   const guest=lobbyIdentity({name:peer.name,color:E.bankColor(peer.color,1),...(peer.identity!==undefined?{identity:peer.identity}:{})},1);
   const adjusted=lobbyColorsClash(host.color,guest.color);if(adjusted)guest.color=lobbyAlternative(host.color);
@@ -86,20 +88,23 @@ function applyLobbyUpdate(index,message){
  if(index===1)lobby.guestAck=String(message.id||'');
  lobby.error='';if(index===0)lobbyDirty=false;
  lobby.note=changed?'Identity updated. Both players must confirm this setup.':lobby.note;
+ if(lobby.players.every(p=>p.ready))lobby.note='';
  publishLobby();
 }
 function editLobbyIdentity(ready=false){
  try{
   if(!lobby||game||view||lobbyPending||bankLogoDrafts.lobby.busy)return;
   if(ready&&!lobbyCompatibility().compatible)throw Error(lobbyCompatibility().reason);
+  // Editing and confirming stay separate updates: Confirm ready with unsaved edits saves them first, then confirms the saved setup.
+  const confirmAfterSave=ready&&lobbyDirty;if(confirmAfterSave)ready=false;
   const i=p2pRole==='host'?0:1;
   const player=lobbyIdentity({name:$('#lobbyName').value,color:$('#lobbyColor').value,identity:readBankIdentityFields('#lobbyCrest','#lobbyMonogram',$('#lobbyName').value,i)},i);
   if(lobbyColorsClash(player.color,lobby.players[1-i].color))throw Error('Those colors are too similar. Choose a more distinct bank color.');
   const message={type:'lobby_update',id:messageId(),revision:lobby.revision,player,ready};
   $('#lobbyError').textContent='';
-  if(i===0)applyLobbyUpdate(0,message);
-  else{lobbyPending=message;lobbyDirty=false;send(message);ghCheckpoint();renderLobby()}
- }catch(e){lobbyPending=null;$('#lobbyError').textContent=e.message;renderLobbyControls()}
+  if(i===0){applyLobbyUpdate(0,message);if(confirmAfterSave&&!lobbyDirty)editLobbyIdentity(true)}
+  else{lobbyConfirmAfterSave=confirmAfterSave;lobbyPending=message;lobbyDirty=false;send(message);ghCheckpoint();renderLobby()}
+ }catch(e){lobbyPending=null;lobbyConfirmAfterSave=false;$('#lobbyError').textContent=e.message;renderLobbyControls()}
 }
 function applyLobbySettings(){
  try{
@@ -132,22 +137,30 @@ function receiveLobby(message){
  if(lobby&&next.revision<lobby.revision)return;
  if(lobbyPending&&(next.guestAck===lobbyPending.id||next.revision!==lobbyPending.revision)){lobbyPending=null;lobbyDirty=false}
  lobby=JSON.parse(JSON.stringify(next));linkReady=true;stopHandshake();ghCheckpoint();renderLobby();
- if([6,7,8,9,10].includes(next.settings.financialGroupVersion))setConnection('CAMPAIGN RULES CONFIRMED // DEPARTMENT STAFFING READY','good');
+ if(lobbyConfirmAfterSave&&!lobbyPending){lobbyConfirmAfterSave=false;if(!lobby.error)editLobbyIdentity(true)}
+ if([6,7,8,9,10].includes(next.settings.financialGroupVersion))setConnection(linkConnectedText(),'good');
 }
 function renderLobbyControls(){
  if(!lobby)return;
  const i=p2pRole==='host'?0:1,blocked=Boolean(lobbyPending)||bankLogoDrafts.lobby.busy,me=lobby.players[i],confirmation=featureSelectionPending(),compatibility=lobbyCompatibility();
- $('#lobbyReady').disabled=blocked||lobbyDirty||lobbySettingsDirty||confirmation||(!me.ready&&!compatibility.compatible);$('#lobbySave').disabled=blocked||me.ready;
+ $('#lobbyReady').disabled=blocked||lobbySettingsDirty||confirmation||(!me.ready&&!compatibility.compatible);$('#lobbySave').disabled=blocked||me.ready;
  $('#lobbyName').disabled=blocked||me.ready;$('#lobbyColor').disabled=blocked||me.ready;$('#lobbyCrest').disabled=blocked||me.ready;$('#lobbyMonogram').disabled=blocked||me.ready;
  renderBankLogoControls('lobby');
- $('#lobbyScope').disabled=i!==0||confirmation||lobbyDraftSettings().campaignRulesVersion===1;$('#lobbyScenario').disabled=i!==0||confirmation;
+ $('#lobbyScope').disabled=i!==0||confirmation||lobbyDraftSettings().campaignRulesVersion===1;$('#lobbyScopeNote').hidden=lobbyDraftSettings().campaignRulesVersion!==1;$('#lobbyScenario').disabled=i!==0||confirmation;
  $('#lobbySettings').disabled=i!==0||confirmation;
  $('#lobbyDiscardSettings').disabled=i!==0||confirmation||!lobbySettingsDirty;
  $('#lobbyReady').textContent=me.ready?'Not ready':'Confirm ready';
  $('#lobbyResumeLabel').classList.toggle('hidden',i!==0);$('#lobbyResumeLabel').textContent=lobby.resume?'Choose a different save':'Resume from save';
  $('#lobbyResumeClear').classList.toggle('hidden',i!==0||!lobby.resume);$('#lobbyResumeClear').disabled=blocked;
  $('#lobbyStart').disabled=i!==0||blocked||lobbyDirty||lobbySettingsDirty||confirmation||!compatibility.compatible||!lobby.players.every(p=>p.ready);
- $('#lobbyProgress').textContent=confirmation?'Confirm or cancel the proposed feature changes before starting.':!compatibility.compatible?compatibility.reason:lobbySettingsDirty?'Apply or discard the host draft before confirming.':lobbyDirty?'Save your identity changes before confirming.':lobbyPending?'Saving your confirmation through the link…':lobby.players.every(p=>p.ready)?(i===0?'Both players confirmed. You can start the campaign.':'Both players confirmed. Waiting for the host to start.'):'Waiting for both players to confirm this setup.';
+ $('#lobbyProgress').textContent=confirmation?'Confirm or cancel the proposed feature changes before starting.':!compatibility.compatible?compatibility.reason:lobbySettingsDirty?'Apply or discard the host draft before confirming.':lobbyDirty?'You have unsaved identity changes. Confirm ready saves them too.':lobbyPending?'Saving your confirmation through the link…':lobby.players.every(p=>p.ready)?(i===0?'Both players confirmed. You can start the campaign.':'Both players confirmed. Waiting for the host to start.'):'Waiting for both players to confirm this setup.';
+}
+// One plain line names the agreed setup; the full system list sits under Rule details.
+function lobbyRulesSummary(settings,rules){
+ const option=(id,value)=>[...($(id).options||[])].find(o=>o.value===value)?.textContent||value;
+ const edition=settings.financialGroupVersion?'Expanded edition':selectedFeatureCount(rules)?'Custom rules':'Core edition';
+ const size=rules.enabled.includes('campaignRulesVersion')?'6 markets in 2 regions':option('#lobbyScope',settings.scope).replace(' · ',', ');
+ return `${edition} · ${size} · ${option('#lobbyScenario',settings.scenario)}`;
 }
 function renderLobby(){
  if(!lobby||game||view)return;
@@ -155,15 +168,16 @@ function renderLobby(){
   lobbyFeatureDraft=null;lobbySettingsDirty=false;
  }
  show('#lobbyScreen');const host=p2pRole==='host',i=host?0:1,settings=lobby.settings;
- $('#lobbyBanks').innerHTML=lobby.players.map((p,n)=>'<div class="lobby-bank" style="--identity-color:'+E.bankColor(p.color,n)+'"><span class="small muted">'+(n===0?'HOST · INSTITUTION 1':'GUEST · INSTITUTION 2')+(n===i?' · YOU':' · FRIEND')+'</span><h3>'+bankIdentityMarkup(p,{seat:n,size:'large',showName:true})+'</h3>'+(lobby.resume?'<span class="small">Plays saved bank '+(lobby.resume.identities?bankIdentityMarkup(lobby.resume.identities[n],{seat:n,showName:true}):'<strong>'+esc(lobby.resume.banks[n])+'</strong>')+'</span> ':'')+'<span class="'+(p.ready?'good':'muted')+'">'+(p.ready?'✓ Confirmed ready':'○ Reviewing setup')+'</span><span class="micro muted"> · '+esc(p.color)+'</span></div>').join('');
- if(!lobbyDirty){$('#lobbyName').value=(lobbyPending?lobbyPending.player:lobby.players[i]).name;$('#lobbyColor').value=(lobbyPending?lobbyPending.player:lobby.players[i]).color;const mark=E.bankIdentity((lobbyPending?lobbyPending.player:lobby.players[i]).identity,$('#lobbyName').value,i);$('#lobbyCrest').value=mark.crest;$('#lobbyMonogram').value=mark.monogram;bankLogoDrafts.lobby.jpeg=mark.jpeg||'';}renderLobbyIdentityPreview();
- if(!lobbySettingsDirty){$('#lobbyScope').value=settings.scope;$('#lobbyScenario').value=settings.scenario}
- $('#lobbyScope').disabled=!host||settings.campaignRulesVersion===1;$('#lobbyScenario').disabled=!host;
+ $('#lobbyBanks').innerHTML=lobby.players.map((p,n)=>'<div class="lobby-bank" style="--identity-color:'+E.bankColor(p.color,n)+'"><span class="small muted">'+(n===0?'HOST · INSTITUTION 1':'GUEST · INSTITUTION 2')+(n===i?' · YOU':' · FRIEND')+'</span><h3>'+bankIdentityMarkup(p,{seat:n,size:'large',showName:true})+'</h3>'+(lobby.resume?'<div class="small lobby-saved-bank">Plays saved bank '+(lobby.resume.identities?bankIdentityMarkup(lobby.resume.identities[n],{seat:n,showName:true}):'<strong>'+esc(lobby.resume.banks[n])+'</strong>')+'</div>':'')+'<div class="'+(p.ready?'good':'muted')+'">'+(p.ready?'✓ Confirmed ready':'○ Reviewing setup')+'</div></div>').join('');
+ if(!lobbyDirty){$('#lobbyName').value=(lobbyPending?lobbyPending.player:lobby.players[i]).name;$('#lobbyColor').value=(lobbyPending?lobbyPending.player:lobby.players[i]).color;const mark=E.bankIdentity((lobbyPending?lobbyPending.player:lobby.players[i]).identity,$('#lobbyName').value,i);$('#lobbyCrest').value=mark.crest;$('#lobbyMonogram').value=mark.monogram===E.bankMonogram($('#lobbyName').value)?'':mark.monogram;bankLogoDrafts.lobby.jpeg=mark.jpeg||'';}renderLobbyIdentityPreview();
+ if(!lobbySettingsDirty){$('#lobbyScope').value=settings.scope;$('#lobbyScenario').value=settings.scenario}renderEconomyHint($('#lobbyScenario'));
+ $('#lobbyScope').disabled=!host||settings.campaignRulesVersion===1;$('#lobbyScenario').disabled=!host;$('#lobbyRepositoryNote').hidden=!gh.active;
  $('#lobbySettings').classList.toggle('hidden',!host);$('#lobbyStart').classList.toggle('hidden',!host);
  $('#lobbyDiscardSettings').classList.toggle('hidden',!host);
  $('#lobbyRetry').classList.toggle('hidden',!gh.active);
  const rules=E.validateCampaignRules(settings,'lobby'),selected=rules.features.filter(f=>f.visible&&f.enabled).map(f=>f.label);
- $('#lobbyRules').textContent=(settings.campaignRulesVersion===1?'Regional Rivalry pilot · 2 regions / 6 markets (overrides size).':'Legacy campaign rules · open-ended.')+' '+(selected.length?selected.join(' · ')+'.':'No optional previews selected.');
+ $('#lobbyRulesSummary').textContent=lobbyRulesSummary(settings,rules);
+ $('#lobbyRules').textContent=(rules.enabled.includes('campaignRulesVersion')?'Map: 2 regions, 6 markets; the map size setting does not apply.':'Map: as set under Map size. Play is open-ended.')+' '+(selected.length?'Systems: '+selected.join(' · ')+'.':'No optional systems.');
  $('#lobbyFeatureSummary').textContent=lobbySettingsDirty?'Unapplied host draft — the shared rules above have not changed.':'Both players use these committed rules. Applied changes reset both confirmations.';
  $('#lobbyFeatureOptions').innerHTML=renderFeatureSelection(host?lobbyDraftSettings():settings,{prefix:'lobbyFeature-',disabled:!host});
  bindFeatureSelection($('#lobbyFeatureOptions'),{read:()=>lobbyDraftSettings(),commit:stageLobbyFeatures,getRevision:()=>lobby&&lobby.revision,
@@ -217,7 +231,7 @@ function stageLobbyResume(file){
  const reader=new FileReader();
  reader.onload=()=>{
   try{
-   const restored=migrateGame(JSON.parse(reader.result));
+   const restored=openSaveText(reader.result);
    if(!restored||!Array.isArray(restored.players)||restored.players.length!==2)throw Error('That file is not a two-bank campaign save.');
    if(restored.gameOver)throw Error('That campaign is already complete. Start a new one.');
    // The save carries its own campaign rules; the peer must support them.
@@ -225,7 +239,7 @@ function stageLobbyResume(file){
    lobbyResumeCampaign=restored;
    $('#lobbyError').textContent='';
    publishLobbyResume(lobbyResumeSummary(restored));
-  }catch(e){clearLobbyResume('That save could not be loaded: '+e.message)}
+  }catch(e){clearLobbyResume('That save could not be loaded. '+e.message)}
  };
  reader.onerror=()=>clearLobbyResume('That save file could not be read.');
  reader.readAsText(file);
@@ -241,18 +255,24 @@ function startLobbyCampaign(){
   // Both players confirmed the lobby as published. If the host no longer holds the
   // save it announced (a reload, say), refuse rather than start something else.
   if(!!lobby.resume!==!!lobbyResumeCampaign){clearLobbyResume('The announced save is no longer loaded here. Choose it again with Resume from save.');return}
-  const transport=(lan.active||gh.active)?'lan':'p2p';
+  // Relayed rooms (LAN, Repository, Online) share the host-autosaving 'lan' mode.
+  const transport=(lan.active||gh.active||online.active)?'lan':'p2p';
   let created;
   if(lobbyResumeCampaign){
    // Keep the campaign exactly as saved, bank names and colors included; only its
    // transport follows the current lobby.
    created=migrateGame(JSON.parse(JSON.stringify(lobbyResumeCampaign)));
-   created.mode=transport;
+   created.mode=transport;delete created.aiOfficeVersion;
   }else{
-  created=E.createGame({...s,startingWorkforce:'covered',campaignRulesVersion:s.campaignRulesVersion||undefined,mode:transport,name1:host.name,name2:guest.name,color1:host.color,color2:guest.color,...(host.identity?{identity1:host.identity}:{}),...(guest.identity?{identity2:guest.identity}:{}),difficulty:'vp',doctrine1:p2pConfig.doctrine});
+  created=E.createGame({...s,...(s.workforceVersion===1?{specialistAssignmentVersion:1}:{}),startingWorkforce:'covered',openingTrendVersion:1,campaignRulesVersion:s.campaignRulesVersion||undefined,mode:transport,name1:host.name,name2:guest.name,color1:host.color,color2:guest.color,...(host.identity?{identity1:host.identity}:{}),...(guest.identity?{identity2:guest.identity}:{}),difficulty:'vp',doctrine1:p2pConfig.doctrine});
   }
   p2pConfig={...p2pConfig,...s,name:host.name,color:host.color,...(host.identity?{identity:host.identity}:{})};
-  game=created;seat=0;draft=null;lastResolutionId=0;linkReady=true;syncPeers();
+  // A resumed save's last results were already reviewed; enterGame then opens the host on the overview at the top, as the guest is.
+  const session=lobby,revision=lobby.revision,attempt=connectionAttempt;
+  confirmReplaceSaved(created,'Hosting a campaign',()=>{
+   if(game||session!==lobby||attempt!==connectionAttempt||lobby.revision!==revision||!lobby.players.every(p=>p.ready)||lobbyDirty||lobbySettingsDirty||!lobbyCompatibility().compatible)return;
+   game=created;seat=0;draft=null;lastResolutionId=created.resolutionId||0;linkReady=true;syncPeers();enterGame(true);
+  });
  }catch(e){$('#lobbyError').textContent=e.message}
 }
 function markLobbyDirty(){lobbyDirty=true;renderLobbyIdentityPreview();renderLobbyControls()}

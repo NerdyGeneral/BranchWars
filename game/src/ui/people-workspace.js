@@ -67,7 +67,7 @@ function stagePeopleHire(role,step,token){
 }
 function renderPeopleRecruitment(v){
  const mount=$('#peopleRecruitment');if(!mount||!v.me.workforce)return;
- const token=workforceEditToken(v),locked=!workforceEditCurrent(token),cash=n=>'$'+Math.round(n).toLocaleString('en-US');
+ const token=workforceEditToken(v),locked=!workforceEditCurrent(token),cash=n=>(Math.round(n)<0?'−':'')+'$'+Math.abs(Math.round(n)).toLocaleString('en-US');
  let quote;try{quote=E.planBudget(v.me,draft,v);}catch(error){mount.innerHTML='<p class="bad">Recruitment quote unavailable: '+esc(error.message)+'</p>';return;}
  const cards=['generalist',...Object.keys(E.SPECIALIST_ROLES)].map(role=>{
   const definition=E.SPECIALIST_ROLES[role],name=definition?.name||'Generalist bankers',count=role==='generalist'?(draft.hires||0):(draft.specialistHires?.[role]||0);
@@ -113,7 +113,7 @@ function stageWorkforceForm(v){
 }
 function workforceTrainingPreviewHtml(v,form){
  const preview=form.preview;if(!preview)return '<p class="small">No reviewed form quote. Current draft values remain authoritative.</p>';
- const {before,after,departments}=preview,cash=n=>'$'+Math.round(n).toLocaleString('en-US');
+ const {before,after,departments}=preview,cash=n=>(Math.round(n)<0?'−':'')+'$'+Math.abs(Math.round(n)).toLocaleString('en-US');
  return '<h3>Training comparison · staged plan → form preview</h3><p class="small">Bank-wide forecast training '+cash(before.training.total)+' → '+cash(after.training.total)+'/month. '+(after.training.paused?'All training is paused by shared cash/capital protection.':'Quoted classes remain subject to actual settlement funding and business conditions.')+'</p><div class="table-scroll" tabindex="0" aria-label="Training before and after"><table class="regional-table"><thead><tr><th>Department</th><th>Requested ceiling</th><th>Department ceiling</th><th>Quoted spend before → after</th><th>Projected skill after</th><th>Teaching time</th></tr></thead><tbody>'+after.rows.map(row=>{
   const old=before.rows.find(x=>x.role===row.role),department=departments?.rows.find(x=>x.role===row.role),cap=preview.next.departmentPolicy?.envelopes.training[row.role];
   return '<tr><th>'+esc(row.name)+'</th><td>'+cash(row.budget)+'</td><td>'+(cap===undefined?'Not enabled':cash(cap))+'</td><td>'+cash(old.trainingSpend)+' → '+cash(row.trainingSpend)+'</td><td>'+row.skill+' → '+row.nextSkill+'</td><td>'+(department?.teaching?'One current banker reserved':'No paid leader teaching')+'</td></tr>';

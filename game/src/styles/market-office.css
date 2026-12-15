@@ -22,8 +22,8 @@
 #marketOfficeEditorMount .credit-summary{grid-template-columns:1fr}.market-local-projects{display:grid;grid-template-columns:1fr;gap:10px}
 .market-local-projects article{background:#fff;border:1px solid #ccd9e4;border-radius:7px;padding:12px}.market-local-projects h4{margin-top:0}
 .market-local-projects .project-effect{font-size:.76rem}.market-inspector .staged-market-orders{border-top:1px solid #cdd8e2;margin-top:16px}
-@media(max-width:1199px){.market-workbench{grid-template-columns:minmax(0,1fr) minmax(390px,1fr)}.market-inspector{grid-row:auto}.market-workbench .map-board{min-height:510px}}
-@media(max-width:900px){.market-workbench{grid-template-columns:1fr}.market-inspector{grid-row:auto}.market-workbench .map-board{min-height:480px}.market-local-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1199px){.market-workbench{grid-template-columns:1fr}.market-inspector{grid-row:auto}.market-workbench .map-board{min-height:660px}}
+@media(max-width:900px){.market-workbench{grid-template-columns:1fr}.market-inspector{grid-row:auto}.market-local-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.office-staff-row{grid-template-columns:minmax(0,1fr) 85px}.office-staff-row>small,.office-staff-row .office-time-readout{grid-column:1/-1}.market-office-toolbar .object-action-strip{display:flex;flex-wrap:wrap}}
 
 #marketOfficeEditorMount #facilityLifecyclePanel:not(.market-office-services) .office-capability-controls{display:none}

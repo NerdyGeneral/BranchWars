@@ -13,7 +13,7 @@ function advertisingPlanningQuote(v,plan,productPreview=v.me){
  return {owner,quote:E.advertisingPreview(owner,v,plan.advertisingPolicy)};
 }
 function advertisingDeskContent(v, productPreview, scope='') {
- const q=draft.advertisingPolicy,cash=n=>'$'+Math.round(n).toLocaleString();
+ const q=draft.advertisingPolicy,cash=n=>(Math.round(n)<0?'−':'')+'$'+Math.abs(Math.round(n)).toLocaleString();
  const controlId=name=>scope?scope+'-'+name:name;
  let quote,owner,forecastError;
  try{
@@ -96,7 +96,7 @@ function bindAdvertisingDesk(v,{scope='',refresh=null}={}) {
 }
 
 function advertisingOutcomeContent(v,owner,quote,scope=''){
- const cash=n=>'$'+Math.round(n).toLocaleString(),q=quote.policy;
+ const cash=n=>(Math.round(n)<0?'−':'')+'$'+Math.abs(Math.round(n)).toLocaleString(),q=quote.policy;
  const rows=E.ADVERTISING_BUDGETS.map(budget=>E.advertisingPreview(owner,v,{...q,budget}));
  const cheaper=!quote.paused&&quote.spent>0&&rows.find(r=>r.policy.budget<q.budget&&!r.paused&&r.reached===quote.reached&&r.after===quote.after);
  const saturation=cheaper?'<p class="notice" role="status"><b>No additional reach at this budget.</b> '+cash(cheaper.policy.budget)+'/month gives the same reach and awareness as '+cash(q.budget)+' for this audience today. The extra '+cash(q.budget-cheaper.policy.budget)+' is still an expense. Compare before staging.</p>':'';

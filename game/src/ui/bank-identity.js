@@ -25,31 +25,44 @@ function readBankIdentityFields(crestSelector,monogramSelector,name,seat=0,previ
  if(logo.busy&&!preview)throw Error('Wait for the logo preview to finish, or choose Use crest instead.');
  const identity={version:1,crest:$(crestSelector)?.value|| (seat===1?'diamond':'shield'),
   monogram:String($(monogramSelector)?.value||'').trim().toUpperCase()||E.bankMonogram(name),...(logo.jpeg?{jpeg:logo.jpeg}:{})};
+ // A monogram typo gets its own message; the engine's combined crest/logo message stays for everything else.
+ if(!E.validBankIdentity({version:1,crest:'shield',monogram:identity.monogram}))throw Error('Monogram: use one to three letters or numbers, or leave it blank to use the bank’s initials.');
  return E.bankIdentity(E.validateBankIdentity(identity),name,seat);
 }
 function setupBankIdentity(number,name,preview=false){return readBankIdentityFields('#bankCrest'+number,'#bankMonogram'+number,name,number-1,preview)}
 let bankIdentityPreviewMode='',bankIdentityPreviewNameField=null;
 function renderSetupBankIdentities(event){
  if(bankIdentityPreviewMode!==mode){bankIdentityPreviewMode=mode;bankIdentityPreviewNameField=null;}
- if(event?.target?.id&&['aiName','hotName1','lanHostName','lanGuestName','hostName','guestName','ghHostName','ghGuestName'].includes(event.target.id))bankIdentityPreviewNameField='#'+event.target.id;
- const hostNames={ai:'#aiName',hotseat:'#hotName1',lan:'#lanHostName',p2p:'#hostName',gh:'#ghHostName'},name1=$(bankIdentityPreviewNameField||hostNames[mode]||'#aiName')?.value||'Your Bank';
+ if(event?.target?.id&&['aiName','hotName1','lanHostName','lanGuestName','hostName','guestName','ghHostName','ghGuestName','onlineBank'].includes(event.target.id))bankIdentityPreviewNameField='#'+event.target.id;
+ const hostNames={ai:'#aiName',hotseat:'#hotName1',lan:'#lanHostName',p2p:'#hostName',gh:'#ghHostName',online:'#onlineBank'},name1=$(bankIdentityPreviewNameField||hostNames[mode]||'#aiName')?.value||'Your Bank';
  $('#rivalIdentitySetup')?.classList.toggle('hidden',!['ai','hotseat'].includes(mode));
  const name2=mode==='hotseat'?$('#hotName2')?.value||'Second Bank':'Synergy Holdings AI';
- for(const [number,name] of [[1,name1],[2,name2]]){
-  const target=$('#bankLogoPreview'+number);if(!target)continue;
-  try{target.innerHTML=bankIdentityMarkup({name,color:$('#bankColor'+number)?.value,identity:setupBankIdentity(number,name,true)},{seat:number-1,size:'large',showName:true});}
-  catch(error){target.textContent=error.message;}
- }
+ if($('#bankIdentityTitle1'))$('#bankIdentityTitle1').textContent=mode==='hotseat'?'Player 1':'Your bank';
+ if($('#bankIdentityTitle2'))$('#bankIdentityTitle2').textContent=mode==='hotseat'?'Player 2':'Computer rival';
+ for(const [number,name] of [[1,name1],[2,name2]])renderBankIdentityPreview($('#bankLogoPreview'+number),name,$('#bankColor'+number)?.value,number-1,()=>setupBankIdentity(number,name,true));
+}
+// A typo in the monogram must not hide the bank: show the crest with its automatic initials and the reason underneath.
+function renderBankIdentityPreview(target,name,color,seat,read){
+ if(!target)return;
+ let identity,problem='';
+ try{identity=read();}catch(error){problem=error.message;identity=E.bankIdentity(undefined,name,seat);}
+ target.innerHTML=bankIdentityMarkup({name,color,identity},{seat,size:'large',showName:true})+(problem?'<span class="micro bad bank-identity-problem" role="alert">'+esc(problem)+'</span>':'');
 }
 function renderLobbyIdentityPreview(){
- const target=$('#lobbyLogoPreview');if(!target)return;
  const seat=p2pRole==='guest'?1:0,name=$('#lobbyName').value;
- try{target.innerHTML=bankIdentityMarkup({name,color:$('#lobbyColor').value,identity:readBankIdentityFields('#lobbyCrest','#lobbyMonogram',name,seat,true)},{seat,size:'large',showName:true});}
- catch(error){target.textContent=error.message;}
+ renderBankIdentityPreview($('#lobbyLogoPreview'),name,$('#lobbyColor').value,seat,()=>readBankIdentityFields('#lobbyCrest','#lobbyMonogram',name,seat,true));
+}
+// Monograms are one to three letters or numbers: drop anything else as it is typed.
+function filterMonogramInput(event){
+ const field=event.target,clean=String(field.value||'').replace(/[^A-Za-z0-9]/g,'').slice(0,3);
+ if(field.value===clean)return;
+ field.value=clean;
+ if(field.id==='lobbyMonogram')renderLobbyIdentityPreview();else renderSetupBankIdentities();
 }
 function initializeBankIdentityControls(){
+ for(const id of ['#bankMonogram1','#bankMonogram2','#lobbyMonogram'])$(id)?.addEventListener('input',filterMonogramInput);
  for(const id of ['#bankColor1','#bankColor2','#bankCrest1','#bankCrest2','#bankMonogram1','#bankMonogram2',
-  '#aiName','#hotName1','#hotName2','#lanHostName','#lanGuestName','#hostName','#guestName','#ghHostName','#ghGuestName'])
+  '#aiName','#hotName1','#hotName2','#lanHostName','#lanGuestName','#hostName','#guestName','#ghHostName','#ghGuestName','#onlineBank'])
   $(id)?.addEventListener('input',renderSetupBankIdentities);
  for(const key of Object.keys(bankLogoDrafts)){
   $('#'+key+'LogoFile')?.addEventListener('change',event=>{const file=event.target.files?.[0];event.target.value='';if(file)uploadBankLogo(key,file);});

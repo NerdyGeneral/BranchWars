@@ -10,7 +10,7 @@ async function settle(page){await page.evaluate(()=>new Promise(resolve=>request
 async function activate(page,locator){await locator.focus();await page.keyboard.press('Enter');await settle(page);}
 async function main(){
  const receipt={started:new Date().toISOString(),htmlSha256:createHash('sha256').update(html).digest('hex'),scope:(process.argv.includes('--source')?'Source assembly':'Portable HTML')+'; isolated Chromium; keyboard events and actual focus/geometry; network blocked; in-memory storage',checks:[],errors:[],zoom:null};
- const browser=await chromium.launch({headless:true});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE});
  const check=(label,pass,details={})=>receipt.checks.push({label,pass,...details});
  try{
   const context=await browser.newContext({viewport:{width:1366,height:768},reducedMotion:'reduce'});await context.route('**/*',route=>route.abort());
@@ -27,7 +27,7 @@ async function main(){
   async function open(workspace){await activate(page,page.locator('[data-interface-workspace="'+workspace+'"]'));}
   for(const width of [1366,1024,480]){
    await page.setViewportSize({width,height:900});await settle(page);
-   const measured=await page.evaluate(()=>({actual:document.querySelector('#interfaceHeader').getBoundingClientRect().height,declared:parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--interface-header-height')),padding:parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)}));
+   const measured=await page.evaluate(()=>({actual:getComputedStyle(document.querySelector('#interfaceHeader')).position==='sticky'?document.querySelector('#interfaceHeader').getBoundingClientRect().height:0,declared:parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--interface-header-height')),padding:parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)}));
    check('Dynamic long-name header spacing '+width,Math.abs(measured.actual-measured.declared)<1&&measured.padding>=measured.actual+15,measured);
    await open('markets');await activate(page,page.locator('.im-map-point[data-im-market="downtown"]'));check('Markets keyboard selection has local focus '+width,await page.locator('.im-inspector').evaluate(el=>el.contains(document.activeElement)));
    await visibleFocus('Markets selected inspector clears header '+width);

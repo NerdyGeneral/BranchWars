@@ -15,6 +15,13 @@ Open OPEN_BRANCH_WARS.bat on Windows, or open BRANCH_WARS.html in your browser.
 Choose Solo vs Corporate AI or Pass & Play for local hotseat play.
 
 MULTIPLAYER
+Online Game (easiest): both players choose Online Game. The host presses Host
+game; the friend joins it from Open games, or with its room code when the host
+chose Unlisted. No port forwarding or setup: the game uses public relay servers
+run by volunteers. Game messages are end-to-end encrypted, but the listing
+(names and campaign settings) is public. Never enter real customer information.
+A player who reloads the page uses Rejoin game in the same browser tab.
+
 LAN/Intranet: the host runs OPEN_LAN_GAME.bat and keeps the server window open.
 Use the address shown by that server on both computers. The host creates an
 Intranet Room; the friend joins with its room code. Follow the shared lobby.
@@ -29,7 +36,7 @@ to the chosen repository; this package itself performs no publication.
 
 Direct P2P: exchange the complete host invitation and rival response codes.
 Both browsers must remain open. Network restrictions can prevent a direct link;
-LAN/Intranet or Repository Link are alternatives. No public relay is bundled.
+Online Game, LAN/Intranet or Repository Link are alternatives.
 
 SAVES AND UPDATES
 Before updating or moving this folder, the host should EXPORT the campaign and

@@ -19,10 +19,26 @@ test('partner Cards keeps launch locked behind research and preserves working ed
  h.render('banking','cards',{objectId:'program'});assert(h.elements.get('#financeDetail').innerHTML.includes('Cedar Reserve'));
  h.click('financeField0Choice1');assert.equal(h.elements.get('#financeStage').disabled,true);assert(h.elements.get('#financeQuote').innerHTML.includes('Complete Digital Architecture'));
  assert.equal(h.run('JSON.stringify([game,draft])'),before);h.render('banking','cards',{objectId:'customers'});h.render('banking','cards',{objectId:'program'});assert.equal(h.elements.get('#financeStage').disabled,true,'Unstaged launch choice persists');
- h.click('financeDiscard');h.render('banking','cards',{objectId:'program'});assert.equal(h.elements.get('#financeStage').disabled,false);
+ h.click('financeDiscard');h.render('banking','cards',{objectId:'program'});assert.equal(h.elements.get('#financeStage').disabled,true,'Nothing to add after discarding');assert.match(h.elements.get('#financeQuote').innerHTML,/No changes to add/);assert(!h.elements.get('#financeQuote').innerHTML.includes('Complete Digital Architecture'));
  h.render('banking','cards',{objectId:'terms'});assert(h.elements.get('#financeEditorMount').innerHTML.includes('No annual fee'));
  h.render('banking','cards',{objectId:'results'});assert(h.elements.get('#financeEditorMount').innerHTML.includes('Cedar Reserve'));
  assert.equal(h.run('JSON.stringify([game,draft])'),before);
+});
+
+test('lending portfolio shows a live allocation total and keeps the last valid forecast while invalid',()=>{
+ const h=fresh();h.render('banking','lending',{objectId:'portfolio'});
+ assert.match(h.elements.get('#financeQuote').innerHTML,/Allocated 100% of 100%/);
+ h.input('financeField0','50');const html=h.elements.get('#financeQuote').innerHTML;
+ assert.match(html,/Allocated 50% of 100% · add 50%/);assert.match(html,/Unavailable:/);assert.match(html,/Forecast for the last valid values/);assert.equal(h.elements.get('#financeStage').disabled,true);
+});
+test('deposit local sales add every edited market and audience cell in one step',()=>{
+ const h=fresh(),open=(marketId,segment)=>h.render('banking','deposits',{objectId:'essential',productId:'essential',mode:'sales',marketId,segment});
+ const cell=(m,s)=>h.run(`draft.productProgramPolicy.markets.${m}.${s}.essential`),before=[cell('downtown','everyday'),cell('northside','connected')];
+ open('downtown','everyday');h.click('financeField0Choice3');open('northside','connected');h.click('financeField0Choice1');
+ open('downtown','everyday');assert.equal(h.elements.get('#financeStage').textContent,'Add 2 sales changes');assert.match(h.elements.get('#financeQuote').innerHTML,/Northside \/ Digitally active customers: Low/);
+ assert.deepEqual([cell('downtown','everyday'),cell('northside','connected')],before,'Working values stay out of the plan until added');
+ h.click('financeStage');assert.deepEqual([cell('downtown','everyday'),cell('northside','connected')],[3,1]);
+ assert.equal(h.run('pendingInterfaceFinanceEdits(currentView()).length'),0,'No edited cell is left behind');
 });
 
 // Funding exists only here to reach active-company presentation contracts.
@@ -76,7 +92,7 @@ test('comparison modes quote authoritative scenarios without altering books or a
  const h=fresh(),before=h.run('JSON.stringify([game,draft])');for(const [view,context]of [['deposits',{objectId:'essential',mode:'comparison'}],['deposits',{objectId:'effects'}],['lending',{objectId:'portfolio',mode:'compare'}]]){h.render('banking',view,context);assert(!h.elements.get('#financeEditorMount').innerHTML.includes('Comparison unavailable:'),h.elements.get('#financeEditorMount').innerHTML);}assert.equal(h.run('JSON.stringify([game,draft])'),before);
 });
 test('re-rendering a planned delivery project does not toggle it off or change its selected target',()=>{
- const h=fresh();h.run(`draft.newProjects=['licenseRewards'];draft.newProject='licenseRewards';`);h.render('banking','deposits',{objectId:'rewards',mode:'delivery',projectId:'licenseRewards'});assert.equal(h.elements.get('#financeStage').disabled,false,h.elements.get('#financeQuote').innerHTML);h.click('financeStage');assert.equal(h.run('draft.newProjects.includes("licenseRewards")'),true);
+ const h=fresh();h.run(`draft.newProjects=['licenseRewards'];draft.newProject='licenseRewards';`);h.render('banking','deposits',{objectId:'rewards',mode:'delivery',projectId:'licenseRewards'});assert.equal(h.elements.get('#financeStage').disabled,true,'Already planned: nothing new to add');assert.match(h.elements.get('#financeQuote').innerHTML,/No changes to add/);h.click('financeStage');assert.equal(h.run('draft.newProjects.includes("licenseRewards")'),true);
 });
 test('explicit finance navigation restores visible keyboard focus while ordinary redraw leaves focus alone',()=>{
  const h=fresh(),focused=[];h.c.document.querySelector('#financeInspectorTitle').focus=()=>focused.push('inspector');h.c.document.querySelector('#financeRecord0').focus=()=>focused.push('records');

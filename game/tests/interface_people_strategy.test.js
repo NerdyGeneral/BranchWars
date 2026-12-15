@@ -185,6 +185,7 @@ test('9.41 research tree: six families, the node tree beside its funding, and st
  assert.equal(h.run('draft.nodeFunding.marketPlanning'),40000);
  show(h,'strategy','research',{node:'marketPlanning'});h.elements.get('#rtStageMax').listeners.click();
  assert.equal(h.run('draft.nodeFunding.marketPlanning'),100000,'Stage max stages the node at the monthly cap');
+ show(h,'strategy','research',{node:'marketPlanning'});assert.equal(h.elements.get('#ipsAdd').disabled,true,'Nothing new to add after a one-click stage');assert.match(h.elements.get('#ipsNotice').textContent,/In your monthly plan/);
  show(h,'strategy','research',{node:'underwritingStandards'});input(h,'amount',30000);add(h);
  assert.equal(h.run('draft.nodeFunding.underwritingStandards'),30000,'Families fund in parallel');
  show(h,'strategy','research');assert.match(list(),/Level 0 of 4 · 0 of 6 learned · \$100K staged/);

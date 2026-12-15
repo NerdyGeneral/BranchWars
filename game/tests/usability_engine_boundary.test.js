@@ -425,6 +425,17 @@ const engine=html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
 // This digest records reviewed scope, not a long-run strategy balance guarantee.
 // Follow-up: preserve the legacy/Expanded relationship threshold and actual
 // income rows; focused Core, Expanded, forecast and research AI checks pass.
-const expected="9ae8036769f38a5ddd679cdeeff4cb30a7ca23b31fe0559134ee777f7f137a92";
+// Display-only spending-limit explanation. spendingLimitBreakdown reads the
+// inputs of pilotSpendingLimit for the Spending & commitments report and is
+// exported on the engine API; no simulation path calls it, so no state, random
+// stream or save changes. behavior-golden (20 campaigns / 790 turns, resumed
+// and half-ready saves) and determinism pass unchanged.
+// Review follow-up. Fresh games opt into opening trend and specialist
+// assignment v1. Expanded solo games opt into office planning v1. Campaigns
+// without markers retain historical rules. See ai_cash_planning and the
+// unchanged fixed-campaign, resumed and half-ready replay fixtures.
+// Preserve the original validation order for missing creation options.
+// The lifecycle comparisons pin the published errors and random consumption.
+const expected="0cd835f7eb7d363352147847c3e5aebfdce9c690f74099fabe86cbb8b7a12da3";
 assert.equal(createHash('sha256').update(engine).digest('hex'),expected,'The reviewed integration engine changed; repeat scoped compatibility and repair checks before updating its fingerprint');
 console.log(JSON.stringify({suite:'usability-engine-boundary',engineSha256:expected,scope:'Exact assembled simulation byte preservation; not UI, runtime or release acceptance.'}));
