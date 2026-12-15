@@ -63,14 +63,67 @@ function openGameOverlay(id,buttonId) {
 function closeGameOverlay(id) {
  $(id).classList.add('hidden');
  const background=$('.shell');if(background)background.inert=false;
- if(gameOverlayReturnFocus?.isConnected&&!gameOverlayReturnFocus.disabled)gameOverlayReturnFocus.focus();
+ // The control that opened the overlay (usually Mark ready) is often disabled
+ // or rebuilt by the new month; land on the current location instead of <body>.
+ const usable=el=>el?.isConnected&&el!==document.body&&!el.disabled&&!el.hidden&&(typeof el.getClientRects!=='function'||el.getClientRects().length>0);
+ const target=[gameOverlayReturnFocus,$('#interfaceLocation'),$('#workspaceTabs .workspace-tab.active')].find(usable);
+ if(target)target.focus();
  gameOverlayReturnFocus=null;
 }
 function gameOverlayKey(event) {
  const button=!$('#privacyScreen').classList.contains('hidden')?$('#privacyContinue'):!$('#resolutionScreen').classList.contains('hidden')?$('#resolutionContinue'):null;
  if(button&&event.key==='Tab'){event.preventDefault();button.focus()}
+ // Escape dismisses month results like Continue. The privacy screen hands the
+ // seat to the next player, so it still needs its explicit button.
+ else if(event.key==='Escape'&&button&&button===$('#resolutionContinue')){event.preventDefault();button.click()}
 }
-function maybeResolution(v){if(v.resolutionId>lastResolutionId&&v.resolution.length){lastResolutionId=v.resolutionId;$('#resolutionTitle').textContent=`CYCLE ${v.gameOver?v.cycle:v.cycle-1} RESULTS`;$('#resolutionList').innerHTML=resolutionDisplayLines(v).map((x,i)=>`<li>${announcementResolutionMarkup(v,x,i)}</li>`).join('');openGameOverlay('#resolutionScreen','#resolutionTitle')}}
+// Display-only memory of each bank's planning-month figures, so the results
+// dialog can say what changed. It never touches game state or saves.
+const resolutionBefore={};
+function resolutionSummaryMarkup(v){
+ const me=v?.me;if(!me?.id)return '';
+ const cycle=v.gameOver?v.cycle:v.cycle-1,before=resolutionBefore[me.id]?.cycle===cycle?resolutionBefore[me.id]:null;
+ const dollars=n=>(n<0?'−':'')+'$'+Math.round(Math.abs(n)).toLocaleString(),signedDollars=n=>(n>0?'+':'')+dollars(n),signed=n=>(n>0?'+':n<0?'−':'±')+Math.abs(n).toFixed(1);
+ const title=s=>String(s||'').charAt(0)+String(s||'').slice(1).toLowerCase();
+ // Value change: the header values before and after, else the last two completed trend closes.
+ const points=Array.isArray(v.trend)?v.trend:[],last=points.at(-1),prior=points.at(-2);
+ const trendDelta=key=>last?.cycle===cycle&&prior?.cycle===cycle-1&&cycle>1?last[key]-prior[key]:null;
+ const meChange=before&&Number.isFinite(before.score)?me.score-before.score:trendDelta('meScore'),rivalChange=before&&Number.isFinite(before.rivalScore)?v.rival?.score-before.rivalScore:trendDelta('rivalScore');
+ const figure=(label,value,change,note='')=>`<div><dt>${label}</dt><dd>${value}${change?` <small>${change}</small>`:''}${note?` <small class="muted">${note}</small>`:''}</dd></div>`;
+ const rows=[];
+ if(Number.isFinite(me.score))rows.push(figure('Your enterprise value',me.score.toFixed(1),Number.isFinite(meChange)?signed(meChange):''));
+ if(Number.isFinite(v.rival?.score))rows.push(figure('Rival enterprise value',v.rival.score.toFixed(1),Number.isFinite(rivalChange)?signed(rivalChange):''));
+ const report=me.operatingReport;
+ if(report?.cycle===cycle&&Number.isFinite(report.profit))rows.push(figure('Operating profit',dollars(report.profit),'','before executive calls'));
+ if(Number.isFinite(me.stats?.cash))rows.push(figure('Cash',dollars(me.stats.cash),before&&Number.isFinite(before.cash)?signedDollars(me.stats.cash-before.cash):''));
+ const tier=me.capitalTier,changedTier=before?.tier&&tier?.key&&before.tier.key!==tier.key;
+ if(Number.isFinite(me.capitalRatio))rows.push(figure('Capital ratio',me.capitalRatio.toFixed(1)+'%'+(tier?.name?' · '+esc(title(tier.name)):''),before&&Number.isFinite(before.ratio)?signed(me.capitalRatio-before.ratio)+' pts':'',changedTier?'was '+esc(title(before.tier.name)):''));
+ const lines=[];
+ if(tier&&tier.key!=='strong'&&tier.text)lines.push(`<p class="resolution-alert"><b>${esc(title(tier.name))}:</b> ${esc(tier.text)}</p>`);
+ const call=(Array.isArray(v.causalEvents)?v.causalEvents:[]).find(e=>e?.category==='decision'&&e.target===me.id&&e.cycle===cycle);
+ const choice=v.lastPlans?.[me.id]?.decision,event=before?.event;
+ if(call||event&&choice){
+  const d=call?.deltas||{},names={staff:'Bankers',reputation:'Reputation',morale:'Morale',compliance:'Compliance risk',attention:'Corporate attention',influence:'Influence',momentum:'Momentum'};
+  const effects=[d.cash<0?'paid '+dollars(-d.cash)+' from cash':d.cash>0?'received '+dollars(d.cash)+' in cash':'no cash cost',
+   d.earnings&&d.earnings!==d.cash?'retained earnings '+signedDollars(d.earnings):'',
+   ...Object.entries(names).filter(([key])=>d[key]).map(([key,label])=>label+' '+(d[key]>0?'+':'−')+Math.abs(d[key]))].filter(Boolean);
+  const label=event&&choice&&event[choice]?`${esc(title(event.name))}: <b>${esc(event[choice])}</b>`:'Your response';
+  lines.push(`<p class="resolution-call">Executive call · ${label}${call?' · '+esc(effects.join(' · ')):''}${d.cash?'. Executive-call cash is charged to retained earnings, not operating profit.':''}</p>`);
+ }
+ if(!rows.length&&!lines.length)return '';
+ return `<span class="kicker">YOUR MONTH</span><dl class="resolution-figures">${rows.join('')}</dl>${lines.join('')}`;
+}
+function maybeResolution(v){
+ if(v.resolutionId>lastResolutionId&&v.resolution.length){
+  lastResolutionId=v.resolutionId;const month=v.gameOver?v.cycle:v.cycle-1;
+  $('#resolutionTitle').textContent=`MONTH ${month} RESULTS`;
+  const summary=$('#resolutionSummary');if(summary)summary.innerHTML=resolutionSummaryMarkup(v);
+  $('#resolutionList').innerHTML=resolutionDisplayLines(v).map((x,i)=>`<li>${announcementResolutionMarkup(v,x,i)}</li>`).join('');
+  $('#resolutionContinue').textContent=v.gameOver?'See final results':`Continue to month ${v.cycle}`;
+  openGameOverlay('#resolutionScreen','#resolutionTitle');
+ }
+ if(v.me?.id&&!v.gameOver)resolutionBefore[v.me.id]={cycle:v.cycle,score:v.me.score,rivalScore:v.rival?.score,cash:v.me.stats?.cash,ratio:v.me.capitalRatio,tier:v.me.capitalTier,event:v.event};
+}
 function showPrivacy(nextSeat,title,text){privacyNext=()=>{seat=nextSeat;draft=null;draftOwner='';lastCycle=0;closeGameOverlay('#privacyScreen');render()};$('#privacyTitle').textContent=title;$('#privacyText').textContent=text;openGameOverlay('#privacyScreen','#privacyContinue')}
 function validateFacilitySubmission(v,plan){
  // A disabled button is not a submission boundary. Reuse the same pure engine

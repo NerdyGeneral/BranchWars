@@ -342,3 +342,15 @@
 #peopleAllocationMount>.panel,#customerCommercialMount>.panel,#productPolicyMount>.panel{margin:0;box-shadow:none}
 #peopleAllocationMount:not([hidden]){margin-bottom:16px}
 #productPolicyMount[hidden],#productProgramsPanel[hidden],#customerHouseholdMount[hidden],#customerCommercialMount[hidden],#customerGrowthPanel[hidden],#peopleAllocationMount[hidden]{display:none!important}
+/* Month results: a short "your month" summary above the full report, and a Continue row that stays in view on small screens. */
+.resolution-summary:empty{display:none}
+.resolution-summary{margin:12px 0 4px;padding:12px 14px;border:1px solid #d5deea;border-radius:10px;background:#f6f9fd}
+.resolution-figures{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 16px;margin:8px 0 0}
+.resolution-figures div{min-width:0}
+.resolution-figures dt{font-size:.74rem;color:#566a80}
+.resolution-figures dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+.resolution-figures small{display:inline-block;font-weight:400;color:#31425a;white-space:nowrap}
+.resolution-call,.resolution-alert{margin:10px 0 0;font-size:.9rem;line-height:1.45}
+.resolution-alert{padding:6px 10px;border-left:3px solid #b45309;background:#fff7e8;color:#6b3b07}
+.resolution-report-title{display:block;margin-top:14px}
+.resolution-actions{position:sticky;bottom:-22px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 -22px -22px;padding:12px 22px;background:inherit;border-top:1px solid #d5deea}
