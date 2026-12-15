@@ -262,13 +262,17 @@ function startLobbyCampaign(){
    // Keep the campaign exactly as saved, bank names and colors included; only its
    // transport follows the current lobby.
    created=migrateGame(JSON.parse(JSON.stringify(lobbyResumeCampaign)));
-   created.mode=transport;
+   created.mode=transport;delete created.aiOfficeVersion;
   }else{
-  created=E.createGame({...s,startingWorkforce:'covered',campaignRulesVersion:s.campaignRulesVersion||undefined,mode:transport,name1:host.name,name2:guest.name,color1:host.color,color2:guest.color,...(host.identity?{identity1:host.identity}:{}),...(guest.identity?{identity2:guest.identity}:{}),difficulty:'vp',doctrine1:p2pConfig.doctrine});
+  created=E.createGame({...s,...(s.workforceVersion===1?{specialistAssignmentVersion:1}:{}),startingWorkforce:'covered',openingTrendVersion:1,campaignRulesVersion:s.campaignRulesVersion||undefined,mode:transport,name1:host.name,name2:guest.name,color1:host.color,color2:guest.color,...(host.identity?{identity1:host.identity}:{}),...(guest.identity?{identity2:guest.identity}:{}),difficulty:'vp',doctrine1:p2pConfig.doctrine});
   }
   p2pConfig={...p2pConfig,...s,name:host.name,color:host.color,...(host.identity?{identity:host.identity}:{})};
   // A resumed save's last results were already reviewed; enterGame then opens the host on the overview at the top, as the guest is.
-  game=created;seat=0;draft=null;lastResolutionId=created.resolutionId||0;linkReady=true;syncPeers();enterGame(true);
+  const session=lobby,revision=lobby.revision,attempt=connectionAttempt;
+  confirmReplaceSaved(created,'Hosting a campaign',()=>{
+   if(game||session!==lobby||attempt!==connectionAttempt||lobby.revision!==revision||!lobby.players.every(p=>p.ready)||lobbyDirty||lobbySettingsDirty||!lobbyCompatibility().compatible)return;
+   game=created;seat=0;draft=null;lastResolutionId=created.resolutionId||0;linkReady=true;syncPeers();enterGame(true);
+  });
  }catch(e){$('#lobbyError').textContent=e.message}
 }
 function markLobbyDirty(){lobbyDirty=true;renderLobbyIdentityPreview();renderLobbyControls()}

@@ -10,7 +10,7 @@ async function settle(page){await page.evaluate(()=>new Promise(resolve=>request
 async function activate(page,locator){await locator.focus();await page.keyboard.press('Enter');await settle(page);}
 async function main(){
  const receipt={started:new Date().toISOString(),htmlSha256:createHash('sha256').update(html).digest('hex'),scope:(process.argv.includes('--source')?'Source assembly':'Portable HTML')+'; isolated Chromium; keyboard events and actual focus/geometry; network blocked; in-memory storage',checks:[],errors:[],zoom:null};
- const browser=await chromium.launch({headless:true});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE});
  const check=(label,pass,details={})=>receipt.checks.push({label,pass,...details});
  try{
   const context=await browser.newContext({viewport:{width:1366,height:768},reducedMotion:'reduce'});await context.route('**/*',route=>route.abort());

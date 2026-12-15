@@ -14,7 +14,7 @@ function departmentCoverageRows(q){
 const DepartmentFunctionsUI=(()=>{
  const clone=x=>JSON.parse(JSON.stringify(x)),esc=x=>String(x??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
  const stable=x=>JSON.stringify(x,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
- const dollars=x=>'$'+Math.round(x).toLocaleString('en-US'),time=x=>Number(x.toFixed(3)).toLocaleString('en-US'),roles={service:'Retail & service',business:'Business banking',lending:'Lending',operations:'Operations & risk'};
+ const dollars=x=>(Math.round(x)<0?'−':'')+'$'+Math.abs(Math.round(x)).toLocaleString('en-US'),time=x=>Number(x.toFixed(3)).toLocaleString('en-US'),roles={service:'Retail & service',business:'Business banking',lending:'Lending',operations:'Operations & risk'};
  const consumers={offerSales:'Share-of-wallet offers',commercialRelationships:'Business and merchant acquisition',householdSupport:'Household service and retention',applicationProcessing:'Pending application activation',commercialDelivery:'Signed service agreements',creditAdministration:'New loan origination',collections:'Delinquency servicing',technology:'Service platforms and disruption resilience',risk:'Credit controls and examination resilience',treasury:'Locked-term deposit handling',people:'Paid training gains and management performance'};
  function create({functions:D,quotePolicy,getSnapshot,onAdopt,onChanged=()=>{},onRedraw=null,onError=()=>{}}){
   const consumerLabels=p=>({...consumers,...(p.commercialServiceVersion===1?{commercialRelationships:'Recurring business and merchant fees, plus acquisition'}:{})});

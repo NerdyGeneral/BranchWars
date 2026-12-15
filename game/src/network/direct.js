@@ -25,7 +25,7 @@ function withLocalAddress(desc){
  return{type:desc.type,sdp:merged.join('\r\n')+'\r\n'};
 }
 function linkDetail(){if(gh.active)return `${gh.repo}`;if(lan.active)return '';if(!pc)return '';return `PEER ${String(pc.connectionState||'new').toUpperCase()} / CHANNEL ${dc?String(dc.readyState).toUpperCase():'NONE'}`}
-function paintLink(){const detail=linkDetail(),full=linkText+(detail?` // ${detail}`:'');if($('#connectionStatus')){$('#connectionStatus').textContent=full;$('#connectionStatus').className='notice '+linkCls}if($('#lobbyConnection')){$('#lobbyConnection').textContent=full;$('#lobbyConnection').className='connection '+linkCls}if($('#linkState')){$('#linkState').textContent=full;$('#linkState').className='connection '+linkCls}}
+function paintLink(){const detail=linkDetail(),full=linkText+(detail?` // ${detail}`:'');if($('#connectionStatus')){$('#connectionStatus').textContent=full;$('#connectionStatus').className='notice '+linkCls}if($('#lobbyConnection')){$('#lobbyConnection').textContent=full;$('#lobbyConnection').className='connection '+linkCls}if($('#linkState')){if($('#linkState').textContent!==full)$('#linkState').textContent=full;$('#linkState').title=full;$('#linkState').className='connection '+linkCls}}
 function setConnection(text,cls='warn'){
  const settings=game||view||lobby?.resume?.rules||lobby?.settings||p2pConfig;
  if(cls==='good'&&['host','guest'].includes(p2pRole)){
@@ -45,12 +45,61 @@ function newPeer(){if(!window.RTCPeerConnection)throw Error('This browser has di
  if(s==='failed'){linkLost('The network refused or dropped the direct connection.');return}
  setConnection(open?'DIRECT LINK CONNECTED':s==='connected'?'NETWORK LINKED // OPENING GAME CHANNEL':`DIRECT LINK: ${s.toUpperCase()}`,open?'good':s==='closed'?'bad':'warn');if(s==='connected')armLinkWatch()};return p}
 // WebRTC cannot restart ICE without a signalling path, and ours is a human with a chat window.
-function linkLost(why){stopHandshake();resetFeaturePeer();linkReady=false;if($('#answerInput'))$('#answerInput').value='';setConnection(`${why} A new pair of codes is needed to reconnect: press New link code.`,'bad');offerRelink()}
+function linkLost(why){stopHandshake();resetFeaturePeer();linkReady=false;if($('#answerInput'))$('#answerInput').value='';setConnection(`${why} ${p2pRole==='host'?'Choose New link code and send the invitation.':'Choose Paste a new host code when the host sends a fresh invitation.'}`,'bad');offerRelink()}
 function offerRelink(){if($('#rejoinBtn'))$('#rejoinBtn').classList.toggle('hidden',!(p2pRole==='guest'&&!lan.active));paintRelink();if((game||view)&&p2pRole==='guest'&&!linkReady)toast('The link dropped. Ask the host for a replacement invitation code.')}
 function paintRelink(){const btn=$('#relinkBtn');if(!btn)return;if(online.active){btn.classList.toggle('hidden',!((game||view)&&onlineRelinkUseful()));btn.textContent=p2pRole==='host'?'Reopen seat':'Reconnect';return}const usable=!lan.active&&(game||view)&&(p2pRole==='host'||p2pRole==='guest');btn.classList.toggle('hidden',!usable);btn.textContent=gh.active?'Retry repository link':p2pRole==='host'?'New link code':'Paste a new host code'}
 function startRejoin(){relinking=true;show('#startScreen');setMode('p2p');setStartMessage('Paste the replacement invitation from the host, then create a response. Your campaign is held in place.',{info:true});$('#offerInput').value='';$('#offerInput').focus()}
-function wireChannel(ch){dc=ch;const opened=()=>{if(ch!==dc)return;resetFeaturePeer();clearTimeout(dropGrace);dropGrace=null;linkReady=false;setConnection('DIRECT LINK CONNECTED','good');if($('#rejoinBtn'))$('#rejoinBtn').classList.add('hidden');startHandshake()};dc.onopen=opened;dc.onclose=()=>{if(ch!==dc)return;resetFeaturePeer();linkReady=false;stopHandshake();setConnection('DIRECT LINK CLOSED','bad')};dc.onerror=e=>{if(ch!==dc)return;const detail=e&&e.error&&e.error.message?` // ${e.error.message}`:'';setConnection(`DIRECT LINK ERROR${detail}`,'bad')};dc.onmessage=e=>{if(ch!==dc)return;try{handleMessage(JSON.parse(e.data))}catch(err){console.error('Branch Wars could not process a direct-link message',err);setConnection(`DIRECT LINK MESSAGE REJECTED // ${err.message||err}`,'bad');toast(`Direct-link message could not be processed: ${err.message||err}`)}};if(dc.readyState==='open')opened()}
-function send(msg){if(online.active){onlineSend(msg);return}if(gh.active){ghSend(msg);return}if(lan.active){lanSend(msg);return}if(!dc||dc.readyState!=='open')throw Error(`The direct link is not connected (channel ${dc?dc.readyState:'missing'}).`);dc.send(JSON.stringify(msg))}
+// Ordered RTC channels have a negotiated per-message limit. Keep normal
+// envelopes intact, and stream large snapshots without filling the SCTP buffer.
+const DIRECT_MAX_TEXT=8*1024*1024;
+function directTransport(ch){
+ const queue=[];
+ let bytes=0,sequence=0,partial=null;
+ ch.bufferedAmountLowThreshold=65536;
+ function flush(){
+  if(dc!==ch||ch.readyState!=='open')return;
+  while(queue.length&&!(ch.bufferedAmount>262144)){
+   ch.send(queue[0]);bytes-=queue.shift().length;
+  }
+ }
+ ch.onbufferedamountlow=()=>{try{flush()}catch(e){linkLost('Direct send interrupted. '+e.message);}};
+ function write(msg){
+  const raw=JSON.stringify(msg),max=Math.min(16384,pc?.sctp?.maxMessageSize||16384);
+  if(max<1024||raw.length>DIRECT_MAX_TEXT)throw Error('This update exceeds the Direct transfer limit. Export the campaign to continue.');
+  let frames;
+  if(raw.length<=max&&new TextEncoder().encode(raw).length<=max)frames=[raw];
+  else{
+   const step=Math.floor((max-128)/6),id=++sequence,total=Math.ceil(raw.length/step);
+   frames=Array.from({length:total},(_,i)=>JSON.stringify({type:'direct_part',id,i,total,data:raw.slice(i*step,(i+1)*step)}));
+  }
+  const size=frames.reduce((sum,x)=>sum+x.length,0);
+  if(bytes+size>DIRECT_MAX_TEXT*3)throw Error('Direct link is busy. Wait for the current update and retry.');
+  for(const frame of frames)queue.push(frame);
+  bytes+=size;
+  try{flush()}catch(e){queue.length=0;bytes=0;throw e}
+ }
+ function read(raw){
+  if(typeof raw!=='string'||raw.length>DIRECT_MAX_TEXT)throw Error('Invalid Direct update.');
+  const m=JSON.parse(raw);
+  if(m?.type!=='direct_part'){partial=null;return handleMessage(m);}
+  if(!Number.isSafeInteger(m.id)||!Number.isInteger(m.total)||m.total<1||m.total>60000||
+     typeof m.data!=='string'||!m.data.length||m.data.length>16384)throw Error('Invalid Direct frame.');
+  if(m.i===0)partial={id:m.id,total:m.total,parts:[],length:0};
+  if(!partial||partial.id!==m.id||partial.total!==m.total||partial.parts.length!==m.i||
+     partial.length+m.data.length>DIRECT_MAX_TEXT){
+   partial=null;throw Error('Incomplete Direct update. Reconnect to refresh the month.');
+  }
+  partial.parts.push(m.data);partial.length+=m.data.length;
+  if(partial.parts.length===m.total){
+   const text=partial.parts.join('');partial=null;
+   return handleMessage(JSON.parse(text));
+  }
+ }
+ return {write,read};
+}
+
+function wireChannel(ch){dc=ch;const transport=directTransport(ch);ch.writeGameMessage=transport.write;const opened=()=>{if(ch!==dc)return;resetFeaturePeer();clearTimeout(dropGrace);dropGrace=null;linkReady=false;setConnection('DIRECT LINK CONNECTED','good');if($('#rejoinBtn'))$('#rejoinBtn').classList.add('hidden');startHandshake()};dc.onopen=opened;dc.onclose=()=>{if(ch!==dc)return;resetFeaturePeer();linkReady=false;stopHandshake();linkLost('Direct link closed.')};dc.onerror=e=>{if(ch!==dc)return;const detail=e&&e.error&&e.error.message?` // ${e.error.message}`:'';setConnection(`DIRECT LINK ERROR${detail}`,'bad')};dc.onmessage=e=>{if(ch!==dc)return;try{transport.read(e.data)}catch(err){console.error('Branch Wars could not process a direct-link message',err);setConnection(`DIRECT LINK MESSAGE REJECTED // ${err.message||err}`,'bad');toast(`Direct-link message could not be processed: ${err.message||err}`)}};if(dc.readyState==='open')opened()}
+function send(msg){if(online.active){onlineSend(msg);return}if(gh.active){ghSend(msg);return}if(lan.active){lanSend(msg);return}if(!dc||dc.readyState!=='open')throw Error(`The direct link is not connected (channel ${dc?dc.readyState:'missing'}).`);if(dc.writeGameMessage)dc.writeGameMessage(msg);else dc.send(JSON.stringify(msg))}
 async function createOffer(reconnect=false){let attempt=connectionAttempt;try{if(!reconnect&&!game&&featureSelectionPending())throw Error('Confirm or cancel the pending feature changes before opening a link.');setStartMessage('');rememberLanIp();const rejoin=reconnect||(p2pRole==='host'&&!!game&&game.mode==='p2p');resetLink();attempt=connectionAttempt;if(!rejoin){game=null;view=null}mode='p2p';p2pRole='host';
  if(!rejoin||!p2pConfig)p2pConfig={lobbyRequired:true,...readSetupFeatureOptions(),color:$('#bankColor1').value,identity:setupBankIdentity(1,validName('#hostName')),name:validName('#hostName'),scope:$('#hostScope').value,scenario:$('#hostScenario').value,doctrine:'community'};
  linkSession=(globalThis.crypto&&crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)).slice(0,12);
@@ -59,9 +108,9 @@ async function createOffer(reconnect=false){let attempt=connectionAttempt;try{if
  await waitIce(peer,n=>{if(attempt===connectionAttempt)setConnection(`MAPPING NETWORK ROUTES // ${n} found`,'warn')});if(attempt!==connectionAttempt)return;
  $('#connectInstructions').innerHTML=rejoin?'<b>REPLACEMENT INVITATION READY.</b> Send this code to your friend. The campaign is held in place until they return a response.':'<b>HOST INVITATION READY.</b> Send this entire code to your friend. They paste it under Join and return a response.';
  $('#connectHint').textContent='Paste it whole. Chat clients may wrap it across lines -- that is fine, the game strips the breaks.';
- $('#outCodeLabel').textContent='HOST INVITATION';$('#outCode').classList.remove('room-code');const{identity:_lobbyIdentity,...inviteConfig}=p2pConfig;$('#outCode').value=pack('BW7-OFFER-',{sdp:withLocalAddress(pc.localDescription),config:inviteConfig,session:linkSession});
+ $('#outCodeLabel').textContent='HOST INVITATION';$('#outCode').classList.remove('room-code');const{identity:_lobbyIdentity,...inviteConfig}=p2pConfig;$('#outCode').value=pack('BW7-OFFER-',{sdp:withLocalAddress(pc.localDescription),config:inviteConfig,session:linkSession,resuming:!!rejoin});
  $('#answerArea').classList.remove('hidden');setConnection('WAITING FOR YOUR FRIEND\'S RESPONSE','warn')}catch(e){if(attempt!==connectionAttempt)return;setStartMessage(e.message);show(game?'#gameScreen':'#startScreen')}}
-async function createAnswer(reconnect=false){let attempt=connectionAttempt;try{setStartMessage('');rememberLanIp();const rejoin=reconnect||(p2pRole==='guest'&&!!view&&view.mode==='p2p');const invite=unpack($('#offerInput').value,'BW7-OFFER-');resetLink();attempt=connectionAttempt;if(!rejoin){game=null;view=null}mode='p2p';p2pRole='guest';
+async function createAnswer(reconnect=false){let attempt=connectionAttempt;try{setStartMessage('');rememberLanIp();const rejoin=reconnect||(p2pRole==='guest'&&!!view&&view.mode==='p2p');const invite=unpack($('#offerInput').value,'BW7-OFFER-');resetLink();attempt=connectionAttempt;if(!rejoin||!invite.resuming){game=null;view=null;draft=null;draftOwner=''}mode='p2p';p2pRole='guest';
  p2pConfig={lobbyRequired:true,...invite.config,color:$('#bankColor1').value,identity:rejoin&&p2pConfig?.identity?p2pConfig.identity:setupBankIdentity(1,validName('#guestName')),guestName:rejoin&&p2pConfig&&p2pConfig.guestName?p2pConfig.guestName:validName('#guestName'),doctrine:'commercial'};validateIncomingFeatureRules(invite.config||{},'lobby');linkSession=invite.session||'';
  const peer=pc=newPeer();peer.ondatachannel=e=>{if(attempt===connectionAttempt&&peer===pc)wireChannel(e.channel)};await peer.setRemoteDescription(invite.sdp);if(attempt!==connectionAttempt)return;const answer=await peer.createAnswer();if(attempt!==connectionAttempt)return;await peer.setLocalDescription(answer);if(attempt!==connectionAttempt)return;
  show('#connectScreen');$('#rejoinBtn').classList.add('hidden');$('#outCode').value='';$('#answerInput').value='';$('#copyStatus').textContent='';setConnection('MAPPING NETWORK ROUTES','warn');

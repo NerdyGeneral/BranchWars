@@ -164,7 +164,7 @@ async function ghPoll(){
    if(!result.unchanged&&!result.missing){
     // Await sealed-plan verification before processing subsequent commands.
     for(const entry of result.data.messages)if(entry.seq>session.seen){
-     await handleMessage(entry.msg);
+     try{await handleMessage(entry.msg)}catch(e){if(gh===session&&session.active)toast('Skipped an invalid repository update. '+e.message)}
      if(gh!==session||!session.active)return;
      session.seen=entry.seq;ghCheckpoint();
     }

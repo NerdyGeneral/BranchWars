@@ -121,6 +121,17 @@ test('a supervised bank keeps its capital status in the inbox as well as the pla
  assert.match(h.elements.get('#attentionInbox').innerHTML,/Capital: Enhanced supervision/);
  assert.equal(bytes(h),before);
 });
+test('the combined capital warning keeps recovery controls and a single receivership count',()=>{
+ const h=fresh(0);
+ const rows=JSON.parse(h.run(`(()=>{
+  const {v}=overviewFixture();v.me.capitalRatio=1.5;v.me.distress=1;
+  v.me.capitalTier=v.capitalTiers.find(t=>t.key==='failing');
+  const review=monthlyPlanReview(v);
+  return JSON.stringify(bankAttentionItems(v,review,bankFinancialOverview(v,review)).filter(x=>['capital','distress'].includes(x.id)));
+ })()`));
+ assert.equal(rows.length,1);assert.equal(rows[0].id,'capital');assert(rows[0].urgent);
+ assert.equal(rows[0].context.objectId,'recovery');assert.match(rows[0].text,/Receivership count: 1 of/);
+});
 test('rival signals keep the engine titles; only the empty-forecast line is renamed',()=>{
  const h=fresh(0);
  const titles=h.run(`JSON.stringify(competitiveSignals({...currentView(),competitiveForecast:[{title:'PERSISTENT RIVALRY',severity:'stable',text:'Rules reminder.'},{title:'POSITION STABLE',severity:'stable',text:'No immediate franchise-level threat is visible.'}]}).map(x=>x.title))`);

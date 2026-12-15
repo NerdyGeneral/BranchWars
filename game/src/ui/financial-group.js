@@ -79,7 +79,7 @@ function bindGroupCreditControls(v) {
     const signature=JSON.stringify(draft),quoteToken=groupContext(currentView());
     try {
       const quote=E.groupLendingComparison(v.me,draft,v.economy,v),box=$('#groupLendingComparison');
-      const dollars=n=>'$'+Math.round(n).toLocaleString();
+      const dollars=n=>(Math.round(n)<0?'−':'')+'$'+Math.abs(Math.round(n)).toLocaleString();
       box.innerHTML='<h4>ONE SHARED ORIGINATION BUDGET</h4><p class="small">First-month figures use your operating forecast, excluding the executive call and rival actions. The 24-month credit scenario holds today’s economy, staffing and collections policy fixed; it is not a full-bank profit promise.</p>'+
         '<div class="table-scroll" tabindex="0"><table class="regional-table"><thead><tr><th>Mortgage / Commercial / Consumer</th><th>New principal</th><th>Bank operating profit</th><th>Capital ratio</th><th>New-loan monthly contribution*</th><th>New-loan 24-month losses*</th><th>Draft</th></tr></thead><tbody>'+
         quote.rows.map((row,i)=>'<tr><th>'+Object.values(row.allocation).join('% / ')+'%</th><td>'+dollars(row.originations)+'</td><td>'+dollars(row.profit)+'</td><td>'+row.capitalRatio.toFixed(1)+'%</td><td>'+dollars(row.futureContribution)+'</td><td>'+dollars(row.projectedLoss)+'</td><td><button type="button" class="btn" data-group-mix="'+i+'">Use mix '+Object.values(row.allocation).join('/')+'</button></td></tr>').join('')+

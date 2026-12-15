@@ -68,7 +68,12 @@ function holdToast(event){
  if(event.type==='focusin'&&!box.contains(event.relatedTarget))toast.from=event.relatedTarget;
  clearTimeout(toast.t);if(['mouseleave','focusout'].includes(event.type)&&!box.matches(':hover')&&!box.contains(event.relatedTarget))toast.t=setTimeout(hideToast,toast.ms||4000);
 }
-function show(id){if(id!=='#gameScreen'&&typeof closeGameHelp==='function')closeGameHelp(false);['#startScreen','#connectScreen','#lobbyScreen','#gameScreen','#gameOver'].forEach(x=>$(x).classList.add('hidden'));$(id).classList.remove('hidden')}
+function show(id){
+ if(id==='#startScreen'){
+  if(typeof interfaceRestoreCore==='function'&&document.body?.classList?.contains('game-interface-active'))interfaceRestoreCore();
+  window.scrollTo?.({top:0,left:0,behavior:'instant'});
+ }
+ if(id!=='#gameScreen'&&typeof closeGameHelp==='function')closeGameHelp(false);['#startScreen','#connectScreen','#lobbyScreen','#gameScreen','#gameOver'].forEach(x=>$(x).classList.add('hidden'));$(id).classList.remove('hidden')}
 // Start-screen feedback: errors are red alerts, information is plain text. The message goes to the end of the
 // area it concerns (by default the start screen, right after the open setup panel) and scrolls into view.
 // Clearing returns it to that default place.

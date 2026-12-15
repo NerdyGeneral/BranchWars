@@ -99,12 +99,23 @@ function saveSafety() {
   failWrites = true; h.run('saveLocal()');
   assert.equal(h.run('saveFailureText()'), 'Autosave failed. This campaign is not saved in this browser.');
   failWrites = false;
+  h.run("const priorSolo=game;game=E.createGame({mode:'p2p',seed:'sealed',created:4});p2pRole='host';game.players[1].submitted={decision:'a'};saveLocal()");
+  assert.equal(h.run('savedGame().players[1].submitted'),null);
+  assert.equal(h.run('game.players[1].submitted.decision'),'a');
+  h.run("game=priorSolo;p2pRole='';saveLocal()");
   // Unreadable records are reported, not silently hidden.
   assert.equal(h.run('savedGameStatus().status'), 'ok');
   stored.set('branchWarsV7Save', stored.get('branchWarsV7Save').slice(0, 40));
   assert.equal(h.run('savedGameStatus().status'), 'damaged');
   stored.set('branchWarsV7Save', JSON.stringify({version:'99.0', cycle:3}));
   assert.deepEqual(JSON.parse(h.run('JSON.stringify(savedGameStatus(),["status","version"])')), {status:'unsupported', version:'99.0'});
+  stored.set('branchWarsV7Save',JSON.stringify({version:h.run('game.version'),players:{},cycle:1}));
+  assert.equal(h.run('savedGameStatus().status'),'damaged');
+  assert.equal(h.run('updateContinue()'),null);
+  h.run("replacementStarted=false;confirmReplaceSaved(null,'Starting',()=>replacementStarted=true)");
+  assert.equal(h.run('replacementStarted'),false);
+  h.run('closeReplaceConfirm(false)');
+  assert.equal(h.run('replacementStarted'),false);
   stored.clear(); assert.equal(h.run('savedGameStatus().status'), 'none');
   // Exit asks only when something would be lost.
   h.run("saveHealth={game:null,cycle:0,failing:false};left=0;leaveGame=()=>left++;newDraft(currentView())");

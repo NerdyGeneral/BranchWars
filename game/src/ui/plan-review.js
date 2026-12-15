@@ -2,7 +2,7 @@
 // normalize authoritative state merely to render an explanation.
 function monthlyPlanReview(v,plan=draft){
  const blockers=[],warnings=[];
- const cash=value=>'$'+Math.round(value).toLocaleString('en-US');
+ const cash=value=>(Math.round(value)<0?'−':'')+'$'+Math.abs(Math.round(value)).toLocaleString('en-US');
  const add=(id,title,text,tab,desk,target)=>{if(!blockers.some(x=>x.id===id))blockers.push({id,title,text,tab,desk,target});};
  const check=(id,title,tab,desk,target,read)=>{try{return read();}catch(error){add(id,title,error.message,tab,desk,target);return null;}};
  const p=v.me,assigned=Object.values(plan.allocation||{}).reduce((n,x)=>n+Number(x||0),0),unallocated=p.stats.staff-assigned;
@@ -60,16 +60,16 @@ function monthlyPlanReview(v,plan=draft){
  }
  const functions=p.departmentFunctions?check('functions-quote','Review department instructions','workforce',null,'#departmentPanel',()=>E.departmentFunctionsQuote(v,p,plan)):null;
  if(functions&&!functions.status.eligible)add('functions','Resolve department capacity or funding',functions.status.reason,'workforce',null,'#departmentPanel');
- if(functions?.delivery?.rows){const uncovered=departmentCoverageRows(functions).filter(row=>row.gap>.000001);if(uncovered.length)warnings.push({id:'coverage',title:'Allocated staff does not mean all work is covered',text:uncovered.map(row=>row.name+': '+employeeMonthsShort(row.gap)+' short ('+employeeMonths(row.served)+' of '+employeeMonths(row.work)+' employee-months covered)').join(' · ')+'. These are work allocations, not additional hires. Review where existing employee time or paid vendors can cover the shortfall.',tab:'workforce',target:'#peopleOverview',peopleDesk:'overview',functionId:uncovered[0].id});}
+ if(functions?.delivery?.rows){const uncovered=departmentCoverageRows(functions).filter(row=>row.gap>.000001);if(uncovered.length)warnings.push({id:'coverage',title:'Allocated staff does not mean all work is covered',text:uncovered.map(row=>row.name+': '+employeeMonthsShort(row.gap)+' short ('+employeeMonths(row.served)+' of '+employeeMonths(row.work)+' employee-months covered)').join(' · ')+'. These are work allocations, not additional hires. Review where existing employee time or paid vendors can cover the shortfall.',tab:'workforce',target:'#peopleOverview',peopleDesk:'coverage',functionId:uncovered[0].id});}
 
  const idle=idleSpecialists(p,plan.allocation);
  if(idle.length)warnings.push({id:'idle-specialists',title:'Specialists are working outside their role',text:idle.map(idleSpecialistText).join(' · ')+'. Assign at least as many employees to each role as it has specialists.',tab:'workforce',target:'#workforcePanel',workspace:'people',view:'staff',context:{role:idle[0].role}});
 
- // A market closes after a run of cycles below 12% share, and the last cycle of
+ // A market closes after a run of cycles below 12% share, and the last month of
  // that run is the one worth interrupting the plan for.
  const exitLimit=v.regionalEconomyVersion===1?6:3;
  const failing=Object.entries(v.territories||{}).filter(([,t])=>((t.exitStreak&&t.exitStreak[0])||0)>=exitLimit-1&&!(t.exited&&t.exited[0]));
- if(failing.length)warnings.push({id:'market-exit',title:'A market closes next cycle unless its share recovers',
+ if(failing.length)warnings.push({id:'market-exit',title:'A market closes next month unless its share recovers',
   text:failing.map(([,t])=>t.name+' is at '+t.shares[0].toFixed(1)+'% share, '+((t.exitStreak&&t.exitStreak[0])||0)+' of '+exitLimit+
    ' cycles below the 12% line').join(' · ')+'. Service upgrades, deposit defense or a focus change can still hold it.',
   tab:'markets',desk:null,target:'#marketMap'});
@@ -89,7 +89,7 @@ function monthlyPlanReview(v,plan=draft){
  if(plan.opportunity&&!v.opportunities?.some(o=>o.id===plan.opportunity))add('opportunity','Review expired opportunity','This opportunity is no longer available. Choose another pursuit or clear it.','markets',null,'#pipeline');
  if(E.planHires(plan)>E.hireLimit(p))add('hires','Reduce combined recruitment','Generalists and specialists share the '+E.hireLimit(p)+'-banker monthly limit.','operations','projects','#hiringPanel');
  if(typeof pendingDepartmentForm==='function'&&pendingDepartmentForm(v))warnings.push({id:'unstaged-leaders',title:'Leadership form has unstaged edits',text:'These entries are not in your monthly plan. Preview and stage them, or explicitly discard them.',tab:'workforce',target:'#departmentPanel'});
- if(typeof pendingAnnouncementEdits==='function'&&pendingAnnouncementEdits(v))warnings.push({id:'unstaged-announcement',title:'Announcement has unstaged edits',text:'Preview and stage the message in Overview, or discard its edits. Only the staged message is included with your plan.',tab:'overview',target:'#bankAnnouncements'});
+ if(typeof pendingAnnouncementEdits==='function'&&pendingAnnouncementEdits(v))warnings.push({id:'unstaged-announcement',title:'Announcement has unstaged edits',text:'Add the announcement to your monthly plan or discard its edits. Only the staged message is included with your plan.',tab:'overview',target:'#bankAnnouncements'});
  if(p.workforce&&typeof workforceForm==='function'&&workforceForm(v).dirty)warnings.push({id:'unstaged-training',title:'Training form has unstaged edits',text:'Training and reserve entries are not yet in your monthly plan. Preview and stage them, or discard them.',tab:'workforce',target:'#workforcePanel'});
  if(p.commercialAccounts){
   const q=check('business-accounts','Review business account instructions','markets',null,'#commercialClientWorkspace',()=>E.commercialAccountReview(v,p,plan));

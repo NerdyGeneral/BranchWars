@@ -118,6 +118,9 @@ const OnlineRoom=(()=>{
  }
 
  function createSession(setup){
+  // A specific public listing already supplies the host key. Give it five
+  // attempts in 20 seconds. Code lookup and reconnect keep the longer window.
+  const joinDelays=setup.publicListing?[3000,3000,4000,5000,5000]:JOIN_RETRY_MS;
   const env=setup.env,pool=setup.pool,role=setup.role,secret=setup.secret,me=C.publicKey(secret);
   const session={role,room:setup.room||'',code:setup.code||'',listed:!!setup.listed,onMessage:null,onStatus:null};
   const peers=new Map(),retired=new Map(),strangers=[],refusals=new Map(),offers=new Map();
@@ -136,7 +139,7 @@ const OnlineRoom=(()=>{
    return{role,state,reason,detail,room:session.room,code:session.code,listed:session.listed,
     fingerprint:hostKey&&session.room?D.fingerprint(hostKey,session.room):'',
     peer:role==='host'?(seat?{name:seat.name,key:seat.pub}:null):(hostPub?{name:hostName,key:hostPub}:null),peerState,
-    join:role==='guest'&&state==='joining'?{attempt:joinAttempt+1,of:JOIN_RETRY_MS.length}:null,
+    join:role==='guest'&&state==='joining'?{attempt:joinAttempt+1,of:joinDelays.length}:null,
     relays:{connected:relays.connected,total:relays.total,unreachable:!!relays.unreachable},clock:relays.clock,
     listing:announcer?announcer.state():null,
     pending:channel&&!channel.dead?channel.unacked.size+channel.queue.length:0};
@@ -452,9 +455,9 @@ const OnlineRoom=(()=>{
    const next=()=>{
     joinTimer=env.setTimeout(()=>{
      joinTimer=null;if(closed||state!=='joining')return;
-     if(++joinAttempt>=JOIN_RETRY_MS.length){finish(pool.status().connected?(pool.status().clock?'clock':'no-answer'):'offline');return}
+     if(++joinAttempt>=joinDelays.length){finish(pool.status().connected?(pool.status().clock?'clock':'no-answer'):'offline');return}
      sendJoin();notify('join-retry');next();
-    },JOIN_RETRY_MS[joinAttempt]);
+    },joinDelays[joinAttempt]);
    };
    env.clearTimeout(joinTimer);next();
   }
@@ -665,7 +668,7 @@ const OnlineRoom=(()=>{
    if(!listed)throw Error(REASONS.code)}
   else throw Error('Choose a game to join.');
   const hold=acquire(resume?{...options,relays:options.relays||resume.relays}:options,env);
-  const session=createSession({role:'guest',env,pool:hold.pool,release:hold.release,secret:resume?resume.secret:C.secretFromRandom(env.random),room,host,hostName,code,listed,
+  const session=createSession({role:'guest',publicListing:!resume&&typeof target==='object',env,pool:hold.pool,release:hold.release,secret:resume?resume.secret:C.secretFromRandom(env.random),room,host,hostName,code,listed,
    name:resume?resume.name:options.name,rules:options.rules,check:options.check,resume});
   return session;
  }

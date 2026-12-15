@@ -1,5 +1,34 @@
 # Changelog
 
+## Multiplayer, saves and Expanded office planning
+
+- Solo games compress month-end saves in the planning worker when available.
+  Local network backups omit an unopposed guest plan. The guest must submit
+  that plan again after a host restores the backup.
+- Direct hosts now autosave. Large state updates travel in ordered chunks.
+  Use the same build on both computers. Local multiplayer saves still resume
+  as Pass & Play unless hosted through the lobby.
+- Intranet Rooms keep messages until acknowledged and show when a bank stops
+  polling. After refreshing, join again with the room code in the original browser.
+  Keep the host and PowerShell server running. Clearing site data removes the rejoin proof.
+- Repository Link locks both plans during reveal. The replacement dialog
+  offers a copy even when the browser save is unreadable.
+- Fresh Expanded solo campaigns use `aiOfficeVersion` 1. The AI can build a
+  second office in the cheapest eligible unserved market with no competing
+  project. It keeps $250,000 cash, 8.5% of risk assets in capital, another
+  $50,000, decision costs and two months of projected losses. Other investments
+  retain their previous reserves. Existing saves retain their original planner.
+- New workforce campaigns use `specialistAssignmentVersion` 1. Recruits
+  join their trained department next month. Generalists still join Retail.
+  In earlier saves, use the reassignment action for idle specialists.
+- When more than 50 rooms are available, the directory gives distinct
+  bank names priority within each group of joinable or incompatible games.
+  A name does not verify a host. Check the room fingerprint with your friend.
+- Joining a public listing allows five attempts over 20 seconds. Joining
+  by code and resuming a game retain the longer retry window.
+- New games record the opening chart after all starting books and employees
+  are in place (`openingTrendVersion` 1). Earlier saves keep their recorded history.
+
 ## Online Game — play over the internet without port forwarding
 
 - New start-screen mode **Online Game**, listed first among the multiplayer

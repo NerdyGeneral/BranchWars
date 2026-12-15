@@ -2,12 +2,13 @@ function startLocal(which) {
   if (featureSelectionPending()) { setStartMessage('Confirm or cancel the optional-system changes before starting.'); return; }
   let created;
   try {
-    const options = { ...readSetupFeatureOptions(), startingWorkforce:'covered', color1: $('#bankColor1').value, color2: $('#bankColor2').value };
+    const options = { ...readSetupFeatureOptions(), startingWorkforce:'covered',openingTrendVersion:1, color1: $('#bankColor1').value, color2: $('#bankColor2').value };
+    if(options.workforceVersion===1)options.specialistAssignmentVersion=1;
     // The two banks must be told apart at a glance, as the multiplayer lobby already requires.
     const names = which === 'ai' ? [validName('#aiName'), 'Synergy Holdings AI'] : [validName('#hotName1'), validName('#hotName2')];
     if (names[0].toLowerCase() === names[1].toLowerCase()) throw Error('Give the two banks different names.');
     if (lobbyColorsClash(options.color1, options.color2)) throw Error('The two bank colors are too similar. Open “Change crest, color or logo” and choose a more distinct color.');
-    created = which === 'ai' ? E.createGame({ ...options, mode: 'ai', name1: validName('#aiName'), name2: 'Synergy Holdings AI', identity1:setupBankIdentity(1,validName('#aiName')), identity2:setupBankIdentity(2,'Synergy Holdings AI'),
+    created = which === 'ai' ? E.createGame({ ...options, ...(options.researchTreeVersion===1?{aiOfficeVersion:1}:{}), mode: 'ai', name1: validName('#aiName'), name2: 'Synergy Holdings AI', identity1:setupBankIdentity(1,validName('#aiName')), identity2:setupBankIdentity(2,'Synergy Holdings AI'),
       scope: $('#aiScope').value, scenario: $('#aiScenario').value, difficulty: $('#aiDifficulty').value }) :
       E.createGame({ ...options, mode: 'hotseat', name1: validName('#hotName1'), name2: validName('#hotName2'), identity1:setupBankIdentity(1,validName('#hotName1')), identity2:setupBankIdentity(2,validName('#hotName2')),
         scope: $('#hotScope').value, scenario: $('#hotScenario').value, difficulty: 'vp' });
@@ -54,11 +55,14 @@ function importSave(file) {
 // same one) replaces it, name what would be lost and offer to export it. With nothing saved, go on.
 let replaceConfirm = null;
 function confirmReplaceSaved(incoming, action, proceed) {
-  const saved = $('#continueBtn').classList.contains('hidden') ? null : savedGame();
-  if (!saved || !E.campaignVersionSupported(saved.version) || saved.gameOver || (incoming && incoming.created === saved.created && incoming.cycle >= saved.cycle)) { proceed(); return; }
-  const same = incoming && incoming.created === saved.created;
-  replaceConfirm = { proceed, saved, back: document.activeElement };
-  $('#replaceConfirmText').textContent = `This browser keeps one saved campaign: ${describeSavedCampaign(saved)}. ${action} replaces it${same ? ` with month ${incoming.cycle} of the same campaign` : ''}. Export it first if you may want to return to it. ${exportPrivacyWarning(saved)}`.trim();
+  const record = savedGameStatus(), saved = record.status === 'ok' ? record.game : null;
+  const same = saved && incoming && incoming.created != null && incoming.created === saved.created;
+  if (record.status === 'none' || saved?.gameOver || (same && incoming.cycle >= saved.cycle)) { proceed(); return; }
+  replaceConfirm = { proceed, saved, raw: record.raw, back: document.activeElement };
+  if (!saved) {
+    const reason = record.status === 'unsupported' ? 'from another version' : 'damaged or incomplete';
+    $('#replaceConfirmText').textContent = `The browser save is ${reason}. ${action} replaces it. Export a copy first if you want to keep it. The file may contain private plans from both banks.`;
+  } else $('#replaceConfirmText').textContent = `This browser keeps one saved campaign: ${describeSavedCampaign(saved)}. ${action} replaces it${same ? ` with month ${incoming.cycle} of the same campaign` : ''}. Export it first if you may want to return to it. ${exportPrivacyWarning(saved)}`.trim();
   $('#replaceConfirmStatus').textContent = '';
   const dialog = $('#replaceConfirmDialog'); dialog.classList.remove('hidden'); if (dialog.showModal && !dialog.open) dialog.showModal(); $('#replaceConfirmCancel').focus?.();
 }
@@ -69,8 +73,10 @@ function closeReplaceConfirm(replace) {
 }
 // The dialog text already carries Export save's Pass & Play privacy warning.
 function exportReplacedSave() {
-  const saved = replaceConfirm?.saved; if (!saved) return;
-  downloadFile(exportFileName(saved), JSON.stringify(saved), 'application/json');
+  if (!replaceConfirm) return;
+  const { saved, raw } = replaceConfirm;
+  if (saved) downloadFile(exportFileName(saved), JSON.stringify(saved), 'application/json');
+  else downloadFile('Branch_Wars_Browser_Save.txt', raw, 'text/plain');
   $('#replaceConfirmStatus').textContent = 'Saved campaign exported. You can replace it now.';
 }
 // A Pass & Play save holds both banks' private choices. Say what the file reveals before writing it.

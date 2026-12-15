@@ -357,7 +357,7 @@ async function main() {
   looker.c.pick = looker.run("onlineGames.find(g=>g.bank==='Test Bank J').id");
   looker.run('onlineJoinListed(pick)');
   await until(() => /^Still waiting for Test Bank J to answer \(attempt 2 of 5\)/.test(looker.state().linkText), 20000);
-  await until(() => looker.shown() === '#startScreen' && looker.element('#onlineJoinMsg').textContent, 90000);
+  await until(() => looker.shown() === '#startScreen' && looker.element('#onlineJoinMsg').textContent, 30000);
   assert.match(looker.element('#onlineJoinMsg').textContent, /host did not answer/);
   await until(() => looker.run('onlineGames').some(g => g.id === pick()), 20000);
   function pick() { return looker.c.pick; }

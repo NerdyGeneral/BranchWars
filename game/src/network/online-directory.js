@@ -264,7 +264,21 @@ const OnlineDirectory=(()=>{
      status:entry.status,listed:true,created:entry.created,updated:entry.updated,hostedAt:since,ageSeconds:Math.max(0,Math.round((now-since)/1000)),joinable:!reason,reason});
    }
    shown.sort((a,b)=>Number(b.joinable)-Number(a.joinable)||b.hostedAt-a.hostedAt||(a.id<b.id?-1:1));
-   return shown.slice(0,MAX_SHOWN);
+   if(shown.length<=MAX_SHOWN)return shown;
+   // Under load, reserve a place for distinct bank names before repeating
+   // any one name. Fingerprints still distinguish legitimate duplicates.
+   const result=[];
+   for(const joinable of [true,false]){
+    const names=new Set(),extra=[];
+    for(const entry of shown){
+     if(entry.joinable!==joinable)continue;
+     const key=(entry.bank||entry.name).normalize('NFKC').toLowerCase().replace(/\s+/g,' ');
+     if(names.has(key))extra.push(entry);
+     else{names.add(key);result.push(entry)}
+    }
+    result.push(...extra);
+   }
+   return result.slice(0,MAX_SHOWN);
   }
   function state(){
    // Only our own relays refusing our own events say anything about this

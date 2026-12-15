@@ -408,3 +408,8 @@
 #startScreen>.setup{margin-top:0;padding-top:0;border-top:0}
 #startScreen>#ghGuide{margin-top:12px}
 #lanFileNotice{margin:0 0 9px}
+
+/* Allow room status to wrap without displacing the session controls. */
+.command-bar-actions>#linkState{min-width:0;max-width:100%;flex:1 1 14rem;white-space:normal;overflow-wrap:anywhere}
+.command-bar-actions>.btn{flex-shrink:0}
+#interfaceLinkMount{overflow-wrap:anywhere}

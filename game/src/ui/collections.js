@@ -1,4 +1,4 @@
-function creditMoney(n) { return Math.abs(n)<10000 ? '$'+Number(n).toLocaleString() : money(n); }
+function creditMoney(n) { return Math.abs(n)<10000 ? (n<0?'−':'')+'$'+Math.abs(n).toLocaleString() : money(n); }
 let inspectedCreditMarket = null;
 function creditContextCurrent(token,editable=false){
  const now=currentView();return !!(token&&now&&token.campaign===(game||view)&&token.owner===now.me.id&&token.cycle===now.cycle&&token.connection===featureConnectionGeneration&&token.link===linkSession&&token.repository===gh&&token.lan===lan&&

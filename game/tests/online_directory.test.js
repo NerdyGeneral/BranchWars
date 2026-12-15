@@ -307,10 +307,15 @@ test('hostile listings are rejected, clamped, capped and marked when not joinabl
   for (let i = 0; i < 5; i++) await publish(key(12), { ...good(100 + i) });
   await world.clock.advance(500);
   assert.equal(seen.list.filter(x => x.host === C.publicKey(key(12))).length, D.limits.MAX_PER_HOST);
+  // A burst of the same name from separate keys must leave room for
+  // unrelated banks, even when those banks were seen first.
+  await publish(key(912),{...good(912),bank:'Distinct Regional Bank'});
+  await world.clock.advance(500);
   // Many hosts are capped.
   for (let i = 0; i < D.limits.MAX_SHOWN + 10; i++) await publish(key(1000 + i), good(1000 + i));
   await world.clock.advance(500);
   assert.equal(seen.list.length, D.limits.MAX_SHOWN);
+  assert(seen.list.some(x=>x.bank==='Distinct Regional Bank'));
   // A forged update for someone else's room (wrong signature) changes nothing.
   const victimKey = key(1000 + D.limits.MAX_SHOWN + 9), victim = seen.list.find(x => x.host === C.publicKey(victimKey));
   const forged = C.signEvent({ created_at: nowS() + 5, kind: D.LISTING_KIND, tags: [['d', victim.room], ['t', D.LOBBY_TOPIC]], content: JSON.stringify({ ...good(1000 + D.limits.MAX_SHOWN + 9), room: victim.room, status: 'closed' }) }, key(1), new Uint8Array(32));

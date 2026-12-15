@@ -19,7 +19,7 @@ async function layout(page,label,receipt){
 }
 async function run(){
  const receipt={started:new Date().toISOString(),htmlSha256:createHash('sha256').update(html).digest('hex'),scope:'Generated game HTML in isolated Chromium; in-memory browser storage; all network blocked',errors:[],layouts:[],screens:[],routes:[],checks:[]};
- const browser=await chromium.launch({headless:true});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE});
  try{
   const context=await browser.newContext({viewport:{width:1366,height:768},acceptDownloads:true});await context.route('**/*',r=>r.abort());const page=await context.newPage();page.on('pageerror',e=>receipt.errors.push(e.stack));await start(page);
   assert(await page.locator('#interfaceHeader').innerText().then(t=>t.includes('Available to spend')));receipt.checks.push('Expanded starts through real setup UI with authoritative header');
