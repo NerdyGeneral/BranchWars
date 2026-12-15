@@ -742,7 +742,7 @@ expansion remains future work; the existing twelve-market legacy map is retained
    Both players need a compatible build. See Play modes for connection details.
 5. Review the executive decision, staff allocation and forecast. Building,
    hiring, research and diversification are optional, not compulsory purchases.
-6. **MARK READY** seals the monthly plan. Resolution waits for both institutions.
+6. **Mark ready** seals the monthly plan. Resolution waits for both institutions.
    Export before updating, changing browsers or closing a hosting session.
 
 ### Your first staffing and planning decisions
@@ -1184,7 +1184,7 @@ The market is paused while both institutions prepare. You may:
 - Request emergency board capital when the institution is in genuine distress
 - Answer the current executive call
 
-Click MARK READY when finished. Once both institutions are ready, the game
+Click **Mark ready** when finished. Once both institutions are ready, the game
 simulates the month: customer activity, deposit and loan production, credit
 losses, earnings, opportunity contests, project progress, branch influence,
 career milestones, and market-share movement all resolve simultaneously.
@@ -1675,7 +1675,7 @@ so pasting a room code cannot redirect a player's token to another server.
   the same tab at the same address. If access was refused, reload first, enter
   your own replacement token on setup, then Resume. Do not share the token.
 - Recovery is a browser-session checkpoint, not cloud backup. Closing the tab,
-  clearing storage or changing the file/URL can lose it. The host should EXPORT
+  clearing storage or changing the file/URL can lose it. The host should use **Export save**
   regularly. Importing that campaign provides pass-and-play recovery; it does
   not recreate the old repository room or a missing guest seal.
 
@@ -1880,7 +1880,7 @@ expired work with the ordinary growth you gave up.
 
 Large autosaves and GitHub tab checkpoints are compressed without removing
 campaign history. Older uncompressed records still load. Before reverting to
-an older game build, use **EXPORT**: older builds cannot read the new compressed
+an older game build, use **Export save**: older builds cannot read the new compressed
 browser records, but exports retain the ordinary campaign format. Storage still
 has browser-dependent limits; if a save warning appears, export immediately.
 Keep the prior export until the new one has been imported successfully.
