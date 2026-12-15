@@ -363,3 +363,13 @@
 #peopleAllocationMount>.panel,#customerCommercialMount>.panel,#productPolicyMount>.panel{margin:0;box-shadow:none}
 #peopleAllocationMount:not([hidden]){margin-bottom:16px}
 #productPolicyMount[hidden],#productProgramsPanel[hidden],#customerHouseholdMount[hidden],#customerCommercialMount[hidden],#customerGrowthPanel[hidden],#peopleAllocationMount[hidden]{display:none!important}
+/* Month results: headline figures, grouped lines and an always-visible Continue. */
+.resolution-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:.5rem;margin:.8rem 0 .4rem}
+.resolution-summary div{border:1px solid rgba(120,140,160,.45);border-radius:8px;padding:.45rem .6rem}
+.resolution-summary dt{font-size:.78rem;opacity:.8}.resolution-summary dd{margin:0;font-weight:700;font-size:1.05rem}.resolution-summary small{display:block;font-size:.75rem;opacity:.8}
+.resolution-list li.resolution-group{border-bottom:0;padding:.25rem 0}.resolution-list li.resolution-group:before{content:none}
+.resolution-group summary{cursor:pointer;font-weight:700;padding:.35rem 0}.resolution-group .resolution-list{margin:.2rem 0 .4rem}
+.resolution-actions{position:sticky;bottom:-22px;margin:0 -22px -22px;padding:12px 22px;background:inherit;border-top:1px solid rgba(120,140,160,.35)}
+
+.rematch-confirm{margin-top:12px;padding:12px 14px;border-left:3px solid #bd8d3c;background:#faf0db}.rematch-confirm p{margin:0 0 10px}
+.final-reports{margin-top:14px}.final-report-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.final-report-tabs .btn[aria-pressed=true]{outline:2px solid currentColor}.final-report-body{max-height:70vh;overflow:auto}

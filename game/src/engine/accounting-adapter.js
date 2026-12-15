@@ -169,6 +169,16 @@ function initializeRegionalPilot(g,o){
 
 
 function pilotSpendingLimit(p,buffer=.08,reserve=0){return p.accounting?Math.max(0,Math.min(p.stats.cash-([3,4].includes(p.accounting.version)?p.accounting.accounts.payables:0),Math.floor(p.stats.capital-riskAssets(p)*buffer-reserve))):p.stats.cash}
+// Display-only explanation of the default spending limit for the player. It
+// reads the same inputs as pilotSpendingLimit, changes nothing and is never
+// called while a month resolves.
+function spendingLimitBreakdown(p){
+ if(!p.accounting)return {accounting:false,cash:p.stats.cash,limit:pilotSpendingLimit(p)};
+ const payables=[3,4].includes(p.accounting.version)?p.accounting.accounts.payables:0,risk=riskAssets(p),cashRoom=p.stats.cash-payables,capitalRoom=Math.floor(p.stats.capital-risk*.08);
+ const covenant=!!p.fundingCovenant&&fundingPosition(p).excess>0;
+ return {accounting:true,cash:p.stats.cash,payables,cashRoom,capital:p.stats.capital,riskAssets:risk,capitalBuffer:risk*.08,capitalRoom,covenant,
+  binding:covenant?'covenant':capitalRoom<cashRoom?'capital':'cash',limit:pilotSpendingLimit(p)};
+}
 
 
 function planPilotReserve(g,index,plan){

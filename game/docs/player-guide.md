@@ -105,12 +105,15 @@ income after losses and the card book's activity. See
 and lending records, operating capacity and public rival information. **Review
 month** shows the shared plan, costs, blockers, warnings and working edits that
 have not been added. **Save & help** contains campaign export, connection recovery,
-exit and the reference guide. These are supporting destinations, not extra
-banking policies to maintain.
+exit and the reference guide. **Help & find controls**, under Save & help in
+the side navigation, opens the same guide from any workspace and lists topics
+for that workspace first. Ask in plain words (for example "how do I hire
+people" or "why is my capital ratio falling"); common words are ignored.
+These are supporting destinations, not extra banking policies to maintain.
 
 Choose a subject, edit visible controls, inspect the engine's quote, then use
 **Add** or **Update** to put that instruction into the monthly plan. Navigating
-or returning keeps working edits without adding them. **Discard working edits**
+or returning keeps working edits without adding them. **Discard edits**
 restores that editor's staged values. Removing a planned change in Review month
 restores its opening monthly value; it does not close an existing office or
 cancel all of its ongoing obligations. Read the action's quoted consequence.
@@ -131,8 +134,8 @@ the selected capability, retaining unfinished edits.
 
 Choose a crest, monogram, bank color or supported JPG logo in setup or the lobby.
 Both editions retain those identities in the campaign and results. In **This
-month → Announcement**, choose Public or Shareholders, enter up to 240 characters,
-preview, then explicitly add it to the plan. Core retains its Overview composer.
+month → Announcement**, choose Public or Shareholders and enter up to 240 characters.
+The exact published text appears as you type; add it to the plan explicitly. Core retains its Overview composer.
 It appears once at the start of the next month's events for both players. The
 audience is wording, not privacy; the announcement has no economic effect.
 
@@ -162,8 +165,8 @@ In **Financial Group**, Insurance and Investment / Brokerage begin as locked
 expansions. Choose **Prepare expansion**, review the real parent funding, setup,
 operating costs and permission requirements, and use **Plan expansion people**
 for the correct employer. People preserves those working staff choices and
-returns to the expansion review. **Add expansion to monthly plan** stages the
-complete launch together. Removing it from Review also removes its dependent
+returns to the expansion review. **Add to monthly plan** (**Update planned action**
+once it is planned) stages the complete launch together. Removing it from Review also removes its dependent
 launch staffing and permissions. The company unlocks only when funded settlement
 actually opens it; regulatory waiting periods and qualifications still apply.
 Existing operating companies stay open, and supported closed companies can
@@ -642,6 +645,13 @@ rival's loans, deposits or customers. The final score and result are not a funde
 financial merger; you can inspect the ending and rematch without corrupted books.
 Original Core campaigns retain their historical aggregate ending rules.
 
+The final screen offers **Review final month** (the last month's results),
+**Final reports** (read-only Reports, including History and the campaign log;
+Core shows the campaign log), **Export final save** and **Rematch**. In solo and pass-and-play games a
+rematch replaces the finished campaign saved in this browser, so the button
+asks first; export the final save if you want to keep it. Continue does not
+reopen a finished campaign, but importing the exported file does.
+
 Choose **Core edition** for the original rules or **Expanded edition** for the
 connected six-market simulation. Expanded confirms its five main additions, not
 a checklist of internal dependencies. Opening a subsidiary remains optional.
@@ -769,7 +779,10 @@ but are not a new-game checklist. Importing a save never upgrades it.
 **Markets:** select a district to inspect it without changing monthly focus.
 Its office list and **Build here** remain beside the selected market. An office
 opens visible task choices for staff time, maintenance, renovation, conversion
-and services. The market heading remains visible. **Compare offices** is the
+and services. **Staff time** shows the time still free in each shared
+department pool after every office's assignment; **Fill reference staffing**
+fills only free time and names any shortfall, and an over-assigned pool is
+named with the amount to cut. The market heading remains visible. **Compare offices** is the
 bank-wide comparison; return to the same subject to continue unfinished work.
 Inspection and construction quotes do not spend cash or submit a turn.
 
@@ -865,11 +878,15 @@ regional release; final integration and human multiplayer acceptance are pending
   parent cash. Choose one direction, stage it and submit the ordinary shared
   monthly plan. Transfers execute at month end after bank obligations and may
   be reduced. They do not create group profit or fund earlier same-month orders.
+  The editor names what sets each ceiling: the dividend ceiling is the lowest
+  of retained earnings, cash above the 5% deposit minimum and capital above
+  the 10% minimum (or zero while a safeguard restricts dividends); the support
+  ceiling is parent cash, which issuing holding-company shares can raise.
   A paid injection that restores non-critical capital clears that distress
   streak before the final failure check; unpaid debt covenants still apply.
   The two fields explicitly show **Bank → parent** and **Parent → bank**.
   **Preview transfer** checks the complete staged plan, including committed
-  agency capital. Working entries survive switching desks; **Discard unstaged
+  agency capital. Working entries survive switching desks; **Discard
   edits** restores the already-staged amounts, not a previously resolved month.
 - Capital transfer amounts reset to zero for the next month. The last settled
   request/result and reconciled balance sheets appear in Group. Your rival
@@ -1128,9 +1145,18 @@ for new games. Use the six current Quick start steps above instead.
    computers must update. Existing saves are not silently upgraded.
    Specialists are part of bank headcount. They add capacity only when assigned
    to their own department; their premium salary is paid even when reassigned.
+   New recruits, specialists included, join Retail & Service until you move
+   them. People > Staff, Leadership and Review flag specialists working
+   outside their role, and Staff offers a one-click move (unassigned
+   employees first, then the role with the most non-specialists) as a
+   working edit you then add to the plan.
    Generalists and specialists share a limit of six recruits per month.
    Recruitment pays the combined size-adjusted signing cost plus specialist
-   premiums. New bankers begin work next month, at skill 20.
+   premiums. New bankers begin work next month, at skill 20. Recruitment
+   shows the signing cost of the next hire before you enter a number (often
+   about ten times its monthly pay). The cost is a one-time expense that
+   lowers bank capital, so the quote also shows its share of capital and the
+   capital ratio with only that cost deducted.
    Give each department a recurring training ceiling and protect a bank-wide
    cash reserve. Training costs $1K per skill point per existing specialist,
    up to four points a month and skill 100. Skill applies the following month.
@@ -1937,7 +1963,7 @@ internal rent does not create group profit. Estimates cannot guarantee future
 permissions, funding or customer demand.
 
 **Stage premises changes** updates the draft, not cash or employees. Bank-office
-staffing edits remain separate until staged. **Discard editor changes** keeps the
+staffing edits remain separate until staged. **Discard edits** keeps the
 existing draft; **Reset premises draft to standing policy** removes its premises
 changes. Cancelling unfinished fit-out or removing open space gives no refund.
 One new shared fit-out, cancellation or removal may be instructed per month;

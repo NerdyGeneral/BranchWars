@@ -63,23 +63,26 @@ function fresh(){const h=harness();h.run("game=E.createGame({mode:'hotseat',seed
 const click=(h,id)=>h.elements.get('#'+id).listeners.click();
 function enter(h,text,audience='public'){h.elements.get('#announcementText').value=text;h.elements.get('#announcementAudience').value=audience;h.elements.get('#announcementText').listeners.input();}
 
-test('Overview safely previews exact text, stages/edits/removes one whole instruction, and preserves other draft work',()=>{
+test('Overview safely previews exact text as typed, stages/edits/removes one whole instruction, and preserves other draft work',()=>{
  const h=fresh(),original=h.run('JSON.stringify({game,draft})'),text='"<img src=x onerror=alert(1)>" & 🏦';
- enter(h,text,'shareholders');click(h,'announcementPreview');assert.equal(h.run('JSON.stringify({game,draft})'),original);
+ assert.equal(h.elements.get('#announcementStage').disabled,true,'Nothing to add before typing');
+ enter(h,text,'shareholders');assert.equal(h.run('JSON.stringify({game,draft})'),original);
  assert.equal(h.elements.get('#announcementExactPreview').textContent,h.run('E.BankAnnouncements.format(currentView().me,{audience:"shareholders",text:'+JSON.stringify(text)+'})'));
  assert(!h.elements.get('#bankAnnouncements').innerHTML.includes(text));assert.equal(h.elements.get('#announcementStage').disabled,false);
  click(h,'announcementStage');assert.deepEqual(copy(h.run('draft.announcement')),message('shareholders',text));
  assert.equal(h.run('monthlyChangeRows(currentView()).filter(r=>r.path[0]==="announcement").length'),1);
- h.run("draft.focus='downtown'");enter(h,'Changed');click(h,'announcementPreview');enter(h,'Changed again');click(h,'announcementStage');assert.equal(h.run('draft.announcement.text'),text,'Editing invalidates the prior exact preview');
- click(h,'announcementPreview');click(h,'announcementStage');assert.equal(h.run('draft.announcement.text'),'Changed again');
- click(h,'announcementEdit');enter(h,'Discard me');click(h,'announcementDiscard');assert.equal(h.elements.get('#announcementText').value,'Changed again');
+ h.run("draft.focus='downtown'");assert.equal(h.elements.get('#announcementText').value,text,'The staged text is already editable');assert.equal(h.elements.get('#announcementStage').disabled,true,'Nothing new to add');
+ enter(h,'Changed');assert.match(h.elements.get('#announcementExactPreview').textContent,/Changed/);enter(h,'Changed again');assert.match(h.elements.get('#announcementExactPreview').textContent,/Changed again/,'The exact preview follows every edit');assert.equal(h.run('draft.announcement.text'),text,'Typing never stages');
+ enter(h,'');assert.equal(h.elements.get('#announcementStage').disabled,true,'Invalid text cannot be added');assert.notEqual(h.elements.get('#announcementStatus').textContent,'');
+ enter(h,'Changed again');click(h,'announcementStage');assert.equal(h.run('draft.announcement.text'),'Changed again');
+ enter(h,'Discard me');click(h,'announcementDiscard');assert.equal(h.elements.get('#announcementText').value,'Changed again');
  click(h,'announcementRemove');assert.equal(h.run('draft.announcement'),undefined);assert.equal(h.run('draft.focus'),'downtown');
 });
 
 test('locked and stale controls cannot edit, owner-only half-ready drafts restore, and results stay escaped',()=>{
- const h=fresh();enter(h,'<script>"safe"</script> 🏦');click(h,'announcementPreview');const oldStage=h.elements.get('#announcementStage').listeners.click;
+ const h=fresh();enter(h,'<script>"safe"</script> 🏦');const oldStage=h.elements.get('#announcementStage').listeners.click;
  h.run('seat=1;newDraft(currentView());render()');oldStage();assert.equal(h.run('draft.announcement'),undefined);
- h.run('seat=0;newDraft(currentView());render()');enter(h,'<script>"safe"</script> 🏦');click(h,'announcementPreview');click(h,'announcementStage');
+ h.run('seat=0;newDraft(currentView());render()');enter(h,'<script>"safe"</script> 🏦');click(h,'announcementStage');
  h.run("draft.decision='a';E.submit(game,0,draft);newDraft(currentView());render()");assert.equal(h.run('draft.announcement.text'),'<script>"safe"</script> 🏦');
  const before=h.run('JSON.stringify({game,draft})');click(h,'announcementRemove');assert.equal(h.run('JSON.stringify({game,draft})'),before);assert.match(h.elements.get('#bankAnnouncements').innerHTML,/<textarea[^>]* disabled/);
  h.run('E.submit(game,1,E.chooseBot(game,1));renderHistory(currentView())');
@@ -89,13 +92,13 @@ test('locked and stale controls cannot edit, owner-only half-ready drafts restor
 
 test('guest same-month state refresh preserves private edits while new sessions and drafts reject old callbacks',()=>{
  const h=fresh();h.run('view=E.publicState(game,1);game=null;newDraft(currentView());render()');
- enter(h,'Unstaged guest announcement 🏦','shareholders');click(h,'announcementPreview');
+ enter(h,'Unstaged guest announcement 🏦','shareholders');
  const unchanged=h.run('JSON.stringify(draft)'),oldStage=h.elements.get('#announcementStage').listeners.click;
  h.run('view=JSON.parse(JSON.stringify(view));view.rival.submitted=true;render()');
  assert.equal(h.elements.get('#announcementText').value,'Unstaged guest announcement 🏦');assert(h.run('pendingAnnouncementEdits(currentView())'));assert.equal(h.run('JSON.stringify(draft)'),unchanged);
  oldStage();assert.equal(h.run('draft.announcement'),undefined,'Detached pre-refresh callback cannot stage');
- click(h,'announcementPreview');click(h,'announcementStage');assert.equal(h.run('draft.announcement.text'),'Unstaged guest announcement 🏦');
- enter(h,'Another private edit');click(h,'announcementPreview');const priorConnectionStage=h.elements.get('#announcementStage').listeners.click;
+ click(h,'announcementStage');assert.equal(h.run('draft.announcement.text'),'Unstaged guest announcement 🏦');
+ enter(h,'Another private edit');const priorConnectionStage=h.elements.get('#announcementStage').listeners.click;
  h.run('featureConnectionGeneration++');priorConnectionStage();assert.equal(h.run('draft.announcement.text'),'Unstaged guest announcement 🏦');
  h.run('render()');assert.equal(h.elements.get('#announcementText').value,'Unstaged guest announcement 🏦','New connection restores only the explicitly staged text');
  enter(h,'Old campaign text');h.run('newDraft(currentView());render()');assert.equal(h.elements.get('#announcementText').value,'','New draft cannot inherit a previous campaign editor');
