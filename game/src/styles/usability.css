@@ -45,7 +45,7 @@
 .bank-line-style{flex:none;white-space:nowrap;color:var(--muted);font-weight:400}
 .command-bar-actions{margin-left:auto;flex:2 1 15rem;justify-content:flex-end;align-items:center;gap:.4rem .5rem;flex-wrap:wrap;min-width:0}
 .command-bar-actions>#readyState,.command-bar-actions>#linkState,#gameScreen .command-bar-actions .btn{white-space:nowrap}
-.command-bar .headline-grid{display:grid;grid-template-columns:repeat(4,minmax(max-content,1fr));gap:.2rem 1.1rem;flex:0 0 auto}
+.command-bar .headline-grid{display:grid;grid-template-columns:repeat(4,max-content);gap:.2rem 1.1rem;flex:0 0 auto}
 .command-bar .headline-grid .summary{padding:0;border:0;border-radius:0;background:none;min-height:0;overflow:visible;box-shadow:none}
 .command-bar .headline-grid .summary::after{position:static;display:block;margin-top:.25rem}
 .command-bar .headline-grid .summary span{font-size:.72rem;letter-spacing:.04em;white-space:nowrap;color:#566a80}
@@ -68,7 +68,7 @@
 @media(max-width:900px){
  .command-bar-row{gap:.5rem}
  .command-bar-actions{margin-left:0;flex-basis:100%;justify-content:flex-start}
- .command-bar .headline-grid{flex-basis:100%}
+ .command-bar .headline-grid{flex-basis:100%;grid-template-columns:repeat(4,minmax(max-content,1fr))}
 }
 .workspace-nav .workspace-destinations{align-items:center;gap:.5rem}
 @media(min-width:901px){
@@ -81,14 +81,15 @@
  #gameScreen .readybar{flex-wrap:nowrap}
  #gameScreen .readybar>div:first-child{min-width:0;flex:1 1 auto}
  #gameScreen .readybar .row{flex:0 0 auto}
- #gameScreen .readybar>.small{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ /* The reason Ready is blocked wraps instead of being cut off. */
+ #gameScreen .readybar>.small{flex:0 1 auto;min-width:9rem;max-width:24rem}
  .workspace-nav .workspace-destinations>#gameHelpOpen{align-self:center}
 }
 .command-bar .summary-more>summary{line-height:1.15}
 /* Campaign controls shrink to a single compact row. Setup, lobby and results
    keep full-size buttons; only the persistent framing is reduced. */
 @media(min-width:901px){
- #gameScreen .readybar{padding:0;min-height:0}
+ #gameScreen .readybar{padding:.45rem .75rem;min-height:0}
  #gameScreen .command-bar-actions .btn,#gameScreen .readybar .btn,.workspace-nav #gameHelpOpen{
   padding:.32rem .6rem;min-height:0;line-height:1.25}
  .workspace-nav #workspaceTabs .workspace-tab{min-height:0}
@@ -118,7 +119,7 @@
    descriptions, but the oversized controls and padding are campaign chrome at
    every width. */
 @media(max-width:900px){
- #gameScreen .readybar{padding:0;min-height:0}
+ #gameScreen .readybar{padding:.45rem .75rem;min-height:0}
  #gameScreen .command-bar-actions .btn,#gameScreen .readybar .btn,.workspace-nav #gameHelpOpen{
   padding:.32rem .6rem;min-height:0;line-height:1.25}
  .workspace-nav .workspace-groups button{padding:.3rem .5rem}
