@@ -360,3 +360,9 @@
 .announcement-details>summary .small{font-weight:400}
 /* Executive overview: cards keep their own height instead of stretching to the taller column (no blank band around the chart). */
 .situation-grid{align-items:start}
+/* Core city map cards: value and facilities as label-over-number columns, status on its own row, so nothing spills past the card. */
+.market-node .node-meta{display:grid;grid-template-columns:auto auto;justify-content:start;gap:2px 10px;color:#566a80;font-size:.56rem;line-height:1.25}
+.market-node .node-meta>span{min-width:0;white-space:nowrap}
+.market-node .node-meta small{display:block;font-size:inherit;letter-spacing:.02em}
+.market-node .node-meta .node-status{grid-column:1/-1;font-weight:700;color:#31425a}
+@media(min-width:1200px){.market-workbench .market-node{width:112px}.market-workbench .node-meta{font-size:.56rem}.market-workbench .map-board{min-height:600px}}
