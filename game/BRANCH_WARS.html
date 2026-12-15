@@ -667,6 +667,10 @@ html{background:#e9eef5}body{color:var(--ink);background:radial-gradient(circle 
 .resolution-alert{padding:6px 10px;border-left:3px solid #b45309;background:#fff7e8;color:#6b3b07}
 .resolution-report-title{display:block;margin-top:14px}
 .resolution-actions{position:sticky;bottom:-22px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 -22px -22px;padding:12px 22px;background:inherit;border-top:1px solid #d5deea}
+/* Core Overview: the optional announcement editor is collapsed under a standard small section heading. */
+.announcement-panel{margin-top:0}
+.announcement-heading{display:inline;margin:0 .75rem 0 0;font-size:1rem;letter-spacing:.08em;color:#31425a}
+.announcement-details>summary .small{font-weight:400}
 </style>
 <style id="market-office-ui">/* Contextual desks use the game's type, controls and bank accent. */
 .market-workbench{grid-template-columns:minmax(0,1.12fr) minmax(430px,1fr);align-items:start}
@@ -982,9 +986,10 @@ body.game-interface-active .shell>.mast{display:none}
     <section class="panel workspace-view" id="peopleWorkspace" data-workspace="workforce"><div id="peopleNavigation"></div><div id="peopleAllocationMount"></div><div id="peopleOverview"></div><div id="peopleRecruitment"></div><div id="departmentPanel" class="hidden"></div><div id="workforcePanel"></div></section>
     <section class="panel workspace-view active" data-workspace="overview"><div class="macro-grid"><div class="macro-cell"><span>ECONOMIC REGIME</span><b id="macroName"></b><div id="macroText" class="micro muted"></div></div><div class="macro-cell"><span>POLICY RATE</span><b id="macroRate"></b></div><div class="macro-cell"><span>LOAN DEMAND</span><b id="macroDemand"></b></div><div class="macro-cell"><span>DEPOSIT PRESSURE</span><b id="macroDeposits"></b></div><div class="macro-cell"><span>CREDIT RISK</span><b id="macroCredit"></b></div></div><section id="monetaryPolicyDesk" hidden aria-label="Federal Funds and bank treasury"></section></section>
 
-    <section class="panel workspace-view active" data-workspace="overview"><div id="bankFinancialOverview"></div><div id="bankAnnouncements"></div></section>
     <section class="panel workspace-view active hidden" id="recoveryWorkspace" data-workspace="overview"><div id="bankRecoveryMount"></div></section>
     <section class="panel workspace-view active" data-workspace="overview"><div class="section-head"><div><h2>EXECUTIVE OVERVIEW</h2><span class="small muted">Enterprise momentum, balance-sheet pressure, and operating identity at a glance.</span></div><span id="scoreGap" class="small"></span></div><div class="situation-grid"><div class="intel-card chart-card"><h3>ENTERPRISE VALUE · CAMPAIGN TREND</h3><div id="trendChart"></div><div id="operatingReport" class="operating-preview"></div></div><div class="intel-stack"><div id="portfolioIntel" class="intel-card"></div><div id="doctrineIntel" class="intel-card"></div></div></div></section>
+    <section class="panel workspace-view active" data-workspace="overview"><div id="bankFinancialOverview"></div></section>
+    <section class="panel workspace-view active overview-announcements" data-workspace="overview"><div id="bankAnnouncements"></div></section>
     <section id="operationsWorkspace" class="workspace-view operations-workspace" data-workspace="operations" aria-label="Operations workspaces">
       <section class="panel plan-budget-panel" aria-label="Shared monthly spending"><div id="planBudget" class="plan-budget" aria-live="polite"></div></section>
       <div class="panel operations-navigation">
@@ -25319,19 +25324,25 @@ function renderBankAnnouncements(v){
   announcementEditor={...announcementEditorContext(v),owner:v.me.id,cycle:v.cycle,resolution:v.resolutionId,stamp,audience:staged?.audience||'public',text:staged?.text||'',review:null,notice:'',revision:announcementEditor.revision};
  }
  const revision=++announcementEditor.revision,disabled=locked?' disabled':'',state=announcementEditor;
- mount.innerHTML='<section class="financial-explanation" aria-labelledby="announcementTitle"><h2 id="announcementTitle">BANK ANNOUNCEMENTS</h2><p class="small">Send a joke or a statement to the public or your shareholders. Published statements appear first in the next round’s results for both players. They have no cost or gameplay effect.</p>'+ 
+ // Core keeps this optional, no-effect editor one click away (collapsed) so it
+ // does not sit between the key numbers; Expanded gives it its own page.
+ const wasOpen=!expanded&&!!mount.querySelector?.('details.announcement-details')?.open,open=wasOpen||pendingAnnouncementEdits(v);
+ const audienceName=staged?.audience==='shareholders'?'Shareholders':'Public',summaryState=staged?(locked?'locked in plan':'staged')+' · '+audienceName:locked?'none in the locked plan':'none staged';
+ const intro='<p class="small">Send a joke or a statement to the public or your shareholders. Published statements appear first in the next month’s results for both players. They have no cost or gameplay effect.</p>';
+ mount.innerHTML=(expanded?'<section class="financial-explanation" aria-labelledby="announcementTitle"><h2 id="announcementTitle">BANK ANNOUNCEMENTS</h2>'+intro:
+  '<section class="financial-explanation announcement-panel" aria-labelledby="announcementTitle"><details class="announcement-details"'+(open?' open':'')+'><summary><h2 id="announcementTitle" class="announcement-heading">BANK ANNOUNCEMENT</h2> <span class="small muted">Optional · no gameplay effect · '+summaryState+'</span></summary>'+intro)+ 
   '<p id="announcementStatus" class="small" role="status"></p><div id="announcementStaged" class="notice"'+(staged?'':' hidden')+' style="white-space:pre-wrap;overflow-wrap:anywhere"></div>'+ 
   (expanded?'<fieldset class="interface-announcement-audience"><legend>Audience</legend><input type="hidden" id="announcementAudience"><button type="button" class="btn" data-announcement-audience="public"'+disabled+'>Public</button><button type="button" class="btn" data-announcement-audience="shareholders"'+disabled+'>Shareholders</button></fieldset>':'<div class="row"><label for="announcementAudience">Audience <select id="announcementAudience"'+disabled+'><option value="public">Public</option><option value="shareholders">Shareholders</option></select></label></div>')+ 
   '<label for="announcementText">Your announcement</label><textarea id="announcementText" rows="3" aria-describedby="announcementCount announcementPrivacy" style="display:block;width:100%;box-sizing:border-box;resize:vertical"'+disabled+'></textarea>'+ 
   '<p id="announcementCount" class="micro"></p><p id="announcementPrivacy" class="micro">Private until both plans resolve. Preview checks your exact text; Stage adds it to this month’s plan. Mark Ready locks it with your other instructions.</p>'+ 
-  '<div class="workbench-toolbar"><button type="button" class="btn" id="announcementPreview"'+disabled+'>Preview</button><button type="button" class="btn" id="announcementStage" disabled>Stage announcement</button><button type="button" class="btn" id="announcementEdit"'+(locked||!staged?' disabled':'')+'>Edit staged</button><button type="button" class="btn" id="announcementRemove"'+(locked||!staged?' disabled':'')+'>Remove announcement</button><button type="button" class="btn" id="announcementDiscard"'+disabled+'>Discard edits</button></div>'+ 
-  '<div id="announcementExactPreview" class="notice" hidden style="white-space:pre-wrap;overflow-wrap:anywhere"></div></section>';
+  '<div class="workbench-toolbar"><button type="button" class="btn" id="announcementPreview"'+disabled+'>Preview</button><button type="button" class="btn" id="announcementStage" disabled>Stage announcement</button><button type="button" class="btn" id="announcementEdit"'+(locked||!staged?' disabled':'')+'>Edit staged</button><button type="button" class="btn" id="announcementRemove"'+(locked||!staged?' disabled':'')+'>Remove announcement</button><button type="button" class="btn" id="announcementDiscard"'+(locked||!pendingAnnouncementEdits(v)?' disabled':'')+'>Discard edits</button></div>'+ 
+  '<div id="announcementExactPreview" class="notice" hidden style="white-space:pre-wrap;overflow-wrap:anywhere"></div>'+(expanded?'':'</details>')+'</section>';
  $('#announcementAudience').value=state.audience;$('#announcementText').value=state.text;
  const current=()=>{const now=currentView();return announcementEditor.revision===revision&&announcementEditorCurrent(now)&&!now.me.submitted&&!now.gameOver?now:null;};
  const status=text=>{$('#announcementStatus').textContent=text;state.notice=text;};
  const count=()=>{$('#announcementCount').textContent=E.BankAnnouncements.length(state.text)+' / '+E.BankAnnouncements.MAX_CHARACTERS+' characters';};
  const read=()=>({audience:$('#announcementAudience').value,text:$('#announcementText').value});
- const invalidate=()=>{if(!current())return;Object.assign(state,read());state.review=null;$('#announcementStage').disabled=true;$('#announcementExactPreview').hidden=true;status('Unstaged edits. Preview, then Stage to include this message.');count();};
+ const invalidate=()=>{const now=current();if(!now)return;Object.assign(state,read());state.review=null;$('#announcementStage').disabled=true;$('#announcementDiscard').disabled=!pendingAnnouncementEdits(now);$('#announcementExactPreview').hidden=true;status('Unstaged edits. Preview, then Stage to include this message.');count();};
  count();
  if(staged)$('#announcementStaged').textContent=E.BankAnnouncements.format(v.me,staged);
  status(state.notice||(locked?(staged?'Announcement locked with your submitted plan.':'No announcement in the locked plan.'):(staged?'Staged for this month. You can edit or remove it before Mark Ready.':'No announcement staged.')));

@@ -354,3 +354,7 @@
 .resolution-alert{padding:6px 10px;border-left:3px solid #b45309;background:#fff7e8;color:#6b3b07}
 .resolution-report-title{display:block;margin-top:14px}
 .resolution-actions{position:sticky;bottom:-22px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 -22px -22px;padding:12px 22px;background:inherit;border-top:1px solid #d5deea}
+/* Core Overview: the optional announcement editor is collapsed under a standard small section heading. */
+.announcement-panel{margin-top:0}
+.announcement-heading{display:inline;margin:0 .75rem 0 0;font-size:1rem;letter-spacing:.08em;color:#31425a}
+.announcement-details>summary .small{font-weight:400}
