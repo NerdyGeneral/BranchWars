@@ -1503,8 +1503,9 @@ mix, research specialization, and the economic regime each cycle.
 
 SOLO VS CORPORATE AI
 Runs entirely inside the browser. The market stays paused until you are ready.
-When you mark Ready, the rival chooses its plan on your computer; in the
-Expanded edition the page says so and may pause for a few seconds.
+When you mark Ready, the rival chooses its plan on your computer. In the
+Expanded edition this can take a few seconds; the page says so and stays
+usable while the rival plans in the background.
 No network, server, Python, PowerShell, installation, or firewall permission.
 
 PASS & PLAY

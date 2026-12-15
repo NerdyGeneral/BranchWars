@@ -180,7 +180,7 @@ function renderProjects(v){
  renderCampaignBuff(v);renderWorkforce(v)
 }
 function renderReady(v){
- if(typeof expandedInterfaceEnabled==='function'&&expandedInterfaceEnabled(v)){const review=monthlyPlanReview(v);$('#readyBtn').disabled=!!v.me.submitted||!!v.gameOver||review.blockers.length>0;$('#recallBtn').classList.toggle('hidden',!v.me.submitted||v.rival.submitted||v.gameOver);$('#submitMsg').textContent=v.me.submitted?'Plan locked. Waiting for the other institution.':review.blockers.length?review.blockers[0].text:'Required decisions complete. Review your warnings, then mark Ready.';renderExpandedInterface(v,review);return;}
+ if(typeof expandedInterfaceEnabled==='function'&&expandedInterfaceEnabled(v)){const review=monthlyPlanReview(v),planning=typeof rivalIsPlanning==='function'&&rivalIsPlanning();$('#readyBtn').disabled=planning||!!v.me.submitted||!!v.gameOver||review.blockers.length>0;$('#recallBtn').classList.toggle('hidden',!v.me.submitted||v.rival.submitted||v.gameOver);$('#submitMsg').textContent=planning?rivalPlanningText():v.me.submitted?'Plan locked. Waiting for the other institution.':review.blockers.length?review.blockers[0].text:'Required decisions complete. Review your warnings, then mark Ready.';renderExpandedInterface(v,review);return;}
  const review=monthlyPlanReview(v),pool=review.unallocated;
  if(typeof renderCoreSpendable==='function')renderCoreSpendable(v);
  // Every spending edit changes the strategy action token and its available budget.
@@ -196,10 +196,11 @@ function renderReady(v){
   $('#operatingPreview').innerHTML='<p class="notice">Choose a valid focus market before comparing operating forecasts. Your draft has not been changed.</p>';
   $('#planBudget').innerHTML='<span>Spending review paused · choose a valid focus market.</span>';
  }
- $('#readyBtn').disabled=!!v.me.submitted||!!v.gameOver||review.blockers.length>0;
+ const planning=typeof rivalIsPlanning==='function'&&rivalIsPlanning();
+ $('#readyBtn').disabled=planning||!!v.me.submitted||!!v.gameOver||review.blockers.length>0;
  $('#recallBtn').classList.toggle('hidden',!v.me.submitted||v.rival.submitted||v.gameOver);
  const quote=review.quote,overBudget=quote&&(quote.discretionaryRemaining??quote.remaining)<0;
- $('#submitMsg').textContent=v.me.submitted?'PLAN LOCKED // WAITING FOR RIVAL':v.gameOver?'Campaign ended. Planning is read-only.':overBudget?
+ $('#submitMsg').textContent=planning?rivalPlanningText():v.me.submitted?'PLAN LOCKED // WAITING FOR RIVAL':v.gameOver?'Campaign ended. Planning is read-only.':overBudget?
   (quote.discretionaryRemaining!==undefined?`Optional commitments ${money(quote.discretionaryCommitments)} exceed available cash or capital room. Existing obligations ${money(quote.mandatoryObligations)} remain owed; reduce optional spending.`:`This plan commits ${money(quote.total)} but ${v.campaignRulesVersion===1?money(quote.capitalBudget)+' is available within capital limits':'only '+money(quote.cash)+' is available'}. Reduce funding, initiatives, hiring or the competitive action.`):
   review.blockers.length?review.blockers[0].text:'Required decisions complete. Review optional warnings, then mark ready; the month waits for both institutions.';
  $('#submitMsg').className='small '+(review.blockers.length?'bad':'muted');

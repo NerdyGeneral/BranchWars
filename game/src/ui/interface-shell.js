@@ -289,7 +289,7 @@ function renderInterfaceReview(v,route,mount,review,f){
   mount.querySelectorAll('[data-interface-recurring]').forEach(button=>button.onclick=()=>{if(interfaceCurrent(token,false))interfaceNavigate({workspace:'reports',view:button.dataset.interfaceRecurring});});return;
  }
  interfaceMountPanel('submitMsg','interfaceSubmitMessage');interfaceMountPanel('readyBtn','interfaceSubmitActions');interfaceMountPanel('recallBtn','interfaceSubmitActions');
- $('#readyBtn').textContent='Ready for month '+v.cycle;$('#readyBtn').disabled=locked||review.blockers.length>0;$('#recallBtn').textContent='Recall plan';$('#recallBtn').classList.toggle('hidden',!v.me.submitted||v.rival.submitted||v.gameOver);
+ $('#readyBtn').textContent='Ready for month '+v.cycle;$('#readyBtn').disabled=locked||review.blockers.length>0||typeof rivalIsPlanning==='function'&&rivalIsPlanning();$('#recallBtn').textContent='Recall plan';$('#recallBtn').classList.toggle('hidden',!v.me.submitted||v.rival.submitted||v.gameOver);
  mount.onclick=event=>{if(!interfaceCurrent(token,false))return;const b=event.target.closest('button');if(!b)return;
   if(b.hasAttribute('data-interface-edit'))interfaceNavigate(interfaceChangeRoute(v,rows[Number(b.dataset.interfaceEdit)]));
   if(b.hasAttribute('data-interface-remove')&&interfaceCurrent(token)&&JSON.stringify(draft)===stamp){const now=currentView(),row=rows[Number(b.dataset.interfaceRemove)];if(row&&interfaceRestorePlanRow(now,row))renderReady(currentView());}

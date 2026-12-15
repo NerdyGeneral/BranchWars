@@ -86,15 +86,48 @@ function validateFacilitySubmission(v,plan){
  const lifecycle=E.lifecycleInstructionQuote(v,v.me,plan);
  if(!lifecycle.status.eligible)throw Error(lifecycle.status.reason);
 }
-async function submitPlan(){try{const v=currentView();requireDepartmentPeer(v);validateFacilitySubmission(v,draft);if(!planReady(v))throw Error('Complete the focus, decision, and staff allocation first.');const plan=JSON.parse(JSON.stringify(draft)),oldCycle=v.cycle;if(p2pRole==='guest'){if(gh.active){const session=gh,sourceView=view;if(await ghCommitPlan(plan)===false||gh!==session||!session.active||view!==sourceView||view.cycle!==oldCycle)return}else send(turnMessage('plan',{plan}));view.me.submitted=true;render();$('#submitMsg').textContent=gh.active?'SEALED COMMITMENT SENT // PLAN REVEALS AFTER RIVAL LOCKS':'PLAN SENT // WAITING FOR HOST CONFIRMATION';clearTimeout(planAckTimer);const ackMs=gh.active?30000:lan.active?18000:10000;planAckTimer=setTimeout(()=>{planAckTimer=null;if(view&&view.me&&view.me.submitted){if(gh.active){ghCheckpoint();$('#submitMsg').textContent='DELIVERY DELAYED // Your sealed plan is retained and queued. Keep this tab open; use RETRY REPOSITORY LINK. Do not submit a different plan.';setConnection('REPOSITORY DELAYED // SEALED PLAN RETAINED','warn');return}view.me.submitted=false;ghPendingPlan=null;render();$('#submitMsg').textContent='THE HOST NEVER CONFIRMED THIS PLAN. Check the connection status and mark Ready again.';const label=gh.active?'REPOSITORY LINK':lan.active?'LAN LINK':'DIRECT LINK';setConnection(`${label} UNCONFIRMED // The host did not acknowledge the plan.`,'bad')}},ackMs);return}if(game.mode==='ai'&&!game.players[1-seat].submitted){if(rivalPlanning)return;const session=game;await showRivalPlanning();if(game!==session||game.cycle!==oldCycle||game.players[seat].submitted){endRivalPlanning();return}}E.submit(game,seat,plan);rivalPlanning=false;if(['p2p','lan'].includes(game.mode)){syncPeers();return}saveLocal();if(game.mode==='hotseat'){if(game.cycle===oldCycle&&!game.gameOver)showPrivacy(1-seat,`PASS COMPUTER TO ${game.players[1-seat].name}`,`${game.players[seat].name}'s operating plan is sealed.`);else showPrivacy(0,game.gameOver?'FINAL RESULTS READY':`CYCLE ${oldCycle} RESOLVED`,game.gameOver?'Pass the computer back to Institution One.':'Pass the computer back to Institution One to review the simulation.')}else render()}catch(e){endRivalPlanning();$('#submitMsg').textContent=e.message}}
-// Solo vs AI: the rival plans inside E.submit on this page's only thread, which
-// takes seconds in Expanded campaigns. Say so, and let it paint, before the pause.
+async function submitPlan(){try{const v=currentView();requireDepartmentPeer(v);validateFacilitySubmission(v,draft);if(!planReady(v))throw Error('Complete the focus, decision, and staff allocation first.');const plan=JSON.parse(JSON.stringify(draft)),oldCycle=v.cycle;if(p2pRole==='guest'){if(gh.active){const session=gh,sourceView=view;if(await ghCommitPlan(plan)===false||gh!==session||!session.active||view!==sourceView||view.cycle!==oldCycle)return}else send(turnMessage('plan',{plan}));view.me.submitted=true;render();$('#submitMsg').textContent=gh.active?'SEALED COMMITMENT SENT // PLAN REVEALS AFTER RIVAL LOCKS':'PLAN SENT // WAITING FOR HOST CONFIRMATION';clearTimeout(planAckTimer);const ackMs=gh.active?30000:lan.active?18000:10000;planAckTimer=setTimeout(()=>{planAckTimer=null;if(view&&view.me&&view.me.submitted){if(gh.active){ghCheckpoint();$('#submitMsg').textContent='DELIVERY DELAYED // Your sealed plan is retained and queued. Keep this tab open; use RETRY REPOSITORY LINK. Do not submit a different plan.';setConnection('REPOSITORY DELAYED // SEALED PLAN RETAINED','warn');return}view.me.submitted=false;ghPendingPlan=null;render();$('#submitMsg').textContent='THE HOST NEVER CONFIRMED THIS PLAN. Check the connection status and mark Ready again.';const label=gh.active?'REPOSITORY LINK':lan.active?'LAN LINK':'DIRECT LINK';setConnection(`${label} UNCONFIRMED // The host did not acknowledge the plan.`,'bad')}},ackMs);return}if(game.mode==='ai'&&!game.players[1-seat].submitted){if(rivalIsPlanning())return;const session=game,stale=()=>game!==session||game.cycle!==oldCycle||game.players[seat].submitted;await showRivalPlanning();if(stale()){endRivalPlanning();return}const resolved=await submitInPlanningWorker(seat,plan);if(stale()){endRivalPlanning();return}if(resolved){for(const key of Object.keys(game))delete game[key];Object.assign(game,resolved)}else E.submit(game,seat,plan)}else E.submit(game,seat,plan);rivalPlanning=null;if(['p2p','lan'].includes(game.mode)){syncPeers();return}saveLocal();if(game.mode==='hotseat'){if(game.cycle===oldCycle&&!game.gameOver)showPrivacy(1-seat,`PASS COMPUTER TO ${game.players[1-seat].name}`,`${game.players[seat].name}'s operating plan is sealed.`);else showPrivacy(0,game.gameOver?'FINAL RESULTS READY':`CYCLE ${oldCycle} RESOLVED`,game.gameOver?'Pass the computer back to Institution One.':'Pass the computer back to Institution One to review the simulation.')}else render()}catch(e){endRivalPlanning();$('#submitMsg').textContent=e.message}}
+// Solo vs AI: the rival's plan takes seconds to choose in Expanded campaigns.
+// Say so, and let it paint, before handing the month to the planning worker.
+function rivalIsPlanning(){return !!game&&rivalPlanning===game}
+function rivalPlanningText(){return `Your plan is sealed. ${game.players[1-seat].name} is planning its month; this can take a few seconds.`}
 function showRivalPlanning(){
- rivalPlanning=true;$('#readyBtn').disabled=true;
- $('#submitMsg').textContent=`${game.players[1-seat].name} is planning its month. This can take a few seconds.`;
+ rivalPlanning=game;$('#readyBtn').disabled=true;
+ $('#submitMsg').textContent=rivalPlanningText();
  return new Promise(resolve=>{let done=false;const go=()=>{if(!done){done=true;setTimeout(resolve,0)}};requestAnimationFrame(go);setTimeout(go,100)});
 }
-function endRivalPlanning(){if(!rivalPlanning)return;rivalPlanning=false;$('#readyBtn').disabled=false}
+function endRivalPlanning(){const active=rivalIsPlanning();rivalPlanning=null;if(active)$('#readyBtn').disabled=false}
+// The rival's plan and the month's resolution run in a background worker built
+// from this page's own engine script, so the page stays usable while the rival
+// plans. The worker runs the same E.submit on an exact structured copy of the
+// campaign, so the outcome is identical; the copy is adopted only if the same
+// campaign is still waiting on the same month. Engine errors are reported as
+// usual. Without a worker (or if it cannot start) this resolves to null and the
+// page submits the month itself.
+function planningWorker(){
+ if(planningWorkerState!==null)return planningWorkerState;
+ planningWorkerState=false;
+ try{
+  const engine=document.getElementById('engine');
+  if(typeof Worker!=='function'||typeof Blob!=='function'||!engine||!URL.createObjectURL)return false;
+  const relay=';self.onmessage=e=>{const {game,seat,plan}=e.data;try{self.BWEngine.submit(game,seat,plan)}catch(error){self.postMessage({error:String(error&&error.message||error)});return}try{self.postMessage({game})}catch(error){self.postMessage({unavailable:true})}};';
+  const worker=new Worker(URL.createObjectURL(new Blob([engine.textContent,relay],{type:'text/javascript'})));
+  // A worker that cannot load, run or answer is retired and the page submits the month itself.
+  const retire=()=>{worker.terminate();planningWorkerState=false;const pending=planningRequest;planningRequest=null;if(pending)pending.resolve(null)};
+  worker.onmessage=e=>{const pending=planningRequest,data=e.data||{};planningRequest=null;if(!pending)return;if(data.unavailable){retire();pending.resolve(null)}else if(data.error!==undefined)pending.reject(Error(data.error));else pending.resolve(data.game)};
+  worker.onerror=e=>{if(e&&e.preventDefault)e.preventDefault();retire()};
+  worker.onmessageerror=retire;
+  planningWorkerState=worker;
+ }catch(error){planningWorkerState=false}
+ return planningWorkerState;
+}
+function submitInPlanningWorker(index,plan){
+ const worker=planningWorker();if(!worker)return Promise.resolve(null);
+ return new Promise((resolve,reject)=>{
+  planningRequest={resolve,reject};
+  try{worker.postMessage({game,seat:index,plan})}catch(error){planningRequest=null;worker.terminate();planningWorkerState=false;resolve(null)}
+ });
+}
 function recallPlan(){try{requireDepartmentPeer(currentView());if(p2pRole==='guest'){send(turnMessage('recall'));if(gh.active&&ghPendingPlan){ghPendingPlan.recallRequested=true;ghCheckpoint()}clearTimeout(planAckTimer);planAckTimer=null;$('#submitMsg').textContent='RECALL REQUESTED // WAITING FOR HOST CONFIRMATION';return}const other=game.players[1-seat];if(game.players[seat].submitted&&!other.submitted)game.players[seat].submitted=null;if(['p2p','lan'].includes(game.mode))syncPeers();else{saveLocal();render()}}catch(e){toast(e.message)}}
 function renderFinal(v){show('#gameOver');const winner=v.winnerId;const failedName=v.failedId?(v.failedId===v.me.id?v.me.name:v.rival.name):'';$('#winnerText').textContent=v.endReason==='receivership'?(!winner?'BOTH INSTITUTIONS FAILED. THE REGULATOR CLOSED THE MARKET.':`${failedName?failedName+' WAS PLACED INTO RECEIVERSHIP. ':''}${winner===v.me.id?v.me.name:v.rival.name} ASSUMED THE FRANCHISE.`):(!winner?'THE CAMPAIGN ENDS IN A DEAD HEAT.':`${winner===v.me.id?v.me.name:v.rival.name} WINS THE MARKET WAR.`);$('#winnerText').className=v.endReason==='receivership'?'bad':'';$('#endingNote').textContent=v.endReason==='receivership'?`Receivership ends a campaign immediately: ${v.receivershipCycles} consecutive cycles below a 2% capital ratio.`:'The campaign ends only through receivership, total market domination, or a hostile buyout.';
   // Accounting pilots resolve failed institutions without awarding a free
