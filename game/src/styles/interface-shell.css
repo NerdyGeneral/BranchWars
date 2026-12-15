@@ -12,7 +12,7 @@ body.game-interface-active .shell>.mast{display:none}
 #expandedInterface h2{font-size:18px;margin:0 0 10px;font-weight:600}
 #expandedInterface h3{font-size:15px;margin:0 0 8px}
 #expandedInterface p{margin:7px 0 12px;overflow-wrap:anywhere}
-#expandedInterface .small,#expandedInterface .micro,#expandedInterface small{color:#607289;line-height:1.5}
+#expandedInterface .small,#expandedInterface .micro,#expandedInterface small{color:#55677d;line-height:1.5}
 #expandedInterface .small{font-size:13px}#expandedInterface .micro,#expandedInterface small{font-size:12px}
 #expandedInterface .good{color:#176b55}#expandedInterface .bad{color:#a62c39}#expandedInterface .warn{color:#825a19}
 #expandedInterface button,#expandedInterface input,#expandedInterface select,#expandedInterface textarea{font:inherit}
