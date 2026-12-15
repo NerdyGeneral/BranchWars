@@ -433,6 +433,19 @@ function basePlan(g, p) {
     E.submit(loaded, 1, E.chooseBot(loaded, 1));
     assert.equal(loaded.cycle, 2, 'the unsealed seat chooses again and the month resolves');
   }
+  {
+    // Market ids and facility models become markup ids, classes and attribute
+    // values, so a peer view or save file must use plain identifiers.
+    const g = fresh();
+    E.validateTerritoryKeys(E.publicState(g, 1));
+    const save = JSON.parse(JSON.stringify(g)), first = Object.keys(save.territories)[0];
+    save.territories['x"><img src=x onerror=alert(1)>'] = save.territories[first];
+    delete save.territories[first];
+    assert.throws(() => E.migrateCampaign(save), /Invalid market map/, 'a save whose market id carries markup is refused');
+    const view = E.publicState(g, 1);
+    Object.values(view.territories)[0].facilityModels = ['retail', 'x"><img src=x>'];
+    assert.throws(() => E.validateTerritoryKeys(view), /Invalid market map/, 'a peer view naming an unknown facility model is refused');
+  }
 }
 for (const [key, def] of Object.entries(E.PROJECTS)) {
   if (!def.legacy) continue;
