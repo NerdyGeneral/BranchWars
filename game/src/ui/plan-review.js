@@ -88,7 +88,25 @@ function monthlyPlanReview(v,plan=draft){
   const problem=blockers.find(x=>x.id==='agency-plan');if(problem)problem.groupDesk='agency';
   if(agency&&(p.agency.status==='active'||plan.agencyPolicy?.launch)&&agency.professional.phase!=='authorized')warnings.push({id:'agency-permission',title:'Agency delivery is not yet authorized',text:agency.professional.phase==='registration pending'?'Registration becomes ready in month '+agency.professional.readyCycle+'. Funded salaries and overhead still apply; no covers can be serviced before then.':'Registration or producer credentials are missing or overdue. Review qualified roles and maintenance. Ordinary Business bankers do not replace agency producers.',tab:'group',groupDesk:'agency',target:'#agencyDesk'});
  }
+ const capital=capitalReviewWarning(v);if(capital)warnings.push(capital);
  return {blockers,warnings,quote,project,lifecycle,functions,unallocated};
+}
+// Display only: where the capital ratio sits against the floor of its current
+// regulatory tier (the public tier table). Never changes state or the plan.
+function capitalCushion(v,p=v.me){
+ const tiers=v.capitalTiers||[],tier=p?.capitalTier,ratio=Number(p?.capitalRatio);
+ if(!tier||!Number.isFinite(ratio))return null;
+ const index=tiers.findIndex(t=>t.key===tier.key),below=index>=0?tiers[index+1]||null:null,floor=Number.isFinite(tier.min)?tier.min:null;
+ const plain=name=>String(name||'').charAt(0)+String(name||'').slice(1).toLowerCase();
+ return {ratio,tier,below,floor,healthy:tiers[0]||null,near:!!below&&floor!==null&&ratio<floor+1.5,plain};
+}
+function capitalReviewWarning(v){
+ const c=capitalCushion(v);if(!c||(c.tier.key==='strong'&&!c.near))return null;
+ const pct=x=>Number(x).toFixed(1)+'%',levers=' Slower loan growth (Lending standards) and less optional spending protect the ratio.';
+ const drop=c.near?' Below '+pct(c.floor)+' it becomes '+c.plain(c.below.name)+': '+c.below.text:'';
+ if(c.tier.key==='strong')return {id:'capital',title:'Capital is close to '+c.plain(c.below.name),text:'Capital ratio '+pct(c.ratio)+'.'+drop+levers,tab:'operations',desk:'funding',target:'#lendingPolicies'};
+ const restore=c.healthy&&Number.isFinite(c.healthy.min)?' Restrictions lift at '+pct(c.healthy.min)+' or above.':'';
+ return {id:'capital',title:'Capital: '+c.plain(c.tier.name),text:'Capital ratio '+pct(c.ratio)+'. '+c.tier.text+drop+restore+levers,tab:'operations',desk:'funding',target:'#lendingPolicies'};
 }
 function navigatePlanReview(item){
  if(typeof expandedInterfaceEnabled==='function'&&expandedInterfaceEnabled(currentView()))return interfaceNavigate(item);

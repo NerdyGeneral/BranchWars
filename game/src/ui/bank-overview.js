@@ -17,7 +17,7 @@ function bankFinancialOverview(v,review){
 function bankAttentionItems(v,review,financial){
  const p=v.me,rows=[],add=(id,kind,title,text,tab,target,extra={})=>rows.push({id,kind,title,text,tab,target,...extra});
  for(const row of review.warnings)add(row.id,'watch',row.title,row.text,row.tab,row.target,{desk:row.desk,peopleDesk:row.peopleDesk,workspace:row.workspace,view:row.view,context:row.context,functionId:row.functionId,officeId:row.officeId});
- if(p.capitalTier?.key!=='strong'&&p.capitalTier)add('capital','watch',p.capitalTier.name,
+ if(p.capitalTier?.key!=='strong'&&p.capitalTier&&!review.warnings.some(row=>row.id==='capital'))add('capital','watch',p.capitalTier.name,
   'Current bank capital ratio '+Number(p.capitalRatio).toFixed(1)+'%. '+(p.capitalTier.text||'Review funding, capital and exposure before expanding.'),'operations','#operatingPreview',{desk:'forecast'});
  if(p.distress>0)add('distress','watch','Institutional failure risk',p.distress+' of '+v.receivershipCycles+' critical months recorded. A positive cash balance does not establish solvency.','overview','#bankRecoveryMount');
  if(financial.protection?.remaining<0&&!review.blockers.some(row=>row.id==='facilities'))add('protected-room','watch','Protected spending room is negative',overviewDollars(-financial.protection.remaining)+' exceeds the protected cash envelope. Review commitments and your explicit reserve settings.','operations','#planBudget',{desk:'forecast'});
