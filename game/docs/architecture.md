@@ -297,6 +297,7 @@ existing paired elimination, without changing legacy worksheet output shapes.
 - Validate rules before adopting snapshots, first views or restored checkpoints.
 - Late, duplicate, stale, malformed and out-of-order messages must not duplicate settlement or reveal private plans.
 - Keep credentials out of reports, exports and public state.
+- The host drops `rivalCash` from every trend month in the guest's state message (`syncPeers`), because rival cash is hidden from each seat. `publicState` still carries it so frozen legacy views stay comparable.
 - Distinguish drafts, submitted plans, resolved results and persistence checkpoints. Neither UI rendering nor retry may perform a second financial action.
 - Treat peer and imported plans as untrusted: catalogue names are own keys only (`Object.hasOwn`), plans are size-bounded, and `submit` resolves a month atomically, restoring the pre-seal campaign if any step throws. `submit` accepts only the top-level plan fields listed in `PLAN_FIELDS` ([session](../src/engine/session.js)); a new plan instruction must be added there, or every submission carrying it is refused.
 
