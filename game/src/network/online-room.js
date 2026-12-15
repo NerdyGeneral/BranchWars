@@ -14,8 +14,8 @@ const OnlineRoom=(()=>{
  const T_JOIN=1,T_ACCEPT=2,T_REFUSE=3,T_KNOCK=4,T_DATA=5,T_ACK=6,T_BYE=7,F_FIRST=1,F_LAST=2,F_GZIP=4;
  // 24 000 payload bytes become a ~32 KB event: every default relay accepted
  // 60 KB events and an unpaced burst of twelve when measured.
- const CHUNK_BYTES=24000,WINDOW=8,RECEIVE_AHEAD=64,FANOUT=2;
- const RTO_MS=2500,RTO_MAX_MS=15000,ACK_DELAY_MS=150,TICK_MS=5000,KEEPALIVE_MS=25000,QUIET_MS=150000,STALL_MS=20000,RESEND_GAP_MS=1000;
+ const CHUNK_BYTES=24000,WINDOW=12,RECEIVE_AHEAD=64,FANOUT=2,VIA_FRESH_MS=60000;
+ const RTO_MS=2500,RTO_MAX_MS=15000,ACK_DELAY_MS=120,TICK_MS=5000,KEEPALIVE_MS=25000,QUIET_MS=150000,STALL_MS=20000,RESEND_GAP_MS=1000;
  const JOIN_RETRY_MS=[3000,5000,8000,12000,17000],CLOSE_WAIT_MS=1500,POOL_LINGER_MS=2000;
  const MAX_MESSAGE_BYTES=4*1024*1024,MAX_PACKED_BYTES=2*1024*1024,MAX_BUFFERED_BYTES=8*1024*1024,GZIP_MIN_BYTES=256;
  const STRANGER_WINDOW_MS=10000,STRANGER_MAX=12,REFUSE_GAP_MS=20000,REFUSE_PER_MINUTE=6,PEER_CACHE=32;
@@ -175,7 +175,8 @@ const OnlineRoom=(()=>{
    ch.dead=true;env.clearTimeout(ch.rtoTimer);env.clearTimeout(ch.ackTimer);ch.unacked.clear();ch.queue.length=0;ch.ahead.clear();ch.parts=null;
    channel=null;env.clearTimeout(tick);tick=null;
   }
-  const rank=ch=>url=>ch.via.get(url)||0;
+  // Relays the rival was heard through recently are known to reach it.
+  const rank=ch=>url=>env.now()-(ch.via.get(url)||-Infinity)<VIA_FRESH_MS?1:0;
   function transmit(ch,packet){
    const now=env.now(),body=new Uint8Array(5+packet.payload.length),again=packet.tries>0;
    if(!packet.first)packet.first=now;
@@ -270,12 +271,13 @@ const OnlineRoom=(()=>{
    if(frame.seq<=ch.cum||ch.ahead.has(frame.seq)){sendAck(ch);return}
    heard(ch,meta&&meta.url);
    ch.ahead.set(frame.seq,{flags:body[0],payload:body.subarray(5)});
-   let completed=false;
-   while(ch.ahead.has(ch.cum+1)){const packet=ch.ahead.get(ch.cum+1);ch.ahead.delete(ch.cum+1);ch.cum++;if(assemble(ch,packet))completed=true}
+   while(ch.ahead.has(ch.cum+1)){const packet=ch.ahead.get(ch.cum+1);ch.ahead.delete(ch.cum+1);ch.cum++;assemble(ch,packet)}
    ch.sinceAck++;
-   // Acknowledge without a timer whenever it matters: background tabs only get
-   // one timer tick a minute.
-   if(completed||ch.ahead.size||ch.sinceAck>=2)sendAck(ch);
+   // Out of order: say what is missing at once. Otherwise coalesce, so a burst
+   // of small messages costs a few acknowledgements rather than one each. Data
+   // we send meanwhile carries the acknowledgement too. (A hidden tab may run
+   // this short timer up to a second late, well inside the sender's timeout.)
+   if(ch.ahead.size||ch.sinceAck>=6)sendAck(ch);
    else if(ch.ackTimer===null)ch.ackTimer=env.setTimeout(()=>{ch.ackTimer=null;if(!ch.dead)sendAck(ch)},ACK_DELAY_MS);
   }
 

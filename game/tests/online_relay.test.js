@@ -145,10 +145,11 @@ test('publishing is paced per relay and a rate-limited relay is rested', async (
   const one = world.net.relays.get('wss://one.test'), events = () => one.frames.filter(f => f.startsWith('["EVENT"')).length;
   const results = [];
   for (let i = 0; i < 24; i++) pool.publish(signed(world.clock)).then(r => results.push(r));
+  assert.equal(R.NORMAL_PROFILE.rate, 4);
   await world.clock.advance(10);
   assert.equal(events(), R.NORMAL_PROFILE.burst, 'a burst goes out at once');
   await world.clock.advance(1000);
-  assert(events() >= 13 && events() <= 15, 'then about four per second: ' + events());
+  assert(events() >= R.NORMAL_PROFILE.burst + 3 && events() <= R.NORMAL_PROFILE.burst + 5, 'then about four per second: ' + events());
   await world.clock.advance(5000);
   assert.equal(events(), 24);
   await world.clock.advance(500);

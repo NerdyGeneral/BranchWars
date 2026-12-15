@@ -21312,7 +21312,7 @@ const OnlineRelay=(()=>{
  // Publishing budget per relay: a token bucket (events per second, burst), a
  // bounded queue, a preference order and optionally the only event kinds it
  // receives. Unknown relays get the normal profile.
- const NORMAL_PROFILE=Object.freeze({rate:4,burst:10,queue:48,priority:0,kinds:null});
+ const NORMAL_PROFILE=Object.freeze({rate:4,burst:12,queue:48,priority:0,kinds:null});
  const RELAY_PROFILES=Object.freeze({'wss://relay.damus.io':Object.freeze({rate:0.2,burst:2,queue:3,priority:-1,kinds:Object.freeze([30078,5])})});
  const RELAY_STORAGE_KEY='branchWarsOnlineRelays',MAX_RELAYS=8,MAX_FRAME_CHARS=200000,MAX_EVENT_CONTENT=70000;
  const CONNECT_TIMEOUT_MS=10000,PUBLISH_TIMEOUT_MS=8000,BACKOFF_MIN_MS=1000,BACKOFF_MAX_MS=60000,STABLE_MS=15000;
@@ -21589,8 +21589,12 @@ const OnlineRelay=(()=>{
    // A relay that asked us to slow down is used only when nothing else is left.
    if(!open.length)open=usable.filter(r=>!r.restricted);
    if(!open.length)open=usable;
+   for(const relay of open)refill(relay);
+   // Spread load: among equally good relays, the one with the most publishing
+   // budget left goes first.
+   const budget=relay=>Math.floor(relay.tokens)-relay.outbox.length;
    open=open.map((relay,index)=>({relay,index,score:Number(rank(relay.url))||0}))
-    .sort((a,b)=>b.relay.profile.priority-a.relay.profile.priority||b.score-a.score||a.index-b.index).slice(0,Math.max(1,choice.max||relays.length)).map(x=>x.relay);
+    .sort((a,b)=>b.relay.profile.priority-a.relay.profile.priority||b.score-a.score||budget(b.relay)-budget(a.relay)||a.index-b.index).slice(0,Math.max(1,choice.max||relays.length)).map(x=>x.relay);
    const result={ok:false,sent:0,accepted:[],refused:[]};
    let waiting=0,resolved=false;
    const finish=()=>{if(!resolved&&(result.ok||waiting===0)){resolved=true;resolve(result)}};
@@ -21919,8 +21923,8 @@ const OnlineRoom=(()=>{
  const T_JOIN=1,T_ACCEPT=2,T_REFUSE=3,T_KNOCK=4,T_DATA=5,T_ACK=6,T_BYE=7,F_FIRST=1,F_LAST=2,F_GZIP=4;
  // 24 000 payload bytes become a ~32 KB event: every default relay accepted
  // 60 KB events and an unpaced burst of twelve when measured.
- const CHUNK_BYTES=24000,WINDOW=8,RECEIVE_AHEAD=64,FANOUT=2;
- const RTO_MS=2500,RTO_MAX_MS=15000,ACK_DELAY_MS=150,TICK_MS=5000,KEEPALIVE_MS=25000,QUIET_MS=150000,STALL_MS=20000,RESEND_GAP_MS=1000;
+ const CHUNK_BYTES=24000,WINDOW=12,RECEIVE_AHEAD=64,FANOUT=2,VIA_FRESH_MS=60000;
+ const RTO_MS=2500,RTO_MAX_MS=15000,ACK_DELAY_MS=120,TICK_MS=5000,KEEPALIVE_MS=25000,QUIET_MS=150000,STALL_MS=20000,RESEND_GAP_MS=1000;
  const JOIN_RETRY_MS=[3000,5000,8000,12000,17000],CLOSE_WAIT_MS=1500,POOL_LINGER_MS=2000;
  const MAX_MESSAGE_BYTES=4*1024*1024,MAX_PACKED_BYTES=2*1024*1024,MAX_BUFFERED_BYTES=8*1024*1024,GZIP_MIN_BYTES=256;
  const STRANGER_WINDOW_MS=10000,STRANGER_MAX=12,REFUSE_GAP_MS=20000,REFUSE_PER_MINUTE=6,PEER_CACHE=32;
@@ -22080,7 +22084,8 @@ const OnlineRoom=(()=>{
    ch.dead=true;env.clearTimeout(ch.rtoTimer);env.clearTimeout(ch.ackTimer);ch.unacked.clear();ch.queue.length=0;ch.ahead.clear();ch.parts=null;
    channel=null;env.clearTimeout(tick);tick=null;
   }
-  const rank=ch=>url=>ch.via.get(url)||0;
+  // Relays the rival was heard through recently are known to reach it.
+  const rank=ch=>url=>env.now()-(ch.via.get(url)||-Infinity)<VIA_FRESH_MS?1:0;
   function transmit(ch,packet){
    const now=env.now(),body=new Uint8Array(5+packet.payload.length),again=packet.tries>0;
    if(!packet.first)packet.first=now;
@@ -22175,12 +22180,13 @@ const OnlineRoom=(()=>{
    if(frame.seq<=ch.cum||ch.ahead.has(frame.seq)){sendAck(ch);return}
    heard(ch,meta&&meta.url);
    ch.ahead.set(frame.seq,{flags:body[0],payload:body.subarray(5)});
-   let completed=false;
-   while(ch.ahead.has(ch.cum+1)){const packet=ch.ahead.get(ch.cum+1);ch.ahead.delete(ch.cum+1);ch.cum++;if(assemble(ch,packet))completed=true}
+   while(ch.ahead.has(ch.cum+1)){const packet=ch.ahead.get(ch.cum+1);ch.ahead.delete(ch.cum+1);ch.cum++;assemble(ch,packet)}
    ch.sinceAck++;
-   // Acknowledge without a timer whenever it matters: background tabs only get
-   // one timer tick a minute.
-   if(completed||ch.ahead.size||ch.sinceAck>=2)sendAck(ch);
+   // Out of order: say what is missing at once. Otherwise coalesce, so a burst
+   // of small messages costs a few acknowledgements rather than one each. Data
+   // we send meanwhile carries the acknowledgement too. (A hidden tab may run
+   // this short timer up to a second late, well inside the sender's timeout.)
+   if(ch.ahead.size||ch.sinceAck>=6)sendAck(ch);
    else if(ch.ackTimer===null)ch.ackTimer=env.setTimeout(()=>{ch.ackTimer=null;if(!ch.dead)sendAck(ch)},ACK_DELAY_MS);
   }
 

@@ -22,7 +22,7 @@ const OnlineRelay=(()=>{
  // Publishing budget per relay: a token bucket (events per second, burst), a
  // bounded queue, a preference order and optionally the only event kinds it
  // receives. Unknown relays get the normal profile.
- const NORMAL_PROFILE=Object.freeze({rate:4,burst:10,queue:48,priority:0,kinds:null});
+ const NORMAL_PROFILE=Object.freeze({rate:4,burst:12,queue:48,priority:0,kinds:null});
  const RELAY_PROFILES=Object.freeze({'wss://relay.damus.io':Object.freeze({rate:0.2,burst:2,queue:3,priority:-1,kinds:Object.freeze([30078,5])})});
  const RELAY_STORAGE_KEY='branchWarsOnlineRelays',MAX_RELAYS=8,MAX_FRAME_CHARS=200000,MAX_EVENT_CONTENT=70000;
  const CONNECT_TIMEOUT_MS=10000,PUBLISH_TIMEOUT_MS=8000,BACKOFF_MIN_MS=1000,BACKOFF_MAX_MS=60000,STABLE_MS=15000;
@@ -299,8 +299,12 @@ const OnlineRelay=(()=>{
    // A relay that asked us to slow down is used only when nothing else is left.
    if(!open.length)open=usable.filter(r=>!r.restricted);
    if(!open.length)open=usable;
+   for(const relay of open)refill(relay);
+   // Spread load: among equally good relays, the one with the most publishing
+   // budget left goes first.
+   const budget=relay=>Math.floor(relay.tokens)-relay.outbox.length;
    open=open.map((relay,index)=>({relay,index,score:Number(rank(relay.url))||0}))
-    .sort((a,b)=>b.relay.profile.priority-a.relay.profile.priority||b.score-a.score||a.index-b.index).slice(0,Math.max(1,choice.max||relays.length)).map(x=>x.relay);
+    .sort((a,b)=>b.relay.profile.priority-a.relay.profile.priority||b.score-a.score||budget(b.relay)-budget(a.relay)||a.index-b.index).slice(0,Math.max(1,choice.max||relays.length)).map(x=>x.relay);
    const result={ok:false,sent:0,accepted:[],refused:[]};
    let waiting=0,resolved=false;
    const finish=()=>{if(!resolved&&(result.ok||waiting===0)){resolved=true;resolve(result)}};
