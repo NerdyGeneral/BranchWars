@@ -220,11 +220,12 @@ function hotseatExportPrivacy() {
   const game = E.createGame({ mode: 'hotseat', seed: 117, created: 1 });
   game.players[0].submitted = { decision: 'b' };
   peer.c.persisted = game; peer.run('game=persisted');
-  peer.run('exportSave()');
+  peer.run("exportFocus=[];document.querySelector('#exportBtn').focus=()=>exportFocus.push('exportBtn');exportSave({currentTarget:{focus:()=>exportFocus.push('saveWarningExport')}})");
   assert.equal(peer.exportedBlob, undefined, 'Pass & Play export waits for confirmation while a plan is sealed');
   assert.equal(peer.c.document.querySelector('#exportConfirmText').textContent,
     'This save file contains ' + game.players[0].name + '\u2019s sealed plan for this month and both banks\u2019 confidential mandates. Anyone who opens the file can read them, so keep it away from the other player.');
   peer.run('exportSave(true)'); assert(peer.exportedBlob, 'Export anyway writes the complete save');
+  assert.deepEqual(copy(peer.run('exportFocus')), ['saveWarningExport'], 'closing the dialog returns focus to the Export button that opened it, not always the command-bar one');
   for (const change of [g => { g.mode = 'ai'; }, g => { g.gameOver = true; }]) {
     const direct = storageHarness(), other = JSON.parse(JSON.stringify(game)); change(other);
     direct.c.persisted = other; direct.run('game=persisted;exportSave()');

@@ -7,7 +7,8 @@ function saveLocal(){if(!localSaveEligible()){updateContinue();paintSaveHealth()
 function savedGame(){try{return unpackStorageValue(JSON.parse(localStorage.getItem('branchWarsV7Save')||localStorage.getItem('branchWarsV6Save')||'null'))}catch{return null}}
 function updateContinue(){let ok=false;try{const g=savedGame();ok=g&&E.campaignVersionSupported(g.version)&&!g.gameOver}catch{}$('#continueBtn').classList.toggle('hidden',!ok)}
 // Stays on screen while autosave keeps failing; a toast alone is easy to miss.
-function saveFailureText(){if(!game||!saveHealth.failing||saveHealth.game!==game)return '';return saveHealth.cycle?`Autosave failed. This browser still holds month ${saveHealth.cycle}, not month ${game.cycle}.`:'Autosave failed. This campaign is not saved in this browser.'}
+// A failed write can come from a change inside the month the browser already holds.
+function saveFailureText(){if(!game||!saveHealth.failing||saveHealth.game!==game)return '';if(!saveHealth.cycle)return 'Autosave failed. This campaign is not saved in this browser.';return saveHealth.cycle===game.cycle?`Autosave failed. This browser holds month ${game.cycle}, but not this month’s latest changes.`:`Autosave failed. This browser still holds month ${saveHealth.cycle}, not month ${game.cycle}.`}
 function paintSaveHealth(){const text=saveFailureText();$('#saveWarning').classList.toggle('hidden',!text);$('#saveWarningText').textContent=text}
 // savedGame() hides why a stored record cannot be continued. This reports it,
 // with the stored text, so the player can keep a copy before it is replaced.

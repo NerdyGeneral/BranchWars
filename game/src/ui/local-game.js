@@ -41,14 +41,15 @@ function exportPrivacyWarning(g){
  const parts=[...sealed.map(name=>name+'\u2019s sealed plan for this month'),...(mandates?['both banks\u2019 confidential mandates']:[])];
  return parts.length?'This save file contains '+parts.join(' and ')+'. Anyone who opens the file can read them, so keep it away from the other player.':'';
 }
-function closeExportConfirm(){const dialog=$('#exportConfirmDialog');if(dialog?.close&&dialog.open)dialog.close();dialog?.classList.add('hidden');$('#exportBtn')?.focus?.();}
+function closeExportConfirm(){const dialog=$('#exportConfirmDialog'),back=exportReturnFocus;exportReturnFocus=null;if(dialog?.close&&dialog.open)dialog.close();dialog?.classList.add('hidden');if(back)(back.isConnected===false?$('#exportBtn'):back)?.focus?.();}
 // Names say which campaign and month a file holds, so two exports cannot be confused.
 function exportFileName(g,date=new Date()){const bank=String(g.players?.[0]?.name||'').normalize('NFKD').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'Campaign',day=[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');return `Branch_Wars_${bank}_Month_${g.cycle}_${day}_Save.json`}
 // A host export taken while only the guest is Ready would show the guest's sealed plan before the host commits.
-// A Pass & Play save holds both banks' private choices, so it asks first.
+// A Pass & Play save holds both banks' private choices, so it asks first. Click handlers pass
+// their event as `confirmed`, so the dialog can return focus to whichever Export button opened it.
 function exportSave(confirmed){if(p2pRole==='guest'){toast('Only the multiplayer host can export the authoritative save.');return}if(!game)return;if(p2pRole==='host'&&!game.gameOver&&game.players[1].submitted&&!game.players[0].submitted){toast('Mark Ready first, or wait for this month to resolve: the guest’s sealed plan would be in the file.');return}
  const warning=confirmed===true?'':exportPrivacyWarning(game);
- if(warning){const dialog=$('#exportConfirmDialog');$('#exportConfirmText').textContent=warning;dialog.classList.remove('hidden');if(dialog.showModal&&!dialog.open)dialog.showModal();$('#exportConfirmCancel').focus?.();return}
+ if(warning){const dialog=$('#exportConfirmDialog');exportReturnFocus=confirmed?.currentTarget||document.activeElement||$('#exportBtn');$('#exportConfirmText').textContent=warning;dialog.classList.remove('hidden');if(dialog.showModal&&!dialog.open)dialog.showModal();$('#exportConfirmCancel').focus?.();return}
  closeExportConfirm();downloadFile(exportFileName(game),JSON.stringify(game),'application/json')}
 function enterGame(suppressReplay=false){
  show('#gameScreen');const v=currentView();if(suppressReplay&&v)lastResolutionId=v.resolutionId||0;render();

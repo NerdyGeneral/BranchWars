@@ -10,6 +10,8 @@ let mode='ai',game=null,view=null,seat=0,draft=null,draftOwner='',lastCycle=0,la
 let workspaceTab='overview';
 // Last successful autosave of the campaign in memory; drives the persistent failure notice.
 let saveHealth={game:null,cycle:0,failing:false};
+// The control that opened the export privacy dialog; focus returns there when it closes.
+let exportReturnFocus=null;
 // Solo vs AI: the campaign whose rival is choosing its plan after Ready; blocks a
 // second submit and keeps the planning notice across redraws. Null otherwise.
 let rivalPlanning=null;

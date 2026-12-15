@@ -92,6 +92,8 @@ function saveSafety() {
   failWrites = true; h.run('game.cycle=4;saveLocal()');
   assert.equal(notices.length, 2, 'a new failure after a success warns again');
   assert.equal(h.run('saveFailureText()'), 'Autosave failed. This browser still holds month 3, not month 4.');
+  failWrites = false; h.run('saveLocal()'); failWrites = true; h.run('saveLocal()');
+  assert.equal(h.run('saveFailureText()'), 'Autosave failed. This browser holds month 4, but not this month’s latest changes.', 'a failed write inside the stored month does not compare the month with itself');
   failWrites = false;
   h.run("game=E.createGame({mode:'ai',seed:'other',created:2});saveHealth={game:null,cycle:0,failing:false}");
   failWrites = true; h.run('saveLocal()');

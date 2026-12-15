@@ -777,8 +777,7 @@ hires, appoints, buys vendor work or submits the month. Review the inline quote
 and use the explicit Add/Update control. Unfinished fields survive navigation;
 Review month warns when they have not been added. The autosave keeps a plan
 only after Ready: Exit asks before discarding planned changes or edits not yet
-added, and the browser
-asks before a reload or tab close would discard them.
+added, and the browser asks before a reload or tab close would discard them.
 
 New campaigns offer **Core** or **Expanded**, with the host controlling shared
 lobby rules. Current Expanded is Group 10/save 9.35 on the six-market regional
@@ -1992,10 +1991,11 @@ campaign history. Older uncompressed records still load. Before reverting to
 an older game build, use **Export save**: older builds cannot read the new compressed
 browser records, but exports retain the ordinary campaign format. Storage still
 has browser-dependent limits. If an autosave fails, a red notice names the
-month the browser still holds and stays until a save succeeds; select **Export
-now**. Exports are named after the first bank, month and date. If a stored
-campaign is damaged or was made by a newer version, the start screen says so and
-offers **Download saved data**; starting or importing a campaign replaces it.
+month the browser still holds, or says its copy of this month lacks the latest
+changes, and stays until a save succeeds; select **Export now**. Exports are
+named after the first bank, month and date. If a stored campaign is damaged or
+was made by a newer version, the start screen says so and offers **Download
+saved data**; starting or importing a campaign replaces it.
 Keep the prior export until the new one has been imported successfully.
 
 The player ZIP contains exactly these six files:
