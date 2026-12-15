@@ -105,8 +105,11 @@ income after losses and the card book's activity. See
 and lending records, operating capacity and public rival information. **Review
 month** shows the shared plan, costs, blockers, warnings and working edits that
 have not been added. **Save & help** contains campaign export, connection recovery,
-exit and the reference guide. These are supporting destinations, not extra
-banking policies to maintain.
+exit and the reference guide. **Help & find controls**, under Save & help in
+the side navigation, opens the same guide from any workspace and lists topics
+for that workspace first. Ask in plain words (for example "how do I hire
+people" or "why is my capital ratio falling"); common words are ignored.
+These are supporting destinations, not extra banking policies to maintain.
 
 Choose a subject, edit visible controls, inspect the engine's quote, then use
 **Add** or **Update** to put that instruction into the monthly plan. Navigating
