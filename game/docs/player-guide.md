@@ -1557,7 +1557,7 @@ forwarded mail. If a code is refused, the message says why: the wrong kind of
 code, only part of one, a code damaged in transit, or a code that answers an
 invitation you have since replaced.
 
-A dropped link no longer ends the campaign. The header carries NEW LINK CODE:
+A dropped link no longer ends the campaign. The header carries **New link code**:
 the host generates a replacement invitation, the rival pastes it and returns a
 response, and play resumes on the cycle where it stopped. A brief interruption
 is given time to recover on its own before the game reports it as lost.
@@ -1651,7 +1651,7 @@ SHA-256 commitment, and the actual plan is revealed only after the host has also
 locked a plan. A changed reveal is rejected. Both players must use the same
 current game version; older clients that send plaintext plans are refused.
 The token is kept in session storage, not permanent local storage, and normally
-disappears when the browser session closes. FORGET SESSION TOKEN removes it
+disappears when the browser session closes. **Forget session token** removes it
 immediately. The repository name is remembered for convenience.
 
 Repository Link writes to the repository's default branch. Do not enable branch
@@ -1670,10 +1670,10 @@ so pasting a room code cannot redirect a player's token to another server.
 - Yellow can mean waiting for the first peer file, resuming, or a rate-limit
   cooldown. Read the status text instead of treating every yellow state as the
   same failure. Repeated Retry does not bypass GitHub's cooldown.
-- For an interruption, keep the original tab open and use **Retry Repository
-  Link**. A pending sealed plan is retained; do not create another room or join
+- For an interruption, keep the original tab open and use **Retry repository
+  link**. A pending sealed plan is retained; do not create another room or join
   the occupied seat from a second tab.
-- After reloading, select Repository Link and **Resume Repository Session** in
+- After reloading, select Repository Link and **Resume repository session** in
   the same tab at the same address. If access was refused, reload first, enter
   your own replacement token on setup, then Resume. Do not share the token.
 - Recovery is a browser-session checkpoint, not cloud backup. Closing the tab,
@@ -1708,7 +1708,7 @@ contents with a bug report.
    it. Keep the tab open. No month should resolve before the host also locks a
    plan; Retry must not create a second charge or replace the guest's seal.
 6. With only the guest ready in a later month, reload each original tab once
-   and use **Resume Repository Session**. Both must retain the same room,
+   and use **Resume repository session**. Both must retain the same room,
    identities and month; the guest must still be ready. Submit the host plan
    and verify exactly one month resolves, then play two more months.
 7. Test a short sleep/wake on one computer while both are planning. Resume in

@@ -1406,7 +1406,7 @@ assert(clientFn('applyAnswer').includes('older invitation'), 'a superseded code 
   assert(guard < body.indexOf('setRemoteDescription'),
     'the state check must come before setRemoteDescription so WebRTC cannot throw at the player');
   assert(body.includes('already connected'), 'a link already up must say so');
-  assert(body.includes('NEW LINK CODE'), 'a consumed invitation must point at the fix');
+  assert(body.includes('New link code'), 'a consumed invitation must point at the fix');
 }
 
 // A reconnect replaces the transport and keeps the campaign.
