@@ -96,7 +96,7 @@
  #gameScreen #monthlyReviewDetails>summary{padding:.25rem 0}
 }
 @media(min-width:901px){
- .command-bar-status .kicker{font-size:.68rem}
+ .command-bar-status .kicker{font-size:.72rem}
  #gameScreen .readybar>div:first-child b{font-size:.9rem}
 }
 /* Final campaign framing budget: tighter shell padding, gaps and line heights so

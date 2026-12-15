@@ -37,7 +37,7 @@ body.game-interface-active .shell>.mast{display:none}
 .interface-body{display:grid;grid-template-columns:178px minmax(0,1fr);min-height:calc(100vh - 170px)}
 #interfaceNavigation{padding:22px 12px;border-right:1px solid #d6e0ec;background:#f6f8fb;display:flex;flex-direction:column;gap:5px}
 #interfaceNavigation button{border:0;border-radius:5px;background:transparent;color:#3d536e;padding:11px 10px;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;text-align:left;min-height:42px;box-shadow:none}
-#interfaceNavigation button>span{font-size:10px;font-weight:400;color:#7d8ca0}#interfaceNavigation button[aria-current=page]{background:#e5effc;color:#1c5ba6}#interfaceNavigation button:hover{background:#edf2f9}.interface-nav-secondary{margin-top:26px;padding-top:16px;border-top:1px solid #d6e0ec;display:grid;gap:4px}
+#interfaceNavigation button>span{font-size:11px;font-weight:400;color:#566a80}#interfaceNavigation button[aria-current=page]{background:#e5effc;color:#1c5ba6}#interfaceNavigation button:hover{background:#edf2f9}.interface-nav-secondary{margin-top:26px;padding-top:16px;border-top:1px solid #d6e0ec;display:grid;gap:4px}
 .interface-main{padding:18px 26px 34px;min-width:0}.interface-main>section{min-width:0}
 #interfaceLocation{display:flex;gap:8px;flex-wrap:wrap;color:#607289;font-size:12px;padding:0 0 13px;outline:none}.interface-crumb-separator{color:#9aabba}#interfaceLocation [aria-current=page]{color:#24364b}#interfaceReturnBar:empty{display:none}#interfaceReturnBar{margin-bottom:10px}
 .interface-workspace-heading{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:18px}.interface-workspace-heading p{color:#607289;margin:0!important;font-size:13px}
