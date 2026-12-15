@@ -769,7 +769,10 @@ but are not a new-game checklist. Importing a save never upgrades it.
 **Markets:** select a district to inspect it without changing monthly focus.
 Its office list and **Build here** remain beside the selected market. An office
 opens visible task choices for staff time, maintenance, renovation, conversion
-and services. The market heading remains visible. **Compare offices** is the
+and services. **Staff time** shows the time still free in each shared
+department pool after every office's assignment; **Fill reference staffing**
+fills only free time and names any shortfall, and an over-assigned pool is
+named with the amount to cut. The market heading remains visible. **Compare offices** is the
 bank-wide comparison; return to the same subject to continue unfinished work.
 Inspection and construction quotes do not spend cash or submit a turn.
 

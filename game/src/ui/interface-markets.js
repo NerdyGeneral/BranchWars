@@ -143,11 +143,46 @@ function interfaceMarketsLifecycleProposal(v,office,form,action='settings'){
 function interfaceMarketsLifecycleResult(v,plan,settings){
  const review=E.lifecycleInstructionQuote(v,v.me,plan);
  if(review.policy)plan.facilityLifecyclePolicy=interfaceMarketsCopy(review.policy);
- const result={eligible:review.status.eligible,reason:planLimitReason(v,plan,review.status.reason),plan,review};
+ const result={eligible:review.status.eligible,reason:(!review.status.eligible&&interfaceMarketsStaffOverage(v,review,plan))||planLimitReason(v,plan,review.status.reason),plan,review};
  if(result.eligible||!settings||!review.policy)return result;
  const before=E.planBudget(v.me,interfaceMarketsPlan(v,{values:{}}),v),after=E.planBudget(v.me,plan,v);
  if(after.total>before.total||after.load>before.load||JSON.stringify(plan.facilityLifecyclePolicy)===JSON.stringify(draft.facilityLifecyclePolicy||E.defaultFacilityLifecyclePlan(v.me)))return result;
  return {...result,eligible:true,warning:'You can add this change: it does not raise your commitments. The plan is still blocked: '+result.reason+' Make further cuts before Ready.'};
+}
+// Office time per shared department pool, from the same quote the engine
+// checks: free time is the pool minus every office's assignment.
+function interfaceMarketsStaffPools(v,officeId,result){
+ const available=result.review?.availableStaffQuarters,offices=result.plan?.facilityLifecyclePolicy?.offices,L=E.FacilityLifecycle,pools={};
+ if(!available||!offices)return null;
+ for(const role of L.ROLES){const pool=L.staffPoolRole(v.me,role);pools[pool]||(pools[pool]={available:available[pool],here:0,elsewhere:0});}
+ for(const [id,row] of Object.entries(offices))for(const role of L.ROLES)pools[L.staffPoolRole(v.me,role)][id===officeId?'here':'elsewhere']+=Number(row.staffQuarters?.[role])||0;
+ for(const s of Object.values(pools))s.free=s.available-s.here-s.elsewhere;
+ return pools;
+}
+function interfaceMarketsStaffAmount(quarters){return quarters?lifecycleStaffTime(quarters):'none';}
+function interfaceMarketsStaffFree(pools,pool){
+ const s=pools?.[pool];if(!s)return '<b data-im-staff-pool="'+esc(pool)+'">Free time unavailable until the entries are valid</b>';
+ return '<b data-im-staff-pool="'+esc(pool)+'"'+(s.free<0?' class="im-staff-over"':'')+'>'+esc(s.free<0?'Over the pool by '+lifecycleStaffTime(-s.free):s.free?'Free to assign here: '+lifecycleStaffTime(s.free):'Pool fully assigned')+'</b>';
+}
+// Reference staffing fills only the time still free in each shared pool and
+// says which reference amounts could not be covered.
+function interfaceMarketsFillStaff(v,office,form,clear){
+ const L=E.FacilityLifecycle,key=role=>JSON.stringify(['facilityLifecyclePolicy','offices',office.id,'staffQuarters',role]);
+ const reference=v.me.facilityExtensions?E.facilityExtensionStaffReference(v.me,office):L.CATALOG[office.model].staffQuarters;
+ let pools=null;if(!clear){try{pools=interfaceMarketsStaffPools(v,office.id,interfaceMarketsLifecycleProposal(v,office,form));}catch(error){pools=null;}}
+ const used={},short=[];
+ for(const role of L.ROLES){const pool=L.staffPoolRole(v.me,role),want=clear?0:reference[role]||0,s=pools?.[pool];
+  const room=s?Math.max(0,s.available-s.elsewhere-(used[pool]||0)):want,q=Math.min(want,room);
+  used[pool]=(used[pool]||0)+q;form.values[key(role)]=q/4;if(q<want)short.push(lifecycleRole(role)+': '+interfaceMarketsStaffAmount(q)+' of '+lifecycleStaffTime(want));
+ }
+ form.notice=short.length?'Reference staffing is limited to free time: '+short.join('; ')+'. Recruit on People or move time from other offices to reach the reference.':'';
+}
+// Names each department pool the whole office plan overdraws, by how much.
+function interfaceMarketsStaffOverage(v,review,plan){
+ const available=review.availableStaffQuarters,offices=plan.facilityLifecyclePolicy?.offices;if(!available||!offices)return '';
+ let totals;try{totals=E.FacilityLifecycle.staffTotals(v.me,offices);}catch(error){return '';}
+ const over=Object.keys(totals).filter(pool=>totals[pool]>available[pool]).map(pool=>lifecycleRole(pool)+' over by '+lifecycleStaffTime(totals[pool]-available[pool]));
+ return over.length?'Office staff time is more than your employees can cover: '+over.join('; ')+'. Lower time here or at other offices, or recruit on People.':'';
 }
 function interfaceMarketsMaintenanceLabel(key){return key[0].toUpperCase()+key.slice(1)+' · '+Math.round(E.FacilityLifecycle.modes[key].spend*12)+'% upkeep';}
 function interfaceMarketsNetworkPlan(v,mode){
@@ -167,11 +202,11 @@ function interfaceMarketsOfficeControls(v,o,view){
  let h='';
  if(view==='staff'){
   h+='<h3>Assign employees to this office</h3><p>Your bank employs <b>'+integer(v.me.stats.staff)+' whole people</b>. Assign months of their time here; 0.25 is one quarter of a person’s month. Local time does not hire people. Choose reference staffing as a starting point, then review whether it fits your bank.</p><div class="im-actions">'+interfaceMarketsButton('Fill reference staffing','staff-reference',{disabled:locked})+interfaceMarketsButton('Clear this office','staff-clear',{disabled:locked})+'</div><div class="im-staff-table">';
-  for(const role of E.FacilityLifecycle.ROLES){const p=path('staffQuarters').concat(role),pool=E.FacilityLifecycle.staffPoolRole(v.me,role),available=review.availableStaffQuarters?.[pool],all=result.plan?.facilityLifecyclePolicy?.offices||base.offices;
-   const elsewhere=Object.entries(all).filter(([id])=>id!==o.id).reduce((sum,[,r])=>sum+E.FacilityLifecycle.ROLES.filter(k=>E.FacilityLifecycle.staffPoolRole(v.me,k)===pool).reduce((n,k)=>n+(r.staffQuarters[k]||0),0),0);
-   h+='<label class="im-staff-row"><span><b>'+esc(lifecycleRole(role))+'</b><small>Reference '+esc(lifecycleStaffTime(design[role]))+'</small></span><input type="number" min="0" step="0.25" data-im-field="'+esc(JSON.stringify(p))+'" value="'+esc(value(p,row.staffQuarters[role]/4))+'"'+(locked?' disabled':'')+' aria-label="'+esc(lifecycleRole(role))+' time in months"><small>'+(available===undefined?'Pool unavailable':esc(lifecycleStaffTime(available))+' in shared '+esc(lifecycleRole(pool))+' pool')+'<br>'+esc(lifecycleStaffTime(elsewhere))+' at other offices</small></label>';
+  const pools=interfaceMarketsStaffPools(v,o.id,result);
+  for(const role of E.FacilityLifecycle.ROLES){const p=path('staffQuarters').concat(role),pool=E.FacilityLifecycle.staffPoolRole(v.me,role),s=pools?.[pool];
+   h+='<label class="im-staff-row"><span><b>'+esc(lifecycleRole(role))+'</b><small>Reference '+esc(lifecycleStaffTime(design[role]))+'</small></span><input type="number" min="0" step="0.25" data-im-field="'+esc(JSON.stringify(p))+'" value="'+esc(value(p,row.staffQuarters[role]/4))+'"'+(locked?' disabled':'')+' aria-label="'+esc(lifecycleRole(role))+' time in months"><small>'+interfaceMarketsStaffFree(pools,pool)+'<br>'+(s?(pool===role?'Pool':'Shares the '+esc(lifecycleRole(pool))+' pool')+' '+esc(interfaceMarketsStaffAmount(s.available))+' · other offices use '+esc(interfaceMarketsStaffAmount(s.elsewhere)):'Pool unavailable')+'</small></label>';
   }
-  h+='</div><p class="im-caption">Business and wealth may draw from the same pool. Customer service, credit and department duties can reserve time before it reaches these offices.</p>'+interfaceMarketsCrossLink('Manage employment and bank allocations','people','staff',{market:o.market,office:o.id});
+  h+='</div>'+(form.notice?'<p class="im-status warn">'+esc(form.notice)+'</p>':'')+'<p class="im-caption">Free time is what is left in each shared pool after every office’s assignment. Business and wealth may draw from the same pool. Customer service, credit and department duties reserve time before it reaches these offices.</p><div class="im-actions">'+interfaceMarketsCrossLink('Manage employment and bank allocations','people','staff',{market:o.market,office:o.id})+interfaceMarketsCrossLink('Recruit more employees','people','recruitment',{})+'</div>';
  }else if(view==='maintenance'){
   h+='<h3>Maintenance &amp; hub support</h3><div class="im-options horizontal" role="group" aria-label="Maintenance level">'+Object.keys(E.FacilityLifecycle.modes).map(key=>'<button type="button" class="btn" data-im-value="'+esc(key)+'" data-im-path="'+esc(JSON.stringify(path('maintenance')))+'" aria-pressed="'+(value(path('maintenance'),row.maintenance)===key)+'"'+(locked?' disabled':'')+'>'+esc(interfaceMarketsMaintenanceLabel(key))+'</button>').join('')+'</div><p>Basic and full maintenance reduce ongoing wear. Renovation is a separate paid project that restores condition after completion.</p><h4>Nearby support hub</h4>';
   const hubs=review.nearbyHubIds?.[o.id]||[];
@@ -369,6 +404,7 @@ function renderInterfaceMarkets(v,route,mount){
   let result;try{result=content.quote();}catch(error){result={eligible:false,reason:error.message};}
   const q=mount.querySelector('#imQuote');if(q)q.innerHTML=interfaceMarketsStatus(result)+(result.review?.quote?(view==='room'?premisesQuoteMarkup(result.review):lifecycleQuoteMarkup(result.review,office,v.me.facilityLifecycle.records[office.id])):'')+(result.plan?interfaceMarketsBudget(currentView(),result.plan):'');
   const save=mount.querySelector('[data-im-action="save"]');if(save)save.disabled=!result.eligible||currentView().me.submitted||currentView().gameOver;
+  const pools=office&&interfaceMarketsStaffPools(currentView(),office.id,result);mount.querySelectorAll('[data-im-staff-pool]').forEach(el=>{el.outerHTML=interfaceMarketsStaffFree(pools,el.dataset.imStaffPool);});
  };
  mount.querySelectorAll('[data-im-field]').forEach(el=>el.addEventListener('input',()=>{if(!interfaceMarketsCurrent(token))return;interfaceMarketsForm(currentView(),content.formKey).values[el.dataset.imField]=el.value;reQuote();}));
  mount.querySelectorAll('[data-im-room-role]').forEach(el=>el.addEventListener('input',()=>{if(!interfaceMarketsCurrent(token))return;interfaceMarketsForm(currentView(),content.formKey).values[el.dataset.imRoomRole]=el.value;reQuote();}));
@@ -380,7 +416,7 @@ function renderInterfaceMarkets(v,route,mount){
   if(action==='back'){interfaceMarketsGo('overview',{market});return;}
   if(action==='discard'){if(content.formKey)delete interfaceMarketsState.forms[content.formKey];refresh();return;}
   if(!interfaceMarketsCurrent(token))return;
-  if(['staff-reference','staff-clear'].includes(action)&&office&&view==='staff'){const form=interfaceMarketsForm(currentView(),content.formKey),reference=currentView().me.facilityExtensions?E.facilityExtensionStaffReference(currentView().me,office):E.FacilityLifecycle.CATALOG[office.model].staffQuarters;for(const role of E.FacilityLifecycle.ROLES)form.values[JSON.stringify(['facilityLifecyclePolicy','offices',office.id,'staffQuarters',role])]=action==='staff-clear'?0:(reference[role]||0)/4;refresh();return;}
+  if(['staff-reference','staff-clear'].includes(action)&&office&&view==='staff'){interfaceMarketsFillStaff(currentView(),office,interfaceMarketsForm(currentView(),content.formKey),action==='staff-clear');refresh();return;}
   if(['prepare-focus','prepare-cancel','prepare-remove','prepare-network','prepare-reset','prepare-premises-reset'].includes(action)||action.startsWith('prepare-maintenance-')){
    const form=interfaceMarketsForm(currentView(),content.formKey);
    if(action==='prepare-focus')form.focus=!form.focus;
