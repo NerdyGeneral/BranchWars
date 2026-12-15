@@ -300,10 +300,20 @@ function renderInterfaceReview(v,route,mount,review,f){
  }
  interfaceMountPanel('submitMsg','interfaceSubmitMessage');interfaceMountPanel('readyBtn','interfaceSubmitActions');interfaceMountPanel('recallBtn','interfaceSubmitActions');
  $('#readyBtn').textContent='Ready for month '+v.cycle;$('#readyBtn').disabled=locked||review.blockers.length>0;$('#recallBtn').textContent='Recall plan';$('#recallBtn').classList.toggle('hidden',!v.me.submitted||v.rival.submitted||v.gameOver);
+ // Working edits that were never added are lost at Ready. They do not block
+ // Ready, but marking Ready with them asks first, in the page.
+ const pending=locked?[]:interfacePendingEdits(v),confirming=pending.length>0&&!!interfaceState.readyConfirm&&interfaceCurrent(interfaceState.readyConfirm,false),count=pending.length+' unsaved edit'+(pending.length===1?'':'s');
+ $('#readyBtn').classList.toggle('hidden',pending.length>0);
+ if(pending.length){
+  $('#interfaceSubmitMessage').insertAdjacentHTML('beforeend','<div class="interface-pending-ready"><p class="warn"><b>'+esc(count)+' '+(pending.length===1?'is':'are')+' not in your plan.</b> Add '+(pending.length===1?'it':'them')+' first, or '+(pending.length===1?'it':'they')+' will be discarded when you mark Ready.</p>'+interfaceIssueList(pending,'pending')+'</div>');
+  $('#interfaceSubmitActions').insertAdjacentHTML('afterbegin',confirming?'<button type="button" class="btn primary" id="interfaceReadyDiscard">Discard '+esc(count)+' and mark Ready</button><button type="button" class="btn" id="interfaceReadyKeep">Keep editing</button>':'<button type="button" class="btn primary" id="interfaceReadyCheck"'+($('#readyBtn').disabled?' disabled':'')+'>Ready for month '+v.cycle+'</button>');
+ }
  mount.onclick=event=>{if(!interfaceCurrent(token,false))return;const b=event.target.closest('button');if(!b)return;
+  if(b.id==='interfaceReadyCheck'||b.id==='interfaceReadyKeep'){interfaceState.readyConfirm=b.id==='interfaceReadyCheck'?token:null;renderExpandedInterface(currentView());$(b.id==='interfaceReadyCheck'?'#interfaceReadyDiscard':'#interfaceReadyCheck')?.focus?.({preventScroll:true});return;}
+  if(b.id==='interfaceReadyDiscard'){interfaceState.readyConfirm=null;if(!$('#readyBtn').disabled)submitPlan();return;}
   if(b.hasAttribute('data-interface-edit'))interfaceNavigate(interfaceChangeRoute(v,rows[Number(b.dataset.interfaceEdit)]));
   if(b.hasAttribute('data-interface-remove')&&interfaceCurrent(token)&&JSON.stringify(draft)===stamp){const now=currentView(),row=rows[Number(b.dataset.interfaceRemove)];if(row&&interfaceRestorePlanRow(now,row))renderReady(currentView());}
-  if(b.hasAttribute('data-interface-issue')){const item=interfaceIssueRoute(review,b.dataset.interfaceIssue);if(item)interfaceNavigate(item);}
+  if(b.hasAttribute('data-interface-issue')){const item=interfaceIssueRoute({...review,pending},b.dataset.interfaceIssue);if(item)interfaceNavigate(item);}
   if(b.hasAttribute('data-interface-recurring'))interfaceNavigate({workspace:'reports',view:b.dataset.interfaceRecurring});
  };
 }
