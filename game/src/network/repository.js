@@ -202,6 +202,8 @@ function ghResumeToken(side,fallback='',allowOtherField=false){
  if(!/^[\x21-\x7e]+$/.test(token))throw Error('The access token contains spaces or invalid characters. Paste only the token, then press Resume.');
  return token;
 }
+// A tab that already holds a repository session belongs to a returning player: offer Resume and keep the first-time guide closed.
+function ghSessionSaved(){try{return !!sessionStorage.getItem('branchWarsGhResume')}catch{return false}}
 async function ghResume(){
  let attempt=connectionAttempt;
  if(gh.active){

@@ -1794,7 +1794,9 @@ so pasting a room code cannot redirect a player's token to another server.
   link**. A pending sealed plan is retained; do not create another room or join
   the occupied seat from a second tab.
 - After reloading, select Repository Link and **Resume repository session** in
-  the same tab at the same address. If access was refused, reload first, enter
+  the same tab at the same address. The button appears at the top of the form
+  only when that tab holds a session; the first-time GitHub setup guide then
+  starts closed, below the form. If access was refused, reload first, enter
   your own replacement token on setup, then Resume. Do not share the token.
 - Recovery is a browser-session checkpoint, not cloud backup. Closing the tab,
   clearing storage or changing the file/URL can lose it. The host should use **Export save**
