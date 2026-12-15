@@ -110,7 +110,7 @@ banking policies to maintain.
 
 Choose a subject, edit visible controls, inspect the engine's quote, then use
 **Add** or **Update** to put that instruction into the monthly plan. Navigating
-or returning keeps working edits without adding them. **Discard working edits**
+or returning keeps working edits without adding them. **Discard edits**
 restores that editor's staged values. Removing a planned change in Review month
 restores its opening monthly value; it does not close an existing office or
 cancel all of its ongoing obligations. Read the action's quoted consequence.

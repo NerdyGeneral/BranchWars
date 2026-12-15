@@ -181,7 +181,7 @@ function interfaceMarketsOfficeControls(v,o,view){
   const old=base.renovate||base.cancel;if(old&&old!==o.id)h+=interfaceMarketsOrderWarning(v,interfaceMarketsOfficeName(v,old),o.id,'renovation/cancellation');
  }
  const label=view==='renovate'?(record.renovation?'Add cancellation · no refund':base.renovate&&base.renovate!==o.id||base.cancel&&base.cancel!==o.id?'Replace renovation order':'Add renovation to plan'):'Update office plan';
- h+='<div id="imQuote" aria-live="polite">'+interfaceMarketsStatus(result)+(review.quote?lifecycleQuoteMarkup(review,o,record):'')+(result.plan?interfaceMarketsBudget(v,result.plan):'')+'</div><div class="im-actions">'+interfaceMarketsButton(label,'save',{primary:true,disabled:locked||!result.eligible})+interfaceMarketsButton('Discard working edits','discard')+(view==='renovate'&&(base.renovate||base.cancel)?interfaceMarketsButton('Remove staged renovation order','clear',{disabled:locked}):'')+'</div>';
+ h+='<div id="imQuote" aria-live="polite">'+interfaceMarketsStatus(result)+(review.quote?lifecycleQuoteMarkup(review,o,record):'')+(result.plan?interfaceMarketsBudget(v,result.plan):'')+'</div><div class="im-actions">'+interfaceMarketsButton(label,'save',{primary:true,disabled:locked||!result.eligible})+interfaceMarketsButton('Discard edits','discard')+(view==='renovate'&&(base.renovate||base.cancel)?interfaceMarketsButton('Remove staged renovation order','clear',{disabled:locked}):'')+'</div>';
  return {html:h,formKey,actions:{save:now=>interfaceMarketsLifecycleProposal(now,interfaceMarketsOffice(now,o.id),interfaceMarketsForm(now,formKey),action),clear:now=>interfaceMarketsLifecycleProposal(now,interfaceMarketsOffice(now,o.id),{values:{}},'clear')},quote:()=>interfaceMarketsLifecycleProposal(currentView(),o,form,action)};
 }
 function interfaceMarketsConversion(v,o,c){
@@ -254,7 +254,7 @@ function interfaceMarketsRoom(v,o,c){
  h+='<div id="imQuote" aria-live="polite">'+interfaceMarketsStatus(result)+(review.quote?premisesQuoteMarkup(review):'')+(result.plan?interfaceMarketsBudget(v,result.plan):'')+'</div><div class="im-actions">';
  const changes=!!c.kind||!!form.action||open&&d.roles.length;
  if(changes)h+=interfaceMarketsButton(form.action==='cancel'?'Add cancellation · no refund':form.action==='remove'?'Add removal · no proceeds':c.kind&&old?'Replace premises order':c.kind?'Add fit-out to plan':'Update room plan','save',{primary:true,disabled:locked||!result.eligible});
- h+=interfaceMarketsButton('Discard working edits','discard');
+ h+=interfaceMarketsButton('Discard edits','discard');
  if(room&&room.ready===null&&form.action!=='cancel')h+=interfaceMarketsButton('Cancel unfinished fit-out','prepare-cancel',{danger:true,disabled:locked});
  if(open&&form.action!=='remove')h+=interfaceMarketsButton('Remove this service space','prepare-remove',{danger:true,disabled:locked});
  if(old)h+=interfaceMarketsButton('Remove staged premises order','clear',{disabled:locked});

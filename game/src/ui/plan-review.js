@@ -31,7 +31,7 @@ function monthlyPlanReview(v,plan=draft){
   budget.links=routed.map(x=>({label:'Change '+x.label.toLowerCase(),...x.route}));
   if(limit.items.length===1&&routed.length===1)Object.assign(budget,routed[0].route);
  }
- if(project&&!project.eligible&&!(limit?.over>0&&['cash','capital-reserve'].includes(project.code)))add('projects','Resolve initiative conflict',project.reason,'operations','projects','#projectGrid');
+ if(project&&!project.eligible&&!(limit?.over>0&&['cash','capital-reserve'].includes(project.code)))add('projects',typeof expandedInterfaceEnabled==='function'&&expandedInterfaceEnabled(v)?'Resolve project conflict':'Resolve initiative conflict',project.reason,'operations','projects','#projectGrid');
  const lifecycle=p.facilityLifecycle?check('facility-quote','Review office instructions','markets',null,'#facilityLifecyclePanel',()=>E.lifecycleInstructionQuote(v,p,plan)):null;
  const lifecycleOverrun=lifecycle&&!lifecycle.status.eligible&&!!lifecycle.policy&&PLAN_MONEY_REASONS.includes(lifecycle.status.reason);
  if(lifecycle&&!lifecycle.status.eligible&&!(lifecycleOverrun&&limit?.over>0)){

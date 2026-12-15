@@ -33,7 +33,7 @@ function investmentPanel(v){
   (b.report?'<p>Operating bills: '+cash(b.report.upfront+b.report.recurring)+'; paid '+cash(b.report.paid)+'. These costs are separate from asset-service provider costs above.</p>':'')+
   (b.report?.permitted.reasons.length?'<p class="notice">'+b.report.permitted.reasons.map(esc).join(' · ')+'</p>':'')+
   (v.me.investmentReport?.transfers||[]).map(t=>'<p>'+esc(t.clientId)+': '+cash(t.paid)+(t.destination==='return'?' returned to bank. ':' funded. ')+esc(t.reason)+'</p>').join('')+'</div>'+
-  '<div id="investmentQuote" role="status" aria-live="polite">Unapplied working form. Review funding and operating costs before staging.</div><div class="workbench-toolbar"><button type="button" class="btn" id="investmentPreview"'+disabled+'>Review complete instruction</button><button type="button" class="btn" id="investmentStage" disabled>Stage reviewed instruction</button><button type="button" class="btn" id="investmentDiscard">Discard working edits</button></div></section>';
+  '<div id="investmentQuote" role="status" aria-live="polite">Unapplied working form. Review funding and operating costs before staging.</div><div class="workbench-toolbar"><button type="button" class="btn" id="investmentPreview"'+disabled+'>Review complete instruction</button><button type="button" class="btn" id="investmentStage" disabled>Stage reviewed instruction</button><button type="button" class="btn" id="investmentDiscard">Discard edits</button></div></section>';
 }
 function bindInvestmentWorkspace(v){
  if(!v.me.investmentBusiness)return;
