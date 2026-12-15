@@ -25,6 +25,16 @@ test('partner Cards keeps launch locked behind research and preserves working ed
  assert.equal(h.run('JSON.stringify([game,draft])'),before);
 });
 
+test('deposit local sales add every edited market and audience cell in one step',()=>{
+ const h=fresh(),open=(marketId,segment)=>h.render('banking','deposits',{objectId:'essential',productId:'essential',mode:'sales',marketId,segment});
+ const cell=(m,s)=>h.run(`draft.productProgramPolicy.markets.${m}.${s}.essential`),before=[cell('downtown','everyday'),cell('northside','connected')];
+ open('downtown','everyday');h.click('financeField0Choice3');open('northside','connected');h.click('financeField0Choice1');
+ open('downtown','everyday');assert.equal(h.elements.get('#financeStage').textContent,'Add 2 sales changes');assert.match(h.elements.get('#financeQuote').innerHTML,/Northside \/ Digitally active customers: Low/);
+ assert.deepEqual([cell('downtown','everyday'),cell('northside','connected')],before,'Working values stay out of the plan until added');
+ h.click('financeStage');assert.deepEqual([cell('downtown','everyday'),cell('northside','connected')],[3,1]);
+ assert.equal(h.run('pendingInterfaceFinanceEdits(currentView()).length'),0,'No edited cell is left behind');
+});
+
 // Funding exists only here to reach active-company presentation contracts.
 function fundedCompany(h,kind){h.c.fixtureKind=kind;h.run(`
  game.players[0].financialGroup.parent=E.GroupAccounting.post(game.players[0].financialGroup.parent,'test.endowment','fixture',{cash:500000,equity:500000});
