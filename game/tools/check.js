@@ -172,6 +172,7 @@ commands.push(['tests/research_program.test.js'],['tests/research_bot.test.js'],
 commands.push(['tests/balance_sheet_lending.test.js']);
 commands.push(['tests/forecast_drivers.test.js']);
 commands.push(['tests/lobby_resume_network.test.js']);
+commands.push(['tests/online_crypto.test.js'],['tests/online_relay.test.js'],['tests/online_directory.test.js'],['tests/online_room.test.js'],['tests/online_integration.test.js']);
 for(const name of ['monetary_policy','monetary_policy_ui','monetary_policy_network']){
  commands.push(['tests/'+name+'.test.js']);commands.push(['tests/'+name+'.test.js','--portable']);
 }

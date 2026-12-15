@@ -1,0 +1,523 @@
+
+// Online play, part 4 of 4: one two-player room carried over the relay pool.
+// The host owns a single seat; the first valid join request takes it and later
+// strangers are told the room is full. Every room message is end-to-end
+// encrypted (secp256k1 ECDH -> HKDF-SHA-256 -> AES-256-GCM), so relays see only
+// who talks to whom, when, and how much. On top of the relays' best-effort
+// delivery this builds an ordered, de-duplicated, retransmitting channel with
+// compression and chunking for large game states.
+// Decrypting a message proves who sent it, not that it is a legal move: callers
+// pass every delivered object through the normal handleMessage validation.
+const OnlineRoom=(()=>{
+ const C=OnlineCrypto,D=OnlineDirectory;
+ const ROOM_KIND=21420,VERSION=1,AAD_PREFIX='branchwars-online/1|',HEADER=22;
+ const T_JOIN=1,T_ACCEPT=2,T_REFUSE=3,T_KNOCK=4,T_DATA=5,T_ACK=6,T_BYE=7,F_FIRST=1,F_LAST=2,F_GZIP=4;
+ // 24 000 payload bytes become a ~32 KB event: every default relay accepted
+ // 60 KB events and an unpaced burst of twelve when measured.
+ const CHUNK_BYTES=24000,WINDOW=8,RECEIVE_AHEAD=64,FANOUT=2;
+ const RTO_MS=2500,RTO_MAX_MS=15000,ACK_DELAY_MS=150,TICK_MS=5000,KEEPALIVE_MS=25000,QUIET_MS=150000,STALL_MS=20000,RESEND_GAP_MS=1000;
+ const JOIN_RETRY_MS=[3000,5000,8000,12000,17000],CLOSE_WAIT_MS=1500,POOL_LINGER_MS=2000;
+ const MAX_MESSAGE_BYTES=4*1024*1024,MAX_PACKED_BYTES=2*1024*1024,MAX_BUFFERED_BYTES=8*1024*1024,GZIP_MIN_BYTES=256;
+ const STRANGER_WINDOW_MS=10000,STRANGER_MAX=12,REFUSE_GAP_MS=20000,REFUSE_PER_MINUTE=6,PEER_CACHE=32;
+ const REASONS={
+  full:'That game already has two players.',
+  closed:'That game has closed.',
+  'not-found':'No open game uses that room code. Check the code with your host.',
+  'no-answer':'The host did not answer. They may have closed the game or lost their connection.',
+  offline:'Could not reach any relay server. Check your internet connection and try again.',
+  'host-left':'The host closed the game.',
+  replaced:'The host reopened your seat for another player.',
+  code:'Enter the eight-character room code.',
+  incompatible:'That game was hosted from a different version of the game.',
+  clock:'Relay servers refused this computer\'s messages because its clock looks wrong. Check the date, time and time zone, then try again.',
+  unsupported:'This browser cannot run online play.'
+ };
+ const put32=(bytes,at,value)=>{bytes[at]=value>>>24;bytes[at+1]=value>>>16&255;bytes[at+2]=value>>>8&255;bytes[at+3]=value&255};
+ const get32=(bytes,at)=>(bytes[at]<<24|bytes[at+1]<<16|bytes[at+2]<<8|bytes[at+3])>>>0;
+
+ async function gzip(bytes){return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer())}
+ // Stops reading as soon as the output passes `max`, so a hostile peer cannot
+ // make this page inflate an enormous message.
+ async function gunzip(bytes,max){
+  const reader=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')).getReader(),parts=[];
+  for(let total=0;;){
+   const{done,value}=await reader.read();if(done)break;
+   total+=value.length;
+   if(total>max){try{await reader.cancel()}catch(e){}throw Error('Message too large.')}
+   parts.push(value);
+  }
+  return C.concat(...parts);
+ }
+ function defaultEnv(){
+  const g=globalThis,streams=typeof g.CompressionStream==='function'&&typeof g.DecompressionStream==='function'&&typeof g.Blob==='function'&&typeof g.Response==='function';
+  return{...OnlineRelay.defaultEnv(),subtle:g.crypto&&g.crypto.subtle||null,gzip:streams?gzip:null,gunzip:streams?gunzip:null};
+ }
+ const makeEnv=options=>({...defaultEnv(),...(options&&options.env||{})});
+ // '' when online play can run here, otherwise a player-facing explanation.
+ function supported(env=defaultEnv()){
+  if(typeof BigInt!=='function')return'This browser is too old for online play. Open the game in a current version of Chrome, Edge or Firefox.';
+  if(typeof env.WebSocket!=='function')return'This browser cannot open the secure connections that online play needs.';
+  if(!env.subtle||typeof env.subtle.encrypt!=='function'||typeof env.random!=='function')return'This browser does not offer the encryption that online play needs. Open the game in a current version of Chrome, Edge or Firefox.';
+  return'';
+ }
+ function reasonText(reason){return REASONS[reason]||''}
+ function relaySummary(status){
+  const total=status&&status.total||0,connected=status&&status.connected||0;
+  if(!total)return'No relay servers are set up.';
+  if(!connected)return'Connecting to relay servers...';
+  return connected+' of '+total+' relay server'+(total===1?'':'s')+' connected';
+ }
+
+ // Shared connections: browsing and a room opened from the same relay list
+ // reuse one pool, which closes shortly after its last user lets go.
+ const pools=new Map(),envIds=new WeakMap();let envCounter=0;
+ function acquire(options,env){
+  if(options.pool)return{pool:options.pool,release(){}};
+  let storage=options.storage||null;
+  if(!storage)try{storage=globalThis.localStorage||null}catch(e){}
+  const urls=OnlineRelay.parseRelayList(options.relays&&options.relays.length?options.relays:OnlineRelay.loadRelays(storage).urls).urls;
+  let envId='default';
+  if(options.env){if(!envIds.has(options.env))envIds.set(options.env,'env'+(++envCounter));envId=envIds.get(options.env)}
+  const key=envId+' '+urls.join(' ');
+  let entry=pools.get(key);
+  if(!entry){entry={pool:OnlineRelay.createPool({urls,env}),refs:0,linger:null};entry.pool.start();pools.set(key,entry)}
+  env.clearTimeout(entry.linger);entry.linger=null;entry.refs++;
+  let released=false;
+  return{pool:entry.pool,release(){
+   if(released)return;released=true;
+   if(--entry.refs>0)return;
+   entry.linger=env.setTimeout(()=>{if(entry.refs===0&&pools.get(key)===entry){pools.delete(key);entry.pool.stop()}},POOL_LINGER_MS);
+  }};
+ }
+ const validNonce=value=>typeof value==='string'&&/^[0-9a-f]{16}$/.test(value);
+ const validRoom=value=>typeof value==='string'&&/^[0-9a-f]{16}$/.test(value);
+ function validResume(token,role){
+  if(!token||typeof token!=='object'||token.v!==1||token.role!==role||typeof token.secret!=='string'||!/^[0-9a-f]{64}$/.test(token.secret)||!validRoom(token.room))return false;
+  if(token.code&&!D.cleanRoomCode(token.code))return false;
+  if(role==='guest')return C.isPublicKey(token.host)&&Number.isSafeInteger(token.n);
+  return !token.seat||C.isPublicKey(token.seat.pub)&&Number.isSafeInteger(token.seat.n);
+ }
+
+ function createSession(setup){
+  const env=setup.env,pool=setup.pool,role=setup.role,secret=setup.secret,me=C.publicKey(secret);
+  const session={role,room:setup.room||'',code:setup.code||'',listed:!!setup.listed,onMessage:null,onStatus:null};
+  const peers=new Map(),retired=new Map(),strangers=[],refusals=new Map();
+  let state=setup.code&&!setup.room?'finding':'connecting',reason='',detail='',closed=false,finished=null,peerState=null,channel=null;
+  let sub=null,unwatch=null,announcer=null,tick=null,inbound=Promise.resolve(),outbound=Promise.resolve();
+  let seat=null,hostPub=setup.host||'',hostName=D.cleanText(setup.hostName||'',36),guestNonce='',joinN=0,lastKnock=0,joinTimer=null,joinAttempt=0,lastJoinAt=-Infinity,knockAttempt=0,refusedRecently=[];
+  const myName=D.cleanText(setup.name||'',36);
+  if(role==='guest'&&setup.resume){joinN=setup.resume.n;lastKnock=Number.isSafeInteger(setup.resume.knock)?setup.resume.knock:0;hostName=D.cleanText(setup.resume.hostName||'',36)}
+
+  function status(){
+   const relays=pool.status();
+   return{role,state,reason,detail,room:session.room,code:session.code,listed:session.listed,
+    peer:role==='host'?(seat?{name:seat.name,key:seat.pub}:null):(hostPub?{name:hostName,key:hostPub}:null),peerState,
+    relays:{connected:relays.connected,total:relays.total},clock:relays.clock,
+    listing:announcer?announcer.state():null,
+    pending:channel&&!channel.dead?channel.unacked.size+channel.queue.length:0};
+  }
+  function emit(change){if(typeof session.onStatus==='function')try{session.onStatus({...status(),change})}catch(e){}}
+  function setState(next,change,why=''){state=next;reason=why;emit(change)}
+
+  // ---- keys and frames ----
+  async function peerKeys(pub){
+   let peer=peers.get(pub);
+   if(peer){peers.delete(pub);peers.set(pub,peer);return peer}
+   const shared=C.sharedSecret(secret,pub);
+   peer={pub,shared,hsKey:await C.aesKey(env.subtle,C.hkdf(shared,C.utf8(session.room),'branchwars-online/1 handshake'))};
+   peers.set(pub,peer);
+   if(peers.size>PEER_CACHE)for(const key of peers.keys())if(key!==hostPub&&!(seat&&seat.pub===key)){peers.delete(key);break}
+   return peer;
+  }
+  const aad=(sender,recipient,head)=>C.concat(C.utf8(AAD_PREFIX+session.room+'|'+sender+'|'+recipient+'|'),head);
+  // Encrypt, sign and hand to the pool strictly in call order. The chain waits
+  // for encryption only, never for a relay's answer.
+  function post(type,epoch,seq,key,recipient,body,choice){
+   return new Promise(resolve=>{
+    outbound=outbound.then(async()=>{
+     const frame=new Uint8Array(HEADER),iv=env.random(12);
+     frame[0]=VERSION;frame[1]=type;put32(frame,2,epoch);put32(frame,6,seq);frame.set(iv,10);
+     const sealed=await C.aesEncrypt(env.subtle,key,iv,body,aad(me,recipient,frame.subarray(0,10)));
+     const event=C.signEvent({created_at:Math.floor(env.now()/1000),kind:ROOM_KIND,tags:[['p',recipient]],content:C.toBase64(C.concat(frame,sealed))},secret,env.random(32));
+     pool.publish(event,choice).then(resolve);
+    }).catch(()=>resolve({ok:false,sent:0,accepted:[],refused:[]}));
+   });
+  }
+  function parseFrame(event){
+   const bytes=C.fromBase64(event.content);
+   if(!bytes||bytes.length<HEADER+16||bytes[0]!==VERSION)return null;
+   return{type:bytes[1],epoch:get32(bytes,2),seq:get32(bytes,6),head:bytes.subarray(0,10),iv:bytes.subarray(10,HEADER),sealed:bytes.subarray(HEADER)};
+  }
+  const unseal=(frame,key,sender)=>C.aesDecrypt(env.subtle,key,frame.iv,frame.sealed,aad(sender,me,frame.head));
+  async function readHandshake(frame,peer,type){
+   const body=await unseal(frame,peer.hsKey,peer.pub);if(!body)return null;
+   let message;try{message=JSON.parse(C.utf8Decode(body))}catch(e){return null}
+   return message&&typeof message==='object'&&!Array.isArray(message)&&message.t===type&&message.room===session.room?message:null;
+  }
+  const handshake=(type,peer,message)=>post(type,0,0,peer.hsKey,peer.pub,C.utf8(JSON.stringify({...message,v:VERSION,room:session.room})),{});
+
+  // ---- reliable channel ----
+  async function openChannel(peer,guestSide,hostSide,compress){
+   closeChannel();
+   const info=direction=>'branchwars-online/1 channel '+guestSide+' '+hostSide+' '+direction,salt=C.utf8(session.room);
+   const [sendKey,recvKey]=await Promise.all([C.aesKey(env.subtle,C.hkdf(peer.shared,salt,info(role==='host'?'h2g':'g2h'))),C.aesKey(env.subtle,C.hkdf(peer.shared,salt,info(role==='host'?'g2h':'h2g')))]);
+   const now=env.now();
+   channel={epoch:get32(C.sha256(C.utf8('epoch|'+guestSide+'|'+hostSide)),0)||1,peer,sendKey,recvKey,gzip:!!compress&&!!env.gzip&&!!env.gunzip,dead:false,
+    nextSeq:1,unacked:new Map(),queue:[],buffered:0,packing:Promise.resolve(),rtoTimer:null,
+    cum:0,ahead:new Map(),parts:null,partBytes:0,partGzip:false,partBad:false,sinceAck:0,ackTimer:null,ackCount:0,peerAckCount:0,deliver:Promise.resolve(),
+    lastHeard:now,lastSent:now,via:new Map()};
+   peerState='ok';
+   if(tick===null)tick=env.setTimeout(onTick,TICK_MS);
+   return channel;
+  }
+  function closeChannel(){
+   const ch=channel;if(!ch)return;
+   ch.dead=true;env.clearTimeout(ch.rtoTimer);env.clearTimeout(ch.ackTimer);ch.unacked.clear();ch.queue.length=0;ch.ahead.clear();ch.parts=null;
+   channel=null;env.clearTimeout(tick);tick=null;
+  }
+  const rank=ch=>url=>ch.via.get(url)||0;
+  function transmit(ch,packet){
+   const now=env.now(),body=new Uint8Array(5+packet.payload.length),again=packet.tries>0;
+   if(!packet.first)packet.first=now;
+   packet.sent=now;packet.due=now+Math.min(RTO_MAX_MS,Math.round(RTO_MS*1.6**packet.tries));packet.tries++;
+   body[0]=packet.flags;put32(body,1,ch.cum);body.set(packet.payload,5);
+   // The packet carries our cumulative acknowledgement, so a pending one can wait.
+   env.clearTimeout(ch.ackTimer);ch.ackTimer=null;ch.sinceAck=0;ch.lastSent=now;
+   // A first copy goes to the relays the rival was last heard through; a repeat goes to all.
+   post(T_DATA,ch.epoch,packet.seq,ch.sendKey,ch.peer.pub,body,again?{}:{max:FANOUT,rank:rank(ch)});
+  }
+  function armRetransmit(ch){
+   env.clearTimeout(ch.rtoTimer);ch.rtoTimer=null;
+   let due=Infinity;for(const packet of ch.unacked.values())if(packet.due<due)due=packet.due;
+   if(due<Infinity)ch.rtoTimer=env.setTimeout(()=>{
+    ch.rtoTimer=null;if(ch.dead)return;
+    const now=env.now();for(const packet of ch.unacked.values())if(packet.due<=now)transmit(ch,packet);
+    armRetransmit(ch);
+   },Math.max(0,due-env.now()));
+  }
+  function pump(ch){
+   while(!ch.dead&&ch.unacked.size<WINDOW&&ch.queue.length){const packet=ch.queue.shift();packet.seq=ch.nextSeq++;ch.unacked.set(packet.seq,packet);transmit(ch,packet)}
+   armRetransmit(ch);
+  }
+  function acknowledged(ch,cum,bits){
+   let progress=false;
+   for(const [seq,packet] of ch.unacked){
+    const offset=seq-cum-2;
+    if(seq<=cum||offset>=0&&offset<32&&(bits>>>offset&1)){ch.unacked.delete(seq);ch.buffered-=packet.payload.length;progress=true}
+   }
+   if(bits){
+    // The rival holds later packets but not these: resend once without waiting.
+    const highest=cum+2+(31-Math.clz32(bits));
+    for(const packet of ch.unacked.values())if(packet.seq<highest&&!packet.fast){packet.fast=true;transmit(ch,packet)}
+   }
+   if(progress||bits)pump(ch);
+  }
+  function sendAck(ch,everywhere){
+   env.clearTimeout(ch.ackTimer);ch.ackTimer=null;ch.sinceAck=0;ch.lastSent=env.now();
+   const body=new Uint8Array(8);let bits=0;
+   for(const seq of ch.ahead.keys()){const offset=seq-ch.cum-2;if(offset>=0&&offset<32)bits|=1<<offset}
+   put32(body,0,ch.cum);put32(body,4,bits>>>0);
+   post(T_ACK,ch.epoch,++ch.ackCount,ch.sendKey,ch.peer.pub,body,everywhere?{}:{max:FANOUT,rank:rank(ch)});
+  }
+  function heard(ch,url){
+   const now=env.now();ch.lastHeard=now;if(url)ch.via.set(url,now);
+   if(peerState!=='ok'){peerState='ok';emit('peer-back')}
+  }
+  // Returns true when the packet completed a message.
+  function assemble(ch,packet){
+   if(packet.flags&F_FIRST){ch.parts=[];ch.partBytes=0;ch.partGzip=!!(packet.flags&F_GZIP);ch.partBad=false}
+   else if(!ch.parts)return !!(packet.flags&F_LAST);
+   ch.partBytes+=packet.payload.length;
+   if(ch.partBytes>MAX_PACKED_BYTES){ch.partBad=true;ch.parts=[]}else if(!ch.partBad)ch.parts.push(packet.payload);
+   if(!(packet.flags&F_LAST))return false;
+   const parts=ch.parts,packed=ch.partGzip,bad=ch.partBad;ch.parts=null;
+   if(!bad)ch.deliver=ch.deliver.then(async()=>{
+    let bytes=C.concat(...parts);
+    if(packed){if(!env.gunzip)return;bytes=await env.gunzip(bytes,MAX_MESSAGE_BYTES)}
+    if(bytes.length>MAX_MESSAGE_BYTES)return;
+    const message=JSON.parse(C.utf8Decode(bytes));
+    if(!message||typeof message!=='object'||Array.isArray(message)||channel!==ch||closed)return;
+    if(typeof session.onMessage==='function')session.onMessage(message);
+   }).catch(()=>{});
+   return true;
+  }
+  function onTick(){
+   tick=null;const ch=channel;if(!ch||closed)return;
+   const now=env.now();
+   if(now-ch.lastSent>=KEEPALIVE_MS)sendAck(ch,true);
+   let oldest=Infinity;for(const packet of ch.unacked.values())if(packet.first<oldest)oldest=packet.first;
+   if(peerState==='ok'&&(now-ch.lastHeard>=QUIET_MS||now-oldest>=STALL_MS)){peerState='quiet';emit('peer-quiet')}
+   tick=env.setTimeout(onTick,TICK_MS);
+  }
+  async function onChannelFrame(frame,from,meta){
+   const ch=channel;
+   if(!ch||from!==ch.peer.pub||frame.epoch!==ch.epoch)return;
+   if(frame.type===T_DATA&&(frame.seq<1||frame.seq>ch.cum+RECEIVE_AHEAD))return;
+   const body=await unseal(frame,ch.recvKey,from);
+   if(!body||channel!==ch||closed)return;
+   if(frame.type===T_BYE){
+    let why='closed';try{why=JSON.parse(C.utf8Decode(body)).reason==='replaced'?'replaced':'closed'}catch(e){}
+    if(role==='guest'){finish(why==='replaced'?'replaced':'host-left');return}
+    closeChannel();peerState='left';setState('away','peer-left');return;
+   }
+   if(frame.type===T_ACK){
+    if(body.length<8||frame.seq<=ch.peerAckCount)return;
+    ch.peerAckCount=frame.seq;heard(ch,meta&&meta.url);acknowledged(ch,get32(body,0),get32(body,4));return;
+   }
+   if(frame.type!==T_DATA||body.length<5)return;
+   acknowledged(ch,get32(body,1),0);
+   // A repeat means our acknowledgement was lost: say it again, nothing more.
+   if(frame.seq<=ch.cum||ch.ahead.has(frame.seq)){sendAck(ch);return}
+   heard(ch,meta&&meta.url);
+   ch.ahead.set(frame.seq,{flags:body[0],payload:body.subarray(5)});
+   let completed=false;
+   while(ch.ahead.has(ch.cum+1)){const packet=ch.ahead.get(ch.cum+1);ch.ahead.delete(ch.cum+1);ch.cum++;if(assemble(ch,packet))completed=true}
+   ch.sinceAck++;
+   // Acknowledge without a timer whenever it matters: background tabs only get
+   // one timer tick a minute.
+   if(completed||ch.ahead.size||ch.sinceAck>=2)sendAck(ch);
+   else if(ch.ackTimer===null)ch.ackTimer=env.setTimeout(()=>{ch.ackTimer=null;if(!ch.dead)sendAck(ch)},ACK_DELAY_MS);
+  }
+
+  // ---- seat handshake ----
+  function strangerAllowed(){
+   const now=env.now();
+   while(strangers.length&&now-strangers[0]>STRANGER_WINDOW_MS)strangers.shift();
+   if(strangers.length>=STRANGER_MAX)return false;
+   strangers.push(now);return true;
+  }
+  function refuse(peer,nonce,why){
+   const now=env.now(),last=refusals.get(peer.pub);
+   refusedRecently=refusedRecently.filter(at=>now-at<60000);
+   if(last!==undefined&&now-last<REFUSE_GAP_MS||refusedRecently.length>=REFUSE_PER_MINUTE)return;
+   refusals.delete(peer.pub);refusals.set(peer.pub,now);refusedRecently.push(now);
+   if(refusals.size>64)refusals.delete(refusals.keys().next().value);
+   handshake(T_REFUSE,peer,{t:'refuse',nonce,reason:why});
+  }
+  const sendAccept=()=>handshake(T_ACCEPT,peers.get(seat.pub),{t:'accept',nonce:seat.guestNonce,host:seat.hostNonce,gz:env.gzip&&env.gunzip?1:0});
+  async function onJoin(frame,from){
+   if(role!=='host'||from===me||!C.isPublicKey(from))return;
+   if(!peers.has(from)&&!strangerAllowed())return;
+   let peer;try{peer=await peerKeys(from)}catch(e){return}
+   const message=await readHandshake(frame,peer,'join');
+   if(!message||closed||!validNonce(message.nonce)||!Number.isSafeInteger(message.n)||message.n<=0)return;
+   const now=env.now();
+   if(seat&&seat.pub===from){
+    if(message.nonce===seat.guestNonce){if(now-seat.acceptedAt>=RESEND_GAP_MS){seat.acceptedAt=now;sendAccept()}return}
+    // An older counter is a replayed request, not a reload.
+    if(message.n<=seat.n)return;
+   }else if(seat){refuse(peer,message.nonce,'full');return}
+   else if(retired.has(from)&&message.n<=retired.get(from))return;
+   const again=!!seat;
+   seat={pub:from,name:D.cleanText(message.name,36),n:message.n,guestNonce:message.nonce,hostNonce:C.toHex(env.random(8)),acceptedAt:now};
+   env.clearTimeout(joinTimer);joinTimer=null;
+   await openChannel(peer,seat.guestNonce,seat.hostNonce,message.gz===1);
+   sendAccept();
+   if(announcer)announcer.setStatus('full');
+   setState('open',again?'peer-rejoined':'peer-joined');
+  }
+  function sendJoin(){
+   lastJoinAt=env.now();
+   handshake(T_JOIN,peers.get(hostPub),{t:'join',nonce:guestNonce,n:joinN,name:myName,gz:env.gzip&&env.gunzip?1:0}).then(result=>{
+    if(!closed&&state==='joining'&&result.sent&&!result.ok&&result.refused.length&&result.refused.every(r=>r.kind==='clock'))emit('relays');
+   });
+  }
+  function beginJoin(change){
+   closeChannel();peerState=null;
+   guestNonce=C.toHex(env.random(8));joinN=Math.max(env.now(),joinN+1);joinAttempt=0;
+   setState('joining',change);
+   sendJoin();
+   const next=()=>{
+    joinTimer=env.setTimeout(()=>{
+     joinTimer=null;if(closed||state!=='joining')return;
+     if(++joinAttempt>=JOIN_RETRY_MS.length){finish(pool.status().connected?(pool.status().clock?'clock':'no-answer'):'offline');return}
+     sendJoin();next();
+    },JOIN_RETRY_MS[joinAttempt]);
+   };
+   env.clearTimeout(joinTimer);next();
+  }
+  async function onHostFrame(frame,from){
+   if(role!=='guest'||from!==hostPub)return;
+   const peer=peers.get(hostPub);if(!peer)return;
+   if(frame.type===T_ACCEPT){
+    const message=await readHandshake(frame,peer,'accept');
+    if(!message||closed||state!=='joining'||message.nonce!==guestNonce||!validNonce(message.host))return;
+    env.clearTimeout(joinTimer);joinTimer=null;
+    await openChannel(peer,guestNonce,message.host,message.gz===1);
+    setState('open','peer-joined');
+   }else if(frame.type===T_REFUSE){
+    const message=await readHandshake(frame,peer,'refuse');
+    if(!message||closed||state!=='joining'||message.nonce!==guestNonce)return;
+    finish(message.reason==='closed'?'closed':'full');
+   }else if(frame.type===T_KNOCK){
+    // The host restarted its page and asks us to shake hands again.
+    const message=await readHandshake(frame,peer,'knock');
+    if(!message||closed||!Number.isSafeInteger(message.n)||message.n<=lastKnock)return;
+    lastKnock=message.n;beginJoin('rejoining');
+   }
+  }
+  function knock(){
+   if(closed||!seat||channel||role!=='host')return;
+   handshake(T_KNOCK,peers.get(seat.pub),{t:'knock',n:Math.max(env.now(),1)});
+   if(knockAttempt<JOIN_RETRY_MS.length)joinTimer=env.setTimeout(()=>{joinTimer=null;knock()},JOIN_RETRY_MS[knockAttempt++]);
+  }
+  function onEvent(event,meta){
+   inbound=inbound.then(()=>{
+    if(closed||event.kind!==ROOM_KIND)return;
+    const frame=parseFrame(event);if(!frame)return;
+    if(frame.type===T_DATA||frame.type===T_ACK||frame.type===T_BYE)return onChannelFrame(frame,event.pubkey,meta);
+    if(frame.epoch!==0||frame.seq!==0)return;
+    if(frame.type===T_JOIN)return onJoin(frame,event.pubkey);
+    return onHostFrame(frame,event.pubkey);
+   }).catch(()=>{});
+  }
+  function onRelay(){
+   // A relay came (back): repeat whatever is still waiting for an answer.
+   const now=env.now(),ch=channel;
+   if(role==='guest'&&state==='joining'&&now-lastJoinAt>=RESEND_GAP_MS)sendJoin();
+   if(ch&&!ch.dead){for(const packet of ch.unacked.values())if(now-packet.sent>=RESEND_GAP_MS)transmit(ch,packet);armRetransmit(ch)}
+  }
+  function listen(){
+   const filter=role==='host'?{kinds:[ROOM_KIND],'#p':[me]}:{kinds:[ROOM_KIND],authors:[hostPub],'#p':[me]};
+   // The id is checked on arrival; the sender is proven by decryption, so the
+   // slower signature check is skipped for room traffic.
+   sub=pool.subscribe(filter,{verify:false,onEvent,onRelay});
+   unwatch=pool.watch(()=>{if(!closed)emit('relays')});
+  }
+  function finish(why,sayGoodbye){
+   if(closed)return finished;
+   closed=true;
+   const tasks=[],ch=channel;
+   if(sayGoodbye&&ch&&!ch.dead)tasks.push(post(T_BYE,ch.epoch,0,ch.sendKey,ch.peer.pub,C.utf8(JSON.stringify({t:'bye',reason:'closed'})),{}));
+   if(announcer)tasks.push(announcer.close());
+   env.clearTimeout(joinTimer);joinTimer=null;
+   closeChannel();peerState=peerState?'left':null;
+   state='closed';reason=why||'closed';emit('closed');
+   // Give the goodbye and the listing removal a moment to leave before the
+   // shared connections may be released.
+   finished=new Promise(resolve=>{const timer=env.setTimeout(resolve,CLOSE_WAIT_MS);Promise.all(tasks).then(()=>{env.clearTimeout(timer);resolve()},()=>resolve())})
+    .then(()=>{if(sub)sub.close();if(unwatch)unwatch();setup.release()});
+   return finished;
+  }
+
+  session.status=status;
+  session.send=message=>{
+   const ch=channel;
+   if(closed||state!=='open'||!ch||ch.dead)throw Error('The online game is not connected.');
+   const text=JSON.stringify(message);
+   if(typeof text!=='string')throw Error('Nothing to send.');
+   const raw=C.utf8(text);
+   if(raw.length>MAX_MESSAGE_BYTES)throw Error('This update is too large to send online.');
+   if(ch.buffered+raw.length>MAX_BUFFERED_BYTES)throw Error('Too many updates are waiting to be delivered. Check the connection.');
+   ch.buffered+=raw.length;
+   ch.packing=ch.packing.then(async()=>{
+    if(ch.dead)return;
+    let body=raw,flags=0;
+    if(ch.gzip&&raw.length>=GZIP_MIN_BYTES)try{const packed=await env.gzip(raw);if(packed&&packed.length<raw.length){body=packed;flags=F_GZIP}}catch(e){}
+    if(ch.dead)return;
+    ch.buffered+=body.length-raw.length;
+    const count=Math.max(1,Math.ceil(body.length/CHUNK_BYTES));
+    for(let i=0;i<count;i++)ch.queue.push({flags:(i===0?F_FIRST|flags:0)|(i===count-1?F_LAST:0),payload:body.subarray(i*CHUNK_BYTES,(i+1)*CHUNK_BYTES),seq:0,tries:0,first:0,sent:0,due:0,fast:false});
+    pump(ch);
+   }).catch(()=>{});
+  };
+  // Leaves the room. A host also withdraws the listing. Resolves once the
+  // goodbye has had a moment to leave.
+  session.close=()=>finish('closed',true);
+  // Everything needed to pick this seat up again after a page reload. It holds
+  // this room's private key: keep it in sessionStorage, never in a save file.
+  session.resumeToken=()=>role==='host'
+   ?{v:1,role,secret,room:session.room,code:session.code,listed:session.listed,info:D.cleanInfo(setup.info),relays:pool.urls.slice(),seat:seat?{pub:seat.pub,name:seat.name,n:seat.n}:null}
+   :{v:1,role,secret,room:session.room,code:session.code,host:hostPub,hostName,name:myName,relays:pool.urls.slice(),n:joinN,knock:lastKnock};
+  if(role==='host'){
+   // The explicit host action that lets a different player take the seat.
+   session.reopenSeat=()=>{
+    if(closed)return;
+    const ch=channel;
+    if(ch&&!ch.dead)post(T_BYE,ch.epoch,0,ch.sendKey,ch.peer.pub,C.utf8(JSON.stringify({t:'bye',reason:'replaced'})),{});
+    if(seat)retired.set(seat.pub,seat.n);
+    if(retired.size>64)retired.delete(retired.keys().next().value);
+    env.clearTimeout(joinTimer);joinTimer=null;closeChannel();seat=null;peerState=null;
+    announcer.setStatus('open');setState('waiting','seat-open');
+   };
+   session.updateListing=info=>{setup.info=D.cleanInfo(info);if(!closed)announcer.update(setup.info)};
+   // Knock on the seated player's door again, for example after they went quiet.
+   session.rejoin=()=>{if(closed||!seat)return;env.clearTimeout(joinTimer);joinTimer=null;closeChannel();peerState='left';knockAttempt=0;setState('away','rejoining');knock()};
+  }else{
+   // Ask the host for a fresh channel, for example after a long sleep.
+   session.rejoin=()=>{if(!closed&&hostPub)beginJoin('rejoining')};
+  }
+
+  async function startHost(){
+   listen();
+   announcer=D.createAnnouncer(pool,env,{secret,room:session.room,code:session.code,listed:session.listed,info:setup.info});
+   announcer.onState=listing=>{
+    if(closed)return;
+    if(state==='connecting'&&listing.published)setState('waiting','listed');else emit('listing');
+   };
+   const resume=setup.resume;
+   if(resume&&resume.seat){
+    // The seat stays reserved for the same player; nothing is listed again.
+    const peer=await peerKeys(resume.seat.pub);
+    if(closed)return;
+    seat={pub:peer.pub,name:D.cleanText(resume.seat.name,36),n:resume.seat.n,guestNonce:'',hostNonce:'',acceptedAt:0};
+    announcer.setStatus('full');peerState='left';setState('away','resumed');knock();
+   }else announcer.start();
+  }
+  async function startGuest(){
+   if(state==='finding'){
+    emit('finding');
+    const found=await D.lookupCode(pool,env,session.code,{rules:setup.rules,check:setup.check});
+    if(closed)return;
+    if(!found.listing){finish(found.reason||'not-found');return}
+    if(!found.listing.joinable){detail=found.listing.reason;finish(found.listing.status==='full'?'full':'incompatible');return}
+    hostPub=found.listing.host;session.room=found.listing.room;session.listed=found.listing.listed;hostName=found.listing.bank||found.listing.name;
+   }
+   await peerKeys(hostPub);
+   if(closed)return;
+   listen();
+   beginJoin('joining');
+  }
+  const start=role==='host'?startHost:startGuest;
+  // Starts on the next turn so the caller can attach onStatus / onMessage first.
+  Promise.resolve().then(start).catch(()=>finish('unsupported'));
+  return session;
+ }
+
+ function requireSupport(env){const problem=supported(env);if(problem)throw Error(problem)}
+ // options: {name, bank, scope, scenario, edition, rules, listed=true, relays, storage, env, pool, resume}
+ // Returns the session at once; watch onStatus for 'listed' and 'peer-joined'.
+ function hostRoom(options={}){
+  const env=makeEnv(options);requireSupport(env);
+  const resume=options.resume&&validResume(options.resume,'host')?options.resume:null;
+  if(options.resume&&!resume)throw Error('This online game can no longer be resumed.');
+  const info=D.cleanInfo(resume?resume.info:options),hold=acquire(resume?{...options,relays:options.relays||resume.relays}:options,env);
+  return createSession({role:'host',env,pool:hold.pool,release:hold.release,secret:resume?resume.secret:C.secretFromRandom(env.random),
+   room:resume?resume.room:D.roomId(env.random),code:resume?D.cleanRoomCode(resume.code):D.roomCode(env.random),listed:resume?!!resume.listed:options.listed!==false,info,resume});
+ }
+ // target: a listing from browseRooms, a room code, or null with options.resume.
+ // options: {name, rules, check, relays, storage, env, pool, resume}
+ function joinRoom(target,options={}){
+  const env=makeEnv(options);requireSupport(env);
+  const resume=options.resume&&validResume(options.resume,'guest')?options.resume:null;
+  if(options.resume&&!resume)throw Error('This online game can no longer be resumed.');
+  let room='',host='',code='',listed=true,hostName='';
+  if(resume){room=resume.room;host=resume.host;code=D.cleanRoomCode(resume.code||'')}
+  else if(typeof target==='string'){code=D.cleanRoomCode(target);if(!code)throw Error(REASONS.code)}
+  else if(target&&typeof target==='object'&&validRoom(target.room)&&C.isPublicKey(target.host)){room=target.room;host=target.host;listed=target.listed!==false;hostName=D.cleanText(target.bank||target.name||'',36)}
+  else throw Error('Choose a game to join.');
+  const hold=acquire(resume?{...options,relays:options.relays||resume.relays}:options,env);
+  const session=createSession({role:'guest',env,pool:hold.pool,release:hold.release,secret:resume?resume.secret:C.secretFromRandom(env.random),room,host,hostName,code,listed,
+   name:resume?resume.name:options.name,rules:options.rules,check:options.check,resume});
+  return session;
+ }
+ // onChange(list, state) fires whenever the visible list or the connection changes.
+ function browseRooms(onChange,options={}){
+  const env=makeEnv(options);requireSupport(env);
+  const hold=acquire(options,env),browser=D.createBrowser(hold.pool,env,{rules:options.rules,check:options.check},onChange);
+  return{list:browser.list,state:browser.state,close(){browser.close();hold.release()}};
+ }
+ return{ROOM_KIND,VERSION,REASONS,supported,reasonText,relaySummary,defaultEnv,gzip,gunzip,hostRoom,joinRoom,browseRooms,validResume,
+  limits:{CHUNK_BYTES,WINDOW,RECEIVE_AHEAD,FANOUT,MAX_MESSAGE_BYTES,MAX_PACKED_BYTES,MAX_BUFFERED_BYTES,GZIP_MIN_BYTES,STRANGER_MAX,REFUSE_PER_MINUTE},
+  timing:{RTO_MS,RTO_MAX_MS,ACK_DELAY_MS,TICK_MS,KEEPALIVE_MS,QUIET_MS,STALL_MS,RESEND_GAP_MS,JOIN_RETRY_MS,CLOSE_WAIT_MS,POOL_LINGER_MS,STRANGER_WINDOW_MS,REFUSE_GAP_MS}};
+})();

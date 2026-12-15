@@ -21016,6 +21016,1416 @@ function unpack(text,prefix){const clean=cleanCode(text);if(!clean)throw Error(`
  const body=clean.slice(at+prefix.length).replace(/[^A-Za-z0-9\-_]/g,'');if(body.length<24)throw Error('Only part of the code was pasted. Copy the entire block; it is long, and chat windows often select only the first line.');return decodeCode(body)}
 // Resolve the moment gathering completes; otherwise settle once candidates stop arriving,
 // so a stalled gatherer costs a second rather than the whole ceiling.
+
+// Online play, part 1 of 4: dependency-free cryptography for the public-relay
+// transport. Synchronous SHA-256 / HMAC / HKDF, secp256k1 with BIP-340 Schnorr
+// signatures, x-only ECDH, relay event (NIP-01) identity, and thin WebCrypto
+// wrappers for AES-256-GCM and PBKDF2. Nothing here touches the DOM, storage,
+// timers or the simulation; every function is pure apart from the WebCrypto
+// calls, which take the `subtle` object as an argument so tests can inject it.
+// The BigInt curve arithmetic is not constant time: keys are per-room and
+// short-lived, and no long-term secret is ever handled by this module.
+const OnlineCrypto=(()=>{
+ const HEX='0123456789abcdef',B64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+ const B64_INDEX=new Int16Array(128).fill(-1);for(let i=0;i<64;i++)B64_INDEX[B64.charCodeAt(i)]=i;
+ function isBytes(x){return x instanceof Uint8Array||!!x&&typeof x==='object'&&Object.prototype.toString.call(x)==='[object Uint8Array]'}
+ function toHex(bytes){let out='';for(let i=0;i<bytes.length;i++)out+=HEX[bytes[i]>>4]+HEX[bytes[i]&15];return out}
+ // Returns null for anything that is not an even-length hexadecimal string.
+ function fromHex(hex){
+  if(typeof hex!=='string'||hex.length%2||/[^0-9a-fA-F]/.test(hex))return null;
+  const out=new Uint8Array(hex.length/2);for(let i=0;i<out.length;i++)out[i]=parseInt(hex.substr(i*2,2),16);return out;
+ }
+ function toBase64(bytes){
+  let out='';const n=bytes.length;
+  for(let i=0;i<n;i+=3){
+   const a=bytes[i],b=i+1<n?bytes[i+1]:0,c=i+2<n?bytes[i+2]:0;
+   out+=B64[a>>2]+B64[(a&3)<<4|b>>4]+(i+1<n?B64[(b&15)<<2|c>>6]:'=')+(i+2<n?B64[c&63]:'=');
+  }
+  return out;
+ }
+ // Strict canonical base64; returns null on any malformed input.
+ function fromBase64(text){
+  if(typeof text!=='string'||text.length%4)return null;
+  let pad=0;if(text.endsWith('=='))pad=2;else if(text.endsWith('='))pad=1;
+  const n=text.length/4*3-pad;if(n<0)return null;
+  const out=new Uint8Array(n);let o=0;
+  for(let i=0;i<text.length;i+=4){
+   const last=i+4===text.length,v=[0,0,0,0];
+   for(let j=0;j<4;j++){
+    const code=text.charCodeAt(i+j);
+    if(last&&j>=4-pad){if(code!==61)return null;continue}
+    const d=code<128?B64_INDEX[code]:-1;if(d<0)return null;v[j]=d;
+   }
+   const word=v[0]<<18|v[1]<<12|v[2]<<6|v[3];
+   if(o<n)out[o++]=word>>16&255;if(o<n)out[o++]=word>>8&255;if(o<n)out[o++]=word&255;
+  }
+  return out;
+ }
+ function utf8Manual(text){
+  const out=[];
+  for(let i=0;i<text.length;i++){
+   let c=text.charCodeAt(i);
+   if(c>=0xd800&&c<0xdc00&&i+1<text.length){const d=text.charCodeAt(i+1);if(d>=0xdc00&&d<0xe000){c=0x10000+((c-0xd800)<<10)+(d-0xdc00);i++}}
+   if(c>=0xd800&&c<0xe000)c=0xfffd;
+   if(c<0x80)out.push(c);
+   else if(c<0x800)out.push(0xc0|c>>6,0x80|c&63);
+   else if(c<0x10000)out.push(0xe0|c>>12,0x80|c>>6&63,0x80|c&63);
+   else out.push(0xf0|c>>18,0x80|c>>12&63,0x80|c>>6&63,0x80|c&63);
+  }
+  return Uint8Array.from(out);
+ }
+ function utf8(text){text=String(text);return typeof TextEncoder==='function'?new TextEncoder().encode(text):utf8Manual(text)}
+ function utf8DecodeManual(bytes){
+  let out='',chunk=[];
+  const push=c=>{if(c>=0x10000){c-=0x10000;chunk.push(0xd800+(c>>10),0xdc00+(c&1023))}else chunk.push(c);if(chunk.length>8000){out+=String.fromCharCode.apply(null,chunk);chunk=[]}};
+  for(let i=0;i<bytes.length;){
+   const b=bytes[i++];
+   if(b<0x80){push(b);continue}
+   const need=b>=0xf0&&b<0xf5?3:b>=0xe0?2:b>=0xc2&&b<0xe0?1:-1;
+   if(need<0||b>=0xf5){push(0xfffd);continue}
+   let c=need===3?b&7:need===2?b&15:b&31,ok=i+need<=bytes.length;
+   for(let j=0;ok&&j<need;j++){const d=bytes[i+j];if((d&0xc0)!==0x80)ok=false;else c=c<<6|d&63}
+   if(!ok||need===2&&(c<0x800||c>=0xd800&&c<0xe000)||need===3&&(c<0x10000||c>0x10ffff)){push(0xfffd);continue}
+   i+=need;push(c);
+  }
+  return out+String.fromCharCode.apply(null,chunk);
+ }
+ function utf8Decode(bytes){return typeof TextDecoder==='function'?new TextDecoder().decode(bytes):utf8DecodeManual(bytes)}
+ function concat(...parts){
+  let n=0;for(const p of parts)n+=p.length;
+  const out=new Uint8Array(n);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out;
+ }
+ function equalBytes(a,b){if(!a||!b||a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a[i]^b[i];return d===0}
+
+ // ---- SHA-256 (FIPS 180-4), HMAC (RFC 2104), HKDF (RFC 5869) ----
+ const K=new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+  0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+  0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+  0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+ function sha256(data){
+  if(typeof data==='string')data=utf8(data);
+  const n=data.length,total=(n+9+63>>6)<<6,m=new Uint8Array(total);m.set(data);m[n]=0x80;
+  const bits=n*8;m[total-5]=Math.floor(bits/0x100000000)&255;m[total-4]=bits>>>24;m[total-3]=bits>>>16&255;m[total-2]=bits>>>8&255;m[total-1]=bits&255;
+  let h0=0x6a09e667,h1=0xbb67ae85,h2=0x3c6ef372,h3=0xa54ff53a,h4=0x510e527f,h5=0x9b05688c,h6=0x1f83d9ab,h7=0x5be0cd19;
+  const w=new Uint32Array(64);
+  for(let p=0;p<total;p+=64){
+   for(let i=0;i<16;i++){const j=p+i*4;w[i]=(m[j]<<24|m[j+1]<<16|m[j+2]<<8|m[j+3])>>>0}
+   for(let i=16;i<64;i++){
+    const x=w[i-15],y=w[i-2];
+    w[i]=(w[i-16]+((x>>>7|x<<25)^(x>>>18|x<<14)^x>>>3)+w[i-7]+((y>>>17|y<<15)^(y>>>19|y<<13)^y>>>10))>>>0;
+   }
+   let a=h0,b=h1,c=h2,d=h3,e=h4,f=h5,g=h6,h=h7;
+   for(let i=0;i<64;i++){
+    const t1=(h+((e>>>6|e<<26)^(e>>>11|e<<21)^(e>>>25|e<<7))+(e&f^~e&g)+K[i]+w[i])>>>0;
+    const t2=(((a>>>2|a<<30)^(a>>>13|a<<19)^(a>>>22|a<<10))+(a&b^a&c^b&c))>>>0;
+    h=g;g=f;f=e;e=d+t1>>>0;d=c;c=b;b=a;a=t1+t2>>>0;
+   }
+   h0=h0+a>>>0;h1=h1+b>>>0;h2=h2+c>>>0;h3=h3+d>>>0;h4=h4+e>>>0;h5=h5+f>>>0;h6=h6+g>>>0;h7=h7+h>>>0;
+  }
+  const out=new Uint8Array(32);
+  [h0,h1,h2,h3,h4,h5,h6,h7].forEach((v,i)=>{out[i*4]=v>>>24;out[i*4+1]=v>>>16&255;out[i*4+2]=v>>>8&255;out[i*4+3]=v&255});
+  return out;
+ }
+ function hmacSha256(key,data){
+  if(key.length>64)key=sha256(key);
+  const inner=new Uint8Array(64).fill(0x36),outer=new Uint8Array(64).fill(0x5c);
+  for(let i=0;i<key.length;i++){inner[i]^=key[i];outer[i]^=key[i]}
+  return sha256(concat(outer,sha256(concat(inner,data))));
+ }
+ function hkdf(ikm,salt,info,length=32){
+  if(typeof info==='string')info=utf8(info);
+  if(typeof salt==='string')salt=utf8(salt);
+  if(!(length>0&&length<=255*32))throw Error('Invalid derived key length.');
+  const prk=hmacSha256(salt&&salt.length?salt:new Uint8Array(32),ikm),out=new Uint8Array(length);
+  let previous=new Uint8Array(0);
+  for(let i=1,o=0;o<length;i++){previous=hmacSha256(prk,concat(previous,info,Uint8Array.of(i)));out.set(previous.subarray(0,Math.min(32,length-o)),o);o+=32}
+  return out;
+ }
+
+ // ---- secp256k1 (y^2 = x^3 + 7 over F_p), Jacobian coordinates ----
+ const P=0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffc2fn,N=0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n;
+ const GX=0x79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798n,GY=0x483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8n;
+ const mod=(a,m=P)=>{const r=a%m;return r<0n?r+m:r};
+ function powMod(base,exp,m){let r=1n;base=mod(base,m);while(exp>0n){if(exp&1n)r=r*base%m;base=base*base%m;exp>>=1n}return r}
+ function invert(a,m=P){
+  a=mod(a,m);if(a===0n)throw Error('No modular inverse.');
+  let r0=m,r1=a,t0=0n,t1=1n;
+  while(r1!==0n){const q=r0/r1;[r0,r1]=[r1,r0-q*r1];[t0,t1]=[t1,t0-q*t1]}
+  return mod(t0,m);
+ }
+ const bytesToBig=b=>{const h=toHex(b);return h?BigInt('0x'+h):0n};
+ const bigToBytes=n=>fromHex(n.toString(16).padStart(64,'0'));
+ const ZERO={x:0n,y:1n,z:0n};
+ function double(p){
+  if(p.z===0n||p.y===0n)return ZERO;
+  const a=p.x*p.x%P,b=p.y*p.y%P,c=b*b%P,t=p.x+b,d=mod(2n*(t*t-a-c)),e=3n*a%P,x=mod(e*e-2n*d);
+  return{x,y:mod(e*(d-x)-8n*c),z:2n*p.y*p.z%P};
+ }
+ function add(p,q){
+  if(p.z===0n)return q;if(q.z===0n)return p;
+  const z1=p.z*p.z%P,z2=q.z*q.z%P,u1=p.x*z2%P,u2=q.x*z1%P,s1=p.y*z2%P*q.z%P,s2=q.y*z1%P*p.z%P;
+  if(u1===u2)return s1===s2?double(p):ZERO;
+  const h=mod(u2-u1),r=mod(s2-s1),h2=h*h%P,h3=h2*h%P,v=u1*h2%P,x=mod(r*r-h3-2n*v);
+  return{x,y:mod(r*(v-x)-s1*h3),z:h*p.z%P*q.z%P};
+ }
+ function toAffine(p){
+  if(p.z===0n)return null;
+  const zi=invert(p.z),z2=zi*zi%P;return{x:p.x*z2%P,y:p.y*z2%P*zi%P};
+ }
+ function multiply(point,k){
+  let result=ZERO,addend={x:point.x,y:point.y,z:1n};
+  for(;k>0n;k>>=1n){if(k&1n)result=add(result,addend);addend=double(addend)}
+  return result;
+ }
+ // Powers of two of the generator, built on first use: fixed-base multiplication
+ // then needs additions only.
+ let basePowers=null;
+ function multiplyBase(k){
+  if(!basePowers){basePowers=[];let p={x:GX,y:GY,z:1n};for(let i=0;i<256;i++){const a=toAffine(p);basePowers.push({x:a.x,y:a.y,z:1n});p=double(p)}}
+  let result=ZERO;
+  for(let i=0;k>0n;k>>=1n,i++)if(k&1n)result=add(result,basePowers[i]);
+  return result;
+ }
+ // BIP-340 lift_x: the curve point with this x coordinate and an even y.
+ function liftX(x){
+  if(x<=0n||x>=P)return null;
+  const c=mod(x*x%P*x+7n),y=powMod(c,(P+1n)/4n,P);
+  if(y*y%P!==c)return null;
+  return{x,y:y&1n?P-y:y};
+ }
+ function secretScalar(secret){
+  const bytes=typeof secret==='string'?fromHex(secret):secret;
+  if(!bytes||bytes.length!==32)throw Error('Invalid secret key.');
+  const d=bytesToBig(bytes);if(d===0n||d>=N)throw Error('Invalid secret key.');
+  return d;
+ }
+ function publicKey(secret){return toHex(bigToBytes(toAffine(multiplyBase(secretScalar(secret))).x))}
+ function isPublicKey(hex){
+  if(typeof hex!=='string'||!/^[0-9a-f]{64}$/.test(hex))return false;
+  return !!liftX(BigInt('0x'+hex));
+ }
+ function taggedHash(tag,...parts){const t=sha256(utf8(tag));return sha256(concat(t,t,...parts))}
+ function schnorrSign(message,secret,aux){
+  if(!isBytes(message))throw Error('Message must be bytes.');
+  if(!isBytes(aux)||aux.length!==32)throw Error('Signing needs 32 auxiliary random bytes.');
+  const d0=secretScalar(secret),point=toAffine(multiplyBase(d0)),d=point.y&1n?N-d0:d0,px=bigToBytes(point.x);
+  const mask=taggedHash('BIP0340/aux',aux),t=bigToBytes(d);for(let i=0;i<32;i++)t[i]^=mask[i];
+  const k0=mod(bytesToBig(taggedHash('BIP0340/nonce',t,px,message)),N);if(k0===0n)throw Error('Signing failed.');
+  const r=toAffine(multiplyBase(k0)),k=r.y&1n?N-k0:k0,rx=bigToBytes(r.x);
+  const e=mod(bytesToBig(taggedHash('BIP0340/challenge',rx,px,message)),N),sig=concat(rx,bigToBytes(mod(k+e*d,N)));
+  if(!schnorrVerify(sig,message,px))throw Error('Signing failed.');
+  return sig;
+ }
+ function schnorrVerify(signature,message,publicKeyBytes){
+  try{
+   if(typeof signature==='string')signature=fromHex(signature);
+   if(typeof publicKeyBytes==='string')publicKeyBytes=fromHex(publicKeyBytes);
+   if(!signature||signature.length!==64||!publicKeyBytes||publicKeyBytes.length!==32||!isBytes(message))return false;
+   const point=liftX(bytesToBig(publicKeyBytes));if(!point)return false;
+   const r=bytesToBig(signature.subarray(0,32)),s=bytesToBig(signature.subarray(32));
+   if(r>=P||s>=N)return false;
+   const e=mod(bytesToBig(taggedHash('BIP0340/challenge',signature.subarray(0,32),publicKeyBytes,message)),N);
+   const R=toAffine(add(multiplyBase(s),multiply({x:point.x,y:P-point.y},e)));
+   return !!R&&!(R.y&1n)&&R.x===r;
+  }catch(e){return false}
+ }
+ // x-only Diffie-Hellman: a point and its negation share an x coordinate, so the two sides agree
+ // whatever the parity of either key. Returns 32 bytes, or throws for a bad key.
+ function sharedSecret(secret,peerPublicKey){
+  if(!isPublicKey(peerPublicKey))throw Error('Invalid public key.');
+  const point=toAffine(multiply(liftX(BigInt('0x'+peerPublicKey)),secretScalar(secret)));
+  if(!point)throw Error('Invalid shared secret.');
+  return bigToBytes(point.x);
+ }
+ // A uniformly random valid secret key from 32 random bytes (retry is ~2^-128).
+ function secretFromRandom(random){
+  for(let i=0;i<8;i++){const bytes=random(32);const d=bytesToBig(bytes);if(d>0n&&d<N)return toHex(bytes)}
+  throw Error('Random source failed.');
+ }
+
+ // ---- Relay events (NIP-01) ----
+ function serializeEvent(event){return JSON.stringify([0,event.pubkey,event.created_at,event.kind,event.tags,event.content])}
+ function eventId(event){return toHex(sha256(utf8(serializeEvent(event))))}
+ function wellFormedEvent(event,maxContent=65536){
+  if(!event||typeof event!=='object'||Array.isArray(event))return false;
+  if(typeof event.id!=='string'||!/^[0-9a-f]{64}$/.test(event.id)||typeof event.pubkey!=='string'||!/^[0-9a-f]{64}$/.test(event.pubkey))return false;
+  if(typeof event.sig!=='string'||!/^[0-9a-f]{128}$/.test(event.sig))return false;
+  if(!Number.isSafeInteger(event.kind)||event.kind<0||event.kind>65535||!Number.isSafeInteger(event.created_at)||event.created_at<0)return false;
+  if(typeof event.content!=='string'||event.content.length>maxContent)return false;
+  if(!Array.isArray(event.tags)||event.tags.length>32)return false;
+  for(const tag of event.tags){
+   if(!Array.isArray(tag)||!tag.length||tag.length>8)return false;
+   for(const part of tag)if(typeof part!=='string'||part.length>256)return false;
+  }
+  return true;
+ }
+ function signEvent(template,secret,aux){
+  const event={pubkey:publicKey(secret),created_at:template.created_at,kind:template.kind,tags:template.tags||[],content:template.content||''};
+  event.id=eventId(event);event.sig=toHex(schnorrSign(fromHex(event.id),secret,aux));
+  return event;
+ }
+ // checkSignature:false still proves the id matches the content; callers that
+ // authenticate the payload another way (AEAD) may skip the curve arithmetic.
+ function verifyEvent(event,checkSignature=true,maxContent){
+  if(!wellFormedEvent(event,maxContent)||eventId(event)!==event.id)return false;
+  return !checkSignature||schnorrVerify(event.sig,fromHex(event.id),event.pubkey);
+ }
+
+ // ---- WebCrypto wrappers ----
+ async function aesKey(subtle,raw){return subtle.importKey('raw',raw,{name:'AES-GCM'},false,['encrypt','decrypt'])}
+ async function aesEncrypt(subtle,key,iv,plain,aad){
+  return new Uint8Array(await subtle.encrypt({name:'AES-GCM',iv,additionalData:aad||new Uint8Array(0),tagLength:128},key,plain));
+ }
+ // Resolves null instead of throwing when authentication fails.
+ async function aesDecrypt(subtle,key,iv,sealed,aad){
+  try{return new Uint8Array(await subtle.decrypt({name:'AES-GCM',iv,additionalData:aad||new Uint8Array(0),tagLength:128},key,sealed))}catch(e){return null}
+ }
+ async function pbkdf2(subtle,secret,salt,iterations,length=32){
+  const key=await subtle.importKey('raw',utf8(secret),'PBKDF2',false,['deriveBits']);
+  return new Uint8Array(await subtle.deriveBits({name:'PBKDF2',salt:utf8(salt),iterations,hash:'SHA-256'},key,length*8));
+ }
+ return{toHex,fromHex,toBase64,fromBase64,utf8,utf8Decode,utf8Manual,utf8DecodeManual,concat,equalBytes,sha256,hmacSha256,hkdf,
+  publicKey,isPublicKey,schnorrSign,schnorrVerify,sharedSecret,secretFromRandom,serializeEvent,eventId,wellFormedEvent,signEvent,verifyEvent,
+  aesKey,aesEncrypt,aesDecrypt,pbkdf2};
+})();
+
+// Online play, part 2 of 4: a small pool of public relay connections. Each
+// relay is an outbound secure WebSocket used as a plain publish/subscribe pipe,
+// so neither player needs port forwarding. The pool owns reconnection with
+// backoff, subscriptions, paced publishing with acknowledgements, idle
+// keepalive and duplicate suppression. It never trusts a relay: every incoming
+// event is shape-checked, hashed, matched against the subscription that asked
+// for it and rate-capped. WebSocket, timers, clock and randomness are injected
+// so tests are deterministic.
+const OnlineRelay=(()=>{
+ // Measured live on 2026-12-15 from a Node 22 client. The first four accepted
+ // unauthenticated kind-30078 listings, ephemeral room events with 60 KB of
+ // content, NIP-09 deletions and an unpaced burst of twelve 16 KB events
+ // (NIP-11 max_message_length: nos.lol and nostr.mom 131072, relay.nostr.net
+ // 262144, relay.primal.net 1000000). relay.damus.io accepted the sizes but
+ // rate-limited and then banned the burst (and rate-limited again in a later
+ // live run with several players behind one address), so it only carries game
+ // listings and their deletions, slowly; room traffic never goes there.
+ // relay.snort.social closes sockets idle for 10 s and offchain.pub
+ // refuses most events (web of trust), so neither is a default.
+ const DEFAULT_RELAYS=Object.freeze(['wss://nos.lol','wss://relay.primal.net','wss://nostr.mom','wss://relay.nostr.net','wss://relay.damus.io']);
+ // Publishing budget per relay: a token bucket (events per second, burst), a
+ // bounded queue, a preference order and optionally the only event kinds it
+ // receives. Unknown relays get the normal profile.
+ const NORMAL_PROFILE=Object.freeze({rate:4,burst:10,queue:48,priority:0,kinds:null});
+ const RELAY_PROFILES=Object.freeze({'wss://relay.damus.io':Object.freeze({rate:0.2,burst:2,queue:3,priority:-1,kinds:Object.freeze([30078,5])})});
+ const RELAY_STORAGE_KEY='branchWarsOnlineRelays',MAX_RELAYS=8,MAX_FRAME_CHARS=200000,MAX_EVENT_CONTENT=70000;
+ const CONNECT_TIMEOUT_MS=10000,PUBLISH_TIMEOUT_MS=8000,BACKOFF_MIN_MS=1000,BACKOFF_MAX_MS=60000,STABLE_MS=15000;
+ const RATE_LIMIT_PAUSE_MS=60000,BAN_PAUSE_MS=600000,INBOUND_WINDOW_MS=10000,INBOUND_MAX_EVENTS=400,SEEN_LIMIT=1500;
+ // Some networks and relays drop sockets that stay silent for about 100 s; a tiny
+ // lookup on an otherwise idle socket keeps it open without chatter.
+ const IDLE_PING_MS=45000,PING_CHECK_MS=15000,PING_ID='bwping';
+ const ZERO_ID='0'.repeat(64);
+
+ // Accepts wss:// anywhere and ws:// for this computer only (local test relays).
+ function normalizeRelayUrl(text){
+  if(typeof text!=='string')return null;
+  const match=text.trim().match(/^(wss?):\/\/([a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?|\[[0-9a-f:]{2,39}\])(?::([0-9]{1,5}))?(\/[A-Za-z0-9._~\/-]{0,120})?$/i);
+  if(!match)return null;
+  const scheme=match[1].toLowerCase(),host=match[2].toLowerCase(),port=match[3],path=(match[4]||'').replace(/\/+$/,'');
+  if(port&&(Number(port)<1||Number(port)>65535))return null;
+  if(scheme==='ws'&&!['localhost','127.0.0.1','[::1]'].includes(host))return null;
+  if(scheme==='wss'&&!host.includes('.')&&host!=='localhost')return null;
+  return scheme+'://'+host+(port?':'+port:'')+path;
+ }
+ // Text (one address per line, commas or spaces also accepted) or an array.
+ function parseRelayList(input){
+  const parts=(Array.isArray(input)?input:String(input??'').split(/[\s,]+/)).filter(x=>typeof x==='string'&&x.trim());
+  const urls=[],invalid=[];
+  for(const part of parts.slice(0,64)){
+   const url=normalizeRelayUrl(part);
+   if(!url)invalid.push(String(part).slice(0,80));else if(!urls.includes(url)&&urls.length<MAX_RELAYS)urls.push(url);
+  }
+  return{urls,invalid};
+ }
+ function loadRelays(storage){
+  try{
+   const saved=JSON.parse(storage.getItem(RELAY_STORAGE_KEY)||'null');
+   if(Array.isArray(saved)){const parsed=parseRelayList(saved);if(parsed.urls.length)return{urls:parsed.urls,custom:true}}
+  }catch(e){}
+  return{urls:[...DEFAULT_RELAYS],custom:false};
+ }
+ // An empty list restores the defaults. Throws a player-facing message for bad input.
+ function saveRelays(storage,input){
+  const parsed=parseRelayList(input);
+  if(parsed.invalid.length)throw Error('Not a valid relay address: '+parsed.invalid[0]+'. Addresses look like wss://relay.example.org');
+  if(!parsed.urls.length){storage.removeItem(RELAY_STORAGE_KEY);return{urls:[...DEFAULT_RELAYS],custom:false}}
+  storage.setItem(RELAY_STORAGE_KEY,JSON.stringify(parsed.urls));
+  return{urls:parsed.urls,custom:true};
+ }
+ function tagValues(event,name){const out=[];for(const tag of event.tags)if(tag[0]===name&&tag.length>1)out.push(tag[1]);return out}
+ function matchFilter(filter,event){
+  if(!filter||typeof filter!=='object')return false;
+  if(filter.ids&&!filter.ids.includes(event.id))return false;
+  if(filter.kinds&&!filter.kinds.includes(event.kind))return false;
+  if(filter.authors&&!filter.authors.includes(event.pubkey))return false;
+  if(filter.since!==undefined&&event.created_at<filter.since)return false;
+  if(filter.until!==undefined&&event.created_at>filter.until)return false;
+  for(const key of Object.keys(filter)){
+   if(key[0]!=='#')continue;
+   const values=tagValues(event,key.slice(1));
+   if(!filter[key].some(value=>values.includes(value)))return false;
+  }
+  return true;
+ }
+ // Why a relay refused something, reduced to what the player can act on.
+ function refusalKind(message){
+  const text=String(message||'').toLowerCase();
+  if(/created_at|too late|too early|too old|too far|in the future|event expired|timestamp|clock/.test(text))return'clock';
+  if(/rate[- ]?limit|too many|slow down|banned|throttl/.test(text))return'rate';
+  if(/auth-required|restricted|blocked|not allowed|web of trust|policy|payment|paid|whitelist|pow:/.test(text))return'restricted';
+  if(/duplicate/.test(text))return'duplicate';
+  return'other';
+ }
+ function defaultEnv(){
+  const g=globalThis;
+  return{WebSocket:g.WebSocket,setTimeout:(fn,ms)=>g.setTimeout(fn,ms),clearTimeout:id=>g.clearTimeout(id),now:()=>Date.now(),
+   random:n=>g.crypto.getRandomValues(new Uint8Array(n))};
+ }
+
+ function profile(url){return RELAY_PROFILES[url]||NORMAL_PROFILE}
+
+ function createPool(options={}){
+  const env={...defaultEnv(),...(options.env||{})};
+  const parsed=parseRelayList(options.urls&&options.urls.length?options.urls:DEFAULT_RELAYS);
+  const relays=parsed.urls.map(url=>({url,profile:profile(url),ws:null,state:'idle',attempts:0,timer:null,connectTimer:null,openedAt:0,lastSent:0,error:'',notice:'',
+   pending:new Map(),ready:new Set(),outbox:[],tokens:profile(url).burst,refilledAt:0,drainTimer:null,
+   limitedUntil:0,restricted:false,clockKind:null,inbound:[],dropped:0,subRetry:new Map()}));
+  const subs=new Map();
+  let started=false,stopped=false,subCounter=0,lastSummary='',pingTimer=null;
+  const listeners=new Set();
+  const pool={onStatus:options.onStatus||null,urls:parsed.urls.slice()};
+  const send=(relay,frame)=>{try{if(relay.ws&&relay.state==='open'){relay.ws.send(JSON.stringify(frame));relay.lastSent=env.now();return true}}catch(e){}return false};
+  function status(){
+   const now=env.now(),connected=relays.filter(r=>r.state==='open').length,skewed=relays.filter(r=>r.clockKind!==null).length;
+   return{total:relays.length,connected,started,stopped,
+    // One odd relay proves nothing; half of the connected ones refusing our
+    // timestamps points at this computer's clock.
+    clock:skewed>0&&skewed*2>=Math.max(1,connected),
+    relays:relays.map(r=>({url:r.url,state:r.state,limited:r.limitedUntil>now,restricted:r.restricted,error:r.error,notice:r.notice,queued:r.outbox.length}))};
+  }
+  function changed(){
+   const s=status(),summary=s.connected+'/'+s.total+'/'+s.clock+'/'+s.stopped+'/'+s.relays.map(r=>r.state[0]+(r.limited?'l':'')+(r.restricted?'r':'')).join('');
+   if(summary===lastSummary)return;
+   lastSummary=summary;
+   if(typeof pool.onStatus==='function')try{pool.onStatus(s)}catch(e){}
+   for(const listener of [...listeners])try{listener(s)}catch(e){}
+  }
+  function settle(relay,id,result){
+   const waiting=relay.pending.get(id);if(!waiting)return;
+   relay.pending.delete(id);env.clearTimeout(waiting.timer);waiting.done(result);
+  }
+  // ---- paced publishing: a token bucket and a bounded queue per relay ----
+  function refill(relay){
+   const now=env.now(),p=relay.profile;
+   if(relay.refilledAt)relay.tokens=Math.min(p.burst,relay.tokens+(now-relay.refilledAt)*p.rate/1000);
+   relay.refilledAt=now;
+  }
+  function drain(relay){
+   env.clearTimeout(relay.drainTimer);relay.drainTimer=null;
+   refill(relay);
+   while(relay.outbox.length&&relay.tokens>=1&&relay.state==='open'){
+    const item=relay.outbox.shift();
+    if(!relay.pending.has(item.event.id))continue;
+    if(!send(relay,['EVENT',item.event])){settle(relay,item.event.id,{ok:false,message:'disconnected',kind:'offline'});continue}
+    relay.tokens-=1;
+    // The answer clock starts when the event actually leaves.
+    const waiting=relay.pending.get(item.event.id);
+    waiting.timer=env.setTimeout(()=>settle(relay,item.event.id,{ok:false,message:'no answer',kind:'timeout'}),item.timeout);
+   }
+   if(relay.outbox.length&&relay.state==='open')relay.drainTimer=env.setTimeout(()=>{relay.drainTimer=null;drain(relay)},Math.max(20,Math.ceil((1-relay.tokens)*1000/relay.profile.rate)));
+  }
+  function drop(relay,reason){
+   // Called once per socket: forget it, fail what was waiting on it, retry later.
+   const stable=relay.state==='open'&&env.now()-relay.openedAt>=STABLE_MS;
+   env.clearTimeout(relay.connectTimer);relay.connectTimer=null;env.clearTimeout(relay.drainTimer);relay.drainTimer=null;
+   const ws=relay.ws;relay.ws=null;relay.ready.clear();relay.outbox.length=0;
+   if(ws){ws.onopen=ws.onmessage=ws.onclose=ws.onerror=null;try{ws.close()}catch(e){}}
+   for(const id of [...relay.pending.keys()])settle(relay,id,{ok:false,message:'disconnected',kind:'offline'});
+   for(const timer of relay.subRetry.values())env.clearTimeout(timer.id);relay.subRetry.clear();
+   if(reason)relay.error=String(reason).slice(0,120);
+   if(stopped){relay.state='closed';return}
+   if(stable)relay.attempts=0;
+   const base=Math.min(BACKOFF_MAX_MS,BACKOFF_MIN_MS*2**Math.min(relay.attempts,10)),jitter=0.75+env.random(1)[0]/510;
+   relay.attempts++;relay.state='waiting';
+   relay.timer=env.setTimeout(()=>{relay.timer=null;connect(relay)},Math.round(base*jitter));
+   changed();
+  }
+  function connect(relay){
+   if(stopped||relay.ws)return;
+   let ws;
+   relay.state='connecting';
+   try{ws=new env.WebSocket(relay.url)}catch(e){relay.ws=null;drop(relay,'This browser could not open a relay connection.');return}
+   relay.ws=ws;
+   relay.connectTimer=env.setTimeout(()=>{relay.connectTimer=null;if(relay.ws===ws&&relay.state==='connecting')drop(relay,'No answer.')},CONNECT_TIMEOUT_MS);
+   ws.onopen=()=>{
+    if(relay.ws!==ws)return;
+    env.clearTimeout(relay.connectTimer);relay.connectTimer=null;
+    relay.state='open';relay.openedAt=relay.lastSent=env.now();relay.error='';relay.tokens=relay.profile.burst;relay.refilledAt=env.now();
+    for(const sub of subs.values())send(relay,['REQ',sub.id,...sub.filters]);
+    changed();
+    for(const sub of [...subs.values()])if(sub.onRelay)try{sub.onRelay(relay.url)}catch(e){}
+   };
+   ws.onmessage=message=>{if(relay.ws===ws)receive(relay,message&&message.data)};
+   ws.onclose=()=>{if(relay.ws===ws)drop(relay,relay.state==='connecting'?'Could not connect.':'Connection lost.')};
+   ws.onerror=()=>{if(relay.ws===ws)drop(relay,relay.state==='connecting'?'Could not connect.':'Connection lost.')};
+   changed();
+  }
+  function noteRefusal(relay,message,eventKind){
+   const kind=refusalKind(message),now=env.now();
+   if(kind==='clock')relay.clockKind=eventKind;
+   else if(kind==='rate')pause(relay,message);
+   else if(kind==='restricted')relay.restricted=true;
+   return kind;
+  }
+  // A relay asking us to slow down gets nothing new for a while; what is queued for it is dropped.
+  function pause(relay,message){
+   relay.limitedUntil=Math.max(relay.limitedUntil,env.now()+(/banned/i.test(String(message))?BAN_PAUSE_MS:RATE_LIMIT_PAUSE_MS));
+   const queued=relay.outbox.splice(0);
+   for(const item of queued)settle(relay,item.event.id,{ok:false,message:'rate-limited',kind:'rate'});
+  }
+  function withinBudget(relay){
+   const now=env.now();
+   while(relay.inbound.length&&now-relay.inbound[0]>INBOUND_WINDOW_MS)relay.inbound.shift();
+   if(relay.inbound.length>=INBOUND_MAX_EVENTS){relay.dropped++;return false}
+   relay.inbound.push(now);return true;
+  }
+  function receive(relay,data){
+   if(typeof data!=='string'||data.length>MAX_FRAME_CHARS)return;
+   let frame;try{frame=JSON.parse(data)}catch(e){return}
+   if(!Array.isArray(frame)||typeof frame[0]!=='string')return;
+   const type=frame[0];
+   if(type==='EVENT'){
+    const sub=typeof frame[1]==='string'?subs.get(frame[1]):null,event=frame[2];
+    if(!sub||!withinBudget(relay)||!OnlineCrypto.wellFormedEvent(event,MAX_EVENT_CONTENT))return;
+    if(sub.seen.has(event.id)||!sub.filters.some(filter=>matchFilter(filter,event)))return;
+    // Only a verified id is remembered, so a forged frame cannot shadow the real event.
+    if(!OnlineCrypto.verifyEvent(event,sub.verify,MAX_EVENT_CONTENT))return;
+    sub.seen.add(event.id);
+    if(sub.seen.size>SEEN_LIMIT)sub.seen.delete(sub.seen.values().next().value);
+    try{sub.onEvent(event,{url:relay.url,live:relay.ready.has(sub.id)})}catch(e){}
+   }else if(type==='EOSE'){
+    if(frame[1]===PING_ID){send(relay,['CLOSE',PING_ID]);return}
+    const sub=typeof frame[1]==='string'?subs.get(frame[1]):null;if(!sub)return;
+    relay.ready.add(sub.id);
+    if(sub.onEose)try{sub.onEose(relay.url)}catch(e){}
+   }else if(type==='OK'){
+    if(typeof frame[1]!=='string')return;
+    const ok=frame[2]===true,message=typeof frame[3]==='string'?frame[3].slice(0,200):'';
+    const waiting=relay.pending.get(frame[1]);if(!waiting)return;
+    const kind=ok?'':noteRefusal(relay,message,waiting.kind);
+    // The same kind of event being accepted again clears the clock suspicion.
+    if(ok&&relay.clockKind===waiting.kind)relay.clockKind=null;
+    settle(relay,frame[1],{ok:ok||kind==='duplicate',message,kind});
+    changed();
+   }else if(type==='NOTICE'){
+    relay.notice=typeof frame[1]==='string'?frame[1].slice(0,200):'';
+    if(refusalKind(relay.notice)==='rate')pause(relay,relay.notice);
+    changed();
+   }else if(type==='CLOSED'){
+    if(frame[1]===PING_ID)return;
+    const sub=typeof frame[1]==='string'?subs.get(frame[1]):null;if(!sub)return;
+    relay.ready.delete(sub.id);
+    const message=typeof frame[2]==='string'?frame[2].slice(0,200):'';
+    if(refusalKind(message)==='restricted'){relay.restricted=true;changed();return}
+    // The relay ended this subscription; ask again a few times, slowly.
+    const previous=relay.subRetry.get(sub.id),tries=previous?previous.tries+1:1;
+    if(previous)env.clearTimeout(previous.id);
+    if(tries>4)return;
+    const ws=relay.ws;
+    relay.subRetry.set(sub.id,{tries,id:env.setTimeout(()=>{if(relay.ws===ws&&subs.has(sub.id))send(relay,['REQ',sub.id,...sub.filters])},5000*tries)});
+   }
+  }
+  function pingIdle(){
+   pingTimer=null;if(stopped)return;
+   const now=env.now();
+   for(const relay of relays)if(relay.state==='open'&&now-relay.lastSent>=IDLE_PING_MS)send(relay,['REQ',PING_ID,{ids:[ZERO_ID],limit:1}]);
+   pingTimer=env.setTimeout(pingIdle,PING_CHECK_MS);
+  }
+  pool.start=()=>{
+   if(started||stopped)return pool;
+   if(typeof env.WebSocket!=='function')throw Error('This browser cannot open the secure connections that online play needs.');
+   started=true;for(const relay of relays)connect(relay);
+   pingTimer=env.setTimeout(pingIdle,PING_CHECK_MS);
+   changed();return pool;
+  };
+  pool.stop=()=>{
+   if(stopped)return;stopped=true;
+   env.clearTimeout(pingTimer);pingTimer=null;
+   for(const relay of relays){env.clearTimeout(relay.timer);relay.timer=null;if(relay.ws&&relay.state==='open')for(const sub of subs.values())send(relay,['CLOSE',sub.id]);drop(relay,'');relay.state='closed'}
+   subs.clear();changed();listeners.clear();
+  };
+  pool.status=status;
+  pool.watch=listener=>{listeners.add(listener);return()=>{listeners.delete(listener)}};
+  pool.connected=()=>relays.filter(r=>r.state==='open').map(r=>r.url);
+  // handlers: onEvent(event,{url,live}) once per event id; onEose(url); onRelay(url)
+  // when a relay (re)connects and the subscription has been re-sent to it;
+  // verify:false skips the signature check (the id is still checked).
+  pool.subscribe=(filters,handlers={})=>{
+   if(stopped)throw Error('Online play is not connected.');
+   const id='bw'+(++subCounter).toString(36)+OnlineCrypto.toHex(env.random(4));
+   const sub={id,filters:(Array.isArray(filters)?filters:[filters]).slice(0,4),onEvent:handlers.onEvent||(()=>{}),onEose:handlers.onEose||null,onRelay:handlers.onRelay||null,verify:handlers.verify!==false,seen:new Set()};
+   subs.set(id,sub);
+   for(const relay of relays)send(relay,['REQ',id,...sub.filters]);
+   return{id,close(){
+    if(!subs.delete(id))return;
+    for(const relay of relays){relay.ready.delete(id);const retry=relay.subRetry.get(id);if(retry){env.clearTimeout(retry.id);relay.subRetry.delete(id)}send(relay,['CLOSE',id])}
+   }};
+  };
+  // Sends a signed event to up to `max` connected relays, preferring relays that
+  // are not asking us to slow down, then higher profile priority, then
+  // `rank(url)` (higher first). choice: {max, rank, urls, timeout}.
+  // Resolves {ok,sent,accepted:[url],refused:[{url,message,kind}]} on the first
+  // acceptance or once every chosen relay has answered or timed out.
+  pool.publish=(event,choice={})=>new Promise(resolve=>{
+   const now=env.now(),rank=typeof choice.rank==='function'?choice.rank:()=>0;
+   const usable=relays.filter(r=>r.state==='open'&&(!choice.urls||choice.urls.includes(r.url))&&r.outbox.length<r.profile.queue&&(!r.profile.kinds||r.profile.kinds.includes(event.kind)));
+   let open=usable.filter(r=>!r.restricted&&r.limitedUntil<=now);
+   // A relay that asked us to slow down is used only when nothing else is left.
+   if(!open.length)open=usable.filter(r=>!r.restricted);
+   if(!open.length)open=usable;
+   open=open.map((relay,index)=>({relay,index,score:Number(rank(relay.url))||0}))
+    .sort((a,b)=>b.relay.profile.priority-a.relay.profile.priority||b.score-a.score||a.index-b.index).slice(0,Math.max(1,choice.max||relays.length)).map(x=>x.relay);
+   const result={ok:false,sent:0,accepted:[],refused:[]};
+   let waiting=0,resolved=false;
+   const finish=()=>{if(!resolved&&(result.ok||waiting===0)){resolved=true;resolve(result)}};
+   for(const relay of open){
+    if(relay.pending.has(event.id))continue;
+    result.sent++;waiting++;
+    relay.pending.set(event.id,{kind:event.kind,timer:null,
+     done:answer=>{waiting--;if(answer.ok){result.ok=true;result.accepted.push(relay.url)}else result.refused.push({url:relay.url,message:answer.message,kind:answer.kind||'other'});finish()}});
+    relay.outbox.push({event,timeout:choice.timeout||PUBLISH_TIMEOUT_MS});
+   }
+   for(const relay of open)if(relay.outbox.length&&relay.drainTimer===null)drain(relay);
+   finish();
+  });
+  return pool;
+ }
+ return{DEFAULT_RELAYS,RELAY_PROFILES,NORMAL_PROFILE,RELAY_STORAGE_KEY,MAX_RELAYS,MAX_EVENT_CONTENT,normalizeRelayUrl,parseRelayList,loadRelays,saveRelays,matchFilter,refusalKind,defaultEnv,createPool,
+  timing:{CONNECT_TIMEOUT_MS,PUBLISH_TIMEOUT_MS,BACKOFF_MIN_MS,BACKOFF_MAX_MS,STABLE_MS,RATE_LIMIT_PAUSE_MS,BAN_PAUSE_MS,INBOUND_WINDOW_MS,INBOUND_MAX_EVENTS,IDLE_PING_MS,PING_CHECK_MS}};
+})();
+
+// Online play, part 3 of 4: the public list of hosted games. A host publishes
+// one small replaceable listing per room and refreshes it; anyone running the
+// same build can read the list. An unlisted room uses the same event, but its
+// topic tag is derived from the room code and its content is sealed with a key
+// derived from that code, so it can only be found by typing the code.
+// Everything received here comes from strangers: it is validated, clamped,
+// capped and returned as plain data. Callers must still escape it for display.
+const OnlineDirectory=(()=>{
+ const PROTOCOL=1,APP='branchwars',LISTING_KIND=30078,DELETE_KIND=5,LOBBY_TOPIC='branchwars-lobby-1',CODE_TOPIC_PREFIX='branchwars-room-1-',SEALED_PREFIX='bw1:';
+ // Hidden browser tabs may run timers only once a minute, so a listing counts as
+ // stale only after several missed refreshes.
+ const REFRESH_MS=60000,RETRY_MS=10000,STALE_MS=240000,LIVE_TOLERANCE_MS=600000,EXPIRY_S=300,CLOSED_EXPIRY_S=120,DELETE_DELAY_MS=1500;
+ const MAX_SHOWN=50,MAX_TRACKED=300,MAX_PER_HOST=2,MAX_CONTENT=2048,PRUNE_MS=15000,EMIT_DELAY_MS=40,LOOKUP_TIMEOUT_MS=9000,LOOKUP_SETTLE_MS=1200;
+ const CODE_ALPHABET='ABCDEFGHJKMNPQRSTUVWXYZ23456789',CODE_LENGTH=8,CODE_ITERATIONS=100000,CODE_SALT='branchwars-online-room-code-1';
+ const C=OnlineCrypto;
+
+ function roomCode(random){
+  // Rejection sampling keeps every character equally likely.
+  let out='';
+  while(out.length<CODE_LENGTH)for(const byte of random(16))if(byte<248&&out.length<CODE_LENGTH)out+=CODE_ALPHABET[byte%31];
+  return out;
+ }
+ // '' unless the text is a complete room code; spaces, dashes and case are forgiven.
+ function cleanRoomCode(text){
+  const code=String(text??'').toUpperCase().replace(/[\s-]+/g,'');
+  if(code.length!==CODE_LENGTH)return'';
+  for(const ch of code)if(!CODE_ALPHABET.includes(ch))return'';
+  return code;
+ }
+ function formatRoomCode(code){code=cleanRoomCode(code);return code?code.slice(0,4)+'-'+code.slice(4):''}
+ function roomId(random){return C.toHex(random(8))}
+ const codeKeyCache=new Map();
+ // Slow on purpose: a short code must not be guessable from a published topic tag.
+ async function codeKeys(subtle,code){
+  code=cleanRoomCode(code);if(!code)throw Error('Enter the eight-character room code.');
+  if(codeKeyCache.has(code))return codeKeyCache.get(code);
+  const bytes=await C.pbkdf2(subtle,code,CODE_SALT,CODE_ITERATIONS,64);
+  const keys={topic:CODE_TOPIC_PREFIX+C.toHex(bytes.subarray(0,16)),key:bytes.slice(32)};
+  if(codeKeyCache.size>=16)codeKeyCache.delete(codeKeyCache.keys().next().value);
+  codeKeyCache.set(code,keys);return keys;
+ }
+ // Display text from a stranger: no control or direction-override characters,
+ // single spaces, bounded length. Returns '' for anything that is not text.
+ function cleanText(value,max){
+  if(typeof value!=='string')return'';
+  return value.slice(0,max*4).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb]/g,' ').replace(/\s+/g,' ').trim().slice(0,max).trim();
+ }
+ const cleanKey=value=>typeof value==='string'&&/^[a-z][a-z0-9_-]{0,23}$/.test(value)?value:'';
+ function cleanInfo(raw){
+  raw=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{};
+  return{name:cleanText(raw.name,36),bank:cleanText(raw.bank,36),scope:cleanKey(raw.scope),scenario:cleanKey(raw.scenario),edition:cleanText(raw.edition,40),
+   rules:typeof raw.rules==='string'&&/^[A-Za-z0-9._:+-]{1,80}$/.test(raw.rules)?raw.rules:''};
+ }
+ function sealAad(pubkey,room){return C.utf8('branchwars-listing-1|'+pubkey+'|'+room)}
+ // keys: the room's code keys (always for unlisted rooms, optional for listed ones).
+ async function buildListing(env,{secret,room,info,status,listed,keys,created,createdAt}){
+  if(!/^[0-9a-f]{16}$/.test(room))throw Error('Invalid room.');
+  if(!listed&&!keys)throw Error('An unlisted room needs a room code.');
+  const body=JSON.stringify({v:PROTOCOL,app:APP,room,...cleanInfo(info),status,created});
+  const tags=[['d',room]],pubkey=C.publicKey(secret);
+  if(listed)tags.push(['t',LOBBY_TOPIC]);
+  if(keys)tags.push(['t',keys.topic]);
+  tags.push(['expiration',String(createdAt+(status==='open'?EXPIRY_S:CLOSED_EXPIRY_S))]);
+  let content=body;
+  if(!listed){
+   const iv=env.random(12),key=await C.aesKey(env.subtle,keys.key);
+   content=SEALED_PREFIX+C.toBase64(C.concat(iv,await C.aesEncrypt(env.subtle,key,iv,C.utf8(body),sealAad(pubkey,room))));
+  }
+  return C.signEvent({created_at:createdAt,kind:LISTING_KIND,tags,content},secret,env.random(32));
+ }
+ function buildDeletion(env,{secret,room,eventId,createdAt}){
+  const tags=[['a',LISTING_KIND+':'+C.publicKey(secret)+':'+room],['k',String(LISTING_KIND)]];
+  if(eventId)tags.unshift(['e',eventId]);
+  return C.signEvent({created_at:createdAt,kind:DELETE_KIND,tags,content:''},secret,env.random(32));
+ }
+ function listingFromBody(event,text,listed){
+  if(typeof text!=='string'||text.length>MAX_CONTENT)return null;
+  let raw;try{raw=JSON.parse(text)}catch(e){return null}
+  if(!raw||typeof raw!=='object'||Array.isArray(raw)||raw.app!==APP||!Number.isSafeInteger(raw.v)||raw.v<1||raw.v>9999)return null;
+  const room=event.tags.find(tag=>tag[0]==='d');
+  if(!room||!/^[0-9a-f]{16}$/.test(room[1]||'')||raw.room!==room[1])return null;
+  if(!['open','full','closed'].includes(raw.status))return null;
+  const updated=event.created_at,created=Number.isSafeInteger(raw.created)?Math.min(updated,Math.max(updated-172800,raw.created)):updated;
+  return{id:event.pubkey+':'+room[1],host:event.pubkey,room:room[1],...cleanInfo(raw),proto:raw.v,status:raw.status,created,updated,listed,eventId:event.id};
+ }
+ // Public listings parse synchronously; sealed ones need the room's code keys.
+ function parsePublicListing(event){
+  if(!event||event.kind!==LISTING_KIND||event.content.startsWith(SEALED_PREFIX))return null;
+  if(!event.tags.some(tag=>tag[0]==='t'&&tag[1]===LOBBY_TOPIC))return null;
+  return listingFromBody(event,event.content,true);
+ }
+ async function parseCodeListing(env,event,keys){
+  if(!event||event.kind!==LISTING_KIND||!event.tags.some(tag=>tag[0]==='t'&&tag[1]===keys.topic))return null;
+  if(!event.content.startsWith(SEALED_PREFIX))return parsePublicListing(event);
+  if(event.content.length>MAX_CONTENT*2)return null;
+  const sealed=C.fromBase64(event.content.slice(SEALED_PREFIX.length)),room=event.tags.find(tag=>tag[0]==='d');
+  if(!sealed||sealed.length<29||!room)return null;
+  const plain=await C.aesDecrypt(env.subtle,await C.aesKey(env.subtle,keys.key),sealed.subarray(0,12),sealed.subarray(12),sealAad(event.pubkey,room[1]));
+  return plain?listingFromBody(event,C.utf8Decode(plain),false):null;
+ }
+ // '' when this build can join the listing, otherwise a plain reason.
+ function joinProblem(listing,options={}){
+  if(listing.status==='full')return'This game already has two players.';
+  if(listing.status!=='open')return'This game has closed.';
+  if(listing.proto!==PROTOCOL)return'Hosted from a different version of the game.';
+  if(options.rules&&listing.rules!==options.rules)return'Hosted from a different version of the game.';
+  if(typeof options.check==='function'){
+   let reason='';try{reason=options.check(listing)}catch(e){reason='This game cannot be checked.'}
+   if(reason)return cleanText(String(reason),120)||'This game cannot be joined from this build.';
+  }
+  return'';
+ }
+
+ // Host side: keeps one room's listing fresh until it fills or closes.
+ function createAnnouncer(pool,env,room){
+  const state={status:'open',info:cleanInfo(room.info),created:Math.floor(env.now()/1000),lastCreatedAt:0,lastEvent:null,timer:null,deleteTimer:null,stopped:false,published:false,error:'',busy:Promise.resolve()};
+  const announcer={onState:null};
+  const report=()=>{if(typeof announcer.onState==='function')try{announcer.onState({published:state.published,status:state.status,error:state.error})}catch(e){}};
+  const arm=ms=>{env.clearTimeout(state.timer);state.timer=state.stopped||state.status!=='open'?null:env.setTimeout(()=>{state.timer=null;publish()},ms)};
+  async function publishOnce(){
+   const keys=room.code?await codeKeys(env.subtle,room.code):null,status=state.status;
+   // A replaceable event only replaces an older one, so timestamps must advance.
+   const createdAt=Math.max(Math.floor(env.now()/1000),state.lastCreatedAt+1);state.lastCreatedAt=createdAt;
+   const event=await buildListing(env,{secret:room.secret,room:room.room,info:state.info,status,listed:!!room.listed,keys,created:state.created,createdAt});
+   state.lastEvent=event;
+   const result=await pool.publish(event);
+   if(state.lastEvent!==event)return result;
+   state.published=result.ok&&status==='open';
+   state.error=result.ok?'':!result.sent?'offline':result.refused.some(r=>r.kind==='clock')?'clock':'refused';
+   report();
+   return result;
+  }
+  // One publish at a time, in order, so a close marker can never be overtaken.
+  function publish(){
+   const job=state.busy.then(publishOnce).catch(()=>({ok:false,sent:0,refused:[]}));
+   state.busy=job;
+   return job.then(result=>{if(state.busy===job)arm(result.ok?REFRESH_MS:RETRY_MS);return result});
+  }
+  function retire(){
+   // Tell live browsers first, then ask relays to forget the listing.
+   env.clearTimeout(state.deleteTimer);
+   const marker=publish();
+   return new Promise(resolve=>{
+    state.deleteTimer=env.setTimeout(()=>{
+     state.deleteTimer=null;
+     marker.then(()=>pool.publish(buildDeletion(env,{secret:room.secret,room:room.room,eventId:state.lastEvent&&state.lastEvent.id,createdAt:Math.max(Math.floor(env.now()/1000),state.lastCreatedAt)}))).then(resolve,resolve);
+    },DELETE_DELAY_MS);
+   });
+  }
+  const unwatch=pool.watch(()=>{
+   // A relay that connects later has never seen this room.
+   const urls=pool.connected(),fresh=urls.filter(url=>!announcer.seen.has(url));
+   announcer.seen=new Set(urls);
+   if(!fresh.length||state.stopped||state.status!=='open')return;
+   const event=state.lastEvent;
+   if(!event){publish();return}
+   // Same event, so no new timestamp: several relays connecting at once must not
+   // push the listing's clock ahead.
+   pool.publish(event,{urls:fresh}).then(result=>{
+    if(!result.ok||state.lastEvent!==event||state.status!=='open')return;
+    state.published=true;state.error='';report();
+   });
+  });
+  announcer.seen=new Set(pool.connected());
+  announcer.start=()=>{publish();return announcer};
+  announcer.update=info=>{state.info=cleanInfo(info);if(!state.stopped&&state.status==='open')publish()};
+  announcer.setStatus=status=>{
+   if(state.stopped||status===state.status||!['open','full','closed'].includes(status))return Promise.resolve();
+   state.status=status;state.published=false;
+   if(status==='open'){env.clearTimeout(state.deleteTimer);state.deleteTimer=null;return publish()}
+   env.clearTimeout(state.timer);state.timer=null;
+   return retire();
+  };
+  announcer.close=()=>{
+   if(state.stopped)return Promise.resolve();
+   // A full room was already retired when its seat was taken.
+   const done=state.status==='open'?announcer.setStatus('closed'):Promise.resolve();
+   state.stopped=true;env.clearTimeout(state.timer);state.timer=null;unwatch();
+   return done;
+  };
+  announcer.state=()=>({published:state.published,status:state.status,error:state.error});
+  return announcer;
+ }
+
+ // Browsing side: a live, sanitised, capped and sorted list of open games.
+ // options: {rules, check(listing)->reason}. onChange(list, state) is debounced.
+ function createBrowser(pool,env,options,onChange){
+  const entries=new Map(),liveHosts=new Map();
+  let closed=false,loaded=false,emitTimer=null,pruneTimer=null,lastJson='';
+  function list(){
+   const now=env.now(),shown=[];
+   for(const entry of entries.values()){
+    if(entry.status!=='open')continue;
+    const reason=joinProblem(entry,options);
+    shown.push({id:entry.id,host:entry.host,room:entry.room,name:entry.name,bank:entry.bank,scope:entry.scope,scenario:entry.scenario,edition:entry.edition,rules:entry.rules,proto:entry.proto,
+     status:entry.status,listed:true,created:entry.created,updated:entry.updated,ageSeconds:Math.max(0,entry.updated-entry.created)+Math.max(0,Math.round((now-entry.seenAt)/1000)),joinable:!reason,reason});
+   }
+   shown.sort((a,b)=>Number(b.joinable)-Number(a.joinable)||b.created-a.created||(a.id<b.id?-1:1));
+   return shown.slice(0,MAX_SHOWN);
+  }
+  function state(){
+   let skewed=0;for(const flag of liveHosts.values())if(flag)skewed++;
+   const relays=pool.status();
+   // Several independent hosts all looking minutes off means our clock is wrong.
+   return{loaded,connected:relays.connected,total:relays.total,clock:relays.clock||skewed>=2&&skewed*2>liveHosts.size};
+  }
+  function emit(){
+   emitTimer=null;if(closed)return;
+   const current=list(),snapshot=state(),json=JSON.stringify([current.map(x=>[x.id,x.updated,x.joinable,x.reason]),snapshot]);
+   if(json===lastJson)return;
+   lastJson=json;
+   try{onChange(current,snapshot)}catch(e){}
+  }
+  const schedule=()=>{if(!closed&&emitTimer===null)emitTimer=env.setTimeout(emit,EMIT_DELAY_MS)};
+  function prune(){
+   pruneTimer=null;if(closed)return;
+   const now=env.now();
+   for(const [id,entry] of entries)if(now-entry.seenAt>STALE_MS)entries.delete(id);
+   // Ages are shown to the player, so repaint on this slow tick as well.
+   lastJson='';schedule();
+   pruneTimer=env.setTimeout(prune,PRUNE_MS);
+  }
+  function accept(event,meta){
+   if(closed)return;
+   const listing=parsePublicListing(event);if(!listing)return;
+   const now=env.now(),stamp=listing.updated*1000,existing=entries.get(listing.id);
+   if(existing&&existing.updated>=listing.updated)return;
+   let seenAt;
+   if(meta&&meta.live){
+    // A refresh that arrives while we are watching is fresh whatever its
+    // timestamp says, within reason; that keeps the list usable when this
+    // computer's clock is a few minutes off.
+    if(liveHosts.size<200||liveHosts.has(listing.host))liveHosts.set(listing.host,Math.abs(now-stamp)>120000);
+    if(Math.abs(now-stamp)>LIVE_TOLERANCE_MS)return;
+    seenAt=now;
+   }else{
+    if(stamp>now+120000)return;
+    seenAt=Math.min(now,stamp);
+    if(now-seenAt>STALE_MS)return;
+   }
+   if(!existing){
+    const mine=[...entries.values()].filter(entry=>entry.host===listing.host).sort((a,b)=>a.seenAt-b.seenAt);
+    while(mine.length>=MAX_PER_HOST)entries.delete(mine.shift().id);
+    if(entries.size>=MAX_TRACKED){let oldest=null;for(const entry of entries.values())if(!oldest||entry.seenAt<oldest.seenAt)oldest=entry;entries.delete(oldest.id)}
+   }
+   entries.set(listing.id,{...listing,seenAt});
+   schedule();
+  }
+  const sub=pool.subscribe({kinds:[LISTING_KIND],'#t':[LOBBY_TOPIC],since:Math.floor((env.now()-STALE_MS)/1000)-60,limit:150},{verify:true,onEvent:accept,onEose:()=>{if(!loaded){loaded=true;lastJson='';schedule()}}});
+  const unwatch=pool.watch(()=>{lastJson='';schedule()});
+  pruneTimer=env.setTimeout(prune,PRUNE_MS);
+  schedule();
+  return{list,state,close(){
+   if(closed)return;closed=true;
+   env.clearTimeout(emitTimer);env.clearTimeout(pruneTimer);sub.close();unwatch();entries.clear();
+  }};
+ }
+
+ // Finds a room by its code, listed or not. Resolves {listing, reason} where
+ // reason is '' | 'not-found' | 'full' | 'closed' | 'offline' | 'code'.
+ async function lookupCode(pool,env,code,options={}){
+  let keys;try{keys=await codeKeys(env.subtle,code)}catch(e){return{listing:null,reason:'code'}}
+  return new Promise(resolve=>{
+   const found=new Map(),ended=new Set();
+   let done=false,settleTimer=null,work=Promise.resolve();
+   const finish=()=>{
+    if(done)return;done=true;
+    env.clearTimeout(timeout);env.clearTimeout(settleTimer);sub.close();
+    const all=[...found.values()].sort((a,b)=>b.updated-a.updated),open=all.find(listing=>listing.status==='open');
+    if(open)resolve({listing:{...open,joinable:!joinProblem(open,options),reason:joinProblem(open,options)},reason:''});
+    else resolve({listing:null,reason:all.length?all[0].status:pool.connected().length?'not-found':'offline'});
+   };
+   const settle=()=>{if(settleTimer===null)settleTimer=env.setTimeout(finish,LOOKUP_SETTLE_MS)};
+   const timeout=env.setTimeout(finish,options.timeout||LOOKUP_TIMEOUT_MS);
+   const sub=pool.subscribe({kinds:[LISTING_KIND],'#t':[keys.topic],limit:20},{verify:true,
+    onEvent:event=>{
+     if(found.size>=20)return;
+     work=work.then(()=>parseCodeListing(env,event,keys)).then(listing=>{
+      if(!listing||done)return;
+      const now=env.now(),previous=found.get(listing.id);
+      if(listing.updated*1000>now+LIVE_TOLERANCE_MS||now-listing.updated*1000>LIVE_TOLERANCE_MS)return;
+      if(!previous||previous.updated<listing.updated)found.set(listing.id,listing);
+      if(listing.status==='open')settle();
+     }).catch(()=>{});
+    },
+    onEose:url=>{ended.add(url);const open=pool.connected();if(open.length&&open.every(u=>ended.has(u)))work.then(settle)}});
+  });
+ }
+ return{PROTOCOL,APP,LISTING_KIND,DELETE_KIND,LOBBY_TOPIC,CODE_TOPIC_PREFIX,SEALED_PREFIX,CODE_ALPHABET,CODE_LENGTH,CODE_ITERATIONS,
+  roomCode,cleanRoomCode,formatRoomCode,roomId,codeKeys,cleanText,cleanInfo,buildListing,buildDeletion,parsePublicListing,parseCodeListing,joinProblem,createAnnouncer,createBrowser,lookupCode,
+  timing:{REFRESH_MS,RETRY_MS,STALE_MS,LIVE_TOLERANCE_MS,EXPIRY_S,CLOSED_EXPIRY_S,DELETE_DELAY_MS,PRUNE_MS,EMIT_DELAY_MS,LOOKUP_TIMEOUT_MS,LOOKUP_SETTLE_MS},
+  limits:{MAX_SHOWN,MAX_TRACKED,MAX_PER_HOST,MAX_CONTENT}};
+})();
+
+// Online play, part 4 of 4: one two-player room carried over the relay pool.
+// The host owns a single seat; the first valid join request takes it and later
+// strangers are told the room is full. Every room message is end-to-end
+// encrypted (secp256k1 ECDH -> HKDF-SHA-256 -> AES-256-GCM), so relays see only
+// who talks to whom, when, and how much. On top of the relays' best-effort
+// delivery this builds an ordered, de-duplicated, retransmitting channel with
+// compression and chunking for large game states.
+// Decrypting a message proves who sent it, not that it is a legal move: callers
+// pass every delivered object through the normal handleMessage validation.
+const OnlineRoom=(()=>{
+ const C=OnlineCrypto,D=OnlineDirectory;
+ const ROOM_KIND=21420,VERSION=1,AAD_PREFIX='branchwars-online/1|',HEADER=22;
+ const T_JOIN=1,T_ACCEPT=2,T_REFUSE=3,T_KNOCK=4,T_DATA=5,T_ACK=6,T_BYE=7,F_FIRST=1,F_LAST=2,F_GZIP=4;
+ // 24 000 payload bytes become a ~32 KB event: every default relay accepted
+ // 60 KB events and an unpaced burst of twelve when measured.
+ const CHUNK_BYTES=24000,WINDOW=8,RECEIVE_AHEAD=64,FANOUT=2;
+ const RTO_MS=2500,RTO_MAX_MS=15000,ACK_DELAY_MS=150,TICK_MS=5000,KEEPALIVE_MS=25000,QUIET_MS=150000,STALL_MS=20000,RESEND_GAP_MS=1000;
+ const JOIN_RETRY_MS=[3000,5000,8000,12000,17000],CLOSE_WAIT_MS=1500,POOL_LINGER_MS=2000;
+ const MAX_MESSAGE_BYTES=4*1024*1024,MAX_PACKED_BYTES=2*1024*1024,MAX_BUFFERED_BYTES=8*1024*1024,GZIP_MIN_BYTES=256;
+ const STRANGER_WINDOW_MS=10000,STRANGER_MAX=12,REFUSE_GAP_MS=20000,REFUSE_PER_MINUTE=6,PEER_CACHE=32;
+ const REASONS={
+  full:'That game already has two players.',
+  closed:'That game has closed.',
+  'not-found':'No open game uses that room code. Check the code with your host.',
+  'no-answer':'The host did not answer. They may have closed the game or lost their connection.',
+  offline:'Could not reach any relay server. Check your internet connection and try again.',
+  'host-left':'The host closed the game.',
+  replaced:'The host reopened your seat for another player.',
+  code:'Enter the eight-character room code.',
+  incompatible:'That game was hosted from a different version of the game.',
+  clock:'Relay servers refused this computer\'s messages because its clock looks wrong. Check the date, time and time zone, then try again.',
+  unsupported:'This browser cannot run online play.'
+ };
+ const put32=(bytes,at,value)=>{bytes[at]=value>>>24;bytes[at+1]=value>>>16&255;bytes[at+2]=value>>>8&255;bytes[at+3]=value&255};
+ const get32=(bytes,at)=>(bytes[at]<<24|bytes[at+1]<<16|bytes[at+2]<<8|bytes[at+3])>>>0;
+
+ async function gzip(bytes){return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer())}
+ // Stops reading as soon as the output passes `max`, so a hostile peer cannot
+ // make this page inflate an enormous message.
+ async function gunzip(bytes,max){
+  const reader=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')).getReader(),parts=[];
+  for(let total=0;;){
+   const{done,value}=await reader.read();if(done)break;
+   total+=value.length;
+   if(total>max){try{await reader.cancel()}catch(e){}throw Error('Message too large.')}
+   parts.push(value);
+  }
+  return C.concat(...parts);
+ }
+ function defaultEnv(){
+  const g=globalThis,streams=typeof g.CompressionStream==='function'&&typeof g.DecompressionStream==='function'&&typeof g.Blob==='function'&&typeof g.Response==='function';
+  return{...OnlineRelay.defaultEnv(),subtle:g.crypto&&g.crypto.subtle||null,gzip:streams?gzip:null,gunzip:streams?gunzip:null};
+ }
+ const makeEnv=options=>({...defaultEnv(),...(options&&options.env||{})});
+ // '' when online play can run here, otherwise a player-facing explanation.
+ function supported(env=defaultEnv()){
+  if(typeof BigInt!=='function')return'This browser is too old for online play. Open the game in a current version of Chrome, Edge or Firefox.';
+  if(typeof env.WebSocket!=='function')return'This browser cannot open the secure connections that online play needs.';
+  if(!env.subtle||typeof env.subtle.encrypt!=='function'||typeof env.random!=='function')return'This browser does not offer the encryption that online play needs. Open the game in a current version of Chrome, Edge or Firefox.';
+  return'';
+ }
+ function reasonText(reason){return REASONS[reason]||''}
+ function relaySummary(status){
+  const total=status&&status.total||0,connected=status&&status.connected||0;
+  if(!total)return'No relay servers are set up.';
+  if(!connected)return'Connecting to relay servers...';
+  return connected+' of '+total+' relay server'+(total===1?'':'s')+' connected';
+ }
+
+ // Shared connections: browsing and a room opened from the same relay list
+ // reuse one pool, which closes shortly after its last user lets go.
+ const pools=new Map(),envIds=new WeakMap();let envCounter=0;
+ function acquire(options,env){
+  if(options.pool)return{pool:options.pool,release(){}};
+  let storage=options.storage||null;
+  if(!storage)try{storage=globalThis.localStorage||null}catch(e){}
+  const urls=OnlineRelay.parseRelayList(options.relays&&options.relays.length?options.relays:OnlineRelay.loadRelays(storage).urls).urls;
+  let envId='default';
+  if(options.env){if(!envIds.has(options.env))envIds.set(options.env,'env'+(++envCounter));envId=envIds.get(options.env)}
+  const key=envId+' '+urls.join(' ');
+  let entry=pools.get(key);
+  if(!entry){entry={pool:OnlineRelay.createPool({urls,env}),refs:0,linger:null};entry.pool.start();pools.set(key,entry)}
+  env.clearTimeout(entry.linger);entry.linger=null;entry.refs++;
+  let released=false;
+  return{pool:entry.pool,release(){
+   if(released)return;released=true;
+   if(--entry.refs>0)return;
+   entry.linger=env.setTimeout(()=>{if(entry.refs===0&&pools.get(key)===entry){pools.delete(key);entry.pool.stop()}},POOL_LINGER_MS);
+  }};
+ }
+ const validNonce=value=>typeof value==='string'&&/^[0-9a-f]{16}$/.test(value);
+ const validRoom=value=>typeof value==='string'&&/^[0-9a-f]{16}$/.test(value);
+ function validResume(token,role){
+  if(!token||typeof token!=='object'||token.v!==1||token.role!==role||typeof token.secret!=='string'||!/^[0-9a-f]{64}$/.test(token.secret)||!validRoom(token.room))return false;
+  if(token.code&&!D.cleanRoomCode(token.code))return false;
+  if(role==='guest')return C.isPublicKey(token.host)&&Number.isSafeInteger(token.n);
+  return !token.seat||C.isPublicKey(token.seat.pub)&&Number.isSafeInteger(token.seat.n);
+ }
+
+ function createSession(setup){
+  const env=setup.env,pool=setup.pool,role=setup.role,secret=setup.secret,me=C.publicKey(secret);
+  const session={role,room:setup.room||'',code:setup.code||'',listed:!!setup.listed,onMessage:null,onStatus:null};
+  const peers=new Map(),retired=new Map(),strangers=[],refusals=new Map();
+  let state=setup.code&&!setup.room?'finding':'connecting',reason='',detail='',closed=false,finished=null,peerState=null,channel=null;
+  let sub=null,unwatch=null,announcer=null,tick=null,inbound=Promise.resolve(),outbound=Promise.resolve();
+  let seat=null,hostPub=setup.host||'',hostName=D.cleanText(setup.hostName||'',36),guestNonce='',joinN=0,lastKnock=0,joinTimer=null,joinAttempt=0,lastJoinAt=-Infinity,knockAttempt=0,refusedRecently=[];
+  const myName=D.cleanText(setup.name||'',36);
+  if(role==='guest'&&setup.resume){joinN=setup.resume.n;lastKnock=Number.isSafeInteger(setup.resume.knock)?setup.resume.knock:0;hostName=D.cleanText(setup.resume.hostName||'',36)}
+
+  function status(){
+   const relays=pool.status();
+   return{role,state,reason,detail,room:session.room,code:session.code,listed:session.listed,
+    peer:role==='host'?(seat?{name:seat.name,key:seat.pub}:null):(hostPub?{name:hostName,key:hostPub}:null),peerState,
+    relays:{connected:relays.connected,total:relays.total},clock:relays.clock,
+    listing:announcer?announcer.state():null,
+    pending:channel&&!channel.dead?channel.unacked.size+channel.queue.length:0};
+  }
+  function emit(change){if(typeof session.onStatus==='function')try{session.onStatus({...status(),change})}catch(e){}}
+  function setState(next,change,why=''){state=next;reason=why;emit(change)}
+
+  // ---- keys and frames ----
+  async function peerKeys(pub){
+   let peer=peers.get(pub);
+   if(peer){peers.delete(pub);peers.set(pub,peer);return peer}
+   const shared=C.sharedSecret(secret,pub);
+   peer={pub,shared,hsKey:await C.aesKey(env.subtle,C.hkdf(shared,C.utf8(session.room),'branchwars-online/1 handshake'))};
+   peers.set(pub,peer);
+   if(peers.size>PEER_CACHE)for(const key of peers.keys())if(key!==hostPub&&!(seat&&seat.pub===key)){peers.delete(key);break}
+   return peer;
+  }
+  const aad=(sender,recipient,head)=>C.concat(C.utf8(AAD_PREFIX+session.room+'|'+sender+'|'+recipient+'|'),head);
+  // Encrypt, sign and hand to the pool strictly in call order. The chain waits
+  // for encryption only, never for a relay's answer.
+  function post(type,epoch,seq,key,recipient,body,choice){
+   return new Promise(resolve=>{
+    outbound=outbound.then(async()=>{
+     const frame=new Uint8Array(HEADER),iv=env.random(12);
+     frame[0]=VERSION;frame[1]=type;put32(frame,2,epoch);put32(frame,6,seq);frame.set(iv,10);
+     const sealed=await C.aesEncrypt(env.subtle,key,iv,body,aad(me,recipient,frame.subarray(0,10)));
+     const event=C.signEvent({created_at:Math.floor(env.now()/1000),kind:ROOM_KIND,tags:[['p',recipient]],content:C.toBase64(C.concat(frame,sealed))},secret,env.random(32));
+     pool.publish(event,choice).then(resolve);
+    }).catch(()=>resolve({ok:false,sent:0,accepted:[],refused:[]}));
+   });
+  }
+  function parseFrame(event){
+   const bytes=C.fromBase64(event.content);
+   if(!bytes||bytes.length<HEADER+16||bytes[0]!==VERSION)return null;
+   return{type:bytes[1],epoch:get32(bytes,2),seq:get32(bytes,6),head:bytes.subarray(0,10),iv:bytes.subarray(10,HEADER),sealed:bytes.subarray(HEADER)};
+  }
+  const unseal=(frame,key,sender)=>C.aesDecrypt(env.subtle,key,frame.iv,frame.sealed,aad(sender,me,frame.head));
+  async function readHandshake(frame,peer,type){
+   const body=await unseal(frame,peer.hsKey,peer.pub);if(!body)return null;
+   let message;try{message=JSON.parse(C.utf8Decode(body))}catch(e){return null}
+   return message&&typeof message==='object'&&!Array.isArray(message)&&message.t===type&&message.room===session.room?message:null;
+  }
+  const handshake=(type,peer,message)=>post(type,0,0,peer.hsKey,peer.pub,C.utf8(JSON.stringify({...message,v:VERSION,room:session.room})),{});
+
+  // ---- reliable channel ----
+  async function openChannel(peer,guestSide,hostSide,compress){
+   closeChannel();
+   const info=direction=>'branchwars-online/1 channel '+guestSide+' '+hostSide+' '+direction,salt=C.utf8(session.room);
+   const [sendKey,recvKey]=await Promise.all([C.aesKey(env.subtle,C.hkdf(peer.shared,salt,info(role==='host'?'h2g':'g2h'))),C.aesKey(env.subtle,C.hkdf(peer.shared,salt,info(role==='host'?'g2h':'h2g')))]);
+   const now=env.now();
+   channel={epoch:get32(C.sha256(C.utf8('epoch|'+guestSide+'|'+hostSide)),0)||1,peer,sendKey,recvKey,gzip:!!compress&&!!env.gzip&&!!env.gunzip,dead:false,
+    nextSeq:1,unacked:new Map(),queue:[],buffered:0,packing:Promise.resolve(),rtoTimer:null,
+    cum:0,ahead:new Map(),parts:null,partBytes:0,partGzip:false,partBad:false,sinceAck:0,ackTimer:null,ackCount:0,peerAckCount:0,deliver:Promise.resolve(),
+    lastHeard:now,lastSent:now,via:new Map()};
+   peerState='ok';
+   if(tick===null)tick=env.setTimeout(onTick,TICK_MS);
+   return channel;
+  }
+  function closeChannel(){
+   const ch=channel;if(!ch)return;
+   ch.dead=true;env.clearTimeout(ch.rtoTimer);env.clearTimeout(ch.ackTimer);ch.unacked.clear();ch.queue.length=0;ch.ahead.clear();ch.parts=null;
+   channel=null;env.clearTimeout(tick);tick=null;
+  }
+  const rank=ch=>url=>ch.via.get(url)||0;
+  function transmit(ch,packet){
+   const now=env.now(),body=new Uint8Array(5+packet.payload.length),again=packet.tries>0;
+   if(!packet.first)packet.first=now;
+   packet.sent=now;packet.due=now+Math.min(RTO_MAX_MS,Math.round(RTO_MS*1.6**packet.tries));packet.tries++;
+   body[0]=packet.flags;put32(body,1,ch.cum);body.set(packet.payload,5);
+   // The packet carries our cumulative acknowledgement, so a pending one can wait.
+   env.clearTimeout(ch.ackTimer);ch.ackTimer=null;ch.sinceAck=0;ch.lastSent=now;
+   // A first copy goes to the relays the rival was last heard through; a repeat goes to all.
+   post(T_DATA,ch.epoch,packet.seq,ch.sendKey,ch.peer.pub,body,again?{}:{max:FANOUT,rank:rank(ch)});
+  }
+  function armRetransmit(ch){
+   env.clearTimeout(ch.rtoTimer);ch.rtoTimer=null;
+   let due=Infinity;for(const packet of ch.unacked.values())if(packet.due<due)due=packet.due;
+   if(due<Infinity)ch.rtoTimer=env.setTimeout(()=>{
+    ch.rtoTimer=null;if(ch.dead)return;
+    const now=env.now();for(const packet of ch.unacked.values())if(packet.due<=now)transmit(ch,packet);
+    armRetransmit(ch);
+   },Math.max(0,due-env.now()));
+  }
+  function pump(ch){
+   while(!ch.dead&&ch.unacked.size<WINDOW&&ch.queue.length){const packet=ch.queue.shift();packet.seq=ch.nextSeq++;ch.unacked.set(packet.seq,packet);transmit(ch,packet)}
+   armRetransmit(ch);
+  }
+  function acknowledged(ch,cum,bits){
+   let progress=false;
+   for(const [seq,packet] of ch.unacked){
+    const offset=seq-cum-2;
+    if(seq<=cum||offset>=0&&offset<32&&(bits>>>offset&1)){ch.unacked.delete(seq);ch.buffered-=packet.payload.length;progress=true}
+   }
+   if(bits){
+    // The rival holds later packets but not these: resend once without waiting.
+    const highest=cum+2+(31-Math.clz32(bits));
+    for(const packet of ch.unacked.values())if(packet.seq<highest&&!packet.fast){packet.fast=true;transmit(ch,packet)}
+   }
+   if(progress||bits)pump(ch);
+  }
+  function sendAck(ch,everywhere){
+   env.clearTimeout(ch.ackTimer);ch.ackTimer=null;ch.sinceAck=0;ch.lastSent=env.now();
+   const body=new Uint8Array(8);let bits=0;
+   for(const seq of ch.ahead.keys()){const offset=seq-ch.cum-2;if(offset>=0&&offset<32)bits|=1<<offset}
+   put32(body,0,ch.cum);put32(body,4,bits>>>0);
+   post(T_ACK,ch.epoch,++ch.ackCount,ch.sendKey,ch.peer.pub,body,everywhere?{}:{max:FANOUT,rank:rank(ch)});
+  }
+  function heard(ch,url){
+   const now=env.now();ch.lastHeard=now;if(url)ch.via.set(url,now);
+   if(peerState!=='ok'){peerState='ok';emit('peer-back')}
+  }
+  // Returns true when the packet completed a message.
+  function assemble(ch,packet){
+   if(packet.flags&F_FIRST){ch.parts=[];ch.partBytes=0;ch.partGzip=!!(packet.flags&F_GZIP);ch.partBad=false}
+   else if(!ch.parts)return !!(packet.flags&F_LAST);
+   ch.partBytes+=packet.payload.length;
+   if(ch.partBytes>MAX_PACKED_BYTES){ch.partBad=true;ch.parts=[]}else if(!ch.partBad)ch.parts.push(packet.payload);
+   if(!(packet.flags&F_LAST))return false;
+   const parts=ch.parts,packed=ch.partGzip,bad=ch.partBad;ch.parts=null;
+   if(!bad)ch.deliver=ch.deliver.then(async()=>{
+    let bytes=C.concat(...parts);
+    if(packed){if(!env.gunzip)return;bytes=await env.gunzip(bytes,MAX_MESSAGE_BYTES)}
+    if(bytes.length>MAX_MESSAGE_BYTES)return;
+    const message=JSON.parse(C.utf8Decode(bytes));
+    if(!message||typeof message!=='object'||Array.isArray(message)||channel!==ch||closed)return;
+    if(typeof session.onMessage==='function')session.onMessage(message);
+   }).catch(()=>{});
+   return true;
+  }
+  function onTick(){
+   tick=null;const ch=channel;if(!ch||closed)return;
+   const now=env.now();
+   if(now-ch.lastSent>=KEEPALIVE_MS)sendAck(ch,true);
+   let oldest=Infinity;for(const packet of ch.unacked.values())if(packet.first<oldest)oldest=packet.first;
+   if(peerState==='ok'&&(now-ch.lastHeard>=QUIET_MS||now-oldest>=STALL_MS)){peerState='quiet';emit('peer-quiet')}
+   tick=env.setTimeout(onTick,TICK_MS);
+  }
+  async function onChannelFrame(frame,from,meta){
+   const ch=channel;
+   if(!ch||from!==ch.peer.pub||frame.epoch!==ch.epoch)return;
+   if(frame.type===T_DATA&&(frame.seq<1||frame.seq>ch.cum+RECEIVE_AHEAD))return;
+   const body=await unseal(frame,ch.recvKey,from);
+   if(!body||channel!==ch||closed)return;
+   if(frame.type===T_BYE){
+    let why='closed';try{why=JSON.parse(C.utf8Decode(body)).reason==='replaced'?'replaced':'closed'}catch(e){}
+    if(role==='guest'){finish(why==='replaced'?'replaced':'host-left');return}
+    closeChannel();peerState='left';setState('away','peer-left');return;
+   }
+   if(frame.type===T_ACK){
+    if(body.length<8||frame.seq<=ch.peerAckCount)return;
+    ch.peerAckCount=frame.seq;heard(ch,meta&&meta.url);acknowledged(ch,get32(body,0),get32(body,4));return;
+   }
+   if(frame.type!==T_DATA||body.length<5)return;
+   acknowledged(ch,get32(body,1),0);
+   // A repeat means our acknowledgement was lost: say it again, nothing more.
+   if(frame.seq<=ch.cum||ch.ahead.has(frame.seq)){sendAck(ch);return}
+   heard(ch,meta&&meta.url);
+   ch.ahead.set(frame.seq,{flags:body[0],payload:body.subarray(5)});
+   let completed=false;
+   while(ch.ahead.has(ch.cum+1)){const packet=ch.ahead.get(ch.cum+1);ch.ahead.delete(ch.cum+1);ch.cum++;if(assemble(ch,packet))completed=true}
+   ch.sinceAck++;
+   // Acknowledge without a timer whenever it matters: background tabs only get
+   // one timer tick a minute.
+   if(completed||ch.ahead.size||ch.sinceAck>=2)sendAck(ch);
+   else if(ch.ackTimer===null)ch.ackTimer=env.setTimeout(()=>{ch.ackTimer=null;if(!ch.dead)sendAck(ch)},ACK_DELAY_MS);
+  }
+
+  // ---- seat handshake ----
+  function strangerAllowed(){
+   const now=env.now();
+   while(strangers.length&&now-strangers[0]>STRANGER_WINDOW_MS)strangers.shift();
+   if(strangers.length>=STRANGER_MAX)return false;
+   strangers.push(now);return true;
+  }
+  function refuse(peer,nonce,why){
+   const now=env.now(),last=refusals.get(peer.pub);
+   refusedRecently=refusedRecently.filter(at=>now-at<60000);
+   if(last!==undefined&&now-last<REFUSE_GAP_MS||refusedRecently.length>=REFUSE_PER_MINUTE)return;
+   refusals.delete(peer.pub);refusals.set(peer.pub,now);refusedRecently.push(now);
+   if(refusals.size>64)refusals.delete(refusals.keys().next().value);
+   handshake(T_REFUSE,peer,{t:'refuse',nonce,reason:why});
+  }
+  const sendAccept=()=>handshake(T_ACCEPT,peers.get(seat.pub),{t:'accept',nonce:seat.guestNonce,host:seat.hostNonce,gz:env.gzip&&env.gunzip?1:0});
+  async function onJoin(frame,from){
+   if(role!=='host'||from===me||!C.isPublicKey(from))return;
+   if(!peers.has(from)&&!strangerAllowed())return;
+   let peer;try{peer=await peerKeys(from)}catch(e){return}
+   const message=await readHandshake(frame,peer,'join');
+   if(!message||closed||!validNonce(message.nonce)||!Number.isSafeInteger(message.n)||message.n<=0)return;
+   const now=env.now();
+   if(seat&&seat.pub===from){
+    if(message.nonce===seat.guestNonce){if(now-seat.acceptedAt>=RESEND_GAP_MS){seat.acceptedAt=now;sendAccept()}return}
+    // An older counter is a replayed request, not a reload.
+    if(message.n<=seat.n)return;
+   }else if(seat){refuse(peer,message.nonce,'full');return}
+   else if(retired.has(from)&&message.n<=retired.get(from))return;
+   const again=!!seat;
+   seat={pub:from,name:D.cleanText(message.name,36),n:message.n,guestNonce:message.nonce,hostNonce:C.toHex(env.random(8)),acceptedAt:now};
+   env.clearTimeout(joinTimer);joinTimer=null;
+   await openChannel(peer,seat.guestNonce,seat.hostNonce,message.gz===1);
+   sendAccept();
+   if(announcer)announcer.setStatus('full');
+   setState('open',again?'peer-rejoined':'peer-joined');
+  }
+  function sendJoin(){
+   lastJoinAt=env.now();
+   handshake(T_JOIN,peers.get(hostPub),{t:'join',nonce:guestNonce,n:joinN,name:myName,gz:env.gzip&&env.gunzip?1:0}).then(result=>{
+    if(!closed&&state==='joining'&&result.sent&&!result.ok&&result.refused.length&&result.refused.every(r=>r.kind==='clock'))emit('relays');
+   });
+  }
+  function beginJoin(change){
+   closeChannel();peerState=null;
+   guestNonce=C.toHex(env.random(8));joinN=Math.max(env.now(),joinN+1);joinAttempt=0;
+   setState('joining',change);
+   sendJoin();
+   const next=()=>{
+    joinTimer=env.setTimeout(()=>{
+     joinTimer=null;if(closed||state!=='joining')return;
+     if(++joinAttempt>=JOIN_RETRY_MS.length){finish(pool.status().connected?(pool.status().clock?'clock':'no-answer'):'offline');return}
+     sendJoin();next();
+    },JOIN_RETRY_MS[joinAttempt]);
+   };
+   env.clearTimeout(joinTimer);next();
+  }
+  async function onHostFrame(frame,from){
+   if(role!=='guest'||from!==hostPub)return;
+   const peer=peers.get(hostPub);if(!peer)return;
+   if(frame.type===T_ACCEPT){
+    const message=await readHandshake(frame,peer,'accept');
+    if(!message||closed||state!=='joining'||message.nonce!==guestNonce||!validNonce(message.host))return;
+    env.clearTimeout(joinTimer);joinTimer=null;
+    await openChannel(peer,guestNonce,message.host,message.gz===1);
+    setState('open','peer-joined');
+   }else if(frame.type===T_REFUSE){
+    const message=await readHandshake(frame,peer,'refuse');
+    if(!message||closed||state!=='joining'||message.nonce!==guestNonce)return;
+    finish(message.reason==='closed'?'closed':'full');
+   }else if(frame.type===T_KNOCK){
+    // The host restarted its page and asks us to shake hands again.
+    const message=await readHandshake(frame,peer,'knock');
+    if(!message||closed||!Number.isSafeInteger(message.n)||message.n<=lastKnock)return;
+    lastKnock=message.n;beginJoin('rejoining');
+   }
+  }
+  function knock(){
+   if(closed||!seat||channel||role!=='host')return;
+   handshake(T_KNOCK,peers.get(seat.pub),{t:'knock',n:Math.max(env.now(),1)});
+   if(knockAttempt<JOIN_RETRY_MS.length)joinTimer=env.setTimeout(()=>{joinTimer=null;knock()},JOIN_RETRY_MS[knockAttempt++]);
+  }
+  function onEvent(event,meta){
+   inbound=inbound.then(()=>{
+    if(closed||event.kind!==ROOM_KIND)return;
+    const frame=parseFrame(event);if(!frame)return;
+    if(frame.type===T_DATA||frame.type===T_ACK||frame.type===T_BYE)return onChannelFrame(frame,event.pubkey,meta);
+    if(frame.epoch!==0||frame.seq!==0)return;
+    if(frame.type===T_JOIN)return onJoin(frame,event.pubkey);
+    return onHostFrame(frame,event.pubkey);
+   }).catch(()=>{});
+  }
+  function onRelay(){
+   // A relay came (back): repeat whatever is still waiting for an answer.
+   const now=env.now(),ch=channel;
+   if(role==='guest'&&state==='joining'&&now-lastJoinAt>=RESEND_GAP_MS)sendJoin();
+   if(ch&&!ch.dead){for(const packet of ch.unacked.values())if(now-packet.sent>=RESEND_GAP_MS)transmit(ch,packet);armRetransmit(ch)}
+  }
+  function listen(){
+   const filter=role==='host'?{kinds:[ROOM_KIND],'#p':[me]}:{kinds:[ROOM_KIND],authors:[hostPub],'#p':[me]};
+   // The id is checked on arrival; the sender is proven by decryption, so the
+   // slower signature check is skipped for room traffic.
+   sub=pool.subscribe(filter,{verify:false,onEvent,onRelay});
+   unwatch=pool.watch(()=>{if(!closed)emit('relays')});
+  }
+  function finish(why,sayGoodbye){
+   if(closed)return finished;
+   closed=true;
+   const tasks=[],ch=channel;
+   if(sayGoodbye&&ch&&!ch.dead)tasks.push(post(T_BYE,ch.epoch,0,ch.sendKey,ch.peer.pub,C.utf8(JSON.stringify({t:'bye',reason:'closed'})),{}));
+   if(announcer)tasks.push(announcer.close());
+   env.clearTimeout(joinTimer);joinTimer=null;
+   closeChannel();peerState=peerState?'left':null;
+   state='closed';reason=why||'closed';emit('closed');
+   // Give the goodbye and the listing removal a moment to leave before the
+   // shared connections may be released.
+   finished=new Promise(resolve=>{const timer=env.setTimeout(resolve,CLOSE_WAIT_MS);Promise.all(tasks).then(()=>{env.clearTimeout(timer);resolve()},()=>resolve())})
+    .then(()=>{if(sub)sub.close();if(unwatch)unwatch();setup.release()});
+   return finished;
+  }
+
+  session.status=status;
+  session.send=message=>{
+   const ch=channel;
+   if(closed||state!=='open'||!ch||ch.dead)throw Error('The online game is not connected.');
+   const text=JSON.stringify(message);
+   if(typeof text!=='string')throw Error('Nothing to send.');
+   const raw=C.utf8(text);
+   if(raw.length>MAX_MESSAGE_BYTES)throw Error('This update is too large to send online.');
+   if(ch.buffered+raw.length>MAX_BUFFERED_BYTES)throw Error('Too many updates are waiting to be delivered. Check the connection.');
+   ch.buffered+=raw.length;
+   ch.packing=ch.packing.then(async()=>{
+    if(ch.dead)return;
+    let body=raw,flags=0;
+    if(ch.gzip&&raw.length>=GZIP_MIN_BYTES)try{const packed=await env.gzip(raw);if(packed&&packed.length<raw.length){body=packed;flags=F_GZIP}}catch(e){}
+    if(ch.dead)return;
+    ch.buffered+=body.length-raw.length;
+    const count=Math.max(1,Math.ceil(body.length/CHUNK_BYTES));
+    for(let i=0;i<count;i++)ch.queue.push({flags:(i===0?F_FIRST|flags:0)|(i===count-1?F_LAST:0),payload:body.subarray(i*CHUNK_BYTES,(i+1)*CHUNK_BYTES),seq:0,tries:0,first:0,sent:0,due:0,fast:false});
+    pump(ch);
+   }).catch(()=>{});
+  };
+  // Leaves the room. A host also withdraws the listing. Resolves once the
+  // goodbye has had a moment to leave.
+  session.close=()=>finish('closed',true);
+  // Everything needed to pick this seat up again after a page reload. It holds
+  // this room's private key: keep it in sessionStorage, never in a save file.
+  session.resumeToken=()=>role==='host'
+   ?{v:1,role,secret,room:session.room,code:session.code,listed:session.listed,info:D.cleanInfo(setup.info),relays:pool.urls.slice(),seat:seat?{pub:seat.pub,name:seat.name,n:seat.n}:null}
+   :{v:1,role,secret,room:session.room,code:session.code,host:hostPub,hostName,name:myName,relays:pool.urls.slice(),n:joinN,knock:lastKnock};
+  if(role==='host'){
+   // The explicit host action that lets a different player take the seat.
+   session.reopenSeat=()=>{
+    if(closed)return;
+    const ch=channel;
+    if(ch&&!ch.dead)post(T_BYE,ch.epoch,0,ch.sendKey,ch.peer.pub,C.utf8(JSON.stringify({t:'bye',reason:'replaced'})),{});
+    if(seat)retired.set(seat.pub,seat.n);
+    if(retired.size>64)retired.delete(retired.keys().next().value);
+    env.clearTimeout(joinTimer);joinTimer=null;closeChannel();seat=null;peerState=null;
+    announcer.setStatus('open');setState('waiting','seat-open');
+   };
+   session.updateListing=info=>{setup.info=D.cleanInfo(info);if(!closed)announcer.update(setup.info)};
+   // Knock on the seated player's door again, for example after they went quiet.
+   session.rejoin=()=>{if(closed||!seat)return;env.clearTimeout(joinTimer);joinTimer=null;closeChannel();peerState='left';knockAttempt=0;setState('away','rejoining');knock()};
+  }else{
+   // Ask the host for a fresh channel, for example after a long sleep.
+   session.rejoin=()=>{if(!closed&&hostPub)beginJoin('rejoining')};
+  }
+
+  async function startHost(){
+   listen();
+   announcer=D.createAnnouncer(pool,env,{secret,room:session.room,code:session.code,listed:session.listed,info:setup.info});
+   announcer.onState=listing=>{
+    if(closed)return;
+    if(state==='connecting'&&listing.published)setState('waiting','listed');else emit('listing');
+   };
+   const resume=setup.resume;
+   if(resume&&resume.seat){
+    // The seat stays reserved for the same player; nothing is listed again.
+    const peer=await peerKeys(resume.seat.pub);
+    if(closed)return;
+    seat={pub:peer.pub,name:D.cleanText(resume.seat.name,36),n:resume.seat.n,guestNonce:'',hostNonce:'',acceptedAt:0};
+    announcer.setStatus('full');peerState='left';setState('away','resumed');knock();
+   }else announcer.start();
+  }
+  async function startGuest(){
+   if(state==='finding'){
+    emit('finding');
+    const found=await D.lookupCode(pool,env,session.code,{rules:setup.rules,check:setup.check});
+    if(closed)return;
+    if(!found.listing){finish(found.reason||'not-found');return}
+    if(!found.listing.joinable){detail=found.listing.reason;finish(found.listing.status==='full'?'full':'incompatible');return}
+    hostPub=found.listing.host;session.room=found.listing.room;session.listed=found.listing.listed;hostName=found.listing.bank||found.listing.name;
+   }
+   await peerKeys(hostPub);
+   if(closed)return;
+   listen();
+   beginJoin('joining');
+  }
+  const start=role==='host'?startHost:startGuest;
+  // Starts on the next turn so the caller can attach onStatus / onMessage first.
+  Promise.resolve().then(start).catch(()=>finish('unsupported'));
+  return session;
+ }
+
+ function requireSupport(env){const problem=supported(env);if(problem)throw Error(problem)}
+ // options: {name, bank, scope, scenario, edition, rules, listed=true, relays, storage, env, pool, resume}
+ // Returns the session at once; watch onStatus for 'listed' and 'peer-joined'.
+ function hostRoom(options={}){
+  const env=makeEnv(options);requireSupport(env);
+  const resume=options.resume&&validResume(options.resume,'host')?options.resume:null;
+  if(options.resume&&!resume)throw Error('This online game can no longer be resumed.');
+  const info=D.cleanInfo(resume?resume.info:options),hold=acquire(resume?{...options,relays:options.relays||resume.relays}:options,env);
+  return createSession({role:'host',env,pool:hold.pool,release:hold.release,secret:resume?resume.secret:C.secretFromRandom(env.random),
+   room:resume?resume.room:D.roomId(env.random),code:resume?D.cleanRoomCode(resume.code):D.roomCode(env.random),listed:resume?!!resume.listed:options.listed!==false,info,resume});
+ }
+ // target: a listing from browseRooms, a room code, or null with options.resume.
+ // options: {name, rules, check, relays, storage, env, pool, resume}
+ function joinRoom(target,options={}){
+  const env=makeEnv(options);requireSupport(env);
+  const resume=options.resume&&validResume(options.resume,'guest')?options.resume:null;
+  if(options.resume&&!resume)throw Error('This online game can no longer be resumed.');
+  let room='',host='',code='',listed=true,hostName='';
+  if(resume){room=resume.room;host=resume.host;code=D.cleanRoomCode(resume.code||'')}
+  else if(typeof target==='string'){code=D.cleanRoomCode(target);if(!code)throw Error(REASONS.code)}
+  else if(target&&typeof target==='object'&&validRoom(target.room)&&C.isPublicKey(target.host)){room=target.room;host=target.host;listed=target.listed!==false;hostName=D.cleanText(target.bank||target.name||'',36)}
+  else throw Error('Choose a game to join.');
+  const hold=acquire(resume?{...options,relays:options.relays||resume.relays}:options,env);
+  const session=createSession({role:'guest',env,pool:hold.pool,release:hold.release,secret:resume?resume.secret:C.secretFromRandom(env.random),room,host,hostName,code,listed,
+   name:resume?resume.name:options.name,rules:options.rules,check:options.check,resume});
+  return session;
+ }
+ // onChange(list, state) fires whenever the visible list or the connection changes.
+ function browseRooms(onChange,options={}){
+  const env=makeEnv(options);requireSupport(env);
+  const hold=acquire(options,env),browser=D.createBrowser(hold.pool,env,{rules:options.rules,check:options.check},onChange);
+  return{list:browser.list,state:browser.state,close(){browser.close();hold.release()}};
+ }
+ return{ROOM_KIND,VERSION,REASONS,supported,reasonText,relaySummary,defaultEnv,gzip,gunzip,hostRoom,joinRoom,browseRooms,validResume,
+  limits:{CHUNK_BYTES,WINDOW,RECEIVE_AHEAD,FANOUT,MAX_MESSAGE_BYTES,MAX_PACKED_BYTES,MAX_BUFFERED_BYTES,GZIP_MIN_BYTES,STRANGER_MAX,REFUSE_PER_MINUTE},
+  timing:{RTO_MS,RTO_MAX_MS,ACK_DELAY_MS,TICK_MS,KEEPALIVE_MS,QUIET_MS,STALL_MS,RESEND_GAP_MS,JOIN_RETRY_MS,CLOSE_WAIT_MS,POOL_LINGER_MS,STRANGER_WINDOW_MS,REFUSE_GAP_MS}};
+})();
 function waitIce(peer,onProgress){return new Promise(resolve=>{if(peer.iceGatheringState==='complete')return resolve();let done=false,found=0,settle=null;
 const finish=()=>{if(done)return;done=true;clearTimeout(ceiling);clearTimeout(settle);peer.removeEventListener('icegatheringstatechange',check);peer.removeEventListener('icecandidate',candidate);resolve()},
 check=()=>{if(peer.iceGatheringState==='complete')finish()},

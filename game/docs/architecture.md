@@ -298,6 +298,17 @@ existing paired elimination, without changing legacy worksheet output shapes.
 - Keep credentials out of reports, exports and public state.
 - Distinguish drafts, submitted plans, resolved results and persistence checkpoints. Neither UI rendering nor retry may perform a second financial action.
 
+Online play (public relays, no port forwarding) is four DOM-free client
+modules loaded in order: [cryptography](../src/network/online-crypto.js)
+(SHA-256, secp256k1/BIP-340, x-only ECDH, relay event ids), the
+[relay pool](../src/network/online-relay.js) (connections, backoff, paced
+publishing, de-duplication), the [game list](../src/network/online-directory.js)
+(listed and code-only rooms) and [rooms](../src/network/online-room.js)
+(seat handshake, AES-256-GCM, compression, chunking and an ordered reliable
+channel). Relays are untrusted pipes: decrypted messages still go through
+`handleMessage` validation. WebSocket, timers, clock and randomness are
+injected, so `tests/online_*.test.js` run against an in-memory relay network.
+
 Detailed historical transport and institution contracts remain [archived](archive/architecture-history-2026-09-13.md#multiplayer-reliability); their checkpoint status is not a current release claim.
 
 ## Safe extension checklist

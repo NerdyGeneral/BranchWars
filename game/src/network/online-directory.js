@@ -1,0 +1,294 @@
+
+// Online play, part 3 of 4: the public list of hosted games. A host publishes
+// one small replaceable listing per room and refreshes it; anyone running the
+// same build can read the list. An unlisted room uses the same event, but its
+// topic tag is derived from the room code and its content is sealed with a key
+// derived from that code, so it can only be found by typing the code.
+// Everything received here comes from strangers: it is validated, clamped,
+// capped and returned as plain data. Callers must still escape it for display.
+const OnlineDirectory=(()=>{
+ const PROTOCOL=1,APP='branchwars',LISTING_KIND=30078,DELETE_KIND=5,LOBBY_TOPIC='branchwars-lobby-1',CODE_TOPIC_PREFIX='branchwars-room-1-',SEALED_PREFIX='bw1:';
+ // Hidden browser tabs may run timers only once a minute, so a listing counts as
+ // stale only after several missed refreshes.
+ const REFRESH_MS=60000,RETRY_MS=10000,STALE_MS=240000,LIVE_TOLERANCE_MS=600000,EXPIRY_S=300,CLOSED_EXPIRY_S=120,DELETE_DELAY_MS=1500;
+ const MAX_SHOWN=50,MAX_TRACKED=300,MAX_PER_HOST=2,MAX_CONTENT=2048,PRUNE_MS=15000,EMIT_DELAY_MS=40,LOOKUP_TIMEOUT_MS=9000,LOOKUP_SETTLE_MS=1200;
+ const CODE_ALPHABET='ABCDEFGHJKMNPQRSTUVWXYZ23456789',CODE_LENGTH=8,CODE_ITERATIONS=100000,CODE_SALT='branchwars-online-room-code-1';
+ const C=OnlineCrypto;
+
+ function roomCode(random){
+  // Rejection sampling keeps every character equally likely.
+  let out='';
+  while(out.length<CODE_LENGTH)for(const byte of random(16))if(byte<248&&out.length<CODE_LENGTH)out+=CODE_ALPHABET[byte%31];
+  return out;
+ }
+ // '' unless the text is a complete room code; spaces, dashes and case are forgiven.
+ function cleanRoomCode(text){
+  const code=String(text??'').toUpperCase().replace(/[\s-]+/g,'');
+  if(code.length!==CODE_LENGTH)return'';
+  for(const ch of code)if(!CODE_ALPHABET.includes(ch))return'';
+  return code;
+ }
+ function formatRoomCode(code){code=cleanRoomCode(code);return code?code.slice(0,4)+'-'+code.slice(4):''}
+ function roomId(random){return C.toHex(random(8))}
+ const codeKeyCache=new Map();
+ // Slow on purpose: a short code must not be guessable from a published topic tag.
+ async function codeKeys(subtle,code){
+  code=cleanRoomCode(code);if(!code)throw Error('Enter the eight-character room code.');
+  if(codeKeyCache.has(code))return codeKeyCache.get(code);
+  const bytes=await C.pbkdf2(subtle,code,CODE_SALT,CODE_ITERATIONS,64);
+  const keys={topic:CODE_TOPIC_PREFIX+C.toHex(bytes.subarray(0,16)),key:bytes.slice(32)};
+  if(codeKeyCache.size>=16)codeKeyCache.delete(codeKeyCache.keys().next().value);
+  codeKeyCache.set(code,keys);return keys;
+ }
+ // Display text from a stranger: no control or direction-override characters,
+ // single spaces, bounded length. Returns '' for anything that is not text.
+ function cleanText(value,max){
+  if(typeof value!=='string')return'';
+  return value.slice(0,max*4).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb]/g,' ').replace(/\s+/g,' ').trim().slice(0,max).trim();
+ }
+ const cleanKey=value=>typeof value==='string'&&/^[a-z][a-z0-9_-]{0,23}$/.test(value)?value:'';
+ function cleanInfo(raw){
+  raw=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{};
+  return{name:cleanText(raw.name,36),bank:cleanText(raw.bank,36),scope:cleanKey(raw.scope),scenario:cleanKey(raw.scenario),edition:cleanText(raw.edition,40),
+   rules:typeof raw.rules==='string'&&/^[A-Za-z0-9._:+-]{1,80}$/.test(raw.rules)?raw.rules:''};
+ }
+ function sealAad(pubkey,room){return C.utf8('branchwars-listing-1|'+pubkey+'|'+room)}
+ // keys: the room's code keys (always for unlisted rooms, optional for listed ones).
+ async function buildListing(env,{secret,room,info,status,listed,keys,created,createdAt}){
+  if(!/^[0-9a-f]{16}$/.test(room))throw Error('Invalid room.');
+  if(!listed&&!keys)throw Error('An unlisted room needs a room code.');
+  const body=JSON.stringify({v:PROTOCOL,app:APP,room,...cleanInfo(info),status,created});
+  const tags=[['d',room]],pubkey=C.publicKey(secret);
+  if(listed)tags.push(['t',LOBBY_TOPIC]);
+  if(keys)tags.push(['t',keys.topic]);
+  tags.push(['expiration',String(createdAt+(status==='open'?EXPIRY_S:CLOSED_EXPIRY_S))]);
+  let content=body;
+  if(!listed){
+   const iv=env.random(12),key=await C.aesKey(env.subtle,keys.key);
+   content=SEALED_PREFIX+C.toBase64(C.concat(iv,await C.aesEncrypt(env.subtle,key,iv,C.utf8(body),sealAad(pubkey,room))));
+  }
+  return C.signEvent({created_at:createdAt,kind:LISTING_KIND,tags,content},secret,env.random(32));
+ }
+ function buildDeletion(env,{secret,room,eventId,createdAt}){
+  const tags=[['a',LISTING_KIND+':'+C.publicKey(secret)+':'+room],['k',String(LISTING_KIND)]];
+  if(eventId)tags.unshift(['e',eventId]);
+  return C.signEvent({created_at:createdAt,kind:DELETE_KIND,tags,content:''},secret,env.random(32));
+ }
+ function listingFromBody(event,text,listed){
+  if(typeof text!=='string'||text.length>MAX_CONTENT)return null;
+  let raw;try{raw=JSON.parse(text)}catch(e){return null}
+  if(!raw||typeof raw!=='object'||Array.isArray(raw)||raw.app!==APP||!Number.isSafeInteger(raw.v)||raw.v<1||raw.v>9999)return null;
+  const room=event.tags.find(tag=>tag[0]==='d');
+  if(!room||!/^[0-9a-f]{16}$/.test(room[1]||'')||raw.room!==room[1])return null;
+  if(!['open','full','closed'].includes(raw.status))return null;
+  const updated=event.created_at,created=Number.isSafeInteger(raw.created)?Math.min(updated,Math.max(updated-172800,raw.created)):updated;
+  return{id:event.pubkey+':'+room[1],host:event.pubkey,room:room[1],...cleanInfo(raw),proto:raw.v,status:raw.status,created,updated,listed,eventId:event.id};
+ }
+ // Public listings parse synchronously; sealed ones need the room's code keys.
+ function parsePublicListing(event){
+  if(!event||event.kind!==LISTING_KIND||event.content.startsWith(SEALED_PREFIX))return null;
+  if(!event.tags.some(tag=>tag[0]==='t'&&tag[1]===LOBBY_TOPIC))return null;
+  return listingFromBody(event,event.content,true);
+ }
+ async function parseCodeListing(env,event,keys){
+  if(!event||event.kind!==LISTING_KIND||!event.tags.some(tag=>tag[0]==='t'&&tag[1]===keys.topic))return null;
+  if(!event.content.startsWith(SEALED_PREFIX))return parsePublicListing(event);
+  if(event.content.length>MAX_CONTENT*2)return null;
+  const sealed=C.fromBase64(event.content.slice(SEALED_PREFIX.length)),room=event.tags.find(tag=>tag[0]==='d');
+  if(!sealed||sealed.length<29||!room)return null;
+  const plain=await C.aesDecrypt(env.subtle,await C.aesKey(env.subtle,keys.key),sealed.subarray(0,12),sealed.subarray(12),sealAad(event.pubkey,room[1]));
+  return plain?listingFromBody(event,C.utf8Decode(plain),false):null;
+ }
+ // '' when this build can join the listing, otherwise a plain reason.
+ function joinProblem(listing,options={}){
+  if(listing.status==='full')return'This game already has two players.';
+  if(listing.status!=='open')return'This game has closed.';
+  if(listing.proto!==PROTOCOL)return'Hosted from a different version of the game.';
+  if(options.rules&&listing.rules!==options.rules)return'Hosted from a different version of the game.';
+  if(typeof options.check==='function'){
+   let reason='';try{reason=options.check(listing)}catch(e){reason='This game cannot be checked.'}
+   if(reason)return cleanText(String(reason),120)||'This game cannot be joined from this build.';
+  }
+  return'';
+ }
+
+ // Host side: keeps one room's listing fresh until it fills or closes.
+ function createAnnouncer(pool,env,room){
+  const state={status:'open',info:cleanInfo(room.info),created:Math.floor(env.now()/1000),lastCreatedAt:0,lastEvent:null,timer:null,deleteTimer:null,stopped:false,published:false,error:'',busy:Promise.resolve()};
+  const announcer={onState:null};
+  const report=()=>{if(typeof announcer.onState==='function')try{announcer.onState({published:state.published,status:state.status,error:state.error})}catch(e){}};
+  const arm=ms=>{env.clearTimeout(state.timer);state.timer=state.stopped||state.status!=='open'?null:env.setTimeout(()=>{state.timer=null;publish()},ms)};
+  async function publishOnce(){
+   const keys=room.code?await codeKeys(env.subtle,room.code):null,status=state.status;
+   // A replaceable event only replaces an older one, so timestamps must advance.
+   const createdAt=Math.max(Math.floor(env.now()/1000),state.lastCreatedAt+1);state.lastCreatedAt=createdAt;
+   const event=await buildListing(env,{secret:room.secret,room:room.room,info:state.info,status,listed:!!room.listed,keys,created:state.created,createdAt});
+   state.lastEvent=event;
+   const result=await pool.publish(event);
+   if(state.lastEvent!==event)return result;
+   state.published=result.ok&&status==='open';
+   state.error=result.ok?'':!result.sent?'offline':result.refused.some(r=>r.kind==='clock')?'clock':'refused';
+   report();
+   return result;
+  }
+  // One publish at a time, in order, so a close marker can never be overtaken.
+  function publish(){
+   const job=state.busy.then(publishOnce).catch(()=>({ok:false,sent:0,refused:[]}));
+   state.busy=job;
+   return job.then(result=>{if(state.busy===job)arm(result.ok?REFRESH_MS:RETRY_MS);return result});
+  }
+  function retire(){
+   // Tell live browsers first, then ask relays to forget the listing.
+   env.clearTimeout(state.deleteTimer);
+   const marker=publish();
+   return new Promise(resolve=>{
+    state.deleteTimer=env.setTimeout(()=>{
+     state.deleteTimer=null;
+     marker.then(()=>pool.publish(buildDeletion(env,{secret:room.secret,room:room.room,eventId:state.lastEvent&&state.lastEvent.id,createdAt:Math.max(Math.floor(env.now()/1000),state.lastCreatedAt)}))).then(resolve,resolve);
+    },DELETE_DELAY_MS);
+   });
+  }
+  const unwatch=pool.watch(()=>{
+   // A relay that connects later has never seen this room.
+   const urls=pool.connected(),fresh=urls.filter(url=>!announcer.seen.has(url));
+   announcer.seen=new Set(urls);
+   if(!fresh.length||state.stopped||state.status!=='open')return;
+   const event=state.lastEvent;
+   if(!event){publish();return}
+   // Same event, so no new timestamp: several relays connecting at once must not
+   // push the listing's clock ahead.
+   pool.publish(event,{urls:fresh}).then(result=>{
+    if(!result.ok||state.lastEvent!==event||state.status!=='open')return;
+    state.published=true;state.error='';report();
+   });
+  });
+  announcer.seen=new Set(pool.connected());
+  announcer.start=()=>{publish();return announcer};
+  announcer.update=info=>{state.info=cleanInfo(info);if(!state.stopped&&state.status==='open')publish()};
+  announcer.setStatus=status=>{
+   if(state.stopped||status===state.status||!['open','full','closed'].includes(status))return Promise.resolve();
+   state.status=status;state.published=false;
+   if(status==='open'){env.clearTimeout(state.deleteTimer);state.deleteTimer=null;return publish()}
+   env.clearTimeout(state.timer);state.timer=null;
+   return retire();
+  };
+  announcer.close=()=>{
+   if(state.stopped)return Promise.resolve();
+   // A full room was already retired when its seat was taken.
+   const done=state.status==='open'?announcer.setStatus('closed'):Promise.resolve();
+   state.stopped=true;env.clearTimeout(state.timer);state.timer=null;unwatch();
+   return done;
+  };
+  announcer.state=()=>({published:state.published,status:state.status,error:state.error});
+  return announcer;
+ }
+
+ // Browsing side: a live, sanitised, capped and sorted list of open games.
+ // options: {rules, check(listing)->reason}. onChange(list, state) is debounced.
+ function createBrowser(pool,env,options,onChange){
+  const entries=new Map(),liveHosts=new Map();
+  let closed=false,loaded=false,emitTimer=null,pruneTimer=null,lastJson='';
+  function list(){
+   const now=env.now(),shown=[];
+   for(const entry of entries.values()){
+    if(entry.status!=='open')continue;
+    const reason=joinProblem(entry,options);
+    shown.push({id:entry.id,host:entry.host,room:entry.room,name:entry.name,bank:entry.bank,scope:entry.scope,scenario:entry.scenario,edition:entry.edition,rules:entry.rules,proto:entry.proto,
+     status:entry.status,listed:true,created:entry.created,updated:entry.updated,ageSeconds:Math.max(0,entry.updated-entry.created)+Math.max(0,Math.round((now-entry.seenAt)/1000)),joinable:!reason,reason});
+   }
+   shown.sort((a,b)=>Number(b.joinable)-Number(a.joinable)||b.created-a.created||(a.id<b.id?-1:1));
+   return shown.slice(0,MAX_SHOWN);
+  }
+  function state(){
+   let skewed=0;for(const flag of liveHosts.values())if(flag)skewed++;
+   const relays=pool.status();
+   // Several independent hosts all looking minutes off means our clock is wrong.
+   return{loaded,connected:relays.connected,total:relays.total,clock:relays.clock||skewed>=2&&skewed*2>liveHosts.size};
+  }
+  function emit(){
+   emitTimer=null;if(closed)return;
+   const current=list(),snapshot=state(),json=JSON.stringify([current.map(x=>[x.id,x.updated,x.joinable,x.reason]),snapshot]);
+   if(json===lastJson)return;
+   lastJson=json;
+   try{onChange(current,snapshot)}catch(e){}
+  }
+  const schedule=()=>{if(!closed&&emitTimer===null)emitTimer=env.setTimeout(emit,EMIT_DELAY_MS)};
+  function prune(){
+   pruneTimer=null;if(closed)return;
+   const now=env.now();
+   for(const [id,entry] of entries)if(now-entry.seenAt>STALE_MS)entries.delete(id);
+   // Ages are shown to the player, so repaint on this slow tick as well.
+   lastJson='';schedule();
+   pruneTimer=env.setTimeout(prune,PRUNE_MS);
+  }
+  function accept(event,meta){
+   if(closed)return;
+   const listing=parsePublicListing(event);if(!listing)return;
+   const now=env.now(),stamp=listing.updated*1000,existing=entries.get(listing.id);
+   if(existing&&existing.updated>=listing.updated)return;
+   let seenAt;
+   if(meta&&meta.live){
+    // A refresh that arrives while we are watching is fresh whatever its
+    // timestamp says, within reason; that keeps the list usable when this
+    // computer's clock is a few minutes off.
+    if(liveHosts.size<200||liveHosts.has(listing.host))liveHosts.set(listing.host,Math.abs(now-stamp)>120000);
+    if(Math.abs(now-stamp)>LIVE_TOLERANCE_MS)return;
+    seenAt=now;
+   }else{
+    if(stamp>now+120000)return;
+    seenAt=Math.min(now,stamp);
+    if(now-seenAt>STALE_MS)return;
+   }
+   if(!existing){
+    const mine=[...entries.values()].filter(entry=>entry.host===listing.host).sort((a,b)=>a.seenAt-b.seenAt);
+    while(mine.length>=MAX_PER_HOST)entries.delete(mine.shift().id);
+    if(entries.size>=MAX_TRACKED){let oldest=null;for(const entry of entries.values())if(!oldest||entry.seenAt<oldest.seenAt)oldest=entry;entries.delete(oldest.id)}
+   }
+   entries.set(listing.id,{...listing,seenAt});
+   schedule();
+  }
+  const sub=pool.subscribe({kinds:[LISTING_KIND],'#t':[LOBBY_TOPIC],since:Math.floor((env.now()-STALE_MS)/1000)-60,limit:150},{verify:true,onEvent:accept,onEose:()=>{if(!loaded){loaded=true;lastJson='';schedule()}}});
+  const unwatch=pool.watch(()=>{lastJson='';schedule()});
+  pruneTimer=env.setTimeout(prune,PRUNE_MS);
+  schedule();
+  return{list,state,close(){
+   if(closed)return;closed=true;
+   env.clearTimeout(emitTimer);env.clearTimeout(pruneTimer);sub.close();unwatch();entries.clear();
+  }};
+ }
+
+ // Finds a room by its code, listed or not. Resolves {listing, reason} where
+ // reason is '' | 'not-found' | 'full' | 'closed' | 'offline' | 'code'.
+ async function lookupCode(pool,env,code,options={}){
+  let keys;try{keys=await codeKeys(env.subtle,code)}catch(e){return{listing:null,reason:'code'}}
+  return new Promise(resolve=>{
+   const found=new Map(),ended=new Set();
+   let done=false,settleTimer=null,work=Promise.resolve();
+   const finish=()=>{
+    if(done)return;done=true;
+    env.clearTimeout(timeout);env.clearTimeout(settleTimer);sub.close();
+    const all=[...found.values()].sort((a,b)=>b.updated-a.updated),open=all.find(listing=>listing.status==='open');
+    if(open)resolve({listing:{...open,joinable:!joinProblem(open,options),reason:joinProblem(open,options)},reason:''});
+    else resolve({listing:null,reason:all.length?all[0].status:pool.connected().length?'not-found':'offline'});
+   };
+   const settle=()=>{if(settleTimer===null)settleTimer=env.setTimeout(finish,LOOKUP_SETTLE_MS)};
+   const timeout=env.setTimeout(finish,options.timeout||LOOKUP_TIMEOUT_MS);
+   const sub=pool.subscribe({kinds:[LISTING_KIND],'#t':[keys.topic],limit:20},{verify:true,
+    onEvent:event=>{
+     if(found.size>=20)return;
+     work=work.then(()=>parseCodeListing(env,event,keys)).then(listing=>{
+      if(!listing||done)return;
+      const now=env.now(),previous=found.get(listing.id);
+      if(listing.updated*1000>now+LIVE_TOLERANCE_MS||now-listing.updated*1000>LIVE_TOLERANCE_MS)return;
+      if(!previous||previous.updated<listing.updated)found.set(listing.id,listing);
+      if(listing.status==='open')settle();
+     }).catch(()=>{});
+    },
+    onEose:url=>{ended.add(url);const open=pool.connected();if(open.length&&open.every(u=>ended.has(u)))work.then(settle)}});
+  });
+ }
+ return{PROTOCOL,APP,LISTING_KIND,DELETE_KIND,LOBBY_TOPIC,CODE_TOPIC_PREFIX,SEALED_PREFIX,CODE_ALPHABET,CODE_LENGTH,CODE_ITERATIONS,
+  roomCode,cleanRoomCode,formatRoomCode,roomId,codeKeys,cleanText,cleanInfo,buildListing,buildDeletion,parsePublicListing,parseCodeListing,joinProblem,createAnnouncer,createBrowser,lookupCode,
+  timing:{REFRESH_MS,RETRY_MS,STALE_MS,LIVE_TOLERANCE_MS,EXPIRY_S,CLOSED_EXPIRY_S,DELETE_DELAY_MS,PRUNE_MS,EMIT_DELAY_MS,LOOKUP_TIMEOUT_MS,LOOKUP_SETTLE_MS},
+  limits:{MAX_SHOWN,MAX_TRACKED,MAX_PER_HOST,MAX_CONTENT}};
+})();

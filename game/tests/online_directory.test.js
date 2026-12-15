@@ -1,0 +1,261 @@
+'use strict';
+// The public list of hosted online games: room codes, listing lifecycle
+// (open, refresh, stale, full/closed with deletion), unlisted rooms found only
+// by code, and sanitising listings published by hostile strangers.
+const assert = require('node:assert/strict');
+const { test } = require('node:test');
+const { loadOnline, relayWorld } = require('./online_harness.js');
+
+const online = loadOnline();
+const { OnlineCrypto: C, OnlineRelay: R, OnlineDirectory: D } = online;
+const plain = value => JSON.parse(JSON.stringify(value));
+const INFO = { name: 'Test Host', bank: 'Test Bank A', scope: 'regional', scenario: 'balanced', edition: 'Expanded 9.35', rules: 'expanded-9.35:abc123' };
+
+function setup(seed = 1) {
+  const world = relayWorld(online, { seed });
+  const hostEnv = world.env(seed * 10 + 1), browseEnv = world.env(seed * 10 + 2);
+  const hostPool = R.createPool({ urls: world.relays, env: hostEnv }).start();
+  const browsePool = R.createPool({ urls: world.relays, env: browseEnv }).start();
+  return { world, hostEnv, browseEnv, hostPool, browsePool };
+}
+// Awaits a promise that needs virtual time to pass.
+async function drive(world, promise, limitMs = 60000) {
+  let done = false, value;
+  promise.then(v => { done = true; value = v; });
+  await world.clock.until(() => done, limitMs, 100);
+  return value;
+}
+function browse(pool, env, options = { rules: INFO.rules }) {
+  const seen = { list: [], state: null, calls: 0 };
+  const browser = D.createBrowser(pool, env, options, (list, state) => { seen.list = plain(list); seen.state = plain(state); seen.calls++; });
+  return { browser, seen };
+}
+
+test('room codes are unambiguous, forgiving to type and uniformly drawn', () => {
+  const random = online.OnlineCrypto ? require('./online_harness.js').seededRandom(3).bytes : null;
+  const counts = new Map();
+  for (let i = 0; i < 2000; i++) {
+    const code = D.roomCode(random);
+    assert.match(code, /^[A-HJKMNP-Z2-9]{8}$/);
+    for (const ch of code) counts.set(ch, (counts.get(ch) || 0) + 1);
+  }
+  assert.equal(counts.size, D.CODE_ALPHABET.length);
+  for (const count of counts.values()) assert(count > 16000 / 31 * 0.75 && count < 16000 / 31 * 1.25, 'roughly uniform');
+  assert.equal(D.cleanRoomCode(' abcd-efgh '), 'ABCDEFGH');
+  assert.equal(D.cleanRoomCode('abcd efgh'), 'ABCDEFGH');
+  assert.equal(D.formatRoomCode('abcdefgh'), 'ABCD-EFGH');
+  for (const bad of ['ABCDEFG', 'ABCDEFGHJ', 'ABCDEFG0', 'ABCDEFGI', 'ABCD_EFGH', null, 12345678]) assert.equal(D.cleanRoomCode(bad), '', String(bad));
+});
+
+test('text from strangers is cleaned and bounded but left for the interface to escape', () => {
+  assert.equal(D.cleanText('  Test\u0000 Bank‮\n A  ', 36), 'Test Bank A');
+  assert.equal(D.cleanText('x'.repeat(500), 36).length, 36);
+  assert.equal(D.cleanText('<img src=x onerror=alert(1)>', 80), '<img src=x onerror=alert(1)>', 'escaping is the renderer\'s job');
+  assert.equal(D.cleanText({ toString: () => 'x' }, 10), '');
+  const info = plain(D.cleanInfo({ name: 7, bank: ['x'], scope: 'Regional<script>', scenario: 'ok_key', edition: 'E'.repeat(99), rules: 'has space', extra: 'dropped' }));
+  assert.deepEqual(info, { name: '', bank: '', scope: '', scenario: 'ok_key', edition: 'E'.repeat(40), rules: '' });
+});
+
+test('a listed room appears, refreshes, then disappears with a closed marker and a deletion when its seat fills', async () => {
+  const { world, hostEnv, browseEnv, hostPool, browsePool } = setup(1);
+  await world.clock.advance(200);
+  const { browser, seen } = browse(browsePool, browseEnv);
+  const secret = C.secretFromRandom(hostEnv.random), room = D.roomId(hostEnv.random), code = D.roomCode(hostEnv.random);
+  const states = [];
+  const announcer = D.createAnnouncer(hostPool, hostEnv, { secret, room, code, listed: true, info: INFO });
+  announcer.onState = s => states.push(plain(s));
+  announcer.start();
+  await world.clock.advance(1000);
+  assert.equal(seen.list.length, 1);
+  const [entry] = seen.list;
+  assert.equal(entry.bank, 'Test Bank A');
+  assert.equal(entry.name, 'Test Host');
+  assert.equal(entry.host, C.publicKey(secret));
+  assert.equal(entry.room, room);
+  assert.equal(entry.joinable, true);
+  assert.equal(entry.reason, '');
+  assert.equal(entry.listed, true);
+  assert.equal(seen.state.loaded, true);
+  assert.equal(seen.state.connected, 3);
+  assert(states.some(s => s.published && s.status === 'open'));
+  const stored = world.net.relays.get('wss://one.test').store.find(e => e.kind === D.LISTING_KIND);
+  assert(stored.tags.some(t => t[0] === 't' && t[1] === D.LOBBY_TOPIC));
+  assert(stored.tags.some(t => t[0] === 'expiration' && Number(t[1]) > stored.created_at));
+  assert(!stored.content.includes(code), 'the room code is never published');
+  // Refresh on a timer.
+  const firstUpdate = entry.updated;
+  await world.clock.advance(D.timing.REFRESH_MS + 1000);
+  assert(seen.list[0].updated > firstUpdate, 'the listing was refreshed');
+  // An updated listing is republished at once.
+  announcer.update({ ...INFO, bank: 'Test Bank B' });
+  await world.clock.advance(500);
+  assert.equal(seen.list[0].bank, 'Test Bank B');
+  // The seat fills.
+  announcer.setStatus('full');
+  await world.clock.advance(300);
+  assert.equal(seen.list.length, 0, 'a full room leaves the list at once');
+  await world.clock.advance(D.timing.DELETE_DELAY_MS + 500);
+  const one = world.net.relays.get('wss://one.test');
+  const deletion = one.accepted.find(e => e.kind === D.DELETE_KIND);
+  assert(deletion, 'a deletion request was published');
+  assert(deletion.tags.some(t => t[0] === 'a' && t[1] === D.LISTING_KIND + ':' + C.publicKey(secret) + ':' + room));
+  assert.equal(one.store.filter(e => e.kind === D.LISTING_KIND).length, 0, 'the relay forgot the listing');
+  const fullMarker = one.accepted.filter(e => e.kind === D.LISTING_KIND).pop();
+  assert.equal(JSON.parse(fullMarker.content).status, 'full');
+  const expiry = Number(fullMarker.tags.find(t => t[0] === 'expiration')[1]);
+  assert(expiry - fullMarker.created_at <= D.timing.CLOSED_EXPIRY_S, 'markers expire quickly');
+  // No more refreshes for a full room.
+  const published = one.accepted.length;
+  await world.clock.advance(3 * D.timing.REFRESH_MS);
+  assert.equal(one.accepted.length, published);
+  await announcer.close();
+  browser.close(); hostPool.stop(); browsePool.stop();
+});
+
+test('a newcomer sees stored listings; a vanished host goes stale; a closed room never shows', async () => {
+  const { world, hostEnv, browseEnv, hostPool, browsePool } = setup(2);
+  await world.clock.advance(200);
+  const secret = C.secretFromRandom(hostEnv.random);
+  const announcer = D.createAnnouncer(hostPool, hostEnv, { secret, room: D.roomId(hostEnv.random), code: D.roomCode(hostEnv.random), listed: true, info: INFO });
+  announcer.start();
+  await world.clock.advance(30000);
+  const { browser, seen } = browse(browsePool, browseEnv);
+  await world.clock.advance(500);
+  assert.equal(seen.list.length, 1, 'stored listing found by a newcomer');
+  assert(seen.list[0].ageSeconds >= 30);
+  // The host's page disappears without closing anything.
+  hostPool.stop();
+  await world.clock.advance(D.timing.STALE_MS - 60000);
+  assert.equal(seen.list.length, 1, 'still shown within the stale window');
+  await world.clock.advance(60000 + D.timing.PRUNE_MS + 1000);
+  assert.equal(seen.list.length, 0, 'dropped once stale');
+  browser.close();
+  // A host that closes cleanly.
+  const pool2 = R.createPool({ urls: world.relays, env: world.env(99) }).start();
+  await world.clock.advance(200);
+  const second = D.createAnnouncer(pool2, world.env(98), { secret: C.secretFromRandom(hostEnv.random), room: D.roomId(hostEnv.random), listed: true, info: INFO });
+  const watch = browse(browsePool, browseEnv);
+  second.start();
+  await world.clock.advance(800);
+  assert.equal(watch.seen.list.length, 1);
+  const closing = second.close();
+  await world.clock.advance(D.timing.DELETE_DELAY_MS + 1000);
+  await closing;
+  assert.equal(watch.seen.list.length, 0);
+  const late = browse(browsePool, browseEnv);
+  await world.clock.advance(800);
+  assert.equal(late.seen.list.length, 0, 'nothing left to find');
+  watch.browser.close(); late.browser.close(); pool2.stop(); browsePool.stop();
+});
+
+test('an unlisted room stays out of the public list and is found only by its code', async () => {
+  const { world, hostEnv, browseEnv, hostPool, browsePool } = setup(3);
+  await world.clock.advance(200);
+  const { browser, seen } = browse(browsePool, browseEnv);
+  const secret = C.secretFromRandom(hostEnv.random), room = D.roomId(hostEnv.random), code = D.roomCode(hostEnv.random);
+  const announcer = D.createAnnouncer(hostPool, hostEnv, { secret, room, code, listed: false, info: INFO });
+  announcer.start();
+  await world.clock.advance(1500);
+  assert.equal(seen.list.length, 0, 'not in the public list');
+  const stored = world.net.relays.get('wss://two.test').store.find(e => e.kind === D.LISTING_KIND);
+  assert(stored.content.startsWith(D.SEALED_PREFIX));
+  assert(!stored.content.includes('Test Bank'), 'the listing content is sealed');
+  assert(!stored.tags.some(t => t[1] === D.LOBBY_TOPIC));
+  assert(!JSON.stringify(stored).includes(code));
+  const lookup = async (text, options = { rules: INFO.rules }) => {
+    const pending = D.lookupCode(browsePool, browseEnv, text, options);
+    await world.clock.advance(D.timing.LOOKUP_TIMEOUT_MS + 500);
+    return plain(await pending);
+  };
+  const found = await lookup(code.toLowerCase().slice(0, 4) + '-' + code.slice(4).toLowerCase());
+  assert.equal(found.reason, '');
+  assert.equal(found.listing.room, room);
+  assert.equal(found.listing.host, C.publicKey(secret));
+  assert.equal(found.listing.bank, 'Test Bank A');
+  assert.equal(found.listing.listed, false);
+  assert.equal(found.listing.joinable, true);
+  const other = D.roomCode(require('./online_harness.js').seededRandom(77).bytes);
+  assert.equal((await lookup(other)).reason, 'not-found');
+  assert.equal((await lookup('nonsense')).reason, 'code');
+  const mismatch = await lookup(code, { rules: 'core-8.20:zzz' });
+  assert.equal(mismatch.listing.joinable, false);
+  assert.match(mismatch.listing.reason, /different version/);
+  announcer.setStatus('full');
+  await world.clock.advance(300);
+  assert.equal((await lookup(code)).reason, 'full', 'a filled unlisted room says so');
+  await drive(world, announcer.close());
+  // A listed room can be found by its code too.
+  const listed = D.createAnnouncer(hostPool, hostEnv, { secret, room: D.roomId(hostEnv.random), code: 'ABCDEFGH', listed: true, info: INFO });
+  listed.start();
+  await world.clock.advance(800);
+  const byCode = await lookup('ABCD-EFGH');
+  assert.equal(byCode.listing.listed, true);
+  assert.equal(seen.list.length, 1);
+  await drive(world, listed.close());
+  browser.close(); hostPool.stop(); browsePool.stop();
+});
+
+test('hostile listings are rejected, clamped, capped and marked when not joinable', async () => {
+  const { world, browseEnv, browsePool, hostEnv } = setup(4);
+  await world.clock.advance(200);
+  const { browser, seen } = browse(browsePool, browseEnv);
+  const pool = R.createPool({ urls: ['wss://one.test'], env: world.env(5) }).start();
+  await world.clock.advance(200);
+  const nowS = () => Math.floor(world.clock.now() / 1000);
+  const publish = async (secret, body, extraTags = [], content) => {
+    const room = body && typeof body.room === 'string' ? body.room : 'aaaaaaaaaaaaaaaa';
+    const event = C.signEvent({ created_at: nowS(), kind: D.LISTING_KIND, tags: [['d', room], ['t', D.LOBBY_TOPIC], ...extraTags], content: content ?? JSON.stringify(body) }, secret, new Uint8Array(32));
+    pool.publish(event);
+    // Stay inside the pool's own publishing pace.
+    await world.clock.advance(260);
+    return event;
+  };
+  const key = i => C.toHex(C.sha256('hostile key ' + i));
+  const good = i => ({ v: D.PROTOCOL, app: D.APP, room: C.toHex(C.sha256('room ' + i)).slice(0, 16), status: 'open', created: nowS(), ...INFO });
+  await publish(key(1), { ...good(1), app: 'other-game' });
+  await publish(key(2), null, [], 'not json');
+  await publish(key(3), null, [], '{"v":1,"app":"branchwars","room":"' + 'x'.repeat(5000) + '"}');
+  await publish(key(4), { ...good(4), room: 'NOT-HEX' });
+  await publish(key(5), { ...good(5), status: 'mystery' });
+  await publish(key(6), { ...good(6), v: 'one' });
+  await publish(key(7), good(7), [], D.SEALED_PREFIX + 'AAAA');
+  const mismatchRoom = good(8);
+  await publish(key(8), mismatchRoom, [], JSON.stringify({ ...mismatchRoom, room: 'bbbbbbbbbbbbbbbb' }));
+  await world.clock.advance(500);
+  assert.equal(seen.list.length, 0, 'malformed listings are ignored silently');
+  await publish(key(9), { ...good(9), name: '‮Evil\u0007' + 'x'.repeat(400), bank: '<b onclick=alert(1)>Bank</b>', edition: 7, extra: { deep: 'x'.repeat(100) } });
+  await world.clock.advance(500);
+  assert.equal(seen.list.length, 1);
+  const [odd] = seen.list;
+  assert.equal(odd.name.length, 36);
+  assert(!/[\u0000-\u001f‮]/.test(odd.name));
+  assert.equal(odd.bank, '<b onclick=alert(1)>Bank</b>', 'kept as text for esc()');
+  assert.equal(odd.edition, '');
+  assert.equal('extra' in odd, false);
+  // Different protocol and different rules: shown, but not joinable, with a reason.
+  await publish(key(10), { ...good(10), v: 2 });
+  await publish(key(11), { ...good(11), rules: 'core-8.20:other' });
+  await world.clock.advance(500);
+  const blocked = seen.list.filter(x => !x.joinable);
+  assert.equal(blocked.length, 2);
+  assert(blocked.every(x => /different version/.test(x.reason)));
+  assert.equal(seen.list[0].joinable, true, 'joinable games sort first');
+  // One host cannot flood the list.
+  for (let i = 0; i < 5; i++) await publish(key(12), { ...good(100 + i) });
+  await world.clock.advance(500);
+  assert.equal(seen.list.filter(x => x.host === C.publicKey(key(12))).length, D.limits.MAX_PER_HOST);
+  // Many hosts are capped.
+  for (let i = 0; i < D.limits.MAX_SHOWN + 10; i++) await publish(key(1000 + i), good(1000 + i));
+  await world.clock.advance(500);
+  assert.equal(seen.list.length, D.limits.MAX_SHOWN);
+  // A forged update for someone else's room (wrong signature) changes nothing.
+  const victimKey = key(1000 + D.limits.MAX_SHOWN + 9), victim = seen.list.find(x => x.host === C.publicKey(victimKey));
+  const forged = C.signEvent({ created_at: nowS() + 5, kind: D.LISTING_KIND, tags: [['d', victim.room], ['t', D.LOBBY_TOPIC]], content: JSON.stringify({ ...good(1000 + D.limits.MAX_SHOWN + 9), room: victim.room, status: 'closed' }) }, key(1), new Uint8Array(32));
+  forged.pubkey = victim.host; forged.id = C.eventId(forged);
+  const relay = world.net.relays.get('wss://one.test');
+  for (const socket of relay.sockets) for (const id of socket.subs.keys()) relay.push(socket, ['EVENT', id, forged]);
+  await world.clock.advance(500);
+  assert(seen.list.some(x => x.host === victim.host && x.status === 'open'), 'a forged closing marker is ignored');
+  assert(hostEnv);
+  browser.close(); pool.stop(); browsePool.stop();
+});
