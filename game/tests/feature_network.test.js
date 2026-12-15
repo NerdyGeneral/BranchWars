@@ -29,6 +29,8 @@ async function start(pair){
  guest.run("handleMessage({type:'hello_request'})");await pair.drain();
  assert(host.state().lobby,'Handshake opens lobby: '+pair.frames.filter(([,m])=>m.type==='error').map(([,m])=>m.message).join('; '));assert.equal(host.state().game,null);
  assert(host.run('peerFeatureStatus().compatible'));
+ // A compatible fresh hello completes the handshake: the host link must not stay amber (Direct P2P has no poll loop to repaint it).
+ assert.equal(host.state().linkCls,'good','Host link after handshake: '+host.state().linkText);
  host.run('editLobbyIdentity(true)');await pair.drain();
  guest.run('editLobbyIdentity(true)');await pair.drain();
  assert(host.state().lobby.players.every(p=>p.ready));

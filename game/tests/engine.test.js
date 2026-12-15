@@ -1400,7 +1400,10 @@ assert(
   messageBody.includes("m.type==='error'") && messageBody.includes('view.me.submitted=false'),
   'a rejected plan must release the guest instead of locking it forever',
 );
-assert(messageBody.includes('lan.active?'), 'the host must open the campaign on the live transport');
+assert(
+  messageBody.includes('setConnection(linkConnectedText()') && clientFn('linkConnectedText').includes('lan.active?'),
+  'the link status must name the live transport',
+);
 
 // --- repository link --------------------------------------------------------
 // Neither computer connects to the other: each writes only its own file, so two

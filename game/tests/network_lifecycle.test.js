@@ -93,6 +93,16 @@ async function lanAttempts(){
   assert.equal(h.run('lan.active'),true);assert.equal(h.run('gh.active'),false);assert.equal(h.run('lan.room'),'ABCDEF');assert.equal(h.run('polls'),1);assert.equal(h.run('shown.at(-1)'),'#connectScreen');
   if(name==='joinLanRoom')assert.equal(h.run('lan.outbox[0].msg.type'),'hello');
  }
+ // A setup mistake keeps its own message; only a failed server request gets transport advice.
+ const advice=preparation();advice.c.document.querySelector('#lanRoom').value='AB';advice.run('requests=0;lanRequest=async()=>{requests++;return {}}');await advice.run('joinLanRoom()');
+ assert.equal(advice.run('messages.at(-1)'),'Enter the six-character room code.');assert.equal(advice.run('requests'),0);
+ advice.c.document.querySelector('#lanRoom').value='ABCDEF';advice.run("lanRequest=async()=>{throw new TypeError('Failed to fetch')}");await advice.run('joinLanRoom()');
+ assert.match(advice.run('messages.at(-1)'),/^The LAN server did not answer\. Check the room code/);
+ await advice.run('createLanRoom()');assert.match(advice.run('messages.at(-1)'),/^The LAN server did not answer\. Check that OPEN_LAN_GAME\.bat is still running/);
+ // A window opened as a file cannot reach the relative /api paths, so it explains instead of requesting.
+ advice.run("globalThis.location={protocol:'file:'};requests=0;lanRequest=async()=>{requests++;return {}}");
+ for(const name of ['createLanRoom','joinLanRoom']){await advice.run(name+'()');assert.match(advice.run('messages.at(-1)'),/opened as a file/);}
+ assert.equal(advice.run('requests'),0);
 }
 async function directAttempts(){
  for(const name of ['createOffer','createAnswer']){

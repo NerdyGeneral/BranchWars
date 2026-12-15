@@ -407,3 +407,4 @@
 /* The step heading already separates the chosen mode's fields; the Repository Link guide and form keep a gap. */
 #startScreen>.setup{margin-top:0;padding-top:0;border-top:0}
 #startScreen>#ghSetup{margin-top:12px}
+#lanFileNotice{margin:0 0 9px}
