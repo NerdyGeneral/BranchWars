@@ -379,6 +379,61 @@ function basePlan(g, p) {
   g.players[0].stats.cash = 1000;
   assert.throws(() => E.submit(g, 0, { ...basePlan(g, g.players[0]), competitiveAction: 'depositRaid' }), /Requires/);
 }
+// Plans from a network peer or an imported file are untrusted. Names inherited
+// from Object.prototype are not catalogue entries: they are refused before the
+// plan is sealed, and a month that fails part-way is rolled back, so a crafted
+// plan can never leave a half-posted campaign that neither seat can unlock.
+{
+  const fresh = (mode = 'hotseat') => E.createGame({ mode, name1: 'A', name2: 'B', scope: 'town', seed: 'hostile-plan', created: 1000 });
+  const refused = /Choose valid operating policies|Unknown competitive action|Choose a valid .* product|Choose an open focus market/;
+  for (const name of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
+    for (const [field, edit] of [
+      ['depositPolicy', plan => { plan.depositPolicy = name; }],
+      ['lendingPolicy', plan => { plan.lendingPolicy = name; }],
+      ['capitalPolicy', plan => { plan.capitalPolicy = name; }],
+      ['competitiveAction', plan => { plan.competitiveAction = name; }],
+      ['products.retail', plan => { plan.products = { ...plan.products, retail: name }; }],
+      ['focus', plan => { plan.focus = name; }]
+    ]) {
+      const g = fresh();
+      E.submit(g, 0, E.chooseBot(g, 0));
+      const plan = E.chooseBot(g, 1);
+      edit(plan);
+      const before = JSON.stringify(g);
+      assert.throws(() => E.submit(g, 1, plan), refused, `${field}=${name} must be refused as an unknown choice`);
+      assert.equal(JSON.stringify(g), before, `refusing ${field}=${name} must leave the campaign unchanged`);
+    }
+  }
+  {
+    const g = fresh();
+    for (const hires of [true, '2', 1.5, -1]) assert.throws(() => E.submit(g, 0, { ...E.chooseBot(g, 0), hires }), /whole generalist hire count/, `hires=${JSON.stringify(hires)} must be refused`);
+    assert.throws(() => E.submit(g, 0, { ...E.chooseBot(g, 0), note: 'x'.repeat(70000) }), /too large/, 'an oversized plan must be refused before it is stored or echoed');
+    assert.equal(g.players[0].submitted, null, 'refused plans must not seal the seat');
+  }
+  for (const mode of ['hotseat', 'ai']) {
+    const g = fresh(mode);
+    if (mode === 'hotseat') E.submit(g, 0, E.chooseBot(g, 0));
+    const seat = mode === 'hotseat' ? 1 : 0, plan = E.chooseBot(g, seat);
+    g.trend = {};
+    const before = JSON.parse(JSON.stringify(g));
+    assert.throws(() => E.submit(g, seat, plan), /trend/, `${mode}: a failure inside month resolution must be reported`);
+    assert.equal(JSON.stringify(g), JSON.stringify(before), `${mode}: a failed month must restore the campaign as it was before the final plan was sealed`);
+    g.trend = [];
+    E.submit(g, seat, E.chooseBot(g, seat));
+    assert.equal(g.cycle, 2, `${mode}: after a failed month the seat can resubmit and the month resolves`);
+  }
+  {
+    const g = fresh();
+    E.submit(g, 1, E.chooseBot(g, 1));
+    const save = JSON.parse(JSON.stringify(g));
+    save.players[1].submitted.depositPolicy = 'constructor';
+    const loaded = E.migrateCampaign(save);
+    assert.equal(loaded.players[1].submitted, null, 'an imported sealed plan naming an inherited member is unsealed instead of breaking the month');
+    E.submit(loaded, 0, E.chooseBot(loaded, 0));
+    E.submit(loaded, 1, E.chooseBot(loaded, 1));
+    assert.equal(loaded.cycle, 2, 'the unsealed seat chooses again and the month resolves');
+  }
+}
 for (const [key, def] of Object.entries(E.PROJECTS)) {
   if (!def.legacy) continue;
   const g = E.createGame({ mode: 'lan', name1: 'A', name2: 'B', scope: 'national' });
