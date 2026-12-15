@@ -13,7 +13,7 @@ function setWorkspaceTab(tab,snapshot){
  if(typeof reconcileWorkspaceOwnership==='function')reconcileWorkspaceOwnership(getView());
  reconcileOperationsWorkspace();
  $('#gameScreen').dataset.tab=workspaceTab;
- $$('[data-workspace-tab]').forEach(b=>{const on=b.dataset.workspaceTab===workspaceTab;b.classList.toggle('active',on);b.setAttribute('aria-selected',on?'true':'false')});
+ $$('[data-workspace-tab]').forEach(b=>{const on=b.dataset.workspaceTab===workspaceTab;b.classList.toggle('active',on);b.setAttribute('aria-selected',on?'true':'false');const title=on&&$('#coreWorkspaceTitle'),label=b.firstChild?.textContent?.trim();if(title&&label)title.textContent=label;});
  $$('[data-workspace]').forEach(x=>x.classList.toggle('active',x.dataset.workspace===workspaceTab));
  if(workspaceTab==='markets'&&draft&&getView())renderMarketInspector(v);
  if(workspaceTab==='products'&&draft&&getView())renderProductPrograms(v);
