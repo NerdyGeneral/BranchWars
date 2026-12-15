@@ -42,7 +42,8 @@ function harness(world,plan,code=ui){
  const nodes=new Map();let buttons=[];
  const node=id=>{if(nodes.has(id))return nodes.get(id);let markup='';const el={disabled:false,textContent:'',className:'',dataset:{},listeners:{},classList:{toggle(){}},addEventListener(k,fn){this.listeners[k]=fn;}};
   Object.defineProperty(el,'innerHTML',{get:()=>markup,set:html=>{markup=String(html);if(id==='#competitiveActions')buttons=[...markup.matchAll(/<button\b[^>]*data-competitive-action="([^"]+)"[^>]*>/g)].map(m=>{const b=node('action:'+m[1]);b.dataset.competitiveAction=m[1];b.disabled=/\sdisabled(?:\s|>)/.test(m[0]);return b;});}});nodes.set(id,el);return el;};
- const ctx={console,E,game:copy(world),view:null,seat:0,draft:copy(plan),$:node,$$:s=>s==='[data-competitive-action]'?buttons:[],money:n=>'$'+Math.round(n).toLocaleString('en-US'),esc:x=>String(x)};
+ // This fixture is local Pass & Play. It has no Repository Link session.
+ const ctx={console,E,repositoryPlanLocked:()=>false,game:copy(world),view:null,seat:0,draft:copy(plan),$:node,$$:s=>s==='[data-competitive-action]'?buttons:[],money:n=>'$'+Math.round(n).toLocaleString('en-US'),esc:x=>String(x)};
  vm.createContext(ctx);vm.runInContext(code,ctx);
  // This harness loads budget/readiness renderers only. The Strategy workspace
  // refresh belongs to the full-client strategy_workspace regression suite.
@@ -84,8 +85,10 @@ for(const version of [1,2,3]){const settings=E.previewFeatureSelection({}, {fiel
  // quotes a selected executive call beside (not inside) that total; before any
  // month resolves the rival action reads "None revealed yet" instead of a
  // default "Hold Position". These are presentation changes; the plan figures
- // must still match the legacy output.
+ // must still match the legacy output. The payroll unit and benefit timing
+ // also use the current 'month' label in place of 'cycle'.
  const relabel=html=>html.replace('PLANNED SPEND · FROM SPENDING ROOM','COMMITTED SPEND · ENTIRE PLAN').replace(/ · Executive call \$\S+ paid on resolution, outside spending room/,'')
+  .replaceAll('/month</b>','/cycle</b>').replace('benefits apply from the next month','benefits apply from the next cycle')
   .replace('<b>None revealed yet</b><div class="micro muted">Revealed after each month resolves</div>','<b>Hold Position</b><div class="micro muted">Known only after resolution</div>')
   .replace('Revealed when last month resolved; this month’s stays hidden until both lock','Known only after resolution');
  for(const id of ['#planBudget','#competitiveBrief','#competitiveActions'])assert.equal(relabel(a.nodes.get(id).innerHTML),b.nodes.get(id).innerHTML);
