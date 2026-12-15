@@ -358,3 +358,5 @@
 .announcement-panel{margin-top:0}
 .announcement-heading{display:inline;margin:0 .75rem 0 0;font-size:1rem;letter-spacing:.08em;color:#31425a}
 .announcement-details>summary .small{font-weight:400}
+/* Executive overview: cards keep their own height instead of stretching to the taller column (no blank band around the chart). */
+.situation-grid{align-items:start}
