@@ -172,6 +172,8 @@ Edit `src/`. The ordered [manifest](../src/manifest.json) defines assembly input
 - Preserve ordered initialization, settlement and RNG behavior. Keep intentional new-version behavior separate from behavior-preserving refactors.
 - All entry points use the same authoritative plan validation, protected budgets and shared capacity. A rendered quote must not charge money or mutate a campaign.
 - Prepare forecasts from the correct owner/draft context. Invalidate derived values when plan, month, campaign, ownership or connection changes.
+- During one `chooseOpenBot` call, `planBudget`, `departmentFunctionsQuote` and `operatingPreview` reuse the answer for an identical draft through `planningMemoized` in [the intent coordinator](../src/engine/intent-coordinator.js). Only pure quotes of the arguments and the open campaign may join it; the key distinguishes undefined, -0, NaN and Infinity, every reuse returns a fresh copy, and live forecast scopes bypass it. AI plans must stay byte-identical with and without it.
+- In Solo vs AI the page hands `E.submit` for the month to a background worker built from the page's own `engine` script (`submitInPlanningWorker` in [results](../src/ui/results.js)). The worker gets a structured copy of the campaign, so the outcome matches a submit on the page; the page adopts the returned campaign only while the same campaign waits on the same month, and submits itself when no worker can run. The engine therefore must stay loadable without a DOM.
 - `sharedPremisesPlanReview` is the pure owner quote used by office controls and month-end review. It shares authoritative submission validation, protected spending and qualified-time preparation. `ui/shared-premises.js` owns only its local editor and staging; edits are invalidated across connection attempts and undone as one complete space/staff instruction. Planned commercial space and maintenance enter the same quote, not UI-specific formulas.
 - Keep bank cash, parent cash, subsidiary funds and client assets distinct. Pair transactions with their actual counterparty; eliminate internal claims/transfers without duplicating income, investments or resources.
 - Buildings are not legal entities or permissions. Professional roles are not interchangeable with ordinary bankers.
@@ -296,7 +298,9 @@ existing paired elimination, without changing legacy worksheet output shapes.
 - Validate rules before adopting snapshots, first views or restored checkpoints.
 - Late, duplicate, stale, malformed and out-of-order messages must not duplicate settlement or reveal private plans.
 - Keep credentials out of reports, exports and public state.
+- The host drops `rivalCash` from every trend month in the guest's state message (`syncPeers`), because rival cash is hidden from each seat. `publicState` still carries it so frozen legacy views stay comparable.
 - Distinguish drafts, submitted plans, resolved results and persistence checkpoints. Neither UI rendering nor retry may perform a second financial action.
+- Treat peer and imported plans as untrusted: catalogue names are own keys only (`Object.hasOwn`), plans are size-bounded, and `submit` resolves a month atomically, restoring the pre-seal campaign if any step throws. `submit` accepts only the top-level plan fields listed in `PLAN_FIELDS` ([session](../src/engine/session.js)); a new plan instruction must be added there, or every submission carrying it is refused.
 
 Online play (public relays, no port forwarding) is four DOM-free client
 modules loaded in order: [cryptography](../src/network/online-crypto.js)

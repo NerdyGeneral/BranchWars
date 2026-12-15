@@ -1,5 +1,5 @@
 function validatePlan(g,p,plan){
- if(!plan||!g.territories[plan.focus]||!unlocked(g,g.territories[plan.focus]))throw Error('Choose an open focus market.');
+ if(!plan||!Object.hasOwn(g.territories,plan.focus)||!unlocked(g,g.territories[plan.focus]))throw Error('Choose an open focus market.');
  BankAnnouncements.validate(plan.announcement);
  MonetaryPolicy.validatePlan(p,plan);
  ExpandedBusiness.validatePlan(p,plan);
@@ -7,7 +7,7 @@ function validatePlan(g,p,plan){
  OutsideFunding.validatePlan(g,p,plan);
  PartnerCards.validatePlan(g,p,plan);
  if(regionalOperations(p))p={...p,focus:plan.focus};
- if(!DEPOSIT_POLICIES[plan.depositPolicy]||!LENDING_POLICIES[plan.lendingPolicy]||!CAPITAL_POLICIES[plan.capitalPolicy])throw Error('Choose valid operating policies.');
+ if(!Object.hasOwn(DEPOSIT_POLICIES,plan.depositPolicy)||!Object.hasOwn(LENDING_POLICIES,plan.lendingPolicy)||!Object.hasOwn(CAPITAL_POLICIES,plan.capitalPolicy))throw Error('Choose valid operating policies.');
  if(!['a','b'].includes(plan.decision))throw Error('Answer the executive call.');
  plan.competitiveAction=plan.competitiveAction||'none';
  const actionStatus=competitiveActionStatus(p,plan.competitiveAction);if(!actionStatus.eligible)throw Error(actionStatus.reason);
@@ -27,8 +27,8 @@ function validatePlan(g,p,plan){
   const models=researchModelTable(p);
   for(const [branch,pick] of Object.entries(plan.specializations)){
    if(pick===undefined||pick===null)continue;
-   if(!models[branch])throw Error('That capability does not exist.');
-   if(!models[branch][pick])throw Error('That operating model does not exist.');
+   if(!Object.hasOwn(models,branch))throw Error('That capability does not exist.');
+   if(!Object.hasOwn(models[branch],pick))throw Error('That operating model does not exist.');
    if(p.specializations&&p.specializations[branch]&&p.specializations[branch]!==pick)
     throw Error(researchBranchTable(p)[branch].name+' already operates a permanent model.');
   }
@@ -37,7 +37,7 @@ function validatePlan(g,p,plan){
  // The research tree funds nodes (nodeFunding); its families have no capability tracks.
  if(ResearchTree.enabled(p)&&Object.values(investments).some(n=>Number(n)!==0))throw Error('Research tree campaigns fund research nodes, not capability tracks.');
  for(const key of Object.keys(investments)){
-  if(!researchBranchTable(p)[key])throw Error('That capability does not exist.');
+  if(!Object.hasOwn(researchBranchTable(p),key))throw Error('That capability does not exist.');
   const amount=Number(investments[key]);
   if(!Number.isFinite(amount)||!Number.isInteger(amount))throw Error('Capability investment must be a whole dollar amount.');
   if(amount>0&&amount<1000)throw Error('Capability investment must be at least $1,000.');
@@ -46,6 +46,7 @@ function validatePlan(g,p,plan){
   if(amount>CAPABILITY_CAP_PER_CYCLE)throw Error(`An institution can absorb at most $${CAPABILITY_CAP_PER_CYCLE.toLocaleString()} of investment per capability each cycle.`);
   if(amount>capabilityRemaining(p,key))throw Error('That investment exceeds the remaining capability cost.');
  }
+ if(plan.hires!=null&&(!Number.isSafeInteger(plan.hires)||plan.hires<0))throw Error('Choose a whole generalist hire count.');
  const hires=planHires(plan);if(hires>hireLimit(p))throw Error(`You may hire at most ${hireLimit(p)} bankers in one cycle.`);
  normalizeDepartmentFunctionsPlan(g,p,plan);
  normalizeFacilityPlan(g,p,plan);

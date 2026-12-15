@@ -414,7 +414,10 @@ Opponents assess their own public opportunities and finances. Commercial and
 efficiency identities may pursue control; community banks are not forced to
 diversify. A paid review is not a promise to buy if the company deteriorates.
 Expect an opponent to retain a valuable stake, tender an attractive offer, or
-withdraw an unaffordable bid. Neither side can inspect the other's sealed plan.
+withdraw an unaffordable bid. Neither side can inspect the other's sealed plan
+in the game. On one shared computer (Pass & Play), sealing is a privacy screen:
+the browser save and any export taken mid-month contain a sealed plan, and
+Export save says so and asks before writing the file.
 
 ### Lending portfolios in new Expanded campaigns
 
@@ -772,7 +775,10 @@ rules. For subsidiary staff, select the agency or investment employer; staffing
 and that business's operating editor share one working form. Inspection never
 hires, appoints, buys vendor work or submits the month. Review the inline quote
 and use the explicit Add/Update control. Unfinished fields survive navigation;
-Review month warns when they have not been added.
+Review month warns when they have not been added. The autosave keeps a plan
+only after Ready: Exit asks before discarding planned changes or edits not yet
+added, and the browser
+asks before a reload or tab close would discard them.
 
 New campaigns offer **Core** or **Expanded**, with the host controlling shared
 lobby rules. Current Expanded is Group 10/save 9.35 on the six-market regional
@@ -1528,6 +1534,9 @@ mix, research specialization, and the economic regime each cycle.
 
 SOLO VS CORPORATE AI
 Runs entirely inside the browser. The market stays paused until you are ready.
+When you mark Ready, the rival chooses its plan on your computer. In the
+Expanded edition this can take a few seconds; the page says so and stays
+usable while the rival plans in the background.
 No network, server, Python, PowerShell, installation, or firewall permission.
 
 PASS & PLAY
@@ -1607,6 +1616,8 @@ INTRANET ROOM (FOR A SHARED LOCAL NETWORK WITHOUT INTERNET)
 The host runs OPEN_LAN_GAME.bat. The bundled PowerShell server displays a local
 address and serves a private two-player room. Both browsers plan concurrently;
 the host is authoritative and plans stay sealed until both players are ready.
+The host cannot export while only the guest is Ready; the host's browser save
+still holds the guest's sealed plan, so play with a host you trust.
 No internet account, cloud service, Python, Node.js, or installation is needed.
 
 Keep the server window and host browser open for the entire campaign. Windows
@@ -1980,7 +1991,11 @@ Large autosaves and GitHub tab checkpoints are compressed without removing
 campaign history. Older uncompressed records still load. Before reverting to
 an older game build, use **Export save**: older builds cannot read the new compressed
 browser records, but exports retain the ordinary campaign format. Storage still
-has browser-dependent limits; if a save warning appears, export immediately.
+has browser-dependent limits. If an autosave fails, a red notice names the
+month the browser still holds and stays until a save succeeds; select **Export
+now**. Exports are named after the first bank, month and date. If a stored
+campaign is damaged or was made by a newer version, the start screen says so and
+offers **Download saved data**; starting or importing a campaign replaces it.
 Keep the prior export until the new one has been imported successfully.
 
 The player ZIP contains exactly these six files:

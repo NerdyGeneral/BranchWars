@@ -69,4 +69,61 @@ const unreadable = imports(); unreadable.readers[0].onerror();
 assert.equal(unreadable.h.run('saved'), 0);
 assert.equal(unreadable.h.run('gh.active'), true);
 assert.match(unreadable.h.run('messages[0]'), /could not be read/);
-console.log('Local transitions: validated creation, failed-creation preservation, all resume modes, sealed privacy and superseded/unreadable imports passed.');
+// Saves: a failed autosave stays visible until a write succeeds, a successful
+// write does not decode the record again, unreadable records are explained,
+// Exit names what it would lose, and exports are named and never reveal a
+// guest's sealed plan to a host that has not committed its own.
+function saveSafety() {
+  const fs = require('node:fs'), path = require('node:path');
+  const h = harness('host'), stored = new Map(), notices = [];let failWrites = false, decodes = 0;
+  h.c.localStorage = {getItem: k => stored.get(k) ?? null, setItem(k, v) { if (failWrites) throw Error('QuotaExceededError'); stored.set(k, v); }, removeItem: k => stored.delete(k)};
+  h.c.notices = notices;
+  h.run("gh=emptyGh();p2pRole='';toast=m=>notices.push(m);" + fs.readFileSync(path.join(__dirname, '../src/persistence/saves.js'), 'utf8'));
+  h.run("const realSavedGame=savedGame;savedGame=()=>{decodeCount();return realSavedGame()}"); h.c.decodeCount = () => decodes++;
+  h.run("game=E.createGame({mode:'ai',seed:'saves',created:1});saveLocal()");
+  assert.equal(decodes, 0, 'a successful autosave sets Continue without decoding the record it wrote');
+  assert.equal(h.run('saveFailureText()'), '');
+  failWrites = true; h.run('game.cycle=2;saveLocal();game.cycle=3;saveLocal()');
+  assert.equal(notices.length, 1, 'the toast is not repeated while saves keep failing');
+  assert.equal(h.run("document.querySelector('#saveWarningText').textContent"), 'Autosave failed. This browser still holds month 1, not month 3.');
+  assert.match(h.run('exitLosses().join(" ")'), /still holds month 1.*Export first/);
+  failWrites = false; h.run('saveLocal()');
+  assert.equal(h.run('saveFailureText()'), '', 'a successful write clears the notice');
+  failWrites = true; h.run('game.cycle=4;saveLocal()');
+  assert.equal(notices.length, 2, 'a new failure after a success warns again');
+  assert.equal(h.run('saveFailureText()'), 'Autosave failed. This browser still holds month 3, not month 4.');
+  failWrites = false;
+  h.run("game=E.createGame({mode:'ai',seed:'other',created:2});saveHealth={game:null,cycle:0,failing:false}");
+  failWrites = true; h.run('saveLocal()');
+  assert.equal(h.run('saveFailureText()'), 'Autosave failed. This campaign is not saved in this browser.');
+  failWrites = false;
+  // Unreadable records are reported, not silently hidden.
+  assert.equal(h.run('savedGameStatus().status'), 'ok');
+  stored.set('branchWarsV7Save', stored.get('branchWarsV7Save').slice(0, 40));
+  assert.equal(h.run('savedGameStatus().status'), 'damaged');
+  stored.set('branchWarsV7Save', JSON.stringify({version:'99.0', cycle:3}));
+  assert.deepEqual(JSON.parse(h.run('JSON.stringify(savedGameStatus(),["status","version"])')), {status:'unsupported', version:'99.0'});
+  stored.clear(); assert.equal(h.run('savedGameStatus().status'), 'none');
+  // Exit asks only when something would be lost.
+  h.run("saveHealth={game:null,cycle:0,failing:false};left=0;leaveGame=()=>left++;newDraft(currentView())");
+  assert.deepEqual(h.run('exitLosses()').length, 0);
+  h.run('requestExit()'); assert.equal(h.run('left'), 1, 'nothing staged: Exit leaves at once');
+  h.run("draft.decision=draft.decision==='b'?'a':'b'");
+  assert.equal(h.run('exitLosses()[0]'), '1 planned change for month 1. Plans are kept only after Ready.');
+  h.run('requestExit()'); assert.equal(h.run('left'), 1, 'staged changes: Exit asks first');
+  h.run('closeExitConfirm(true)'); assert.equal(h.run('left'), 2);
+  // Export: descriptive, compact file; a host cannot export a guest's sealed plan before committing its own.
+  const files = [];
+  h.c.Blob = Blob; h.c.URL = {createObjectURL: blob => { files.push({blob}); return 'blob:test'; }, revokeObjectURL() {}};
+  h.c.document.createElement = () => ({click() { files.at(-1).name = this.download; }});
+  h.run("game.players[0].name='Steenburgen National Bank';game.cycle=4;exportSave()");
+  assert.match(files[0].name, /^Branch_Wars_Steenburgen-National-Bank_Month_4_\d{4}-\d{2}-\d{2}_Save\.json$/);
+  assert.equal(h.run("exportFileName({cycle:2,players:[{name:'../<x>'}]},new Date(2026,0,5))"), 'Branch_Wars_x_Month_2_2026-01-05_Save.json');
+  h.run("game.mode='lan';p2pRole='host';game.players[1].submitted={decision:'a'};notices.length=0;exportSave()");
+  assert.equal(files.length, 1, 'host export waits until the host is Ready too');
+  assert.match(notices[0], /Mark Ready first/);
+  h.run("game.players[0].submitted={decision:'b'};exportSave()");
+  assert.equal(files.length, 2, 'once both plans are committed the host can export');
+  return files[0].blob.text().then(text => assert(!text.includes('\n'), 'exports are compact JSON'));
+}
+saveSafety().then(() => console.log('Local transitions: validated creation, failed-creation preservation, all resume modes, sealed privacy, superseded/unreadable imports, autosave failure notice, unreadable-save notice, exit confirmation and export safety passed.'));

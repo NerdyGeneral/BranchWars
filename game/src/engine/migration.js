@@ -31,11 +31,11 @@ function repairSavedPlayer(g,p,i){
  p.boardConcessions=Math.max(0,Math.round(Number(p.boardConcessions)||0));
  p.capitalRestriction=Math.max(0,Math.round(Number(p.capitalRestriction)||0));
  p.policies={deposit:'balanced',lending:'balanced',capital:'balanced',...p.policies};
- if(!DEPOSIT_POLICIES[p.policies.deposit])p.policies.deposit='balanced';
- if(!LENDING_POLICIES[p.policies.lending])p.policies.lending='balanced';
- if(!CAPITAL_POLICIES[p.policies.capital])p.policies.capital='balanced';
- if(!DOCTRINES[p.doctrine])p.doctrine=i?'commercial':'community';
- if(!MANDATES[p.mandate])p.mandate=Object.keys(MANDATES)[i];
+ if(!Object.hasOwn(DEPOSIT_POLICIES,p.policies.deposit))p.policies.deposit='balanced';
+ if(!Object.hasOwn(LENDING_POLICIES,p.policies.lending))p.policies.lending='balanced';
+ if(!Object.hasOwn(CAPITAL_POLICIES,p.policies.capital))p.policies.capital='balanced';
+ if(!Object.hasOwn(DOCTRINES,p.doctrine))p.doctrine=i?'commercial':'community';
+ if(!Object.hasOwn(MANDATES,p.mandate))p.mandate=Object.keys(MANDATES)[i];
  p.achievements=Array.isArray(p.achievements)?p.achievements:[];
  p.branches=p.branches&&typeof p.branches==='object'?p.branches:{};
  for(const k of Object.keys(g.territories))p.branches[k]=Number(p.branches[k])||0;
@@ -56,7 +56,7 @@ function repairSavedPlayer(g,p,i){
  // valid saved value is gameplay state, not a derived cache to advance during
  // import; late hiring/other profile changes must wait for normal settlement.
  if(!savedDoctrineValid)syncDoctrine(p);
- p.lastCompetitiveAction=COMPETITIVE_ACTIONS[p.lastCompetitiveAction]?p.lastCompetitiveAction:'none';
+ p.lastCompetitiveAction=Object.hasOwn(COMPETITIVE_ACTIONS,p.lastCompetitiveAction)?p.lastCompetitiveAction:'none';
  p.distress=Number(p.distress)||0;
  p.fundingGap=Number(p.fundingGap)||0;
  p.capitalRequests=Number(p.capitalRequests)||0;
@@ -65,18 +65,27 @@ function repairSavedPlayer(g,p,i){
  p.hiresTotal=Number(p.hiresTotal)||0;
  if(!Number.isFinite(p.stats.capital))p.stats.capital=Math.max(200000,Math.round((p.stats.loans+p.stats.deposits*.2)*.11));
  p.turnEffects=p.turnEffects&&typeof p.turnEffects==='object'?p.turnEffects:{};
- if(!g.territories[p.focus])p.focus=Object.keys(g.territories)[0];
+ if(!Object.hasOwn(g.territories,p.focus))p.focus=Object.keys(g.territories)[0];
  p.projects=Array.isArray(p.projects)?p.projects:(p.project?[p.project]:[]);
  delete p.project;
- p.projects=p.projects.filter(x=>x&&PROJECTS[x.key]&&Number.isFinite(x.progress)&&Number.isFinite(x.total)&&x.total>0);
+ p.projects=p.projects.filter(x=>x&&projectDefinition(x.key)&&Number.isFinite(x.progress)&&Number.isFinite(x.total)&&x.total>0);
  normalizeAllocation(p);
+ // A sealed plan in a file is not re-validated, so a choice that only names an
+ // inherited Object.prototype member would fail half-way through the month.
+ // Unseal it instead; that seat simply chooses again.
+ if(p.submitted&&!sealedPlanNamesKnown(g,p.submitted))p.submitted=null;
+}
+function sealedPlanNamesKnown(g,plan){
+ const inherited=(table,key)=>key!=null&&!Object.hasOwn(table,key)&&String(key) in table;
+ return typeof plan==='object'&&!inherited(g.territories,plan.focus)&&!inherited(DEPOSIT_POLICIES,plan.depositPolicy)&&!inherited(LENDING_POLICIES,plan.lendingPolicy)&&!inherited(CAPITAL_POLICIES,plan.capitalPolicy)&&!inherited(COMPETITIVE_ACTIONS,plan.competitiveAction)&&
+  Object.entries(PRODUCT_PORTFOLIOS).every(([line,group])=>!plan.products||typeof plan.products!=='object'||!inherited(group.options,plan.products[line]));
 }
 function repairSavedPortfolio(g,p){
  p.products={retail:'essential',business:'relationship',credit:'mortgage',...(p.products||{})};
- for(const[line,group]of Object.entries(PRODUCT_PORTFOLIOS))if(!group.options[p.products[line]])p.products[line]=Object.keys(group.options)[0];
+ for(const[line,group]of Object.entries(PRODUCT_PORTFOLIOS))if(!Object.hasOwn(group.options,p.products[line]))p.products[line]=Object.keys(group.options)[0];
  p.specializations=p.specializations&&typeof p.specializations==='object'?p.specializations:{};
  const models=researchModelTable(p);
- for(const[branch,key]of Object.entries(p.specializations))if(!models[branch]||!models[branch][key])delete p.specializations[branch];
+ for(const[branch,key]of Object.entries(p.specializations))if(!Object.hasOwn(models,branch)||!Object.hasOwn(models[branch],key))delete p.specializations[branch];
  p.facilityMarkets=p.facilityMarkets&&typeof p.facilityMarkets==='object'?p.facilityMarkets:{};
  for(const market of Object.keys(g.territories)){
   const expected=Math.max(0,p.branches[market]||0);
@@ -124,6 +133,7 @@ function repairSavedRivalry(g){
 }
 function migrateCampaign(g){
  if(!g||!Array.isArray(g.players)||g.players.length!==2||!g.territories||!Object.keys(g.territories).length)throw Error('Not a valid Branch Wars save.');
+ validateTerritoryKeys(g);
  validateBankIdentities(g);
  BankAnnouncements.validateGame(g);
  validateIncomeHistoryCampaign(g);

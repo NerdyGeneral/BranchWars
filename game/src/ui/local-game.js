@@ -42,10 +42,14 @@ function exportPrivacyWarning(g){
  return parts.length?'This save file contains '+parts.join(' and ')+'. Anyone who opens the file can read them, so keep it away from the other player.':'';
 }
 function closeExportConfirm(){const dialog=$('#exportConfirmDialog');if(dialog?.close&&dialog.open)dialog.close();dialog?.classList.add('hidden');$('#exportBtn')?.focus?.();}
-function exportSave(confirmed){if(p2pRole==='guest'){toast('Only the multiplayer host can export the authoritative save.');return}if(!game)return;
+// Names say which campaign and month a file holds, so two exports cannot be confused.
+function exportFileName(g,date=new Date()){const bank=String(g.players?.[0]?.name||'').normalize('NFKD').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'Campaign',day=[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');return `Branch_Wars_${bank}_Month_${g.cycle}_${day}_Save.json`}
+// A host export taken while only the guest is Ready would show the guest's sealed plan before the host commits.
+// A Pass & Play save holds both banks' private choices, so it asks first.
+function exportSave(confirmed){if(p2pRole==='guest'){toast('Only the multiplayer host can export the authoritative save.');return}if(!game)return;if(p2pRole==='host'&&!game.gameOver&&game.players[1].submitted&&!game.players[0].submitted){toast('Mark Ready first, or wait for this month to resolve: the guest’s sealed plan would be in the file.');return}
  const warning=confirmed===true?'':exportPrivacyWarning(game);
  if(warning){const dialog=$('#exportConfirmDialog');$('#exportConfirmText').textContent=warning;dialog.classList.remove('hidden');if(dialog.showModal&&!dialog.open)dialog.showModal();$('#exportConfirmCancel').focus?.();return}
- closeExportConfirm();const blob=new Blob([JSON.stringify(game,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`Branch_Wars_Month_${game.cycle}_Save.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+ closeExportConfirm();downloadFile(exportFileName(game),JSON.stringify(game),'application/json')}
 function enterGame(suppressReplay=false){
  show('#gameScreen');const v=currentView();if(suppressReplay&&v)lastResolutionId=v.resolutionId||0;render();
  if(suppressReplay&&v){
@@ -55,4 +59,22 @@ function enterGame(suppressReplay=false){
   if(typeof requestAnimationFrame==='function')requestAnimationFrame(resetScroll);else resetScroll();
  }
 }
-function leaveGame(){resetLink();clearTimeout(gh.retryTimer);gh=emptyGh();lan.active=false;clearTimeout(lan.retryTimer);lan=emptyLan();game=null;view=null;p2pRole='';draft=null;draftOwner='';lastCycle=0;lastResolutionId=0;show('#startScreen');updateContinue();onlineBrowseSync()}
+// Exit keeps the autosave, but not plan changes that were never marked Ready, nor
+// months an autosave failed to write. leaveGame() itself stays unconditional.
+function exitLosses(){
+ const v=currentView(),losses=[];if(!v||v.gameOver)return losses;
+ const staged=draft&&draftOwner===v.me.id&&lastCycle===v.cycle&&!v.me.submitted?stagedChangeCount(v):0;
+ if(staged)losses.push(`${staged} planned ${staged===1?'change':'changes'} for month ${v.cycle}. Plans are kept only after Ready.`);
+ // Expanded working edits that were never added to the plan are lost too.
+ const pending=!v.me.submitted&&expandedInterfaceEnabled(v)?interfacePendingEdits(v).length:0;
+ if(pending)losses.push(`${pending} unsaved ${pending===1?'edit':'edits'} not yet added to your plan.`);
+ const unsaved=saveFailureText();if(unsaved)losses.push(unsaved+' Export first to keep the current month.');
+ return losses;
+}
+function requestExit(){
+ const losses=exitLosses();if(!losses.length){leaveGame();return}
+ $('#exitConfirmList').innerHTML=losses.map(text=>'<li>'+esc(text)+'</li>').join('');
+ const dialog=$('#exitConfirmDialog');dialog.classList.remove('hidden');if(dialog.showModal&&!dialog.open)dialog.showModal();$('#exitConfirmCancel').focus?.();
+}
+function closeExitConfirm(leave){const dialog=$('#exitConfirmDialog');if(dialog.close&&dialog.open)dialog.close();dialog.classList.add('hidden');if(leave)leaveGame();else $('#exitBtn').focus?.()}
+function leaveGame(){resetLink();clearTimeout(gh.retryTimer);gh=emptyGh();lan.active=false;clearTimeout(lan.retryTimer);lan=emptyLan();game=null;view=null;p2pRole='';draft=null;draftOwner='';lastCycle=0;lastResolutionId=0;show('#startScreen');updateContinue();paintSavedProblem();onlineBrowseSync()}

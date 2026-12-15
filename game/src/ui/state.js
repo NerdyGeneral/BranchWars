@@ -8,6 +8,14 @@ function emptyGh(){return{active:false,api:'',repo:'',branch:'',private:true,roo
 
 let mode='ai',game=null,view=null,seat=0,draft=null,draftOwner='',lastCycle=0,lastResolutionId=0,privacyNext=null,pc=null,dc=null,p2pRole='',p2pConfig=null,storageWarned=false,lan=emptyLan(),handshakeTimer=null,handshakeTries=0,linkWatch=null,planAckTimer=null,linkText='',linkCls='warn',linkSession='',dropGrace=null,relinking=false,linkReady=false,lanIp='',gh=emptyGh(),ghPendingPlan=null,ghIncomingCommit=null,online=emptyOnline();
 let workspaceTab='overview';
+// Last successful autosave of the campaign in memory; drives the persistent failure notice.
+let saveHealth={game:null,cycle:0,failing:false};
+// Solo vs AI: the campaign whose rival is choosing its plan after Ready; blocks a
+// second submit and keeps the planning notice across redraws. Null otherwise.
+let rivalPlanning=null;
+// Solo vs AI planning worker: null until first needed, false when unavailable;
+// planningRequest holds the one month it is resolving.
+let planningWorkerState=null,planningRequest=null;
 // Lobby state belongs to the connection, never to simulation state or its RNG.
 let lobby=null,lobbyPending=null,lobbyDirty=false,lobbySettingsDirty=false;
 // Capability acknowledgements are connection-local, never saved campaign rules.

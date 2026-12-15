@@ -51,6 +51,7 @@ function initializeDepartmentFunctions(g){
   for(const p of g.players){p.departmentFunctions=DepartmentFunctions.initialize(p,g.cycle,true).departmentFunctions;p.departmentFunctionDelivery=null;}
 }
 function departmentFunctionsQuote(v,p,draft={}){
+ return planningMemoized('department functions',[v,p,draft],()=>{
   if(!p.departmentFunctions)return {enabled:false,policy:null,status:{eligible:false,reason:'Department functions require a new supported campaign.'}};
   try{
     const budget=planBudget(p,draft,v),built=DepartmentFunctionContext.build(v,p,draft,{vendorSupply:DepartmentProvider.supply(),budget}),
@@ -61,6 +62,7 @@ function departmentFunctionsQuote(v,p,draft={}){
     return {...built,...quote,budget,status:{eligible:quote.eligible,reason:quote.reason},dispatch,delivery,
       ...(selectedOpportunity&&delivery?{opportunity:departmentOpportunityQuote(p,selectedOpportunity,delivery,true)}:{})};
   }catch(error){return {enabled:true,policy:draft.departmentFunctionsPolicy??defaultDepartmentFunctionsPolicy(p),eligible:false,reason:error.message,status:{eligible:false,reason:error.message}};}
+ });
 }
 function normalizeDepartmentFunctionsPlan(g,p,plan){
   if(!p.departmentFunctions){if(plan.departmentFunctionsPolicy!==undefined)throw Error('Unversioned department function instructions.');return;}
