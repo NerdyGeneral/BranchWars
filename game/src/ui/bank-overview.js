@@ -69,7 +69,9 @@ function renderBankOverview(v,review){
  renderBankAnnouncements(v);
 
  if(bankOverviewState.owner!==v.me.id||bankOverviewState.campaign!==game)bankOverviewState={owner:v.me.id,campaign:game,filter:'all',page:0};
- const financial=bankFinancialOverview(v,review),items=bankAttentionItems(v,review,financial).filter(row=>!review.warnings.some(w=>w.id===row.id)),selected=bankOverviewState.filter;
+ // Plan warnings are listed with the plan; capital status is also a recorded risk,
+ // so it stays in the inbox (as "What this inbox checks" says).
+ const financial=bankFinancialOverview(v,review),items=bankAttentionItems(v,review,financial).filter(row=>row.id==='capital'||!review.warnings.some(w=>w.id===row.id)),selected=bankOverviewState.filter;
  const filters=[['all','All'],['watch','Watch'],['upcoming','Upcoming']];
  const shown=selected==='all'?items:items.filter(row=>row.kind===selected);
  const pages=Math.max(1,Math.ceil(shown.length/10));bankOverviewState.page=Math.min(bankOverviewState.page,pages-1);

@@ -199,9 +199,10 @@ function renderPlanBudget(v){
 }
 // The public forecast covers rival threats and severe capital distress. Add the
 // bank's own Enhanced supervision and a wide value deficit, and title the
-// empty-forecast line as "no rival threat" rather than calling the bank safe.
+// engine's empty-forecast line ("POSITION STABLE") as "no rival threat" rather
+// than calling the bank safe. Other stable items (rules reminders) keep their titles.
 function competitiveSignals(v){
- const items=(v.competitiveForecast||[]).map(x=>x.severity==='stable'?{...x,title:'NO RIVAL THREAT VISIBLE',text:String(x.text).replace('No immediate franchise-level threat is visible.','No visible rival move threatens your franchise.')}:x),own=[],tier=v.me.capitalTier,gap=Number(v.rival?.score)-Number(v.me.score);
+ const items=(v.competitiveForecast||[]).map(x=>x.title==='POSITION STABLE'?{...x,title:'NO RIVAL THREAT VISIBLE',text:String(x.text).replace('No immediate franchise-level threat is visible.','No visible rival move threatens your franchise.')}:x),own=[],tier=v.me.capitalTier,gap=Number(v.rival?.score)-Number(v.me.score);
  if(tier?.key==='watch')own.push({severity:'watch',title:'YOUR POSITION · '+tier.name,text:'Capital ratio '+Number(v.me.capitalRatio).toFixed(1)+'%. '+tier.text});
  if(gap>0&&gap>=Math.abs(Number(v.rival.score))*0.1)own.push({severity:'watch',title:'YOUR POSITION · TRAILING ON VALUE',text:'The rival leads by '+gap.toFixed(1)+' enterprise value.'});
  return own.concat(items);
@@ -224,7 +225,8 @@ function renderCoreSpendable(v){
 // The capital figure turns amber before the ratio crosses its tier floor, and
 // its title names the threshold and what follows it.
 function renderCoreCapital(v){
- const c=capitalCushion(v),tier=v.me.capitalTier,near=!!c?.near,cls=tier.key==='strong'&&near?'warn':tierClass(tier.key);
+ let spend=0;try{spend=monthlyPlanReview(v).quote?.total||0;}catch{}
+ const c=capitalCushion(v,spend),tier=v.me.capitalTier,near=!!c?.near,cls=tier.key==='strong'&&near?'warn':tierClass(tier.key);
  const title=c?c.plain(tier.name)+(near?' · below '+c.floor.toFixed(1)+'%: '+c.plain(c.below.name)+'. '+c.below.text:''):'';
  for(const id of ['#myCapital','#myTier']){$(id).title=title;}
  $('#myCapital').className=cls;$('#myTier').textContent=tier.short+(near?' · NEAR '+c.floor.toFixed(1)+'%':'');$('#myTier').className='micro '+cls;

@@ -88,25 +88,30 @@ function monthlyPlanReview(v,plan=draft){
   const problem=blockers.find(x=>x.id==='agency-plan');if(problem)problem.groupDesk='agency';
   if(agency&&(p.agency.status==='active'||plan.agencyPolicy?.launch)&&agency.professional.phase!=='authorized')warnings.push({id:'agency-permission',title:'Agency delivery is not yet authorized',text:agency.professional.phase==='registration pending'?'Registration becomes ready in month '+agency.professional.readyCycle+'. Funded salaries and overhead still apply; no covers can be serviced before then.':'Registration or producer credentials are missing or overdue. Review qualified roles and maintenance. Ordinary Business bankers do not replace agency producers.',tab:'group',groupDesk:'agency',target:'#agencyDesk'});
  }
- const capital=capitalReviewWarning(v);if(capital)warnings.push(capital);
+ const capital=capitalReviewWarning(v,quote?.total);if(capital)warnings.push(capital);
  return {blockers,warnings,quote,project,lifecycle,functions,unallocated};
 }
 // Display only: where the capital ratio sits against the floor of its current
 // regulatory tier (the public tier table). Never changes state or the plan.
-function capitalCushion(v,p=v.me){
- const tiers=v.capitalTiers||[],tier=p?.capitalTier,ratio=Number(p?.capitalRatio);
+// Staged spending is expensed against capital, so its exact effect on the ratio
+// is subtracted first. Loan growth and other monthly results commonly move the
+// ratio by one to two points more, so "near" starts 2.5 points above the floor.
+function capitalCushion(v,spend=0,p=v.me){
+ const tiers=v.capitalTiers||[],tier=p?.capitalTier,ratio=Number(p?.capitalRatio),capital=Number(p?.stats?.capital),cost=Math.max(0,Number(spend)||0);
  if(!tier||!Number.isFinite(ratio))return null;
  const index=tiers.findIndex(t=>t.key===tier.key),below=index>=0?tiers[index+1]||null:null,floor=Number.isFinite(tier.min)?tier.min:null;
  const plain=name=>String(name||'').charAt(0)+String(name||'').slice(1).toLowerCase();
- return {ratio,tier,below,floor,healthy:tiers[0]||null,near:!!below&&floor!==null&&ratio<floor+1.5,plain};
+ const afterSpend=cost>0&&capital>0?ratio*Math.max(0,capital-cost)/capital:ratio;
+ return {ratio,afterSpend,spend:cost,tier,below,floor,healthy:tiers[0]||null,near:!!below&&floor!==null&&afterSpend<floor+2.5,plain};
 }
-function capitalReviewWarning(v){
- const c=capitalCushion(v);if(!c||(c.tier.key==='strong'&&!c.near))return null;
+function capitalReviewWarning(v,spend=0){
+ const c=capitalCushion(v,spend);if(!c||(c.tier.key==='strong'&&!c.near))return null;
  const pct=x=>Number(x).toFixed(1)+'%',levers=' Slower loan growth (Lending standards) and less optional spending protect the ratio.';
+ const staged=c.spend>0&&c.afterSpend<c.ratio-0.05?' This month’s staged spending of $'+Math.round(c.spend).toLocaleString('en-US')+' comes out of capital and alone lowers it to about '+pct(c.afterSpend)+', before profit and loan growth.':'';
  const drop=c.near?' Below '+pct(c.floor)+' it becomes '+c.plain(c.below.name)+': '+c.below.text:'';
- if(c.tier.key==='strong')return {id:'capital',title:'Capital is close to '+c.plain(c.below.name),text:'Capital ratio '+pct(c.ratio)+'.'+drop+levers,tab:'operations',desk:'funding',target:'#lendingPolicies'};
+ if(c.tier.key==='strong')return {id:'capital',title:'Capital is close to '+c.plain(c.below.name),text:'Capital ratio '+pct(c.ratio)+'.'+staged+drop+' Loan growth alone often lowers the ratio by one to two points a month.'+levers,tab:'operations',desk:'funding',target:'#lendingPolicies'};
  const restore=c.healthy&&Number.isFinite(c.healthy.min)?' Restrictions lift at '+pct(c.healthy.min)+' or above.':'';
- return {id:'capital',title:'Capital: '+c.plain(c.tier.name),text:'Capital ratio '+pct(c.ratio)+'. '+c.tier.text+drop+restore+levers,tab:'operations',desk:'funding',target:'#lendingPolicies'};
+ return {id:'capital',title:'Capital: '+c.plain(c.tier.name),text:'Capital ratio '+pct(c.ratio)+'. '+c.tier.text+staged+drop+restore+levers,tab:'operations',desk:'funding',target:'#lendingPolicies'};
 }
 function navigatePlanReview(item){
  if(typeof expandedInterfaceEnabled==='function'&&expandedInterfaceEnabled(currentView()))return interfaceNavigate(item);
