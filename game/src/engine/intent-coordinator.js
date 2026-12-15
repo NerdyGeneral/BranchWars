@@ -39,8 +39,31 @@ function chooseOpenBot(g,index){return withCorporateForecast(g,()=>withPlanningM
  plan=planCompanyStrategy(g,index,plan);
  plan=planSharedPremises(g,index,plan);
  if(g.commercialServiceVersion===1)plan=commercialServicePlanReview(g,index,plan).plan;
- return MonetaryPolicy.bot(g,index,planCompanyCredit(g,index,plan));
+ plan=MonetaryPolicy.bot(g,index,planCompanyCredit(g,index,plan));
+ return g.aiOfficeVersion===1&&g.mode==='ai'&&index===1?planSecondOffice(g,index,plan):plan;
 }));}
+// Preserve the ordinary operating plan. Only the first expansion can use
+// this narrower reserve, and only when no other initiative needs the slot.
+function planSecondOffice(g,index,plan){
+ const p=g.players[index];
+ if(Object.values(p.branches).reduce((sum,n)=>sum+n,0)!==1||p.projects.length||planInitiatives(plan).length)return plan;
+ const sites=Object.keys(g.territories).filter(k=>!p.branches[k]&&unlocked(g,g.territories[k]))
+  .map(k=>({k,...projectStartStatus(g,p,'branch',k)})).filter(s=>s.eligible)
+  .sort((a,b)=>a.terms.cost-b.terms.cost);
+ if(!sites.length)return plan;
+ const candidate=JSON.parse(JSON.stringify(plan));
+ candidate.newProject='branch';
+ candidate.newProjects=['branch'];
+ candidate.projectTargets={branch:sites[0].k};
+ const budget=planBudget(p,candidate,g),review=aiCashPlanningReview(g,index,candidate);
+ // Keep cash for operations, 8.5% capital, a further $50k, the announced
+ // decision and two months of projected losses. Never count a future gain.
+ const limit=Math.min(p.stats.cash-review.cashReserve-review.decisionExpense,
+  pilotSpendingLimit(p,.085,50000+review.decisionExpense+2*review.operatingLoss));
+ if(budget.total>limit||facilityLifecycleProtectedBudget(p,candidate,budget,g).remaining<0)return plan;
+ try{validatePortfolioPlan(p,candidate,g);validatePlan(g,p,candidate)}catch{return plan}
+ return candidate;
+}
 function chooseOpenBotCore(g, index) {
   const initial = () => {
     let plan = withRandom(g, 'aiState', () => chooseBaselinePlan(g, index));

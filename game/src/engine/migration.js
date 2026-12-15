@@ -133,6 +133,7 @@ function repairSavedRivalry(g){
 }
 function migrateCampaign(g){
  if(!g||!Array.isArray(g.players)||g.players.length!==2||!g.territories||!Object.keys(g.territories).length)throw Error('Not a valid Branch Wars save.');
+ validateCampaignPolicies(g);
  validateTerritoryKeys(g);
  validateBankIdentities(g);
  BankAnnouncements.validateGame(g);

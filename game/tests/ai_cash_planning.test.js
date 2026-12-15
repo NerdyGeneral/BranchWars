@@ -3,7 +3,7 @@ const assert = require('node:assert/strict'), fs = require('node:fs'), path = re
 const html = fs.readFileSync(path.join(__dirname, '../BRANCH_WARS.html'), 'utf8');
 const copy = x => JSON.parse(JSON.stringify(x)), context = { console };
 vm.runInNewContext(html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1].replace('root.BWEngine={',
-  'root.cashTest={aiCashPlanningReview,planFinalCashReserve,applyDecision,startProject,syncAccounts,syncServiceBook,serviceLoad,serviceBidStatus,planHouseholdService};root.BWEngine={'), context);
+  'root.cashTest={applyHiring,planSecondOffice,aiCashPlanningReview,planFinalCashReserve,applyDecision,startProject,syncAccounts,syncServiceBook,serviceLoad,serviceBidStatus,planHouseholdService};root.BWEngine={'), context);
 const E = context.BWEngine, H = context.cashTest;
 const options = { productProgramsVersion:1, segmentDepositsVersion:1, creditPerformanceVersion:1,
   customerOwnershipVersion:1, workforceVersion:1, customerDemandVersion:2, managementVersion:2,
@@ -134,3 +134,47 @@ assert(initiatives > 0, 'cash reserve must not disable all expansion');
 assert(competitiveActions > 0, 'cash reserve must not disable all competition');
 console.log(JSON.stringify({ passed:true, turns, initiatives, competitiveActions,
   checks:['known-call cost regression','pure reserve review','late commitments','funded retry','legacy no-op','seeded settlement'] },null,2));
+
+// New solo campaigns can finance one expansion without changing older AI
+// decisions or the construction and capital rules applied to human players.
+{
+ const current=Object.fromEntries('Reporting Economics Rivalry Research Lending MonetaryPolicy Business DigitalCommercial PartnerCards CardEconomics BankCards ResearchTree'.split(' ').map(k=>['current'+k,true]));
+ const rules=E.previewCampaignEdition({},'expanded',current).options;
+ const base={...rules,mode:'ai',scope:'regional',scenario:'balanced',startingWorkforce:'covered',seed:541,created:1};
+ const solo={...base,specialistAssignmentVersion:1,aiOfficeVersion:1,openingTrendVersion:1};
+ const legacy=E.createGame(base),fresh=E.createGame(solo),bank=fresh.players[1];
+ assert.equal(E.chooseBot(legacy,1).newProjects.includes('branch'),false);
+ assert.equal(E.migrateCampaign(copy(legacy)).aiOfficeVersion,undefined);
+ assert.throws(()=>E.createGame({...solo,mode:'hotseat'}),/office policy/);
+ assert.throws(()=>E.migrateCampaign({...copy(fresh),aiOfficeVersion:2}),/office policy/);
+ const v=E.publicState(fresh,1);
+ assert.equal(v.trend[0].meScore,v.me.score);
+ assert.equal(v.trend[0].rivalScore,v.rival.score);
+ const restored=E.migrateCampaign(copy(fresh));
+ assert.equal(restored.aiOfficeVersion,1);
+ const proposal=E.chooseBot(restored,1);
+ assert.equal(proposal.newProject,'branch');
+ assert.equal(proposal.projectTargets.branch,'county_seat');
+ assert.equal(bank.branches[proposal.projectTargets.branch],0);
+ assert.equal(E.planBudget(bank,proposal,fresh).total,641061);
+ assert(E.planBudget(bank,proposal,fresh).total<E.spendingLimitBreakdown(bank).limit);
+ // Exercise the cap directly. No existing instruction is altered on refusal.
+ const original=copy(proposal);original.newProjects=[];original.newProject=null;delete original.projectTargets;
+ const stressed=copy(fresh);stressed.players[1].stats.capital=900000;
+ assert.strictEqual(H.planSecondOffice(stressed,1,original),original);
+ stressed.players[1].stats.capital=1800000;stressed.players[1].stats.cash=200000;
+ assert.strictEqual(H.planSecondOffice(stressed,1,original),original);
+ assert.strictEqual(H.planSecondOffice(fresh,1,proposal),proposal);
+ restored.gameOver=true;
+ assert(E.rematch(restored,0,{startingWorkforce:'covered'}));
+ assert.equal(restored.aiOfficeVersion,1);
+ assert.equal(restored.specialistAssignmentVersion,1);
+ assert.equal(restored.openingTrendVersion,1);
+ assert.equal(restored.trend[0].scores[0],E.publicState(restored,0).me.score);
+ const before={...bank.allocation};
+ H.applyHiring(fresh,bank,2,{lending:1});
+ assert.equal(bank.allocation.lending,before.lending+1);
+ assert.equal(bank.allocation.service,before.service+1);
+ assert.equal(Object.values(bank.allocation).reduce((a,b)=>a+b),bank.stats.staff);
+ console.log('Expanded office policy passed for legacy, funded, constrained, restored and rematched banks.');
+}

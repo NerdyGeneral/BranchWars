@@ -430,6 +430,10 @@ const engine=html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
 // exported on the engine API; no simulation path calls it, so no state, random
 // stream or save changes. behavior-golden (20 campaigns / 790 turns, resumed
 // and half-ready saves) and determinism pass unchanged.
-const expected="18efee51223fb51dd65d30cc88b9e82594a4e3e5a3f62dd4b769fc3d4f22715c";
+// Review follow-up. Fresh games opt into opening trend and specialist
+// assignment v1. Expanded solo games opt into office planning v1. Campaigns
+// without markers retain historical rules. See ai_cash_planning and the
+// unchanged fixed-campaign, resumed and half-ready replay fixtures.
+const expected="4c1562a13d0852a959e88ff8e2d526d7ac2aff163b7a475712d62a347ca9aabb";
 assert.equal(createHash('sha256').update(engine).digest('hex'),expected,'The reviewed integration engine changed; repeat scoped compatibility and repair checks before updating its fingerprint');
 console.log(JSON.stringify({suite:'usability-engine-boundary',engineSha256:expected,scope:'Exact assembled simulation byte preservation; not UI, runtime or release acceptance.'}));

@@ -2291,7 +2291,16 @@ function createBaseCampaign(o){
  captureTrend(g,0);
  return g;
 }
+// Office policy is independent of the bank simulation version. An absent
+// marker always selects the original planner, including after an import.
+function validateCampaignPolicies(o){
+ if(o.specialistAssignmentVersion!==undefined&&(o.specialistAssignmentVersion!==1||o.workforceVersion!==1))throw Error('Unsupported specialist assignment policy.');
+ if(o.openingTrendVersion!==undefined&&o.openingTrendVersion!==1)throw Error('Unsupported opening trend policy.');
+ if(o.aiOfficeVersion!==undefined&&(o.aiOfficeVersion!==1||o.mode!=='ai'||o.researchTreeVersion!==1||o.financialGroupVersion!==10))
+  throw Error('Unsupported computer office policy for these campaign rules.');
+}
 function validateCreationOptions(o){
+ validateCampaignPolicies(o);
  validateCampaignCreationValues(o);
  for(const identity of [o.identity1,o.identity2])if(identity!==undefined)validateBankIdentity(identity);
  if(o.startingWorkforce!==undefined&&o.startingWorkforce!=='covered')throw Error('Unsupported starting workforce instruction.');
@@ -2305,6 +2314,8 @@ function createGame(o){
  // A pilot has always forced regional scope and funding v2. Do not mutate options.
  const baseOptions=o.campaignRulesVersion===1?{...o,scope:'regional',fundingRulesVersion:2}:o;
  const g=createSeededCampaign(baseOptions);
+ if(o.aiOfficeVersion===1)g.aiOfficeVersion=1;
+ if(o.specialistAssignmentVersion===1)g.specialistAssignmentVersion=1;
  // Order is part of the save/replay contract. Later stages depend on earlier books.
  initializeRegionalPilot(g,o);
  initializeRegionalOffices(g,o);
@@ -2370,6 +2381,8 @@ function createGame(o){
  // Creation instruction only: persisted policies are canonical. Imports and
  // historical createGame calls never run this optional starting allocation.
  applyStartingWorkforce(g,o.startingWorkforce);
+ // Legacy campaigns recorded their first point before all books were open.
+ if(o.openingTrendVersion===1){g.openingTrendVersion=1;captureTrend(g,0)}
  if(o.incomeHistoryVersion===1||o.featureRulesVersion===1||o.productProgramsVersion===2){g.version=campaignVersion(g);validatePilot(g)}
  return g;
 }
@@ -2402,7 +2415,13 @@ function startProject(g,p,key,specializations={},focus=p.focus){
  p.projects.push({key,target,progress:0,total,...(specialization?{specialization}:{})});
  return `${p.name} began ${def.name}${target?` in ${g.territories[target].name}`:''} over ${total} cycle${total===1?'':'s'}.`;
 }
-function applyHiring(g,p,count,specialists){if(count<=0)return'';if(p.workforce)validateSpecialistOrders(specialists||{});const cost=hireCost(p,count)+(p.workforce?specialistHirePremium({specialistHires:specialists}):0);if(p.stats.cash<cost||(p.workforce&&pilotSpendingLimit(p)<cost))return p.workforce?`${p.name} cancelled hiring: cash or capital changed before execution. No recruiting cost was charged.`:'';delta(p,'cash',-cost);delta(p,'staff',count);addSpecialistRecruits(p,specialists);p.hiresTotal=(p.hiresTotal||0)+count;p.payrollSpend=(p.payrollSpend||0)+cost;if(count>1)delta(p,'morale',-(count-1));normalizeAllocation(p);return`${p.name} hired ${count} banker${count===1?'':'s'} for $${cost.toLocaleString()}; they report next cycle.`}
+function applyHiring(g,p,count,specialists){if(count<=0)return'';if(p.workforce)validateSpecialistOrders(specialists||{});const cost=hireCost(p,count)+(p.workforce?specialistHirePremium({specialistHires:specialists}):0);if(p.stats.cash<cost||(p.workforce&&pilotSpendingLimit(p)<cost))return p.workforce?`${p.name} cancelled hiring: cash or capital changed before execution. No recruiting cost was charged.`:'';delta(p,'cash',-cost);delta(p,'staff',count);addSpecialistRecruits(p,specialists);
+ // Assign only the new specialists. Normalization places the remaining
+ // generalists in service without taking time from existing assignments.
+ if(g.specialistAssignmentVersion===1&&p.workforce){
+  for(const role of Object.keys(SPECIALIST_ROLES))p.allocation[role]+=specialists?.[role]||0;
+ }
+ p.hiresTotal=(p.hiresTotal||0)+count;p.payrollSpend=(p.payrollSpend||0)+cost;if(count>1)delta(p,'morale',-(count-1));normalizeAllocation(p);return`${p.name} hired ${count} banker${count===1?'':'s'} for $${cost.toLocaleString()}; they report next cycle.`}
 function applyCapitalRequest(g,p,requested){if(!requested)return'';const status=capitalRequestStatus(p);if(!status.eligible)return'';const tierFactor=[.65,.85,1,1.1,1.15][tierRank(p)],fatigue=1/(1+(p.capitalRequests||0)*.45),award=Math.round((720000+p.stats.influence*7000)*tierFactor*fatigue);p.capitalRequests=(p.capitalRequests||0)+1;p.boardConcessions=(p.boardConcessions||0)+1;p.capitalRestriction=3;delta(p,'cash',award);delta(p,'capital',award);delta(p,'influence',-10);delta(p,'attention',12);return`${p.name} accepted $${award.toLocaleString()} in emergency board capital; expansion is suspended for three cycles and enterprise value takes a permanent concession.`}
 function competitiveActionStatus(p,key){const action=Object.hasOwn(COMPETITIVE_ACTIONS,key)?COMPETITIVE_ACTIONS[key]:null;if(!action)return{eligible:false,reason:'Unknown competitive action.'};if(p.bankRivalryVersion===1&&key==='takeoverDefense')return{eligible:false,reason:'This campaign has no automatic bank takeover. Company-control offers are handled in company ownership.'};if(p.stats.cash<action.cost)return{eligible:false,reason:`Requires $${action.cost.toLocaleString()} of available cash.`};if(action.minInfluence&&p.stats.influence<action.minInfluence)return{eligible:false,reason:`Requires ${action.minInfluence} executive influence.`};return{eligible:true,reason:action.desc}}
 function resolveCompetitiveActions(g,plans){
@@ -3379,8 +3398,11 @@ submit=function(g,...args){return withRandom(g,'state',()=>{const before=g.resol
 
 const rematchCore=rematch;
 rematch=function(g,...args){if(args[1]?.startingWorkforce!==undefined&&args[1].startingWorkforce!=='covered')throw Error('Invalid starting workforce instruction.');return withRandom(g,'state',()=>{
- const researchTreeVersion=g.researchTreeVersion,bankCardsVersion=g.bankCardsVersion,cardEconomicsVersion=g.cardEconomicsVersion,partnerCardsVersion=g.partnerCardsVersion,digitalCommercialVersion=g.digitalCommercialVersion,expandedBusinessVersion=g.expandedBusinessVersion,monetaryPolicyVersion=g.monetaryPolicyVersion,incomeHistoryVersion=g.incomeHistoryVersion,commercialServiceVersion=g.commercialServiceVersion,creditWorkloadVersion=g.creditWorkloadVersion,bankEconomicsVersion=g.bankEconomicsVersion,bankRivalryVersion=g.bankRivalryVersion,balanceSheetLendingVersion=g.balanceSheetLendingVersion,researchProgramVersion=g.researchProgramVersion,result=rematchCore(g,...args);
+ const specialistAssignmentVersion=g.specialistAssignmentVersion,aiOfficeVersion=g.aiOfficeVersion,openingTrendVersion=g.openingTrendVersion,researchTreeVersion=g.researchTreeVersion,bankCardsVersion=g.bankCardsVersion,cardEconomicsVersion=g.cardEconomicsVersion,partnerCardsVersion=g.partnerCardsVersion,digitalCommercialVersion=g.digitalCommercialVersion,expandedBusinessVersion=g.expandedBusinessVersion,monetaryPolicyVersion=g.monetaryPolicyVersion,incomeHistoryVersion=g.incomeHistoryVersion,commercialServiceVersion=g.commercialServiceVersion,creditWorkloadVersion=g.creditWorkloadVersion,bankEconomicsVersion=g.bankEconomicsVersion,bankRivalryVersion=g.bankRivalryVersion,balanceSheetLendingVersion=g.balanceSheetLendingVersion,researchProgramVersion=g.researchProgramVersion,result=rematchCore(g,...args);
  if(result&&incomeHistoryVersion===1){initializeIncomeHistory(g,{incomeHistoryVersion});initializeCommercialService(g,{commercialServiceVersion});initializeCreditWorkload(g,{creditWorkloadVersion});initializeBankEconomics(g,{bankEconomicsVersion});initializeBankRivalry(g,{bankRivalryVersion});initializeBalanceSheetLending(g,{balanceSheetLendingVersion});MonetaryPolicy.initialize(g,{monetaryPolicyVersion});ExpandedBusiness.initialize(g,{expandedBusinessVersion});DigitalCommercial.initialize(g,{digitalCommercialVersion,researchTreeVersion});ResearchTree.initialize(g,{digitalCommercialVersion,researchTreeVersion});OutsideFunding.initialize(g,{digitalCommercialVersion});PartnerCards.initialize(g,{partnerCardsVersion,cardEconomicsVersion,bankCardsVersion});BrandCampaigns.initialize(g);HoldingCapital.initialize(g);initializeResearchProgram(g,{researchProgramVersion});applyStartingWorkforce(g,args[1]?.startingWorkforce);g.version=campaignVersion(g);validatePilot(g);}
+ if(result&&specialistAssignmentVersion===1)g.specialistAssignmentVersion=1;
+ if(result&&aiOfficeVersion===1)g.aiOfficeVersion=1;
+ if(result&&openingTrendVersion===1){g.openingTrendVersion=1;captureTrend(g,0)}
  return result;
 })};
 
@@ -15779,6 +15801,7 @@ function repairSavedRivalry(g){
 }
 function migrateCampaign(g){
  if(!g||!Array.isArray(g.players)||g.players.length!==2||!g.territories||!Object.keys(g.territories).length)throw Error('Not a valid Branch Wars save.');
+ validateCampaignPolicies(g);
  validateTerritoryKeys(g);
  validateBankIdentities(g);
  BankAnnouncements.validateGame(g);
@@ -16201,8 +16224,31 @@ function chooseOpenBot(g,index){return withCorporateForecast(g,()=>withPlanningM
  plan=planCompanyStrategy(g,index,plan);
  plan=planSharedPremises(g,index,plan);
  if(g.commercialServiceVersion===1)plan=commercialServicePlanReview(g,index,plan).plan;
- return MonetaryPolicy.bot(g,index,planCompanyCredit(g,index,plan));
+ plan=MonetaryPolicy.bot(g,index,planCompanyCredit(g,index,plan));
+ return g.aiOfficeVersion===1&&g.mode==='ai'&&index===1?planSecondOffice(g,index,plan):plan;
 }));}
+// Preserve the ordinary operating plan. Only the first expansion can use
+// this narrower reserve, and only when no other initiative needs the slot.
+function planSecondOffice(g,index,plan){
+ const p=g.players[index];
+ if(Object.values(p.branches).reduce((sum,n)=>sum+n,0)!==1||p.projects.length||planInitiatives(plan).length)return plan;
+ const sites=Object.keys(g.territories).filter(k=>!p.branches[k]&&unlocked(g,g.territories[k]))
+  .map(k=>({k,...projectStartStatus(g,p,'branch',k)})).filter(s=>s.eligible)
+  .sort((a,b)=>a.terms.cost-b.terms.cost);
+ if(!sites.length)return plan;
+ const candidate=JSON.parse(JSON.stringify(plan));
+ candidate.newProject='branch';
+ candidate.newProjects=['branch'];
+ candidate.projectTargets={branch:sites[0].k};
+ const budget=planBudget(p,candidate,g),review=aiCashPlanningReview(g,index,candidate);
+ // Keep cash for operations, 8.5% capital, a further $50k, the announced
+ // decision and two months of projected losses. Never count a future gain.
+ const limit=Math.min(p.stats.cash-review.cashReserve-review.decisionExpense,
+  pilotSpendingLimit(p,.085,50000+review.decisionExpense+2*review.operatingLoss));
+ if(budget.total>limit||facilityLifecycleProtectedBudget(p,candidate,budget,g).remaining<0)return plan;
+ try{validatePortfolioPlan(p,candidate,g);validatePlan(g,p,candidate)}catch{return plan}
+ return candidate;
+}
 function chooseOpenBotCore(g, index) {
   const initial = () => {
     let plan = withRandom(g, 'aiState', () => chooseBaselinePlan(g, index));
