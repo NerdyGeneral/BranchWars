@@ -197,7 +197,16 @@ function renderPlanBudget(v){
  }
  $('#planBudget').innerHTML=`<span>Committed <b>${money(q.total)}</b></span><span>${v.campaignRulesVersion===1?'Available within cash / capital limits':'Uncommitted cash'} <b class="${q.remaining<0?'bad':''}">${money(q.remaining)}</b></span><span>Execution <b class="${q.freeCapacity<0?'warn':''}">${q.load.toFixed(1)} / ${q.capacity.toFixed(1)}</b></span><span>New base payroll <b>${money(q.basePayrollAdded)}/cycle</b>${v.me.workforce?' + specialist premiums <b>'+money(q.specialistPayrollAdded)+'/cycle</b>':''}</span><details><summary>Spending & timing</summary><div>Initiatives ${money(q.projects)} · Research ${money(q.research)}${v.me.workforce?' · Reserved training '+money(q.training):''} · Recruiting ${money(q.recruiting)} · Competition ${money(q.action)}${v.me.productPrograms?' · Product retirement '+money(q.productRetirement):''}${v.me.advertising?' · Advertising '+money(q.advertising):''}${v.me.relationshipOffers?' · Existing-customer conversions (ceiling) '+money(q.relationshipOffers):''}${v.me.onboarding?' · Onboarding activation (ceiling) '+money(q.onboarding):''}.</div>${v.campaignRulesVersion===1?`<div>Capital-safe spending limit ${money(q.capitalBudget)}: preserves an 8% current exposure reserve. Discretionary spending is expensed, not capitalized.</div>`:''}<div>Uncommitted cash excludes operating income, expenses, event effects, and rival actions. New bankers and capability benefits apply from the next cycle; payroll shown before efficiency adjustments.</div>${q.freeCapacity<0?'<div class="warn">Existing work may stall with this staffing allocation.</div>':''}</details>`;
 }
-function renderThreatBoard(v){$('#threatBoard').innerHTML=(v.competitiveForecast||[]).map(x=>`<div class="threat-line ${x.severity==='stable'?'':esc(x.severity)}"><b>${esc(x.title)}</b><div>${esc(x.text)}</div></div>`).join('')}
+// The public forecast covers rival threats and severe capital distress. Add the
+// bank's own Enhanced supervision and a wide value deficit, and title the
+// empty-forecast line as "no rival threat" rather than calling the bank safe.
+function competitiveSignals(v){
+ const items=(v.competitiveForecast||[]).map(x=>x.severity==='stable'?{...x,title:'NO RIVAL THREAT VISIBLE',text:String(x.text).replace('No immediate franchise-level threat is visible.','No visible rival move threatens your franchise.')}:x),own=[],tier=v.me.capitalTier,gap=Number(v.rival?.score)-Number(v.me.score);
+ if(tier?.key==='watch')own.push({severity:'watch',title:'YOUR POSITION · '+tier.name,text:'Capital ratio '+Number(v.me.capitalRatio).toFixed(1)+'%. '+tier.text});
+ if(gap>0&&gap>=Math.abs(Number(v.rival.score))*0.1)own.push({severity:'watch',title:'YOUR POSITION · TRAILING ON VALUE',text:'The rival leads by '+gap.toFixed(1)+' enterprise value.'});
+ return own.concat(items);
+}
+function renderThreatBoard(v){$('#threatBoard').innerHTML=competitiveSignals(v).map(x=>`<div class="threat-line ${x.severity==='stable'?'':esc(x.severity)}"><b>${esc(x.title)}</b><div>${esc(x.text)}</div></div>`).join('')}
 // Core header: the Expanded header's "Available to spend" (cash left after this
 // month's planned commitments and protected reserves).
 function coreSpendingRoom(v){return bankFinancialOverview(v,monthlyPlanReview(v)).room;}
