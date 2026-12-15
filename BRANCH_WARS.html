@@ -1092,6 +1092,114 @@ body.game-interface-active>.shell{padding:0;max-width:2000px}
 .fr-final td,.fr-final th{padding:8px;border-bottom:1px solid #cbdedb}
 #gameOver #rematchBtn[hidden]{display:none}
 
+
+/* Markets keeps its geography and task switcher visible while reports change. */
+.im-directory-heading .im-switch{display:flex;gap:2px;margin-right:auto;background:#e7efed;padding:3px;border-radius:8px}
+#expandedInterface .im-directory-heading h2,#expandedInterface .im-inspector-head h2{margin:0}
+#expandedInterface .im-switch .btn{min-height:30px;padding:5px 12px;border:none;background:transparent}
+#expandedInterface .im-switch .btn[aria-pressed=true]{background:white;color:var(--ed-brand);box-shadow:0 1px 3px #153e3626}
+.im-context{color:var(--ed-brand);font-size:12px;font-weight:600}
+.im-directory .im-geography .im-map{margin:12px 0 8px}
+.im-directory>nav{margin-top:14px}
+.im-directory .im-local{border-top:1px solid var(--ed-line);margin-top:12px;padding-top:12px}
+#expandedInterface .im-local .im-row{padding:9px 12px}
+#expandedInterface .im-market-row[aria-pressed=true]{background:var(--ed-tint);border-color:#55a78d}
+.im-content{min-width:0}
+.im-content:focus-visible{outline:2px solid #55a78d;outline-offset:-3px}
+@media(min-width:960px) and (min-height:580px){
+ body.game-interface-active>.shell:has(#gameScreen:not(.hidden) #interfaceMarkets:not([hidden])){
+  display:grid;grid-template-rows:minmax(0,1fr) auto;height:100dvh;grid-template-columns:minmax(0,1fr);padding:0;gap:0;
+ }
+ .shell:has(#interfaceMarkets:not([hidden]))>#gameScreen.interface-enabled{margin:0;padding:0;min-height:0}
+ .shell:has(#interfaceMarkets:not([hidden]))>.footer{padding:3px 0;font-size:10px;margin:0;line-height:1.4}
+ #expandedInterface:has(#interfaceMarkets:not([hidden])){height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+ #expandedInterface:has(#interfaceMarkets:not([hidden])) .interface-body{min-height:0;grid-template-rows:minmax(0,1fr)}
+ #expandedInterface:has(#interfaceMarkets:not([hidden])) .ed-nav-inner{position:static;max-height:100%}
+ .interface-main:has(#interfaceMarkets:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:32px minmax(0,1fr);padding:5px clamp(12px,1.5vw,28px) 8px;min-height:0}
+ .interface-main:has(#interfaceMarkets:not([hidden])) :is(#interfaceLocation,#interfaceReturnBar){padding:0;margin:0;align-self:center;flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
+ .interface-main:has(#interfaceMarkets:not([hidden])) #interfaceBack{max-width:32vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #interfaceMarkets{grid-column:1/-1;grid-row:2;min-height:0}
+ .interface-markets{height:100%;grid-template-columns:minmax(345px,41%) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:16px;align-items:stretch;max-width:1700px}
+ .im-directory,.im-content{overflow:auto;overscroll-behavior:contain;min-height:0;scrollbar-gutter:stable;scrollbar-color:#afc5bf transparent;scrollbar-width:thin}
+ .im-directory{position:static;padding:14px 10px 12px 16px;background:#fbfdfc;border-color:var(--ed-line);border-radius:12px}
+ .im-directory-heading{gap:7px;flex-wrap:wrap}
+ body.game-interface-active:has(#interfaceMarkets:not([hidden])) #toast{right:auto;left:14px;bottom:22px;max-width:min(38vw,400px);pointer-events:none;font-size:13px}
+ #expandedInterface .im-directory-heading>.btn{padding:6px 9px;min-height:34px;font-size:12px}
+ .im-directory .im-geography .im-map{max-width:calc(78dvh - 184px);margin-inline:auto}
+ .im-directory .im-city-board{min-height:212px}
+ .im-directory .im-map-point{padding:4px 2px;width:20%;border-radius:6px}
+ #expandedInterface .im-map-point span{font-size:clamp(10px,.8vw,12px)}
+ #expandedInterface .im-map-point small{line-height:1.15;font-size:10px}
+ .im-directory .im-market-row{padding:9px;gap:4px;flex-wrap:wrap}
+ #expandedInterface .im-geography .im-caption{font-size:12px;margin:5px 0}
+ #expandedInterface .im-inspector{display:flex;flex-direction:column;padding:0;min-height:0;container-type:inline-size}
+ .im-inspector-head{border:0;padding:12px 18px 9px;min-height:50px;margin:0;flex:none}
+ .im-inspector>.im-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:0 16px 10px;margin:0;gap:5px;flex:none;border-color:var(--ed-line)}
+ #expandedInterface .im-tabs .btn{padding:5px 6px;min-height:32px;font-size:12px}
+ .im-content{flex:1;padding:14px 12px 18px 18px;overflow-anchor:none;scroll-padding:12px}
+ #expandedInterface .im-content>:first-child,#expandedInterface .im-content>.fr-panel>h3:first-child{margin-top:0}
+ .im-content .im-facts{gap:12px;padding:10px 0}
+ .im-content .im-facts>div{padding-left:9px}
+ .im-content .im-opportunities{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));gap:8px}
+ #expandedInterface .im-opportunities .im-row{margin:0;padding:9px 12px}
+ .im-content .im-selection,.im-content .im-selection>section{min-width:0}
+ .im-content[data-im-page=overview] .im-facts{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .im-content[data-im-page=overview] h4{margin:12px 0 9px}
+ .im-content[data-im-page=overview] .im-actions{margin:12px 0}
+ .im-content .im-build-groups{gap:5px;margin:8px 0 14px}
+ #expandedInterface .im-content .im-build-groups .btn{padding:6px 10px;min-height:36px}
+ @container (min-width:540px){
+  .im-content[data-im-page=overview] .im-facts{grid-template-columns:repeat(4,minmax(0,1fr))}
+ }
+ @media(min-height:700px){
+  .im-content:has(>.im-actions [data-im-action=save]){scroll-padding-bottom:84px}
+  .im-content>.im-actions:has([data-im-action=save]){position:sticky;bottom:-18px;background:white;padding:10px 0;border-top:1px solid var(--ed-line);margin:10px 0 0;z-index:1}
+ }
+ @container (min-width:680px){
+  .im-inspector>.im-tabs[aria-label="Market tasks"]:has(:nth-child(6)){grid-template-columns:repeat(4,1fr) 1.15fr 1.28fr}
+ }
+ @container (max-width:625px){
+  .im-content .im-selection{grid-template-columns:minmax(0,1fr);gap:10px}
+  .im-content .im-selection:not(.im-single-selection)>.im-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ }
+}
+@media(min-width:960px) and (max-width:1250px) and (min-height:580px), (min-width:960px) and (min-height:580px) and (max-height:780px){
+ #expandedInterface:has(#interfaceMarkets:not([hidden])) #interfaceHeader{padding:10px 14px;grid-template-columns:minmax(140px,1.3fr) minmax(0,6fr) auto;gap:12px}
+ #interfaceHeader:has(~ .interface-body #interfaceMarkets:not([hidden])) .interface-money{grid-row:auto;grid-column:auto;gap:6px}
+ #interfaceHeader:has(~ .interface-body #interfaceMarkets:not([hidden])) .interface-review-button{grid-row:auto;grid-column:auto;padding:7px 9px}
+ #interfaceHeader:has(~ .interface-body #interfaceMarkets:not([hidden])) .interface-money small,
+ #interfaceHeader:has(~ .interface-body #interfaceMarkets:not([hidden])) .interface-bank .interface-eyebrow{display:none}
+ #interfaceHeader:has(~ .interface-body #interfaceMarkets:not([hidden])) .interface-money strong{font-size:15px}
+ #expandedInterface:has(#interfaceMarkets:not([hidden])) .ed-nav-inner{padding:12px 8px;gap:3px}
+ #expandedInterface:has(#interfaceMarkets:not([hidden])) #interfaceNavigation button{min-height:32px;padding:8px 10px}
+ #expandedInterface:has(#interfaceMarkets:not([hidden])) #interfaceSession{gap:9px;padding:4px 14px}
+ #expandedInterface .im-map-point small:last-child{display:none}
+ .im-directory .im-map-legend span:last-child{display:none}
+ .im-directory .im-geography .im-map{margin:9px auto 6px}
+ #expandedInterface .im-switch .btn{padding-inline:8px}
+ #interfaceHeader:has(~ .interface-body #interfaceMarkets:not([hidden])) .interface-bank strong{font-size:14px}
+ #interfaceHeader:has(~ .interface-body #interfaceMarkets:not([hidden])) .interface-bank>div:last-child>span:last-child{font-size:11px}
+ #interfaceHeader:has(~ .interface-body #interfaceMarkets:not([hidden])) .interface-money{grid-template-columns:1.35fr 1fr 1fr 1.15fr 1fr .95fr}
+ #interfaceHeader:has(~ .interface-body #interfaceMarkets:not([hidden])) .interface-money>div{min-width:0}
+ @media(max-width:1100px){
+  .im-content .im-facts dd{font-size:15px}
+  #expandedInterface .im-directory .im-map-point span{letter-spacing:-.035em}
+  #expandedInterface .im-directory .im-map-point{padding-inline:0}
+  #expandedInterface .im-directory .im-map-point small{font-size:9px}
+  #interfaceHeader:has(~ .interface-body #interfaceMarkets:not([hidden])) .interface-money strong{font-size:14px}
+  #expandedInterface .im-directory-heading>.btn{padding-inline:7px}
+  #expandedInterface .im-directory-heading h2{font-size:17px}
+ }
+ @media(max-height:660px){
+  .im-directory .im-geography .im-map{max-width:100%}
+  .im-directory .im-city-board{min-height:188px;max-height:215px}
+  #expandedInterface .im-geography .im-caption{display:none}
+  .im-directory{padding-top:9px}
+  #expandedInterface .im-local .im-row{padding:5px 10px}
+  .im-directory .im-local{margin-top:4px;padding-top:4px}
+ }
+ .im-directory .im-local{margin-top:8px;padding-top:9px}
+}
 </style>
 <style>/* The directory only appears when players select Online rooms. */
 @media(min-width:1040px){#startScreen .mode-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
@@ -28236,9 +28344,6 @@ function franchiseOverview(v){
 function franchiseSites(v){
  return Object.keys(v.territories).filter(k=>v.territories[k].unlocked&&!v.me.branches[k]).sort((a,b)=>E.Franchise.demand(v.me,b,v.cycle)-E.Franchise.demand(v.me,a,v.cycle));
 }
-function franchiseTabs(market,view){
- return '<nav class="fr-tabs">'+[['manage','Manage'],['sites','Expansion'],['customers','Customers']].map(([k,label])=>`<button type="button" class="btn" aria-pressed="${view===k}" data-im-view="${k}" data-im-context="${esc(JSON.stringify({market}))}">${label}</button>`).join('')+'</nav>';
-}
 function franchisePanel(v,market,view){
  const p=v.me,f=p.franchise,F=E.Franchise,q=draft.franchisePolicy||f.policy,actions={},has=k=>E.ResearchTree.has(p,k);
  const offices=p.facilityNetwork.offices.filter(o=>o.closedCycle===null),report=f.reports.at(-1),name=k=>v.territories[k]?.name||'Remote service';
@@ -28269,7 +28374,7 @@ function franchisePanel(v,market,view){
    const r=report?.rows.find(x=>x.id===o.id),record=p.facilityLifecycle.records[o.id];
    html+=`<article class="fr-office"><header><b>${esc(name(o.market))} · ${esc(facilityUiOfficeLabel(o))}</b><strong class="${r?.profit<0?'bad':'good'}">${r?money(r.profit):'New'}</strong></header>
    <p>${esc(facilityUiModel(o.model))} · ${record.ageMonths} months · ${record.rampMonths>=3?'Established':'Opening ramp '+(record.rampMonths+1)+' / 4'} · ${esc(F.managers[q.managers[o.id]||'vacant'][0])}</p>
-   <details><summary>Income statement and manager</summary>${statement(r)}
+   <details data-im-detail="office-${esc(o.id)}"><summary>Income statement and manager</summary>${statement(r)}
     <h4>Hire or replace a manager</h4>${Object.entries(F.managers).map(([key,[title,,effect]])=>{
      const next={...q,managers:{...q.managers,[o.id]:key}};
      return '<div class="fr-choice">'+stage('manager-'+i+'-'+key,title,(policy)=>{policy.managers[o.id]=key;},(q.managers[o.id]||'vacant')===key)+'<span>'+money(F.salary(p,o,next))+' / mo · '+esc(effect)+'</span></div>';
@@ -28575,13 +28680,14 @@ function openInterfaceWorkspace(workspace,viewKey,context={}){
  const valid=[...INTERFACE_WORKSPACES.map(x=>x[0]),'reports','review','utilities'];
  if(!valid.includes(workspace))workspace='month';
  const defaults={month:'summary',markets:'overview',banking:'deposits',people:'staff',strategy:'research',group:'overview',reports:'statements',review:'plan',utilities:'save'};
+ const withinMarkets=workspace==='markets'&&interfaceState.route.workspace==='markets';
  interfaceState.route={workspace,view:viewKey||defaults[workspace],context:{...context}};
  // Legacy names are retained only as a compatibility signal. Renderers use the
  // typed route directly; no hidden desk is opened to manufacture another view.
  workspaceTab={month:'overview',markets:'markets',banking:'products',people:'workforce',strategy:'strategy',group:'group',reports:'intelligence',review:'overview',utilities:'overview'}[workspace];
  renderExpandedInterface(v);
  const destination=$('#interface'+workspace[0].toUpperCase()+workspace.slice(1))?.querySelector?.('h1');
- destination?.setAttribute?.('tabindex','-1');destination?.focus?.({preventScroll:true});window.scrollTo?.({top:0,left:0,behavior:'instant'});
+ destination?.setAttribute?.('tabindex','-1');destination?.focus?.({preventScroll:true});if(!withinMarkets)window.scrollTo?.({top:0,left:0,behavior:'instant'});
  return true;
 }
 function interfaceNavigate(item,{remember=true}={}){
@@ -28620,6 +28726,7 @@ function renderExpandedInterface(v,review){
   deskBindFinder(v,token);
   const frame=interfaceState.trail.at(-1);$('#interfaceReturnBar').innerHTML=frame&&interfaceCurrent(frame.token,false)?'<button type="button" class="interface-text-button" id="interfaceBack">← Return to '+esc(frame.label)+'</button>':'';
   const title=INTERFACE_WORKSPACES.find(x=>x[0]===route.workspace)?.[1]||({reports:'Reports',review:'Review month',utilities:'Save & help'})[route.workspace];interfaceSetLocation([title]);
+  if(route.workspace!=='markets')interfaceMarketsRemember($('#interfaceMarkets'));
   for(const key of ['month','markets','banking','people','strategy','group','reports','review','utilities']){
    const panel=$('#interface'+key[0].toUpperCase()+key.slice(1));panel.hidden=key!==route.workspace;
    // Working values live in owner-scoped forms. Retaining inactive markup
@@ -28912,6 +29019,8 @@ function interfaceMarketsGo(view='overview',context={}){
 function interfaceMarketsReveal(){
  const title=$('#imInspectorTitle'),inspector=title?.closest?.('.im-inspector');if(!title)return;
  title.focus?.({preventScroll:true});
+ const content=inspector?.querySelector?.('.im-content');
+ if(content&&typeof getComputedStyle==='function'&&getComputedStyle(content).overflowY==='auto')return;
  const box=inspector?.getBoundingClientRect?.(),head=(typeof getComputedStyle==='function'?parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--interface-header-height')):0)||100;
  if(box&&(box.top<head||box.top>window.innerHeight-120))window.scrollTo?.({top:Math.max(0,window.scrollY+box.top-head-12)});
 }
@@ -28954,7 +29063,7 @@ function interfaceMarketsMap(v,market){
   const description=t.name+', '+status+', your influence '+t.shares[0].toFixed(1)+' percent, rival influence '+t.shares[1].toFixed(1)+' percent, facilities '+t.branches[0]+' to '+t.branches[1];
   return '<button type="button" class="im-map-point '+owner+(key===market?' selected':'')+(!t.unlocked?' locked':'')+(withdrawn?' withdrawn':streak?' at-risk':'')+'" style="--x:'+x+'%;--y:'+Math.min(91,y+7)+'%" data-im-market="'+esc(key)+'" aria-label="'+esc(description)+'" title="'+esc(description)+'" aria-pressed="'+(key===market)+'"><span>'+esc(t.name)+'</span><small>'+(!t.unlocked?'Opens '+t.unlock:withdrawn?'Withdrawn':Number(t.shares[0]).toFixed(0)+'% influence')+'</small><small>Offices: You '+t.branches[0]+' · Rival '+t.branches[1]+'</small></button>';
  }).join('');
- return '<section class="im-map" aria-label="City map · select a market to inspect"><div class="im-city-board"><svg class="im-city-art" viewBox="0 0 1000 650" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path class="city-water" d="M690,0 H1000 V650 H820 C875,535 760,446 806,342 846,251 752,151 690,0Z"/><polygon class="city-ground" points="55,275 330,46 825,116 950,408 710,620 190,572"/><polygon class="city-block" points="120,286 336,86 525,113 320,305"/><polygon class="city-block" points="339,322 548,126 768,157 565,350"/><polygon class="city-block" points="594,364 786,182 900,405 715,574"/><polygon class="city-block" points="148,324 310,340 538,555 207,531"/>'+roads+districts+'<ellipse cx="505" cy="362" rx="230" ry="118" fill="none" stroke="#91b7aa" stroke-width="2" stroke-dasharray="7 8" opacity=".65"/></svg>'+nodes+'</div></section><div class="im-map-legend"><span><i class="me"></i>Your influence</span><span><i class="rival"></i>Rival influence</span><span><i class="contested"></i>Contested</span><span>Building pins = bank facilities</span></div><p class="im-caption">Select a district to inspect it. Influence is not deposit ownership. Monthly focus stays <b>'+esc(v.territories[draft.focus]?.name||draft.focus)+'</b>.</p>';
+ return '<section class="im-map" aria-label="City map · select a market to inspect"><div class="im-city-board"><svg class="im-city-art" viewBox="0 0 1000 650" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path class="city-water" d="M690,0 H1000 V650 H820 C875,535 760,446 806,342 846,251 752,151 690,0Z"/><polygon class="city-ground" points="55,275 330,46 825,116 950,408 710,620 190,572"/><polygon class="city-block" points="120,286 336,86 525,113 320,305"/><polygon class="city-block" points="339,322 548,126 768,157 565,350"/><polygon class="city-block" points="594,364 786,182 900,405 715,574"/><polygon class="city-block" points="148,324 310,340 538,555 207,531"/>'+roads+districts+'<ellipse cx="505" cy="362" rx="230" ry="118" fill="none" stroke="#91b7aa" stroke-width="2" stroke-dasharray="7 8" opacity=".65"/></svg>'+nodes+'</div></section><div class="im-map-legend"><span><i class="me"></i>Your influence</span><span><i class="rival"></i>Rival influence</span><span><i class="contested"></i>Contested</span><span>Building pins = bank facilities</span></div><p class="im-caption">Select a district to inspect it. Monthly focus stays <b>'+esc(v.territories[draft.focus]?.name||draft.focus)+'</b>.</p>';
 }
 function interfaceMarketsProjectProposal(v,market,key){return marketActionProposal(v,market,key);}
 function interfaceMarketsOrderWarning(v,oldOrder,newOrder,label){
@@ -29140,20 +29249,19 @@ function interfaceMarketsOfficeOverview(v,o){
  return {html:h,actions:{}};
 }
 function interfaceMarketsOverview(v,market){
- const t=v.territories[market],book=v.me.marketBook?.markets[market],offices=(v.me.facilityNetwork?.offices||[]).filter(o=>o.closedCycle===null&&o.market===market),form=interfaceMarketsForm(v,'focus:'+market),focus=marketActionProposal(v,market,null);
- let h='<h3>'+esc(t.name)+'</h3>'+interfaceMarketsFacts([['Your influence',t.shares[0].toFixed(1)+'%'],['Rival influence',t.shares[1].toFixed(1)+'%'],['Operating offices · you / rival',t.branches[0]+' / '+t.branches[1]],['Your offices under construction',v.me.projects.filter(p=>v.projects[p.key]?.kind==='branch'&&p.target===market).length],['Market value',t.value],...(book?[['Your deposits',lifecycleMoney(book.deposits)],['Your loans',lifecycleMoney(book.loans)]]:[])]);
+ const t=v.territories[market],book=v.me.marketBook?.markets[market],form=interfaceMarketsForm(v,'focus:'+market),focus=marketActionProposal(v,market,null);
+ let h=interfaceMarketsFacts([['Your influence',t.shares[0].toFixed(1)+'%'],['Rival influence',t.shares[1].toFixed(1)+'%'],['Operating offices · you / rival',t.branches[0]+' / '+t.branches[1]],['Your offices under construction',v.me.projects.filter(p=>v.projects[p.key]?.kind==='branch'&&p.target===market).length],['Market value',t.value],...(book?[['Your deposits',lifecycleMoney(book.deposits)],['Your loans',lifecycleMoney(book.loans)]]:[])]);
  h+=[v.me,v.rival].filter(bank=>bank.sponsorship?.market===market).map(bank=>'<div class="brand-market-sponsor">'+bankIdentityMarkup(bank,{showName:true})+brandSponsorshipBadge(bank)+'</div>').join('');
-  h+='<p class="im-status">'+esc(!t.unlocked?'Opens month '+t.unlock:t.exited?.[0]?'Withdrawn. Paid re-entry is quoted when you build here.':draft.focus===market?'This is your monthly focus.':'Inspecting only. Your monthly focus remains '+v.territories[draft.focus]?.name+'.')+'</p>';
+ if(!t.unlocked||t.exited?.[0]||draft.focus!==market)h+='<p class="im-status">'+esc(!t.unlocked?'Opens month '+t.unlock:t.exited?.[0]?'Withdrawn. Paid re-entry is quoted when you build here.':'Inspecting only. Your monthly focus remains '+v.territories[draft.focus]?.name+'.')+'</p>';
  if(draft.focus!==market)h+=interfaceMarketsButton(form.focus?'Keep current monthly focus':'Change monthly focus','prepare-focus',{disabled:v.me.submitted||v.gameOver||!t.unlocked});
  if(form.focus&&draft.focus!==market)h+='<section class="im-focus"><h4>Change monthly focus to '+esc(t.name)+'</h4><ul>'+focus.effects.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul>'+interfaceMarketsStatus(focus.status)+interfaceMarketsButton('Update monthly focus','focus',{primary:true,disabled:!focus.status.eligible})+'</section>';
- h+='<h4>Your offices here</h4>'+(offices.length?offices.map(o=>interfaceMarketsLink(facilityUiModel(o.model),'office',{market,office:o.id},facilityUiOfficeLabel(o))).join(''):'<p>No identified operating offices in this market.</p>');
  const agreements=(v.serviceAgreements||[]).filter(a=>a.market===market&&!a.companyClosed),opportunities=(v.opportunities||[]).filter(a=>a.market===market);
  if(agreements.length||opportunities.length){
-  h+='<h4>Local business &amp; relationship opportunities</h4>';
+  h+='<h4>Local opportunities</h4><div class="im-opportunities">';
   h+=agreements.map(a=>interfaceMarketsCrossRow(serviceClientPresentation(v,a).name,E.SERVICE_TYPES[a.kind].name,'banking','services',{marketId:market,agreementId:a.id})).join('');
-  h+=opportunities.map(a=>{const route=financeOpportunityRoute(v,a.id);return interfaceMarketsCrossRow(a.name,'Monthly '+(a.type==='loan'?'lending':'relationship')+' opportunity',route.workspace,route.view,{...route.context,marketId:market});}).join('');
+  h+=opportunities.map(a=>{const route=financeOpportunityRoute(v,a.id);return interfaceMarketsCrossRow(a.name,'Monthly '+(a.type==='loan'?'lending':'relationship')+' opportunity',route.workspace,route.view,{...route.context,marketId:market});}).join('')+'</div>';
  }
- h+='<div class="im-actions">'+interfaceMarketsCrossLink('Local customer campaign','strategy','campaigns',{campaignType:'advertising',market})+interfaceMarketsCrossLink('Customer relationships','banking','services',{market})+(v.projects?.acquisition?interfaceMarketsCrossLink('Acquire customer book','banking','lending',{marketId:market,objectId:'acquisition'}):'')+'</div><p class="im-caption">Influence, deposits and facility capacity measure different things. Rival details are limited to the public market view.</p>';
+ h+='<div class="im-actions">'+interfaceMarketsCrossLink('Local customer campaign','strategy','campaigns',{campaignType:'advertising',market})+interfaceMarketsCrossLink('Customer relationships','banking','services',{market})+(v.projects?.acquisition?interfaceMarketsCrossLink('Acquire customer book','banking','lending',{marketId:market,objectId:'acquisition'}):'')+'</div><p class="im-caption">Influence measures market reach. Deposits and capacity are tracked separately.</p>';
  return {html:h,formKey:'focus:'+market,actions:{focus:now=>{const q=marketActionProposal(now,market,null);return {eligible:q.status.eligible,reason:q.status.reason,plan:q.candidate};}}};
 }
 function interfaceMarketsCompare(v){
@@ -29171,6 +29279,40 @@ function interfaceMarketsCompare(v){
  }
  const closed=v.me.facilityNetwork?.offices.filter(o=>o.closedCycle!==null)||[];if(closed.length)h+='<h4>Closed offices</h4><ul>'+closed.map(o=>'<li>'+esc(facilityUiModel(o.model)+' · '+v.territories[o.market]?.name+' · '+facilityUiOfficeLabel(o)+' · closed month '+o.closedCycle)+'</li>').join('')+'</ul>';
  return {html:h,actions,formKey:'network'};
+}
+// Keep reading positions in this seat's monthly UI state only. A new route
+// starts at the top. Returning to one restores its open disclosures first.
+function interfaceMarketsRemember(mount){
+ const pane=mount?.querySelector?.('.im-content');
+ pane?.rememberPosition?.();
+}
+function interfaceMarketsPosition(mount,state,key,market){
+ const pane=mount.querySelector('.im-content');
+ if(!pane)return;
+ const directory=mount.querySelector('.im-directory'),positions=state.positions??=new Map();
+ const details=()=>Array.from(pane.querySelectorAll('details'));
+ const detailKey=(el,i)=>el.dataset.imDetail||String(i);
+ const controlKey=el=>JSON.stringify(Object.entries(el.dataset));
+ const saved=positions.get(key);
+ if(saved){
+  details().forEach((el,i)=>{el.open=saved.open.has(detailKey(el,i));});
+  pane.scrollTop=saved.top;
+  if(saved.focus){
+   const el=Array.from(pane.querySelectorAll('button,input,select')).find(x=>controlKey(x)===saved.focus);
+   if(el){
+    pane.scrollTop+=el.getBoundingClientRect().top-pane.getBoundingClientRect().top-saved.offset;
+    el.focus({preventScroll:true});
+   }
+   saved.focus=null;
+  }
+ }
+ if(state.directoryMarket===market)directory.scrollTop=state.directoryTop||0;
+ pane.rememberPosition=()=>{
+  const el=document.activeElement,active=pane.contains(el)&&el.matches('button,input,select')&&Object.keys(el.dataset).length;
+  positions.set(key,{top:pane.scrollTop,open:new Set(details().map((x,i)=>x.open?detailKey(x,i):null).filter(Boolean)),
+   focus:active?controlKey(el):null,offset:active?el.getBoundingClientRect().top-pane.getBoundingClientRect().top:0});
+  state.directoryTop=directory.scrollTop;state.directoryMarket=market;
+ };
 }
 function renderInterfaceMarkets(v,route,mount){
  if(!v||!draft||!mount)return;if(typeof mount==='string')mount=$(mount.startsWith('#')?mount:'#'+mount);if(!mount)return;
@@ -29194,14 +29336,51 @@ function renderInterfaceMarkets(v,route,mount){
   else content=interfaceMarketsOverview(v,market);
  }catch(error){content={html:'<p class="im-status bad">This selection is unavailable: '+esc(error.message)+'</p>',actions:{}};}
  const offices=(v.me.facilityNetwork?.offices||[]).filter(o=>o.closedCycle===null&&o.market===market);
- mount.innerHTML='<div class="interface-markets"><aside class="im-directory"><div class="im-directory-heading"><h2>Markets</h2>'+interfaceMarketsButton('Compare offices','compare')+'</div>'+interfaceMarketsMap(v,market)+'<nav aria-label="Markets">'+Object.entries(v.territories).map(([key,t])=>'<button type="button" class="im-market-row" data-im-market="'+esc(key)+'" aria-pressed="'+(key===market)+'"><span><b>'+esc(t.name)+'</b><small>'+(!t.unlocked?'Opens month '+t.unlock:t.exited?.[0]?'Withdrawn':key===draft.focus?'Monthly focus':'Inspect')+'</small></span><span>'+t.branches[0]+' offices</span></button>').join('')+'</nav><h3>Your offices · '+esc(name)+'</h3>'+offices.map(o=>interfaceMarketsLink(facilityUiModel(o.model),'office',{market,office:o.id},facilityUiOfficeLabel(o))).join('')+'</aside><section class="im-inspector" aria-labelledby="imInspectorTitle"><header class="im-inspector-head"><div><span class="eyebrow">'+esc(name)+(office?' · '+esc(facilityUiOfficeLabel(office)):'')+'</span><h2 id="imInspectorTitle" tabindex="-1">'+esc(office?facilityUiModel(office.model):view==='build'?'Build an office':view==='improve'?'Improve this market':view==='compare'?'Network comparison':({manage:'Office network',sites:'Expansion',customers:'Customers'})[view]||'Market details')+'</h2></div>'+(office||view!=='overview'?interfaceMarketsButton('Market overview','back'):'')+'</header>'+(v.me.franchise?franchiseTabs(market,view):'')+(office?interfaceMarketsTabs(interfaceMarketsOfficeTabs(v,office),['suite','room','premises'].includes(view)?'services':['staff','maintenance','renovate','convert','services'].includes(view)?view:'office',{market,office:office.id}):['overview','build','improve'].includes(view)?interfaceMarketsTabs([['Overview','overview'],['Build an office','build'],['Improve network','improve']],view,{market}):'')+(v.me.submitted||v.gameOver?'<p class="im-status">Planning is locked. You can inspect existing offices and their records.</p>':'')+content.html+'</section></div>';
- if(typeof interfaceSetLocation==='function')interfaceSetLocation(['Markets',name,...(office?[facilityUiModel(office.model)]:[]),...(view!=='overview'&&view!=='office'?[{staff:'Staff time',maintenance:'Maintenance & hubs',renovate:'Renovate',convert:'Convert',services:'Services & expansion',suite:'Commercial banking suite',room:'Service space',build:'Build an office',improve:'Improve network',compare:'Office network',network:'Office network',premises:'Premises network'}[view]||view]:[])]);
- const refresh=()=>{
-  const source=document.activeElement,keys=['imAction','imModel','imPath','imValue'].filter(key=>source?.dataset?.[key]!==undefined),identity=Object.fromEntries(keys.map(key=>[key,source.dataset[key]]));
-  renderInterfaceMarkets(currentView(),route,mount);
-  if(keys.length){const replacement=[...mount.querySelectorAll('button')].find(button=>keys.every(key=>button.dataset[key]===identity[key]));(replacement||mount.querySelector('#imInspectorTitle'))?.focus?.();}
- },safe=()=>interfaceMarketsCurrent(token,false);
- mount.querySelectorAll('[data-im-market]').forEach(el=>el.addEventListener('click',()=>{if(safe())interfaceMarketsGo(['sites','customers'].includes(view)?view:'overview',{market:el.dataset.imMarket});}));
+ const labels={staff:'Staff time',maintenance:'Maintenance & hubs',renovate:'Renovate',convert:'Convert',services:'Services & expansion',
+  suite:'Commercial banking suite',room:'Service space',build:'Build an office',improve:'Improve network',compare:'Office network',
+  network:'Office network',premises:'Premises network',manage:'Manage',sites:'Expansion',customers:'Customers'};
+ const marketTabs=[['Overview','overview'],...(v.me.franchise?[['Manage','manage'],['Expansion','sites'],['Customers','customers']]:[]),
+  ['Build an office','build'],['Improve network','improve']];
+ const tabs=office?interfaceMarketsTabs(interfaceMarketsOfficeTabs(v,office),['suite','room','premises'].includes(view)?'services':view,{market,office:office.id}):
+  interfaceMarketsTabs(marketTabs,view,{market});
+ const directoryRows=Object.entries(v.territories).map(([key,t])=>{
+  const count=t.branches[0],status=!t.unlocked?'Opens month '+t.unlock:t.exited?.[0]?'Withdrawn':key===draft.focus?'Monthly focus':t.shares[0].toFixed(0)+'% influence';
+  return '<button type="button" class="im-market-row" data-im-market="'+esc(key)+'" aria-pressed="'+(key===market)+'"><span><b>'+esc(t.name)+'</b><small>'+esc(status)+'</small></span><span>'+count+' office'+(count===1?'':'s')+'</span></button>';
+ }).join('');
+ const officeRows=offices.map(o=>interfaceMarketsLink(facilityUiModel(o.model),'office',{market,office:o.id},facilityUiOfficeLabel(o))).join('');
+ const title=office?facilityUiModel(office.model):view==='compare'||view==='network'?'Office network':view==='premises'?'Premises network':name;
+ const positionKey=JSON.stringify([market,office?.id,view,context.project,context.buildGroup,context.kind,context.room]);
+ interfaceMarketsRemember(mount);
+ mount.innerHTML=`<div class="interface-markets">
+  <aside class="im-directory" aria-label="Market directory">
+   <div class="im-directory-heading"><h2>Markets</h2>
+    <div class="im-switch">${['Map','List'].map(label=>'<button class="btn" type="button" data-im-display="'+label+'" aria-pressed="'+((state.display||'Map')===label)+'">'+label+'</button>').join('')}</div>
+    ${interfaceMarketsButton('Compare offices','compare')}</div>
+   <div class="im-geography" ${state.display==='List'?'hidden':''}>${interfaceMarketsMap(v,market)}</div>
+   <nav aria-label="Markets" ${state.display==='List'?'':'hidden'}>${directoryRows}</nav>
+   <div class="im-local"><h3>Your offices here · ${esc(name)}</h3>${officeRows||'<p class="im-caption">No offices in this market.</p>'}</div>
+  </aside>
+  <section class="im-inspector" aria-labelledby="imInspectorTitle">
+   <header class="im-inspector-head"><div>${office?'<span class="eyebrow">'+esc(name)+' · '+esc(facilityUiOfficeLabel(office))+'</span>':''}
+    <h2 id="imInspectorTitle" tabindex="-1">${esc(title)}</h2></div>
+    ${office||(!v.me.franchise&&view!=='overview')?interfaceMarketsButton('Market overview','back'):'<span class="im-context">'+(market===draft.focus?'Monthly focus':'Focus · '+esc(v.territories[draft.focus]?.name||draft.focus))+'</span>'}</header>
+   ${tabs}
+   <div class="im-content" data-im-page="${esc(view)}" role="region" aria-label="${esc(labels[view]||'Overview')}" tabindex="0">
+    ${v.me.submitted||v.gameOver?'<p class="im-status">Planning is locked. You can inspect existing offices and their records.</p>':''}
+    ${content.html}
+   </div>
+  </section></div>`;
+ if(typeof interfaceSetLocation==='function')interfaceSetLocation(['Markets',name,...(office?[facilityUiModel(office.model)]:[]),...(labels[view]?[labels[view]]:[])]);
+ interfaceMarketsPosition(mount,state,positionKey,market);
+ mount.querySelectorAll('[data-im-display]').forEach(el=>el.addEventListener('click',()=>{
+  if(!interfaceMarketsCurrent(token,false))return;
+  state.display=el.dataset.imDisplay;
+  mount.querySelector('.im-geography').hidden=state.display==='List';
+  mount.querySelector('.im-directory>nav').hidden=state.display!=='List';
+  mount.querySelectorAll('[data-im-display]').forEach(b=>b.setAttribute('aria-pressed',String(b===el)));
+ }));
+ const refresh=()=>renderInterfaceMarkets(currentView(),route,mount),safe=()=>interfaceMarketsCurrent(token,false);
+ mount.querySelectorAll('[data-im-market]').forEach(el=>el.addEventListener('click',()=>{if(safe())interfaceMarketsGo(['sites','customers','build','improve'].includes(view)?view:'overview',{market:el.dataset.imMarket,...(['build','improve'].includes(view)?{project:context.project,buildGroup:context.buildGroup}:{})});}));
  mount.querySelectorAll('[data-im-view]').forEach(el=>el.addEventListener('click',()=>{if(safe())interfaceMarketsGo(el.dataset.imView,JSON.parse(el.dataset.imContext));}));
  mount.querySelectorAll('[data-im-cross]').forEach(el=>el.addEventListener('click',()=>{if(safe())interfaceNavigate(JSON.parse(el.dataset.imCross),{remember:true});}));
  const reQuote=()=>{
