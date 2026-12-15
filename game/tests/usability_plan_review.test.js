@@ -57,6 +57,19 @@ test('canonical Expanded readiness retains simultaneous blockers and quiet-plan 
   h.run(`newDraft(currentView());draft.decision='b';renderReady(currentView());`);assert.equal(h.elements.get('#readyBtn').disabled,false,'Expanded quiet rules '+version);assert.equal(h.run('expandedReview.blockers.length'),0);
  }
 });
+test('capital warns 2.5 points before the next tier, after this month\'s staged spending',()=>{
+ // A bank at 9.6% fell to 7.6% Enhanced supervision in one ordinary month with no
+ // warning; monthly declines of about two points are normal.
+ const h=fresh(0),before=bytes(h);
+ const warn=(ratio,spend)=>h.run(`(()=>{const v=currentView(),t=v.capitalTiers;const view={...v,me:{...v.me,capitalRatio:${ratio},capitalTier:${ratio}>=8?t[0]:t[1],stats:{...v.me.stats,capital:1000000}}};const w=capitalReviewWarning(view,${spend});return w?w.title+' :: '+w.text:null;})()`);
+ assert.equal(warn(11,0),null);
+ assert.match(warn(10.4,0),/^Capital is close to Enhanced supervision :: Capital ratio 10\.4%\. Below 8\.0% it becomes Enhanced supervision/);
+ assert.match(warn(9.6,0),/^Capital is close to Enhanced supervision/);
+ // Staged spending is expensed against capital: $100,000 of $1,000,000 takes 11.0% to 9.9%.
+ assert.match(warn(11,100000),/staged spending of \$100,000 comes out of capital and alone lowers it to about 9\.9%/);
+ assert.match(warn(7.6,0),/^Capital: Enhanced supervision :: Capital ratio 7\.6%\./);
+ assert.equal(bytes(h),before);
+});
 test('required decisions use contextual targets that exist in the assembled page',()=>{
  const h=fresh(),html=require('../tools/build_game.js').assemble().html;
  h.run('draft.focus=null;draft.allocation.service--;');

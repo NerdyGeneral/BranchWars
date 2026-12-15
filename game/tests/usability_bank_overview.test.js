@@ -113,4 +113,17 @@ test('real filter/review callbacks navigate without staging and reject stale own
  assert.equal(bytes(h),before,'reviewing a reminder stages no orders');
  h.run('workspaceTab=\'overview\';seat=1;newDraft(currentView());');const other=bytes(h);stale.listeners.click();assert.equal(h.run('workspaceTab'),'overview');assert.equal(bytes(h),other);
 });
+test('a supervised bank keeps its capital status in the inbox as well as the plan warnings',()=>{
+ const h=fresh(0),before=bytes(h);
+ h.run(`const {v:capView}=overviewFixture();capView.me.capitalRatio=7.2;capView.me.capitalTier=capView.capitalTiers[1];const capReview=monthlyPlanReview(capView);
+ bankOverviewState={owner:capView.me.id,campaign:game,filter:'all',page:0};renderBankOverview(capView,capReview);`);
+ assert(h.run("capReview.warnings.some(w=>w.id==='capital')"),'the plan review lists the capital warning');
+ assert.match(h.elements.get('#attentionInbox').innerHTML,/Capital: Enhanced supervision/);
+ assert.equal(bytes(h),before);
+});
+test('rival signals keep the engine titles; only the empty-forecast line is renamed',()=>{
+ const h=fresh(0);
+ const titles=h.run(`JSON.stringify(competitiveSignals({...currentView(),competitiveForecast:[{title:'PERSISTENT RIVALRY',severity:'stable',text:'Rules reminder.'},{title:'POSITION STABLE',severity:'stable',text:'No immediate franchise-level threat is visible.'}]}).map(x=>x.title))`);
+ assert.deepEqual(JSON.parse(titles).slice(-2),['PERSISTENT RIVALRY','NO RIVAL THREAT VISIBLE']);
+});
 console.log(JSON.stringify({suite:'usability-bank-overview',checks,scope:'Production owner-only attention and financial models; version omissions, quote/accounting purity, finite money, stage labels, recorded history, dispatch, renewals, applications, facility thresholds, pagination and escaping. Final browser/release acceptance remains separate.'}));
