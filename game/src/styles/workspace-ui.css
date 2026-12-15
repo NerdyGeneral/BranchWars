@@ -6,3 +6,6 @@
 .research-combinations .combo-list{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
 .research-combinations .combo-card{border:1px solid rgba(40,120,224,.2);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
 .research-combinations .combo-card.combo-active{border-color:var(--good,#1f7a4d);background:rgba(31,122,77,.06)}
+/* Capability rows: the text column fills the row so every progress track has the same length and fills compare across rows. */
+.strategy-row-main{display:block;flex:1;min-width:0}
+.strategy-row-main>.strategy-progress{width:100%}
