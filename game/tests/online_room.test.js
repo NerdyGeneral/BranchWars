@@ -141,6 +141,47 @@ test('an unlisted room is joined by its code', async () => {
   host.pool.stop(); guest.pool.stop();
 });
 
+test('an unlisted room\'s guest reloads and takes its seat back, with or without a goodbye', async () => {
+  const world = relayWorld(online, { seed: 23 });
+  const { hostSession, guestSession, hostLog, host, guest } = await hostAndJoin(world, { listed: false, hostSeed: 7, guestSeed: 8 });
+  const token = plain(guestSession.resumeToken());
+  assert.equal(token.listed, false);
+  assert.equal(token.code, hostSession.code, 'the token keeps the code the handshake needs');
+  // The page dies without a word.
+  guest.pool.stop();
+  await world.clock.advance(5000);
+  const again = peer(world, 18);
+  const resumed = O.joinRoom(null, { resume: token, env: again.env, pool: again.pool });
+  const resumedLog = watch(resumed);
+  await world.clock.until(() => resumedLog.last && ['open', 'closed'].includes(resumedLog.last.state), 60000);
+  assert.equal(resumedLog.last.state, 'open', 'reason: ' + resumedLog.last.reason);
+  assert.equal(resumedLog.last.listed, false);
+  assert(hostLog.changes.includes('peer-rejoined'));
+  resumed.send({ type: 'hello', n: 1 });
+  await world.clock.until(() => hostLog.messages.some(m => m.type === 'hello'), 20000);
+  // The page closes again, this time saying goodbye: the host hears at once,
+  // and the reload still takes the seat back.
+  const token2 = plain(resumed.resumeToken());
+  await world.clock.advance(200);
+  const frames = () => [...world.net.relays.values()].reduce((sum, relay) => sum + relay.frames.length, 0);
+  const before = frames();
+  assert.equal(resumed.goodbye(), true);
+  assert(frames() > before, 'the goodbye leaves on the open sockets without waiting');
+  assert.equal(resumed.goodbye(), false, 'only once');
+  again.pool.stop();
+  await world.clock.until(() => hostLog.last.state === 'away', 3000);
+  assert.equal(hostLog.last.change, 'peer-away');
+  assert.equal(hostLog.last.peerState, 'left');
+  const third = peer(world, 19);
+  const back = O.joinRoom(null, { resume: token2, env: third.env, pool: third.pool });
+  const backLog = watch(back);
+  await world.clock.until(() => backLog.last && backLog.last.state === 'open' && hostLog.last.state === 'open', 60000);
+  hostSession.send({ type: 'welcome-back' });
+  await world.clock.until(() => backLog.messages.some(m => m.type === 'welcome-back'), 20000);
+  hostSession.close(); await world.clock.advance(3000);
+  host.pool.stop(); third.pool.stop();
+});
+
 test('the channel survives loss, duplication, reordering, corruption and relay outages, carrying large states', async () => {
   const world = relayWorld(online, { seed: 31 });
   const { hostSession, guestSession, hostLog, guestLog, host, guest } = await hostAndJoin(world, { hostSeed: 7, guestSeed: 8 });
@@ -527,6 +568,45 @@ test('a host clock 90 s slow still plays: room traffic is stamped ahead and corr
   assert.equal(join2Log.last.state, 'open');
   hostSession.close(); host2.close(); await world.clock.advance(3000); await slower.clock.advance(3000);
   hostPool.stop(); guest.pool.stop(); pool2.stop(); guest2.pool.stop();
+});
+
+test('a host clock two minutes slow shows no clock warning while relays accept the game', async () => {
+  const world = relayWorld(online, { seed: 99 });
+  for (const relay of world.net.relays.values()) {
+    relay.ephemeralMaxAgeS = 60;
+    // Like real relays: an event whose expiration has already passed is refused.
+    relay.refuse = event => { const tag = event.tags.find(t => t[0] === 'expiration'); return tag && Number(tag[1]) <= Math.floor(world.clock.now() / 1000) ? 'invalid: event expired' : null; };
+  }
+  const hostEnv = { ...world.env(50), now: () => world.clock.now() - 120 * 1000 };
+  const hostPool = R.createPool({ urls: world.relays, env: hostEnv }).start();
+  const guest = peer(world, 51);
+  const hostSession = O.hostRoom({ ...INFO, listed: false, env: hostEnv, pool: hostPool });
+  const hostLog = watch(hostSession);
+  await world.clock.until(() => hostLog.last && hostLog.last.state === 'waiting', 20000);
+  const guestSession = O.joinRoom(D.formatRoomCode(hostSession.code), { name: 'Test Guest', env: guest.env, pool: guest.pool, rules: INFO.rules });
+  const guestLog = watch(guestSession);
+  await world.clock.until(() => hostLog.last.state === 'open' && guestLog.last && guestLog.last.state === 'open', 60000);
+  // The game runs for a while: the room's listing is replaced by a full marker
+  // (kept fresh for some minutes) and room traffic flows both ways.
+  for (let minute = 0; minute < 6; minute++) {
+    hostSession.send({ type: 'state', minute });
+    guestSession.send({ type: 'plan', minute });
+    await world.clock.advance(60000);
+    assert.equal(hostLog.last.clock, false, 'no clock warning in minute ' + minute);
+    assert.equal(hostLog.last.listing.error, '', 'and no listing error');
+  }
+  assert.equal(guestLog.messages.length, 6);
+  assert.equal(hostLog.messages.length, 6);
+  const markers = world.net.relays.get('wss://one.test').accepted.filter(e => e.kind === D.LISTING_KIND && e.pubkey === C.publicKey(hostSession.resumeToken().secret));
+  assert(markers.length >= 2, 'the full marker is accepted from the slow computer');
+  // A refusal for clock reasons does warn, and the warning clears once events are accepted again.
+  for (const relay of world.net.relays.values()) relay.ephemeralMaxAgeS = -3600;
+  hostSession.send({ type: 'state', minute: 7 });
+  await world.clock.until(() => hostLog.last.clock === true, 120000, 500);
+  for (const relay of world.net.relays.values()) relay.ephemeralMaxAgeS = 60;
+  await world.clock.until(() => hostLog.last.clock === false && guestLog.messages.length === 7, 120000, 500);
+  hostSession.close(); guestSession.close(); await world.clock.advance(3000);
+  hostPool.stop(); guest.pool.stop();
 });
 
 test('without compression a message up to the size limit still arrives', async () => {

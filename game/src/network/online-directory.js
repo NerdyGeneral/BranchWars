@@ -10,7 +10,13 @@ const OnlineDirectory=(()=>{
  const PROTOCOL=1,APP='branchwars',LISTING_KIND=30078,DELETE_KIND=5,LOBBY_TOPIC='branchwars-lobby-1',CODE_TOPIC_PREFIX='branchwars-room-1-',SEALED_PREFIX='bw1:';
  // Hidden browser tabs may run timers only once a minute, so a listing counts as
  // stale only after several missed refreshes.
- const REFRESH_MS=60000,RETRY_MS=10000,STALE_MS=240000,LIVE_TOLERANCE_MS=600000,EXPIRY_S=300,CLOSED_EXPIRY_S=120,DELETE_DELAY_MS=1500;
+ // A full or closed marker expires no sooner than an open listing: relays
+ // refuse an event whose expiration has passed, so a short one would be
+ // refused outright from a computer whose clock is a couple of minutes slow.
+ // While an earlier open listing may still be live on some relay, the host
+ // keeps a fresh marker on every relay (HOLD_MS apart, and on reconnect), so a
+ // relay that missed the change still answers with the newer, non-open version.
+ const REFRESH_MS=60000,RETRY_MS=10000,STALE_MS=240000,LIVE_TOLERANCE_MS=600000,EXPIRY_S=300,CLOSED_EXPIRY_S=300,DELETE_DELAY_MS=1500,HOLD_MS=60000;
  const MAX_SHOWN=50,MAX_TRACKED=300,MAX_PER_HOST=2,MAX_CONTENT=2048,PRUNE_MS=15000,EMIT_DELAY_MS=40,LOOKUP_TIMEOUT_MS=9000,LOOKUP_SETTLE_MS=1200,LOOKUP_LIMIT=50;
  // When a relay's stored answer for a code is full (someone may be stuffing the
  // topic with junk), keep listening long enough to catch the host's next refresh.
@@ -136,28 +142,40 @@ const OnlineDirectory=(()=>{
 
  // Host side: keeps one room's listing fresh until it fills or closes.
  function createAnnouncer(pool,env,room){
-  const state={status:'open',info:cleanInfo(room.info),created:Math.floor(env.now()/1000),lastCreatedAt:0,lastEvent:null,timer:null,deleteTimer:null,stopped:false,published:false,error:'',busy:Promise.resolve()};
+  // openUntil: when the last open listing expires (this computer's clock).
+  const state={status:'open',info:cleanInfo(room.info),created:Math.floor(env.now()/1000),lastCreatedAt:0,lastEvent:null,timer:null,deleteTimer:null,holdTimer:null,openUntil:0,stopped:false,published:false,error:'',busy:Promise.resolve()};
   const announcer={onState:null};
   const report=()=>{if(typeof announcer.onState==='function')try{announcer.onState({published:state.published,status:state.status,error:state.error})}catch(e){}};
   const arm=ms=>{env.clearTimeout(state.timer);state.timer=state.stopped||state.status!=='open'?null:env.setTimeout(()=>{state.timer=null;publish()},ms)};
-  async function publishOnce(){
-   const keys=room.code?await codeKeys(env.subtle,room.code):null,status=state.status;
-   // A replaceable event only replaces an older one, so timestamps must advance.
-   const createdAt=Math.max(Math.floor(env.now()/1000),state.lastCreatedAt+1);state.lastCreatedAt=createdAt;
+  // A replaceable event only replaces an older one, so timestamps must advance.
+  function nextStamp(){const createdAt=Math.max(Math.floor(env.now()/1000),state.lastCreatedAt+1);state.lastCreatedAt=createdAt;return createdAt}
+  async function publishOnce(choice){
+   const keys=room.code?await codeKeys(env.subtle,room.code):null,status=state.status,createdAt=nextStamp();
+   if(status==='open')state.openUntil=Math.max(state.openUntil,env.now()+EXPIRY_S*1000);
    const event=await buildListing(env,{secret:room.secret,room:room.room,info:state.info,status,listed:!!room.listed,keys,created:state.created,createdAt});
    state.lastEvent=event;
-   const result=await pool.publish(event);
+   // A refused marker or deletion says nothing about the room's own traffic,
+   // so it never raises the clock warning.
+   const result=await pool.publish(event,{...choice,background:status!=='open'});
    if(state.lastEvent!==event)return result;
+   // Only the open listing's fate is reported: a marker that a relay refuses
+   // changes nothing for the players in the room.
    state.published=result.ok&&status==='open';
-   state.error=result.ok?'':!result.sent?'offline':result.refused.some(r=>r.kind==='clock')?'clock':'refused';
+   state.error=result.ok||status!=='open'?'':!result.sent?'offline':result.refused.some(r=>r.kind==='clock')?'clock':'refused';
    report();
    return result;
   }
   // One publish at a time, in order, so a close marker can never be overtaken.
   function publish(){
-   const job=state.busy.then(publishOnce).catch(()=>({ok:false,sent:0,refused:[]}));
+   const job=state.busy.then(()=>publishOnce()).catch(()=>({ok:false,sent:0,refused:[]}));
    state.busy=job;
    return job.then(result=>{if(state.busy===job)arm(result.ok?REFRESH_MS:RETRY_MS);return result});
+  }
+  // Asks relays to forget every version of the listing up to now; the next
+  // listing gets a later timestamp, so it is not covered.
+  function forget(choice){
+   const createdAt=Math.max(Math.floor(env.now()/1000),state.lastCreatedAt);state.lastCreatedAt=createdAt;
+   return pool.publish(buildDeletion(env,{secret:room.secret,room:room.room,eventId:state.lastEvent&&state.lastEvent.id,createdAt}),{...choice,background:true});
   }
   function retire(){
    // Tell live browsers first, then ask relays to forget the listing.
@@ -166,14 +184,38 @@ const OnlineDirectory=(()=>{
    return new Promise(resolve=>{
     state.deleteTimer=env.setTimeout(()=>{
      state.deleteTimer=null;
-     marker.then(()=>pool.publish(buildDeletion(env,{secret:room.secret,room:room.room,eventId:state.lastEvent&&state.lastEvent.id,createdAt:Math.max(Math.floor(env.now()/1000),state.lastCreatedAt)}))).then(resolve,resolve);
+     marker.then(()=>hold()).then(()=>{holdArm();resolve()},resolve);
     },DELETE_DELAY_MS);
    });
+  }
+  // A relay that missed the marker or the deletion (offline, busy, or one that
+  // keeps old versions) could still offer the earlier open listing to a new
+  // browser until that listing expires. Until then every round repeats the
+  // deletion and leaves a newer marker on every relay, so whichever relays a
+  // new browser asks, the newest version it gets is not open. Once the open
+  // listing has expired, a last deletion tidies up.
+  const holding=()=>!state.stopped&&state.status!=='open'&&env.now()<state.openUntil;
+  function holdArm(){
+   env.clearTimeout(state.holdTimer);state.holdTimer=null;
+   if(!holding())return;
+   state.holdTimer=env.setTimeout(()=>{state.holdTimer=null;hold().then(holdArm)},Math.min(HOLD_MS,Math.max(0,state.openUntil-env.now())));
+  }
+  // One round, in order with every other publish; urls: only these relays.
+  function hold(urls){
+   const choice=urls?{urls}:{};
+   const job=state.busy.then(()=>{
+    if(state.status==='open')return null;
+    const gone=forget(choice);
+    return holding()?publishOnce(choice):gone;
+   }).catch(()=>null);
+   state.busy=job;
+   return job;
   }
   const unwatch=pool.watch(()=>{
    // A relay that connects later has never seen this room.
    const urls=pool.connected(),fresh=urls.filter(url=>!announcer.seen.has(url));
    announcer.seen=new Set(urls);
+   if(fresh.length&&holding()){hold(fresh);return}
    if(!fresh.length||state.stopped||state.status!=='open')return;
    const event=state.lastEvent;
    if(!event){publish();return}
@@ -190,7 +232,7 @@ const OnlineDirectory=(()=>{
   announcer.setStatus=status=>{
    if(state.stopped||status===state.status||!['open','full','closed'].includes(status))return Promise.resolve();
    state.status=status;state.published=false;
-   if(status==='open'){env.clearTimeout(state.deleteTimer);state.deleteTimer=null;return publish()}
+   if(status==='open'){env.clearTimeout(state.deleteTimer);state.deleteTimer=null;env.clearTimeout(state.holdTimer);state.holdTimer=null;return publish()}
    env.clearTimeout(state.timer);state.timer=null;
    return retire();
   };
@@ -198,7 +240,7 @@ const OnlineDirectory=(()=>{
    if(state.stopped)return Promise.resolve();
    // A full room was already retired when its seat was taken.
    const done=state.status==='open'?announcer.setStatus('closed'):Promise.resolve();
-   state.stopped=true;env.clearTimeout(state.timer);state.timer=null;unwatch();
+   state.stopped=true;env.clearTimeout(state.timer);state.timer=null;env.clearTimeout(state.holdTimer);state.holdTimer=null;unwatch();
    return done;
   };
   announcer.state=()=>({published:state.published,status:state.status,error:state.error});
@@ -327,6 +369,6 @@ const OnlineDirectory=(()=>{
  }
  return{PROTOCOL,APP,LISTING_KIND,DELETE_KIND,LOBBY_TOPIC,CODE_TOPIC_PREFIX,SEALED_PREFIX,CODE_ALPHABET,CODE_LENGTH,CODE_ITERATIONS,
   roomCode,cleanRoomCode,formatRoomCode,roomId,codeKeys,codeProof,fingerprint,cleanText,cleanInfo,buildListing,buildDeletion,parsePublicListing,parseCodeListing,joinProblem,createAnnouncer,createBrowser,lookupCode,
-  timing:{REFRESH_MS,RETRY_MS,STALE_MS,LIVE_TOLERANCE_MS,EXPIRY_S,CLOSED_EXPIRY_S,DELETE_DELAY_MS,PRUNE_MS,EMIT_DELAY_MS,LOOKUP_TIMEOUT_MS,LOOKUP_SETTLE_MS,LOOKUP_STUFFED_MS},
+  timing:{REFRESH_MS,RETRY_MS,STALE_MS,LIVE_TOLERANCE_MS,EXPIRY_S,CLOSED_EXPIRY_S,DELETE_DELAY_MS,HOLD_MS,PRUNE_MS,EMIT_DELAY_MS,LOOKUP_TIMEOUT_MS,LOOKUP_SETTLE_MS,LOOKUP_STUFFED_MS},
   limits:{MAX_SHOWN,MAX_TRACKED,MAX_PER_HOST,MAX_CONTENT,LOOKUP_LIMIT}};
 })();

@@ -252,6 +252,38 @@ test('a clock a little off is corrected from relay refusals; only a hopeless one
   pool2.stop();
 });
 
+test('the clock warning lasts only while relays keep refusing what matters', async () => {
+  const world = relayWorld(online);
+  for (const relay of world.net.relays.values()) relay.refuse = event => event.kind === 30078 ? 'invalid: created_at too early' : null;
+  const pool = R.createPool({ urls: world.relays, env: world.env(13) }).start();
+  await world.clock.advance(200);
+  const listing = tag => signed(world.clock, { kind: 30078, tags: [['d', tag]] });
+  // A refused housekeeping event (a closed listing's marker) never warns.
+  const quiet = pool.publish(listing('quiet'), { background: true });
+  await world.clock.advance(500);
+  assert.equal((await quiet).ok, false);
+  assert.equal(pool.status().clock, false, 'background refusals do not raise the warning');
+  // A refused listing does.
+  pool.publish(listing('open'));
+  await world.clock.advance(500);
+  assert.equal(pool.status().clock, true);
+  // Nothing of that kind is refused any more: the warning lapses by itself, and says so.
+  const seen = [];
+  pool.watch(s => seen.push(s.clock));
+  await world.clock.advance(R.timing.CLOCK_FORGET_MS + R.timing.PING_CHECK_MS);
+  assert.equal(pool.status().clock, false);
+  assert.equal(seen[seen.length - 1], false, 'listeners hear that it cleared');
+  // Refused again, then accepted: cleared at once.
+  pool.publish(listing('again'));
+  await world.clock.advance(500);
+  assert.equal(pool.status().clock, true);
+  for (const relay of world.net.relays.values()) relay.refuse = null;
+  pool.publish(listing('accepted'));
+  await world.clock.advance(500);
+  assert.equal(pool.status().clock, false);
+  pool.stop();
+});
+
 test('a socket that stays open but stops answering is closed and reconnected', async () => {
   const world = relayWorld(online, { relays: ['wss://one.test', 'wss://two.test'] });
   const pool = R.createPool({ urls: world.relays, env: world.env(12) }).start();

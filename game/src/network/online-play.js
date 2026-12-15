@@ -230,16 +230,16 @@ function onlineStatus(status){
  const previous=online.status;
  online.status=status;online.state=status.state;
  if(status.room)online.room=status.room;if(status.code)online.code=status.code;
- if(status.state==='away'&&['peer-left','resumed','rejoining'].includes(status.change))online.away=status.change;
+ if(status.state==='away'&&['peer-left','peer-away','resumed','rejoining'].includes(status.change))online.away=status.change;
  if(status.state==='open'&&(status.change==='peer-joined'||status.change==='peer-rejoined'))onlineHandshake(status.change);
  if(status.state==='closed'){onlineClosed(status);return}
- if(p2pRole==='host'&&!game&&(status.change==='peer-left'||status.change==='peer-quiet'&&status.state==='open')){
+ if(p2pRole==='host'&&!game&&(status.change==='peer-left'||status.change==='peer-away'||status.change==='peer-quiet'&&status.state==='open')){
   // Before the campaign starts nothing is lost by opening the seat again: a
   // rival who left the lobby, or stopped answering there, frees it at once
   // (they can still take it back if nobody else has).
   lobby=null;lobbyPending=null;lobbyDirty=false;lobbySettingsDirty=false;resetFeaturePeer();linkReady=false;
   online.session.reopenSeat();onlineDesk();show('#connectScreen');
-  toast(status.change==='peer-left'?'Your rival left the lobby. The game is open for a new player.':'Your rival stopped responding. The game is open again: they can rejoin, or another player can take the seat.');return;
+  toast(status.change==='peer-left'?'Your rival left the lobby. The game is open for a new player.':status.change==='peer-away'?'Your rival closed or reloaded their page. The game is open again: they can rejoin, or another player can take the seat.':'Your rival stopped responding. The game is open again: they can rejoin, or another player can take the seat.');return;
  }
  if(p2pRole==='host'&&!game&&!lobby&&['listed','seat-open','listing'].includes(status.change))onlineDesk();
  if(p2pRole==='host'&&status.change==='seat-open'&&game)toast('The seat is open. The next player to join takes it.');
@@ -292,6 +292,8 @@ function onlinePaint(){
    text=(s.listed?'Listed in Open games':'Unlisted game')+(code?' · room code '+code:'')+' · waiting for a rival'+listing+' · '+relays;
   }else if(s.state==='away')text=online.away==='peer-left'
    ?peer+' left the game · reopen the seat to let them, or another player, join'
+   :online.away==='peer-away'
+   ?peer+' closed or reloaded their page · waiting for them to come back'+onlineRelayWarning(s)
    :'Waiting for '+peer+' to reconnect...'+onlineRelayWarning(s);
   else text='Online game · '+s.state;
  }else{
@@ -368,11 +370,22 @@ function onlineCheckpoint(){
  }catch{return false}
 }
 // Page unload: keep a seated game resumable; otherwise withdraw the listing.
-function onlineUnload(){
+// On pagehide a seated guest also tells the host at once that its page went
+// away (the resume token stays valid, so a reload takes the seat back).
+function onlineUnload(event){
  if(!online.active)return;
- if(onlineCheckpoint())return;
+ if(onlineCheckpoint()){
+  if(event&&event.type==='pagehide'&&p2pRole==='guest'&&online.session&&typeof online.session.goodbye==='function')try{online.session.goodbye()}catch{}
+  return;
+ }
  const session=online.session;online=emptyOnline();
  if(session)try{session.close()}catch{}
+}
+// A page restored from the back/forward cache said goodbye when it was hidden:
+// a seated guest asks the host for a fresh channel.
+function onlinePageShow(event){
+ if(!event||!event.persisted||!online.active||p2pRole!=='guest'||!online.session)return;
+ if(online.state==='open')try{online.session.rejoin()}catch{}
 }
 function onlineForgetResume(){try{sessionStorage.removeItem(ONLINE_RESUME_KEY)}catch{}onlinePaintResume()}
 function onlineResume(){

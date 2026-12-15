@@ -99,17 +99,80 @@ test('a listed room appears, refreshes, then disappears with a closed marker and
   const deletion = one.accepted.find(e => e.kind === D.DELETE_KIND);
   assert(deletion, 'a deletion request was published');
   assert(deletion.tags.some(t => t[0] === 'a' && t[1] === D.LISTING_KIND + ':' + C.publicKey(secret) + ':' + room));
-  assert.equal(one.store.filter(e => e.kind === D.LISTING_KIND).length, 0, 'the relay forgot the listing');
+  // Every version up to the deletion is gone; only a newer full marker stays.
+  assert.deepEqual(one.store.filter(e => e.kind === D.LISTING_KIND).map(e => JSON.parse(e.content).status), ['full'], 'the relay forgot the open listing');
+  assert(one.store.find(e => e.kind === D.LISTING_KIND).created_at > deletion.created_at);
   const fullMarker = one.accepted.filter(e => e.kind === D.LISTING_KIND).pop();
   assert.equal(JSON.parse(fullMarker.content).status, 'full');
   const expiry = Number(fullMarker.tags.find(t => t[0] === 'expiration')[1]);
-  assert(expiry - fullMarker.created_at <= D.timing.CLOSED_EXPIRY_S, 'markers expire quickly');
-  // No more refreshes for a full room.
+  assert(expiry - fullMarker.created_at <= D.timing.CLOSED_EXPIRY_S, 'markers expire');
+  // No open refreshes for a full room: until the last open listing has expired
+  // a marker is kept fresh at a low rate, then a last deletion clears it.
   const published = one.accepted.length;
+  await world.clock.advance(D.timing.EXPIRY_S * 1000 + 5000);
+  const later = one.accepted.slice(published);
+  assert(later.length >= 2, 'the marker is kept fresh while an open listing could linger');
+  assert(later.length <= 2 * Math.ceil(D.timing.EXPIRY_S * 1000 / D.timing.HOLD_MS) + 2, 'at a low rate: ' + later.length);
+  assert(later.filter(e => e.kind === D.LISTING_KIND).every(e => JSON.parse(e.content).status === 'full'), 'never open again');
+  assert.equal(later[later.length - 1].kind, D.DELETE_KIND, 'it ends with a deletion');
+  assert.equal(one.store.filter(e => e.kind === D.LISTING_KIND).length, 0, 'and the relay forgets the room');
+  assert.equal(seen.list.length, 0);
+  const settled = one.accepted.length;
   await world.clock.advance(3 * D.timing.REFRESH_MS);
-  assert.equal(one.accepted.length, published);
+  assert.equal(one.accepted.length, settled, 'then nothing more');
   await announcer.close();
   browser.close(); hostPool.stop(); browsePool.stop();
+});
+
+test('a relay that missed the full update does not keep offering the room to new browsers', async () => {
+  const { world, hostEnv, hostPool } = setup(3);
+  await world.clock.advance(200);
+  const two = world.net.relays.get('wss://two.test'), three = world.net.relays.get('wss://three.test');
+  const secret = C.secretFromRandom(hostEnv.random), room = D.roomId(hostEnv.random);
+  const announcer = D.createAnnouncer(hostPool, hostEnv, { secret, room, code: D.roomCode(hostEnv.random), listed: true, info: INFO });
+  announcer.start();
+  await world.clock.advance(1000);
+  const statusOn = relay => relay.store.filter(e => e.kind === D.LISTING_KIND && e.pubkey === C.publicKey(secret)).map(e => JSON.parse(e.content).status);
+  assert.deepEqual(statusOn(two), ['open']);
+  // A fresh browser that only reaches the given relays.
+  let seeds = 300;
+  async function freshList(urls) {
+    const env = world.env(++seeds), pool = R.createPool({ urls, env }).start();
+    const { browser, seen } = browse(pool, env);
+    await world.clock.advance(1500);
+    const list = seen.list.filter(game => game.room === room && game.joinable);
+    browser.close(); pool.stop();
+    return list;
+  }
+  assert.equal((await freshList(['wss://two.test'])).length, 1, 'the room is offered while open');
+  // The seat fills while relay two drops everything but open listings and relay three is down.
+  two.refuse = event => event.kind === D.DELETE_KIND || (event.kind === D.LISTING_KIND && !event.content.includes('"status":"open"')) ? 'error: could not save' : null;
+  three.down();
+  announcer.setStatus('full');
+  await world.clock.advance(D.timing.DELETE_DELAY_MS + 1000);
+  assert.deepEqual(statusOn(two), ['open'], 'relay two missed the marker and the deletion');
+  assert.deepEqual(statusOn(three), ['open'], 'relay three was away');
+  // A browser asking every relay already sees a newer, non-open version and offers nothing.
+  assert.equal((await freshList(world.relays)).length, 0, 'the newest version wins across relays');
+  // Relay three comes back: it is put right as soon as the host reconnects.
+  three.up = true;
+  await world.clock.until(() => statusOn(three).length === 1 && statusOn(three)[0] === 'full', 30000, 250);
+  assert.equal((await freshList(['wss://three.test'])).length, 0, 'the returning relay no longer offers the room');
+  // Relay two recovers: the next low-rate round puts it right as well, well
+  // before its stale open listing would have expired.
+  two.refuse = null;
+  const recovered = world.clock.now();
+  await world.clock.until(() => statusOn(two).length === 1 && statusOn(two)[0] === 'full', D.timing.HOLD_MS + 5000, 250);
+  assert(world.clock.now() - recovered <= D.timing.HOLD_MS + 5000);
+  assert.equal((await freshList(['wss://two.test'])).length, 0, 'the relay that missed the update no longer offers the room');
+  // The pacing stays polite: a handful of events per relay per minute at most.
+  const sent = world.net.relays.get('wss://one.test').accepted.filter(e => e.pubkey === C.publicKey(secret)).length;
+  assert(sent <= 12, 'events on relay one: ' + sent);
+  // Once the open listing has expired everywhere the rounds stop with a deletion.
+  await world.clock.advance(D.timing.EXPIRY_S * 1000);
+  for (const relay of world.net.relays.values()) assert.deepEqual(statusOn(relay), [], relay.url + ' forgot the room');
+  await announcer.close();
+  hostPool.stop();
 });
 
 test('a newcomer sees stored listings; a vanished host goes stale; a closed room never shows', async () => {

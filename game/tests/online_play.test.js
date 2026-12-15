@@ -285,7 +285,26 @@ async function main() {
   finder.c.roomCode = quiet.state().online.code.toLowerCase();
   finder.run('onlineJoin(roomCode)');
   await until(() => finder.state().lobby && quiet.state().lobby);
-  finder.run('leaveGame()'); await world.clock.advance(3000);
+  // The guest reloads its tab in the lobby: the page says goodbye as it goes,
+  // so the host's lobby updates within moments, and the reloaded tab still
+  // takes the seat back with its resume token (the room code included).
+  await world.clock.advance(300);
+  finder.run("onlineUnload({type:'pagehide'})");
+  finder.pool.stop();
+  const savedFinder = JSON.parse(finder.session.get('branchWarsOnlineResume'));
+  assert.equal(savedFinder.token.listed, false); assert(savedFinder.token.code);
+  const noticed = await world.clock.until(() => quiet.shown() === '#connectScreen' && quiet.state().online.state === 'waiting', 5000);
+  assert(noticed <= 3000, 'the host noticed after ' + noticed + ' ms');
+  assert(quiet.toasts.some(t => /closed or reloaded their page/.test(t)));
+  const finderAgain = tab('finder-reloaded', { session: finder.session, local: finder.local });
+  finderAgain.run('onlineResume()');
+  await until(() => finderAgain.state().lobby && quiet.state().lobby && finderAgain.state().linkReady && quiet.state().online.state === 'open');
+  assert.equal(quiet.state().online.status.peer.name, 'Test Bank F');
+  // Without pagehide (beforeunload alone) nothing is said: the seat simply waits.
+  finderAgain.run('onlineUnload()');
+  await world.clock.advance(3000);
+  assert.equal(quiet.state().online.state, 'open');
+  finderAgain.run('leaveGame()'); await world.clock.advance(3000);
   assert.equal(quiet.shown(), '#connectScreen', 'a rival who leaves the lobby reopens the seat automatically');
   assert.equal(quiet.state().online.state, 'waiting');
   quiet.run('leaveGame()');
@@ -360,12 +379,13 @@ async function main() {
   assert(sendBody.indexOf('online.active') < sendBody.indexOf('gh.active'), 'send() routes to the live online room first');
   assert(/function resetLink\(\)\{[^\n]*onlineStop\(\)/.test(client), 'every new connection and Exit closes the online room');
   assert(/addEventListener\('pagehide',onlineUnload\)/.test(html), 'closing the page also withdraws a waiting listing');
+  assert(/addEventListener\('pageshow',onlinePageShow\)/.test(html), 'a page restored from the back/forward cache asks for a fresh channel');
 
   evil.close(); old.close(); odd.close();
   await world.clock.advance(5000);
-  for (const t of [host, hostAgain, guest, reloaded, third, newcomer, watcher, quiet, finder, typo, skewed, leaver, looker, ghost, preview]) t.pool.stop();
+  for (const t of [host, hostAgain, guest, reloaded, third, newcomer, watcher, quiet, finder, finderAgain, typo, skewed, leaver, looker, ghost, preview]) t.pool.stop();
   strangerPool.stop();
   assert.deepEqual(world.clock.errors, [], 'no timer threw');
-  console.log('Online play interface passed: host, list, join, full, lobby, ' + (playedTo - 1) + '+1 months, guest reload, reopen seat, host reload, unlisted code, leave, hostile listings, relay list, clock.');
+  console.log('Online play interface passed: host, list, join, full, lobby, ' + (playedTo - 1) + '+1 months, guest reload, reopen seat, host reload, unlisted code, unlisted guest reload, leave, hostile listings, relay list, clock.');
 }
 main().catch(error => { console.error(error); process.exit(1); });

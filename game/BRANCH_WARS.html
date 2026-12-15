@@ -21418,6 +21418,10 @@ const OnlineRelay=(()=>{
  // clock. Listings keep this computer's own time: other players rank and age
  // them, and relays accept them minutes off.
  const EPHEMERAL_LEAD_S=30,CLOCK_STEP_S=60,CLOCK_MAX_S=900;
+ // A relay counts as refusing our clock only while it keeps doing so: the same
+ // kind of event being accepted clears it at once, and it lapses on its own
+ // when nothing of that kind was refused for this long.
+ const CLOCK_FORGET_MS=90000;
  const ZERO_ID='0'.repeat(64);
 
  // Accepts wss:// anywhere and ws:// for this computer only (local test relays).
@@ -21503,14 +21507,14 @@ const OnlineRelay=(()=>{
   const parsed=parseRelayList(options.urls&&options.urls.length?options.urls:DEFAULT_RELAYS);
   const relays=parsed.urls.map(url=>({url,profile:profile(url),ws:null,state:'idle',attempts:0,timer:null,connectTimer:null,openedAt:0,lastSent:0,error:'',notice:'',
    pending:new Map(),ready:new Set(),outbox:[],tokens:profile(url).burst,refilledAt:0,drainTimer:null,
-   limitedUntil:0,restricted:false,clockKind:null,inbound:[],trustedInbound:[],dropped:0,subRetry:new Map(),lastReceived:0,pingAt:0,timeouts:0}));
+   limitedUntil:0,restricted:false,clockKind:null,clockAt:0,inbound:[],trustedInbound:[],dropped:0,subRetry:new Map(),lastReceived:0,pingAt:0,timeouts:0}));
   const subs=new Map();
   let started=false,stopped=false,subCounter=0,lastSummary='',pingTimer=null,clockOffset=0,clockStep=0;
   const listeners=new Set();
   const pool={onStatus:options.onStatus||null,urls:parsed.urls.slice()};
   const send=(relay,frame)=>{try{if(relay.ws&&relay.state==='open'){relay.ws.send(JSON.stringify(frame));relay.lastSent=env.now();return true}}catch(e){}return false};
   function status(){
-   const now=env.now(),connected=relays.filter(r=>r.state==='open').length,skewed=relays.filter(r=>r.clockKind!==null).length;
+   const now=env.now(),connected=relays.filter(r=>r.state==='open').length,skewed=relays.filter(r=>r.clockKind!==null&&now-r.clockAt<CLOCK_FORGET_MS).length;
    return{total:relays.length,connected,started,stopped,
     // Every relay has failed at least once and none is open: most likely this
     // computer cannot reach them at all (offline, or a network that blocks them).
@@ -21604,11 +21608,13 @@ const OnlineRelay=(()=>{
    if(next===clockOffset)return false;
    clockOffset=next;return true;
   }
+  // background: the publisher can do without this event (a closed listing's
+  // marker or deletion), so its refusal never raises the clock warning.
   function noteRefusal(relay,message,waiting){
    const kind=refusalKind(message),eventKind=waiting.kind;
-   if(kind==='clock'){
+   if(kind==='clock'&&!waiting.background){
     const direction=ephemeral(eventKind)?clockDirection(message,eventKind):'';
-    if(!direction||!adjustClock(direction,waiting.offset))relay.clockKind=eventKind;
+    if(!direction||!adjustClock(direction,waiting.offset)){relay.clockKind=eventKind;relay.clockAt=env.now()}
    }
    else if(kind==='rate')pause(relay,message);
    else if(kind==='restricted')relay.restricted=true;
@@ -21688,6 +21694,8 @@ const OnlineRelay=(()=>{
     if(!relay.pingAt&&(now-relay.lastSent>=IDLE_PING_MS||now-relay.lastReceived>=IDLE_PING_MS)&&send(relay,['REQ',PING_ID,{ids:[ZERO_ID],limit:1}]))relay.pingAt=now;
    }
    pingTimer=env.setTimeout(pingIdle,PING_CHECK_MS);
+   // A lapsed clock suspicion is reported even when nothing else happens.
+   changed();
   }
   pool.start=()=>{
    if(started||stopped)return pool;
@@ -21725,7 +21733,7 @@ const OnlineRelay=(()=>{
   };
   // Sends a signed event to up to `max` connected relays, preferring relays that
   // are not asking us to slow down, then higher profile priority, then
-  // `rank(url)` (higher first). choice: {max, rank, urls, timeout}.
+  // `rank(url)` (higher first). choice: {max, rank, urls, timeout, background}.
   // Resolves {ok,sent,accepted:[url],refused:[{url,message,kind}]} on the first
   // acceptance or once every chosen relay has answered or timed out.
   pool.publish=(event,choice={})=>new Promise(resolve=>{
@@ -21747,7 +21755,7 @@ const OnlineRelay=(()=>{
    for(const relay of open){
     if(relay.pending.has(event.id))continue;
     result.sent++;waiting++;
-    relay.pending.set(event.id,{kind:event.kind,offset:clockOffset,timer:null,
+    relay.pending.set(event.id,{kind:event.kind,offset:clockOffset,background:!!choice.background,timer:null,
      done:answer=>{waiting--;if(answer.ok){result.ok=true;result.accepted.push(relay.url)}else result.refused.push({url:relay.url,message:answer.message,kind:answer.kind||'other'});finish()}});
     relay.outbox.push({event,timeout:choice.timeout||PUBLISH_TIMEOUT_MS});
    }
@@ -21757,7 +21765,7 @@ const OnlineRelay=(()=>{
   return pool;
  }
  return{DEFAULT_RELAYS,RELAY_PROFILES,NORMAL_PROFILE,RELAY_STORAGE_KEY,MAX_RELAYS,MAX_EVENT_CONTENT,normalizeRelayUrl,parseRelayList,loadRelays,saveRelays,matchFilter,refusalKind,clockDirection,defaultEnv,createPool,
-  timing:{CONNECT_TIMEOUT_MS,PUBLISH_TIMEOUT_MS,BACKOFF_MIN_MS,BACKOFF_MAX_MS,STABLE_MS,RATE_LIMIT_PAUSE_MS,BAN_PAUSE_MS,INBOUND_WINDOW_MS,INBOUND_MAX_EVENTS,IDLE_PING_MS,PING_CHECK_MS,PING_ANSWER_MS,MAX_SILENT_TIMEOUTS,EPHEMERAL_LEAD_S,CLOCK_STEP_S,CLOCK_MAX_S}};
+  timing:{CONNECT_TIMEOUT_MS,PUBLISH_TIMEOUT_MS,BACKOFF_MIN_MS,BACKOFF_MAX_MS,STABLE_MS,RATE_LIMIT_PAUSE_MS,BAN_PAUSE_MS,INBOUND_WINDOW_MS,INBOUND_MAX_EVENTS,IDLE_PING_MS,PING_CHECK_MS,PING_ANSWER_MS,MAX_SILENT_TIMEOUTS,EPHEMERAL_LEAD_S,CLOCK_STEP_S,CLOCK_MAX_S,CLOCK_FORGET_MS}};
 })();
 
 // Online play, part 3 of 4: the public list of hosted games. A host publishes
@@ -21771,7 +21779,13 @@ const OnlineDirectory=(()=>{
  const PROTOCOL=1,APP='branchwars',LISTING_KIND=30078,DELETE_KIND=5,LOBBY_TOPIC='branchwars-lobby-1',CODE_TOPIC_PREFIX='branchwars-room-1-',SEALED_PREFIX='bw1:';
  // Hidden browser tabs may run timers only once a minute, so a listing counts as
  // stale only after several missed refreshes.
- const REFRESH_MS=60000,RETRY_MS=10000,STALE_MS=240000,LIVE_TOLERANCE_MS=600000,EXPIRY_S=300,CLOSED_EXPIRY_S=120,DELETE_DELAY_MS=1500;
+ // A full or closed marker expires no sooner than an open listing: relays
+ // refuse an event whose expiration has passed, so a short one would be
+ // refused outright from a computer whose clock is a couple of minutes slow.
+ // While an earlier open listing may still be live on some relay, the host
+ // keeps a fresh marker on every relay (HOLD_MS apart, and on reconnect), so a
+ // relay that missed the change still answers with the newer, non-open version.
+ const REFRESH_MS=60000,RETRY_MS=10000,STALE_MS=240000,LIVE_TOLERANCE_MS=600000,EXPIRY_S=300,CLOSED_EXPIRY_S=300,DELETE_DELAY_MS=1500,HOLD_MS=60000;
  const MAX_SHOWN=50,MAX_TRACKED=300,MAX_PER_HOST=2,MAX_CONTENT=2048,PRUNE_MS=15000,EMIT_DELAY_MS=40,LOOKUP_TIMEOUT_MS=9000,LOOKUP_SETTLE_MS=1200,LOOKUP_LIMIT=50;
  // When a relay's stored answer for a code is full (someone may be stuffing the
  // topic with junk), keep listening long enough to catch the host's next refresh.
@@ -21897,28 +21911,40 @@ const OnlineDirectory=(()=>{
 
  // Host side: keeps one room's listing fresh until it fills or closes.
  function createAnnouncer(pool,env,room){
-  const state={status:'open',info:cleanInfo(room.info),created:Math.floor(env.now()/1000),lastCreatedAt:0,lastEvent:null,timer:null,deleteTimer:null,stopped:false,published:false,error:'',busy:Promise.resolve()};
+  // openUntil: when the last open listing expires (this computer's clock).
+  const state={status:'open',info:cleanInfo(room.info),created:Math.floor(env.now()/1000),lastCreatedAt:0,lastEvent:null,timer:null,deleteTimer:null,holdTimer:null,openUntil:0,stopped:false,published:false,error:'',busy:Promise.resolve()};
   const announcer={onState:null};
   const report=()=>{if(typeof announcer.onState==='function')try{announcer.onState({published:state.published,status:state.status,error:state.error})}catch(e){}};
   const arm=ms=>{env.clearTimeout(state.timer);state.timer=state.stopped||state.status!=='open'?null:env.setTimeout(()=>{state.timer=null;publish()},ms)};
-  async function publishOnce(){
-   const keys=room.code?await codeKeys(env.subtle,room.code):null,status=state.status;
-   // A replaceable event only replaces an older one, so timestamps must advance.
-   const createdAt=Math.max(Math.floor(env.now()/1000),state.lastCreatedAt+1);state.lastCreatedAt=createdAt;
+  // A replaceable event only replaces an older one, so timestamps must advance.
+  function nextStamp(){const createdAt=Math.max(Math.floor(env.now()/1000),state.lastCreatedAt+1);state.lastCreatedAt=createdAt;return createdAt}
+  async function publishOnce(choice){
+   const keys=room.code?await codeKeys(env.subtle,room.code):null,status=state.status,createdAt=nextStamp();
+   if(status==='open')state.openUntil=Math.max(state.openUntil,env.now()+EXPIRY_S*1000);
    const event=await buildListing(env,{secret:room.secret,room:room.room,info:state.info,status,listed:!!room.listed,keys,created:state.created,createdAt});
    state.lastEvent=event;
-   const result=await pool.publish(event);
+   // A refused marker or deletion says nothing about the room's own traffic,
+   // so it never raises the clock warning.
+   const result=await pool.publish(event,{...choice,background:status!=='open'});
    if(state.lastEvent!==event)return result;
+   // Only the open listing's fate is reported: a marker that a relay refuses
+   // changes nothing for the players in the room.
    state.published=result.ok&&status==='open';
-   state.error=result.ok?'':!result.sent?'offline':result.refused.some(r=>r.kind==='clock')?'clock':'refused';
+   state.error=result.ok||status!=='open'?'':!result.sent?'offline':result.refused.some(r=>r.kind==='clock')?'clock':'refused';
    report();
    return result;
   }
   // One publish at a time, in order, so a close marker can never be overtaken.
   function publish(){
-   const job=state.busy.then(publishOnce).catch(()=>({ok:false,sent:0,refused:[]}));
+   const job=state.busy.then(()=>publishOnce()).catch(()=>({ok:false,sent:0,refused:[]}));
    state.busy=job;
    return job.then(result=>{if(state.busy===job)arm(result.ok?REFRESH_MS:RETRY_MS);return result});
+  }
+  // Asks relays to forget every version of the listing up to now; the next
+  // listing gets a later timestamp, so it is not covered.
+  function forget(choice){
+   const createdAt=Math.max(Math.floor(env.now()/1000),state.lastCreatedAt);state.lastCreatedAt=createdAt;
+   return pool.publish(buildDeletion(env,{secret:room.secret,room:room.room,eventId:state.lastEvent&&state.lastEvent.id,createdAt}),{...choice,background:true});
   }
   function retire(){
    // Tell live browsers first, then ask relays to forget the listing.
@@ -21927,14 +21953,38 @@ const OnlineDirectory=(()=>{
    return new Promise(resolve=>{
     state.deleteTimer=env.setTimeout(()=>{
      state.deleteTimer=null;
-     marker.then(()=>pool.publish(buildDeletion(env,{secret:room.secret,room:room.room,eventId:state.lastEvent&&state.lastEvent.id,createdAt:Math.max(Math.floor(env.now()/1000),state.lastCreatedAt)}))).then(resolve,resolve);
+     marker.then(()=>hold()).then(()=>{holdArm();resolve()},resolve);
     },DELETE_DELAY_MS);
    });
+  }
+  // A relay that missed the marker or the deletion (offline, busy, or one that
+  // keeps old versions) could still offer the earlier open listing to a new
+  // browser until that listing expires. Until then every round repeats the
+  // deletion and leaves a newer marker on every relay, so whichever relays a
+  // new browser asks, the newest version it gets is not open. Once the open
+  // listing has expired, a last deletion tidies up.
+  const holding=()=>!state.stopped&&state.status!=='open'&&env.now()<state.openUntil;
+  function holdArm(){
+   env.clearTimeout(state.holdTimer);state.holdTimer=null;
+   if(!holding())return;
+   state.holdTimer=env.setTimeout(()=>{state.holdTimer=null;hold().then(holdArm)},Math.min(HOLD_MS,Math.max(0,state.openUntil-env.now())));
+  }
+  // One round, in order with every other publish; urls: only these relays.
+  function hold(urls){
+   const choice=urls?{urls}:{};
+   const job=state.busy.then(()=>{
+    if(state.status==='open')return null;
+    const gone=forget(choice);
+    return holding()?publishOnce(choice):gone;
+   }).catch(()=>null);
+   state.busy=job;
+   return job;
   }
   const unwatch=pool.watch(()=>{
    // A relay that connects later has never seen this room.
    const urls=pool.connected(),fresh=urls.filter(url=>!announcer.seen.has(url));
    announcer.seen=new Set(urls);
+   if(fresh.length&&holding()){hold(fresh);return}
    if(!fresh.length||state.stopped||state.status!=='open')return;
    const event=state.lastEvent;
    if(!event){publish();return}
@@ -21951,7 +22001,7 @@ const OnlineDirectory=(()=>{
   announcer.setStatus=status=>{
    if(state.stopped||status===state.status||!['open','full','closed'].includes(status))return Promise.resolve();
    state.status=status;state.published=false;
-   if(status==='open'){env.clearTimeout(state.deleteTimer);state.deleteTimer=null;return publish()}
+   if(status==='open'){env.clearTimeout(state.deleteTimer);state.deleteTimer=null;env.clearTimeout(state.holdTimer);state.holdTimer=null;return publish()}
    env.clearTimeout(state.timer);state.timer=null;
    return retire();
   };
@@ -21959,7 +22009,7 @@ const OnlineDirectory=(()=>{
    if(state.stopped)return Promise.resolve();
    // A full room was already retired when its seat was taken.
    const done=state.status==='open'?announcer.setStatus('closed'):Promise.resolve();
-   state.stopped=true;env.clearTimeout(state.timer);state.timer=null;unwatch();
+   state.stopped=true;env.clearTimeout(state.timer);state.timer=null;env.clearTimeout(state.holdTimer);state.holdTimer=null;unwatch();
    return done;
   };
   announcer.state=()=>({published:state.published,status:state.status,error:state.error});
@@ -22088,7 +22138,7 @@ const OnlineDirectory=(()=>{
  }
  return{PROTOCOL,APP,LISTING_KIND,DELETE_KIND,LOBBY_TOPIC,CODE_TOPIC_PREFIX,SEALED_PREFIX,CODE_ALPHABET,CODE_LENGTH,CODE_ITERATIONS,
   roomCode,cleanRoomCode,formatRoomCode,roomId,codeKeys,codeProof,fingerprint,cleanText,cleanInfo,buildListing,buildDeletion,parsePublicListing,parseCodeListing,joinProblem,createAnnouncer,createBrowser,lookupCode,
-  timing:{REFRESH_MS,RETRY_MS,STALE_MS,LIVE_TOLERANCE_MS,EXPIRY_S,CLOSED_EXPIRY_S,DELETE_DELAY_MS,PRUNE_MS,EMIT_DELAY_MS,LOOKUP_TIMEOUT_MS,LOOKUP_SETTLE_MS,LOOKUP_STUFFED_MS},
+  timing:{REFRESH_MS,RETRY_MS,STALE_MS,LIVE_TOLERANCE_MS,EXPIRY_S,CLOSED_EXPIRY_S,DELETE_DELAY_MS,HOLD_MS,PRUNE_MS,EMIT_DELAY_MS,LOOKUP_TIMEOUT_MS,LOOKUP_SETTLE_MS,LOOKUP_STUFFED_MS},
   limits:{MAX_SHOWN,MAX_TRACKED,MAX_PER_HOST,MAX_CONTENT,LOOKUP_LIMIT}};
 })();
 
@@ -22248,6 +22298,14 @@ const OnlineRoom=(()=>{
    return peer;
   }
   const aad=(sender,recipient,head)=>C.concat(C.utf8(AAD_PREFIX+session.room+'|'+sender+'|'+recipient+'|'),head);
+  // The event content: header and sealed body.
+  async function seal(type,epoch,seq,key,recipient,body){
+   const frame=new Uint8Array(HEADER),iv=env.random(12);
+   frame[0]=VERSION;frame[1]=type;put32(frame,2,epoch);put32(frame,6,seq);frame.set(iv,10);
+   const sealed=await C.aesEncrypt(env.subtle,key,iv,body,aad(me,recipient,frame.subarray(0,10)));
+   return C.toBase64(C.concat(frame,sealed));
+  }
+  const roomEvent=(recipient,content)=>C.signEvent({created_at:stamp(),kind:ROOM_KIND,tags:[['p',recipient]],content},secret,env.random(32));
   // Encrypt, sign and hand to the pool strictly in call order. The chain waits
   // for encryption only, never for a relay's answer.
   // A refusal over our timestamp moves the pool's clock correction, so the
@@ -22255,10 +22313,7 @@ const OnlineRoom=(()=>{
   function post(type,epoch,seq,key,recipient,body,choice,again){
    return new Promise(resolve=>{
     outbound=outbound.then(async()=>{
-     const frame=new Uint8Array(HEADER),iv=env.random(12);
-     frame[0]=VERSION;frame[1]=type;put32(frame,2,epoch);put32(frame,6,seq);frame.set(iv,10);
-     const sealed=await C.aesEncrypt(env.subtle,key,iv,body,aad(me,recipient,frame.subarray(0,10)));
-     const event=C.signEvent({created_at:stamp(),kind:ROOM_KIND,tags:[['p',recipient]],content:C.toBase64(C.concat(frame,sealed))},secret,env.random(32));
+     const event=roomEvent(recipient,await seal(type,epoch,seq,key,recipient,body));
      pool.publish(event,choice).then(result=>{
       if(!again&&!closed&&!result.ok&&result.refused.some(r=>r.kind==='clock')&&!pool.status().clock)post(type,epoch,seq,key,recipient,body,choice,true).then(resolve);
       else resolve(result);
@@ -22293,7 +22348,9 @@ const OnlineRoom=(()=>{
    channel={epoch:keys.epoch,peer,sendKey:keys.sendKey,recvKey:keys.recvKey,gzip:!!compress&&!!env.gzip&&!!env.gunzip,dead:false,
     nextSeq:1,unacked:new Map(),queue:[],buffered:0,packing:Promise.resolve(),rtoTimer:null,
     cum:0,ahead:new Map(),parts:null,partBytes:0,partGzip:false,partBad:false,sinceAck:0,ackTimer:null,ackCount:0,peerAckCount:0,deliver:Promise.resolve(),
-    lastHeard:now,lastSent:now,via:new Map()};
+    lastHeard:now,lastSent:now,via:new Map(),farewell:'',farewellSent:false};
+   // A guest seals its page-closing goodbye now, so it can leave at once later.
+   if(role==='guest'){const ch=channel;seal(T_BYE,ch.epoch,0,ch.sendKey,peer.pub,C.utf8(JSON.stringify({t:'bye',reason:'away'}))).then(content=>{ch.farewell=content},()=>{})}
    peerState='ok';
    if(tick===null)tick=env.setTimeout(onTick,TICK_MS);
    return channel;
@@ -22402,7 +22459,8 @@ const OnlineRoom=(()=>{
     let why='closed';try{why=JSON.parse(C.utf8Decode(body)).reason}catch(e){}
     // 'full': another joiner confirmed first.
     if(role==='guest'){finish(why==='replaced'||why==='full'?why:'host-left');return}
-    closeChannel();peerState='left';setState('away','peer-left');return;
+    // 'away': the rival's page closed or reloaded; it may come back with its resume token.
+    closeChannel();peerState='left';setState('away',why==='away'?'peer-away':'peer-left');return;
    }
    if(frame.type===T_ACK){
     if(body.length<8||frame.seq<=ch.peerAckCount)return;
@@ -22668,6 +22726,16 @@ const OnlineRoom=(()=>{
   }else{
    // Ask the host for a fresh channel, for example after a long sleep.
    session.rejoin=()=>{if(!closed&&hostPub)beginJoin('rejoining')};
+   // The page is closing or reloading: tell the host at once, without waiting
+   // for encryption (sealed in advance) or answers. The session and its resume
+   // token stay valid, so a reload still takes the seat back. True when sent.
+   session.goodbye=()=>{
+    const ch=channel;
+    if(closed||state!=='open'||!ch||ch.dead||!ch.farewell||ch.farewellSent)return false;
+    ch.farewellSent=true;
+    pool.publish(roomEvent(ch.peer.pub,ch.farewell),{});
+    return true;
+   };
   }
 
   async function startHost(){
@@ -22732,7 +22800,8 @@ const OnlineRoom=(()=>{
   const resume=options.resume&&validResume(options.resume,'guest')?options.resume:null;
   if(options.resume&&!resume)throw Error('This online game can no longer be resumed.');
   let room='',host='',code='',listed=true,hostName='';
-  if(resume){room=resume.room;host=resume.host;code=D.cleanRoomCode(resume.code||'')}
+  // An unlisted room's handshake key needs the code again after a reload.
+  if(resume){room=resume.room;host=resume.host;code=D.cleanRoomCode(resume.code||'');listed=resume.listed!==false}
   else if(typeof target==='string'){code=D.cleanRoomCode(target);if(!code)throw Error(REASONS.code)}
   else if(target&&typeof target==='object'&&validRoom(target.room)&&C.isPublicKey(target.host)){room=target.room;host=target.host;listed=target.listed!==false;hostName=D.cleanText(target.bank||target.name||'',36);
    // An unlisted room is joined with its code, never by its key and room alone.
@@ -23122,16 +23191,16 @@ function onlineStatus(status){
  const previous=online.status;
  online.status=status;online.state=status.state;
  if(status.room)online.room=status.room;if(status.code)online.code=status.code;
- if(status.state==='away'&&['peer-left','resumed','rejoining'].includes(status.change))online.away=status.change;
+ if(status.state==='away'&&['peer-left','peer-away','resumed','rejoining'].includes(status.change))online.away=status.change;
  if(status.state==='open'&&(status.change==='peer-joined'||status.change==='peer-rejoined'))onlineHandshake(status.change);
  if(status.state==='closed'){onlineClosed(status);return}
- if(p2pRole==='host'&&!game&&(status.change==='peer-left'||status.change==='peer-quiet'&&status.state==='open')){
+ if(p2pRole==='host'&&!game&&(status.change==='peer-left'||status.change==='peer-away'||status.change==='peer-quiet'&&status.state==='open')){
   // Before the campaign starts nothing is lost by opening the seat again: a
   // rival who left the lobby, or stopped answering there, frees it at once
   // (they can still take it back if nobody else has).
   lobby=null;lobbyPending=null;lobbyDirty=false;lobbySettingsDirty=false;resetFeaturePeer();linkReady=false;
   online.session.reopenSeat();onlineDesk();show('#connectScreen');
-  toast(status.change==='peer-left'?'Your rival left the lobby. The game is open for a new player.':'Your rival stopped responding. The game is open again: they can rejoin, or another player can take the seat.');return;
+  toast(status.change==='peer-left'?'Your rival left the lobby. The game is open for a new player.':status.change==='peer-away'?'Your rival closed or reloaded their page. The game is open again: they can rejoin, or another player can take the seat.':'Your rival stopped responding. The game is open again: they can rejoin, or another player can take the seat.');return;
  }
  if(p2pRole==='host'&&!game&&!lobby&&['listed','seat-open','listing'].includes(status.change))onlineDesk();
  if(p2pRole==='host'&&status.change==='seat-open'&&game)toast('The seat is open. The next player to join takes it.');
@@ -23184,6 +23253,8 @@ function onlinePaint(){
    text=(s.listed?'Listed in Open games':'Unlisted game')+(code?' · room code '+code:'')+' · waiting for a rival'+listing+' · '+relays;
   }else if(s.state==='away')text=online.away==='peer-left'
    ?peer+' left the game · reopen the seat to let them, or another player, join'
+   :online.away==='peer-away'
+   ?peer+' closed or reloaded their page · waiting for them to come back'+onlineRelayWarning(s)
    :'Waiting for '+peer+' to reconnect...'+onlineRelayWarning(s);
   else text='Online game · '+s.state;
  }else{
@@ -23260,11 +23331,22 @@ function onlineCheckpoint(){
  }catch{return false}
 }
 // Page unload: keep a seated game resumable; otherwise withdraw the listing.
-function onlineUnload(){
+// On pagehide a seated guest also tells the host at once that its page went
+// away (the resume token stays valid, so a reload takes the seat back).
+function onlineUnload(event){
  if(!online.active)return;
- if(onlineCheckpoint())return;
+ if(onlineCheckpoint()){
+  if(event&&event.type==='pagehide'&&p2pRole==='guest'&&online.session&&typeof online.session.goodbye==='function')try{online.session.goodbye()}catch{}
+  return;
+ }
  const session=online.session;online=emptyOnline();
  if(session)try{session.close()}catch{}
+}
+// A page restored from the back/forward cache said goodbye when it was hidden:
+// a seated guest asks the host for a fresh channel.
+function onlinePageShow(event){
+ if(!event||!event.persisted||!online.active||p2pRole!=='guest'||!online.session)return;
+ if(online.state==='open')try{online.session.rejoin()}catch{}
 }
 function onlineForgetResume(){try{sessionStorage.removeItem(ONLINE_RESUME_KEY)}catch{}onlinePaintResume()}
 function onlineResume(){
@@ -30437,7 +30519,7 @@ function renderHoldingCapital(v,route,mount){
   const stage=$('#financeStage');if(stage)stage.textContent=isOwn?'Stage capital instruction':'Stage voluntary share order';
  });
 }
-$$('[data-workspace-tab]').forEach(b=>b.addEventListener('click',()=>{const tab=b.dataset.workspaceTab;setWorkspaceTab(tab);requestAnimationFrame(()=>{const target=tab==='strategy'?$('.game-layout'):$(`[data-workspace="${tab}"].active`);if(target){target.style.scrollMarginTop=(window.innerWidth>900?$('.workspace-nav').offsetHeight+20:12)+'px';target.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}})}));$$('.mode').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));$('#startAi').addEventListener('click',()=>startLocal('ai'));$('#startHotseat').addEventListener('click',()=>startLocal('hotseat'));$('#createLan').addEventListener('click',createLanRoom);$('#joinLan').addEventListener('click',joinLanRoom);$('#continueBtn').addEventListener('click',continueSave);$('#importBtn').addEventListener('click',()=>$('#importFile').click());$('#importFile').addEventListener('change',e=>{if(e.target.files[0])importSave(e.target.files[0])});$('#ghCreate').addEventListener('click',ghCreateRoom);$('#ghJoin').addEventListener('click',ghJoinRoom);$('#ghForget').addEventListener('click',ghForget);$('#ghResume').addEventListener('click',ghResume);$('#makeOffer').addEventListener('click',()=>createOffer(false));$('#makeAnswer').addEventListener('click',()=>{const again=relinking;relinking=false;createAnswer(again)});$('#relinkBtn').addEventListener('click',()=>{if(online.active){onlineRelink();return}if(gh.active){ghRetry();return}if(p2pRole==='host')createOffer(true);else startRejoin()});$('#rejoinBtn').addEventListener('click',startRejoin);$('#applyAnswer').addEventListener('click',applyAnswer);$('#copyCode').addEventListener('click',copyCode);$('#cancelConnect').addEventListener('click',()=>{if(game||view){relinking=false;show('#gameScreen');render()}else leaveGame()});$('#readyBtn').addEventListener('click',submitPlan);$('#recallBtn').addEventListener('click',recallPlan);$('#exportBtn').addEventListener('click',exportSave);$('#exitBtn').addEventListener('click',leaveGame);$('#closeGameBtn').addEventListener('click',leaveGame);$('#rematchBtn').addEventListener('click',requestRematch);$('#resolutionContinue').addEventListener('click',()=>{closeGameOverlay('#resolutionScreen');const v=currentView();if(v&&v.gameOver)renderFinal(v)});$('#privacyContinue').addEventListener('click',()=>{if(privacyNext){const fn=privacyNext;privacyNext=null;fn()}});window.addEventListener('beforeunload',()=>{ghCheckpoint();onlineUnload();if(game&&(['ai','hotseat'].includes(game.mode)||(game.mode==='lan'&&p2pRole==='host')))saveLocal()});window.addEventListener('pagehide',onlineUnload);initializeOnlinePlay();loadLanIp();ghRestore();updateContinue();setMode(onlineSavedResume()?'online':'ai');onlinePaintResume(true);initializeBankIdentityControls();
+$$('[data-workspace-tab]').forEach(b=>b.addEventListener('click',()=>{const tab=b.dataset.workspaceTab;setWorkspaceTab(tab);requestAnimationFrame(()=>{const target=tab==='strategy'?$('.game-layout'):$(`[data-workspace="${tab}"].active`);if(target){target.style.scrollMarginTop=(window.innerWidth>900?$('.workspace-nav').offsetHeight+20:12)+'px';target.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}})}));$$('.mode').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));$('#startAi').addEventListener('click',()=>startLocal('ai'));$('#startHotseat').addEventListener('click',()=>startLocal('hotseat'));$('#createLan').addEventListener('click',createLanRoom);$('#joinLan').addEventListener('click',joinLanRoom);$('#continueBtn').addEventListener('click',continueSave);$('#importBtn').addEventListener('click',()=>$('#importFile').click());$('#importFile').addEventListener('change',e=>{if(e.target.files[0])importSave(e.target.files[0])});$('#ghCreate').addEventListener('click',ghCreateRoom);$('#ghJoin').addEventListener('click',ghJoinRoom);$('#ghForget').addEventListener('click',ghForget);$('#ghResume').addEventListener('click',ghResume);$('#makeOffer').addEventListener('click',()=>createOffer(false));$('#makeAnswer').addEventListener('click',()=>{const again=relinking;relinking=false;createAnswer(again)});$('#relinkBtn').addEventListener('click',()=>{if(online.active){onlineRelink();return}if(gh.active){ghRetry();return}if(p2pRole==='host')createOffer(true);else startRejoin()});$('#rejoinBtn').addEventListener('click',startRejoin);$('#applyAnswer').addEventListener('click',applyAnswer);$('#copyCode').addEventListener('click',copyCode);$('#cancelConnect').addEventListener('click',()=>{if(game||view){relinking=false;show('#gameScreen');render()}else leaveGame()});$('#readyBtn').addEventListener('click',submitPlan);$('#recallBtn').addEventListener('click',recallPlan);$('#exportBtn').addEventListener('click',exportSave);$('#exitBtn').addEventListener('click',leaveGame);$('#closeGameBtn').addEventListener('click',leaveGame);$('#rematchBtn').addEventListener('click',requestRematch);$('#resolutionContinue').addEventListener('click',()=>{closeGameOverlay('#resolutionScreen');const v=currentView();if(v&&v.gameOver)renderFinal(v)});$('#privacyContinue').addEventListener('click',()=>{if(privacyNext){const fn=privacyNext;privacyNext=null;fn()}});window.addEventListener('beforeunload',()=>{ghCheckpoint();onlineUnload();if(game&&(['ai','hotseat'].includes(game.mode)||(game.mode==='lan'&&p2pRole==='host')))saveLocal()});window.addEventListener('pagehide',onlineUnload);window.addEventListener('pageshow',onlinePageShow);initializeOnlinePlay();loadLanIp();ghRestore();updateContinue();setMode(onlineSavedResume()?'online':'ai');onlinePaintResume(true);initializeBankIdentityControls();
 document.addEventListener('keydown',gameOverlayKey);
 })();
 

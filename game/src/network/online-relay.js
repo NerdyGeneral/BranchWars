@@ -41,6 +41,10 @@ const OnlineRelay=(()=>{
  // clock. Listings keep this computer's own time: other players rank and age
  // them, and relays accept them minutes off.
  const EPHEMERAL_LEAD_S=30,CLOCK_STEP_S=60,CLOCK_MAX_S=900;
+ // A relay counts as refusing our clock only while it keeps doing so: the same
+ // kind of event being accepted clears it at once, and it lapses on its own
+ // when nothing of that kind was refused for this long.
+ const CLOCK_FORGET_MS=90000;
  const ZERO_ID='0'.repeat(64);
 
  // Accepts wss:// anywhere and ws:// for this computer only (local test relays).
@@ -126,14 +130,14 @@ const OnlineRelay=(()=>{
   const parsed=parseRelayList(options.urls&&options.urls.length?options.urls:DEFAULT_RELAYS);
   const relays=parsed.urls.map(url=>({url,profile:profile(url),ws:null,state:'idle',attempts:0,timer:null,connectTimer:null,openedAt:0,lastSent:0,error:'',notice:'',
    pending:new Map(),ready:new Set(),outbox:[],tokens:profile(url).burst,refilledAt:0,drainTimer:null,
-   limitedUntil:0,restricted:false,clockKind:null,inbound:[],trustedInbound:[],dropped:0,subRetry:new Map(),lastReceived:0,pingAt:0,timeouts:0}));
+   limitedUntil:0,restricted:false,clockKind:null,clockAt:0,inbound:[],trustedInbound:[],dropped:0,subRetry:new Map(),lastReceived:0,pingAt:0,timeouts:0}));
   const subs=new Map();
   let started=false,stopped=false,subCounter=0,lastSummary='',pingTimer=null,clockOffset=0,clockStep=0;
   const listeners=new Set();
   const pool={onStatus:options.onStatus||null,urls:parsed.urls.slice()};
   const send=(relay,frame)=>{try{if(relay.ws&&relay.state==='open'){relay.ws.send(JSON.stringify(frame));relay.lastSent=env.now();return true}}catch(e){}return false};
   function status(){
-   const now=env.now(),connected=relays.filter(r=>r.state==='open').length,skewed=relays.filter(r=>r.clockKind!==null).length;
+   const now=env.now(),connected=relays.filter(r=>r.state==='open').length,skewed=relays.filter(r=>r.clockKind!==null&&now-r.clockAt<CLOCK_FORGET_MS).length;
    return{total:relays.length,connected,started,stopped,
     // Every relay has failed at least once and none is open: most likely this
     // computer cannot reach them at all (offline, or a network that blocks them).
@@ -227,11 +231,13 @@ const OnlineRelay=(()=>{
    if(next===clockOffset)return false;
    clockOffset=next;return true;
   }
+  // background: the publisher can do without this event (a closed listing's
+  // marker or deletion), so its refusal never raises the clock warning.
   function noteRefusal(relay,message,waiting){
    const kind=refusalKind(message),eventKind=waiting.kind;
-   if(kind==='clock'){
+   if(kind==='clock'&&!waiting.background){
     const direction=ephemeral(eventKind)?clockDirection(message,eventKind):'';
-    if(!direction||!adjustClock(direction,waiting.offset))relay.clockKind=eventKind;
+    if(!direction||!adjustClock(direction,waiting.offset)){relay.clockKind=eventKind;relay.clockAt=env.now()}
    }
    else if(kind==='rate')pause(relay,message);
    else if(kind==='restricted')relay.restricted=true;
@@ -311,6 +317,8 @@ const OnlineRelay=(()=>{
     if(!relay.pingAt&&(now-relay.lastSent>=IDLE_PING_MS||now-relay.lastReceived>=IDLE_PING_MS)&&send(relay,['REQ',PING_ID,{ids:[ZERO_ID],limit:1}]))relay.pingAt=now;
    }
    pingTimer=env.setTimeout(pingIdle,PING_CHECK_MS);
+   // A lapsed clock suspicion is reported even when nothing else happens.
+   changed();
   }
   pool.start=()=>{
    if(started||stopped)return pool;
@@ -348,7 +356,7 @@ const OnlineRelay=(()=>{
   };
   // Sends a signed event to up to `max` connected relays, preferring relays that
   // are not asking us to slow down, then higher profile priority, then
-  // `rank(url)` (higher first). choice: {max, rank, urls, timeout}.
+  // `rank(url)` (higher first). choice: {max, rank, urls, timeout, background}.
   // Resolves {ok,sent,accepted:[url],refused:[{url,message,kind}]} on the first
   // acceptance or once every chosen relay has answered or timed out.
   pool.publish=(event,choice={})=>new Promise(resolve=>{
@@ -370,7 +378,7 @@ const OnlineRelay=(()=>{
    for(const relay of open){
     if(relay.pending.has(event.id))continue;
     result.sent++;waiting++;
-    relay.pending.set(event.id,{kind:event.kind,offset:clockOffset,timer:null,
+    relay.pending.set(event.id,{kind:event.kind,offset:clockOffset,background:!!choice.background,timer:null,
      done:answer=>{waiting--;if(answer.ok){result.ok=true;result.accepted.push(relay.url)}else result.refused.push({url:relay.url,message:answer.message,kind:answer.kind||'other'});finish()}});
     relay.outbox.push({event,timeout:choice.timeout||PUBLISH_TIMEOUT_MS});
    }
@@ -380,5 +388,5 @@ const OnlineRelay=(()=>{
   return pool;
  }
  return{DEFAULT_RELAYS,RELAY_PROFILES,NORMAL_PROFILE,RELAY_STORAGE_KEY,MAX_RELAYS,MAX_EVENT_CONTENT,normalizeRelayUrl,parseRelayList,loadRelays,saveRelays,matchFilter,refusalKind,clockDirection,defaultEnv,createPool,
-  timing:{CONNECT_TIMEOUT_MS,PUBLISH_TIMEOUT_MS,BACKOFF_MIN_MS,BACKOFF_MAX_MS,STABLE_MS,RATE_LIMIT_PAUSE_MS,BAN_PAUSE_MS,INBOUND_WINDOW_MS,INBOUND_MAX_EVENTS,IDLE_PING_MS,PING_CHECK_MS,PING_ANSWER_MS,MAX_SILENT_TIMEOUTS,EPHEMERAL_LEAD_S,CLOCK_STEP_S,CLOCK_MAX_S}};
+  timing:{CONNECT_TIMEOUT_MS,PUBLISH_TIMEOUT_MS,BACKOFF_MIN_MS,BACKOFF_MAX_MS,STABLE_MS,RATE_LIMIT_PAUSE_MS,BAN_PAUSE_MS,INBOUND_WINDOW_MS,INBOUND_MAX_EVENTS,IDLE_PING_MS,PING_CHECK_MS,PING_ANSWER_MS,MAX_SILENT_TIMEOUTS,EPHEMERAL_LEAD_S,CLOCK_STEP_S,CLOCK_MAX_S,CLOCK_FORGET_MS}};
 })();

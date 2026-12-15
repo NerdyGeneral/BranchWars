@@ -155,6 +155,14 @@ const OnlineRoom=(()=>{
    return peer;
   }
   const aad=(sender,recipient,head)=>C.concat(C.utf8(AAD_PREFIX+session.room+'|'+sender+'|'+recipient+'|'),head);
+  // The event content: header and sealed body.
+  async function seal(type,epoch,seq,key,recipient,body){
+   const frame=new Uint8Array(HEADER),iv=env.random(12);
+   frame[0]=VERSION;frame[1]=type;put32(frame,2,epoch);put32(frame,6,seq);frame.set(iv,10);
+   const sealed=await C.aesEncrypt(env.subtle,key,iv,body,aad(me,recipient,frame.subarray(0,10)));
+   return C.toBase64(C.concat(frame,sealed));
+  }
+  const roomEvent=(recipient,content)=>C.signEvent({created_at:stamp(),kind:ROOM_KIND,tags:[['p',recipient]],content},secret,env.random(32));
   // Encrypt, sign and hand to the pool strictly in call order. The chain waits
   // for encryption only, never for a relay's answer.
   // A refusal over our timestamp moves the pool's clock correction, so the
@@ -162,10 +170,7 @@ const OnlineRoom=(()=>{
   function post(type,epoch,seq,key,recipient,body,choice,again){
    return new Promise(resolve=>{
     outbound=outbound.then(async()=>{
-     const frame=new Uint8Array(HEADER),iv=env.random(12);
-     frame[0]=VERSION;frame[1]=type;put32(frame,2,epoch);put32(frame,6,seq);frame.set(iv,10);
-     const sealed=await C.aesEncrypt(env.subtle,key,iv,body,aad(me,recipient,frame.subarray(0,10)));
-     const event=C.signEvent({created_at:stamp(),kind:ROOM_KIND,tags:[['p',recipient]],content:C.toBase64(C.concat(frame,sealed))},secret,env.random(32));
+     const event=roomEvent(recipient,await seal(type,epoch,seq,key,recipient,body));
      pool.publish(event,choice).then(result=>{
       if(!again&&!closed&&!result.ok&&result.refused.some(r=>r.kind==='clock')&&!pool.status().clock)post(type,epoch,seq,key,recipient,body,choice,true).then(resolve);
       else resolve(result);
@@ -200,7 +205,9 @@ const OnlineRoom=(()=>{
    channel={epoch:keys.epoch,peer,sendKey:keys.sendKey,recvKey:keys.recvKey,gzip:!!compress&&!!env.gzip&&!!env.gunzip,dead:false,
     nextSeq:1,unacked:new Map(),queue:[],buffered:0,packing:Promise.resolve(),rtoTimer:null,
     cum:0,ahead:new Map(),parts:null,partBytes:0,partGzip:false,partBad:false,sinceAck:0,ackTimer:null,ackCount:0,peerAckCount:0,deliver:Promise.resolve(),
-    lastHeard:now,lastSent:now,via:new Map()};
+    lastHeard:now,lastSent:now,via:new Map(),farewell:'',farewellSent:false};
+   // A guest seals its page-closing goodbye now, so it can leave at once later.
+   if(role==='guest'){const ch=channel;seal(T_BYE,ch.epoch,0,ch.sendKey,peer.pub,C.utf8(JSON.stringify({t:'bye',reason:'away'}))).then(content=>{ch.farewell=content},()=>{})}
    peerState='ok';
    if(tick===null)tick=env.setTimeout(onTick,TICK_MS);
    return channel;
@@ -309,7 +316,8 @@ const OnlineRoom=(()=>{
     let why='closed';try{why=JSON.parse(C.utf8Decode(body)).reason}catch(e){}
     // 'full': another joiner confirmed first.
     if(role==='guest'){finish(why==='replaced'||why==='full'?why:'host-left');return}
-    closeChannel();peerState='left';setState('away','peer-left');return;
+    // 'away': the rival's page closed or reloaded; it may come back with its resume token.
+    closeChannel();peerState='left';setState('away',why==='away'?'peer-away':'peer-left');return;
    }
    if(frame.type===T_ACK){
     if(body.length<8||frame.seq<=ch.peerAckCount)return;
@@ -575,6 +583,16 @@ const OnlineRoom=(()=>{
   }else{
    // Ask the host for a fresh channel, for example after a long sleep.
    session.rejoin=()=>{if(!closed&&hostPub)beginJoin('rejoining')};
+   // The page is closing or reloading: tell the host at once, without waiting
+   // for encryption (sealed in advance) or answers. The session and its resume
+   // token stay valid, so a reload still takes the seat back. True when sent.
+   session.goodbye=()=>{
+    const ch=channel;
+    if(closed||state!=='open'||!ch||ch.dead||!ch.farewell||ch.farewellSent)return false;
+    ch.farewellSent=true;
+    pool.publish(roomEvent(ch.peer.pub,ch.farewell),{});
+    return true;
+   };
   }
 
   async function startHost(){
@@ -639,7 +657,8 @@ const OnlineRoom=(()=>{
   const resume=options.resume&&validResume(options.resume,'guest')?options.resume:null;
   if(options.resume&&!resume)throw Error('This online game can no longer be resumed.');
   let room='',host='',code='',listed=true,hostName='';
-  if(resume){room=resume.room;host=resume.host;code=D.cleanRoomCode(resume.code||'')}
+  // An unlisted room's handshake key needs the code again after a reload.
+  if(resume){room=resume.room;host=resume.host;code=D.cleanRoomCode(resume.code||'');listed=resume.listed!==false}
   else if(typeof target==='string'){code=D.cleanRoomCode(target);if(!code)throw Error(REASONS.code)}
   else if(target&&typeof target==='object'&&validRoom(target.room)&&C.isPublicKey(target.host)){room=target.room;host=target.host;listed=target.listed!==false;hostName=D.cleanText(target.bank||target.name||'',36);
    // An unlisted room is joined with its code, never by its key and room alone.
