@@ -25,6 +25,12 @@ test('partner Cards keeps launch locked behind research and preserves working ed
  assert.equal(h.run('JSON.stringify([game,draft])'),before);
 });
 
+test('lending portfolio shows a live allocation total and keeps the last valid forecast while invalid',()=>{
+ const h=fresh();h.render('banking','lending',{objectId:'portfolio'});
+ assert.match(h.elements.get('#financeQuote').innerHTML,/Allocated 100% of 100%/);
+ h.input('financeField0','50');const html=h.elements.get('#financeQuote').innerHTML;
+ assert.match(html,/Allocated 50% of 100% · add 50%/);assert.match(html,/Unavailable:/);assert.match(html,/Forecast for the last valid values/);assert.equal(h.elements.get('#financeStage').disabled,true);
+});
 test('deposit local sales add every edited market and audience cell in one step',()=>{
  const h=fresh(),open=(marketId,segment)=>h.render('banking','deposits',{objectId:'essential',productId:'essential',mode:'sales',marketId,segment});
  const cell=(m,s)=>h.run(`draft.productProgramPolicy.markets.${m}.${s}.essential`),before=[cell('downtown','everyday'),cell('northside','connected')];
