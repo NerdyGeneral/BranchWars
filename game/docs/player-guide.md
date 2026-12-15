@@ -132,7 +132,9 @@ budget can reduce either amount. The field then shows the staged total; no cash
 is paid until the month resolves. Operating models link to **Fund research** for
 the selected capability, retaining unfinished edits.
 
-Choose a crest, monogram, bank color or supported JPG logo in setup or the lobby.
+Choose a crest, monogram, bank color or supported JPG logo under **Bank look** on
+the start screen (**Change crest, color or logo**) or in the lobby. A monogram is
+one to three letters or numbers; left blank, it follows the bank's initials.
 Both editions retain those identities in the campaign and results. In **This
 month → Announcement**, choose Public or Shareholders and enter up to 240 characters.
 The exact published text appears as you type; add it to the plan explicitly. Core retains its
@@ -657,8 +659,9 @@ asks first; export the final save if you want to keep it. Continue does not
 reopen a finished campaign, but importing the exported file does.
 
 Choose **Core edition** for the original rules or **Expanded edition** for the
-connected six-market simulation. Expanded confirms its five main additions, not
-a checklist of internal dependencies. Opening a subsidiary remains optional.
+connected six-market simulation. The chosen card is marked **Selected**, and
+**Everything Expanded adds** lists the full package. Expanded confirms its five
+main additions, not a checklist of internal dependencies. Opening a subsidiary remains optional.
 Existing saves retain their rules; changing setup does not upgrade Continue.
 
 In current Expanded campaigns, inspect a market and use **Build here**
@@ -1493,7 +1496,7 @@ costs and research still compete for the same plan budget.
 
 ## CAMPAIGN MAPS
 
-The existing legacy map sizes are:
+Choose one of these under **Map size**:
 
 TOWN      4 markets // open-ended
 REGION    6 markets // open-ended
@@ -1505,7 +1508,8 @@ on cycle 10, State Capital on cycle 14, Agricultural Heartland on cycle 18,
 Innovation Hub on cycle 22, Logistics Gateway on cycle 26, and Coastal Resort
 District on cycle 30. Reach 55% share to control a market. Fall below 12% for
 three consecutive cycles and your institution permanently exits that market in
-the legacy rules. Regional Rivalry overrides the chosen size to six markets;
+the legacy rules. Regional Rivalry overrides the chosen size to six markets, so
+while Expanded is selected Map size shows Region · 6 markets and is locked;
 regional branch rules instead close one office after six exposed cycles below
 12%, respect establishment protection, and permit paid re-entry.
 
@@ -1531,6 +1535,14 @@ mix, research specialization, and the economic regime each cycle.
 
 ## PLAY MODES
 
+The start screen asks three things in order: how you want to play, the edition,
+and your bank name with the chosen mode's settings and start button. **On this
+computer** holds Solo vs Corporate AI and Pass & Play. **With someone on another
+computer** holds Online Game (recommended), Intranet Room (same office network),
+Repository Link (between offices) and Direct P2P (no server). The optional Bank
+look sits below the start button. Solo and Pass & Play need two different bank
+names; every mode needs clearly different bank colors.
+
 SOLO VS CORPORATE AI
 Runs entirely inside the browser. The market stays paused until you are ready.
 When you mark Ready, the rival chooses its plan on your computer. In the
@@ -1550,7 +1562,7 @@ account, no port forwarding and no router or firewall changes.
 
 1. Both players open the same game file and choose Online Game.
 2. The host enters a bank name (and, optionally, a player name), picks the
-   campaign size and economy, and presses Host game.
+   map size and economy, and presses Host game.
 3. The friend finds the game under Open games and presses Join. Both players
    then confirm the shared lobby, and the host starts the campaign.
 

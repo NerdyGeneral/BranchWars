@@ -3,6 +3,10 @@ function startLocal(which) {
   let created;
   try {
     const options = { ...readSetupFeatureOptions(), startingWorkforce:'covered', color1: $('#bankColor1').value, color2: $('#bankColor2').value };
+    // The two banks must be told apart at a glance, as the multiplayer lobby already requires.
+    const names = which === 'ai' ? [validName('#aiName'), 'Synergy Holdings AI'] : [validName('#hotName1'), validName('#hotName2')];
+    if (names[0].toLowerCase() === names[1].toLowerCase()) throw Error('Give the two banks different names.');
+    if (lobbyColorsClash(options.color1, options.color2)) throw Error('The two bank colors are too similar. Open “Change crest, color or logo” and choose a more distinct color.');
     created = which === 'ai' ? E.createGame({ ...options, mode: 'ai', name1: validName('#aiName'), name2: 'Synergy Holdings AI', identity1:setupBankIdentity(1,validName('#aiName')), identity2:setupBankIdentity(2,'Synergy Holdings AI'),
       scope: $('#aiScope').value, scenario: $('#aiScenario').value, difficulty: $('#aiDifficulty').value }) :
       E.createGame({ ...options, mode: 'hotseat', name1: validName('#hotName1'), name2: validName('#hotName2'), identity1:setupBankIdentity(1,validName('#hotName1')), identity2:setupBankIdentity(2,validName('#hotName2')),

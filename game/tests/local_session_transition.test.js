@@ -4,7 +4,7 @@ const {harness} = require('./github_resilience.test.js');
 
 function setup() {
   const h = harness('guest');
-  h.run("validName=()=> 'Local Bank';readSetupFeatureOptions=()=>({});featureSelectionPending=()=>false;messages=[];setStartMessage=s=>messages.push(s);entered=0;enterGame=()=>entered++;saved=0;saveLocal=()=>saved++;shown=[];show=s=>shown.push(s);handoffs=[];showPrivacy=(...args)=>handoffs.push(args);view={cycle:9,me:{submitted:false}};draftOwner='old guest';lan={...emptyLan(),active:true,room:'OLDLAN'};oldGeneration=connectionAttempt");
+  h.run("validName=id=>id==='#hotName2'?'Second Bank':'Local Bank';readSetupFeatureOptions=()=>({});featureSelectionPending=()=>false;messages=[];setStartMessage=s=>messages.push(s);entered=0;enterGame=()=>entered++;saved=0;saveLocal=()=>saved++;shown=[];show=s=>shown.push(s);handoffs=[];showPrivacy=(...args)=>handoffs.push(args);view={cycle:9,me:{submitted:false}};draftOwner='old guest';lan={...emptyLan(),active:true,room:'OLDLAN'};oldGeneration=connectionAttempt");
   for (const kind of ['ai','hot']) {
     h.c.document.querySelector('#'+kind+'Scope').value = 'town';
     h.c.document.querySelector('#'+kind+'Scenario').value = 'balanced';

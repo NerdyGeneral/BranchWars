@@ -52,17 +52,27 @@ function renderFeatureSelection(options, settings = {}) {
   };
   const marker = descriptors.find(feature => feature.field === 'featureRulesVersion');
   const pilot = marker ? row(marker) : `<div class="feature-option"><label for="${esc(featureSelectionId('featureRulesVersion', prefix))}"><input id="${esc(featureSelectionId('featureRulesVersion', prefix))}" type="checkbox" disabled> Modular combinations preview</label><div class="micro muted">Unavailable in this engine. Existing cumulative setup remains unchanged.</div></div>`;
-  return `<div class="feature-selection-summary small" role="status" aria-live="polite">${esc(featureSelectionSummary(options))}</div>` +
-    `<div class="feature-modes" role="group" aria-label="Campaign complexity">` +
-    `<button type="button" class="btn" data-feature-mode="core" aria-pressed="${!selectedFeatureCount(rules)}"${settings.disabled ? ' disabled' : ''}>Core edition</button>` +
-    `<button type="button" class="btn" data-feature-mode="expanded" aria-pressed="${!!options.financialGroupVersion}"${settings.disabled ? ' disabled' : ''}>Expanded edition</button>` +
-    `<p class="micro muted">${expandedEditionDescription().join(' · ')}. Systems work together; starting a subsidiary remains your choice. Rules are fixed once play starts. Preview balance remains provisional.</p></div>` +
+  // The pressed card already says which edition this is; the summary stays visible only when it adds something.
+  const plainEdition = rules.valid && (!!options.financialGroupVersion || !selectedFeatureCount(rules) && options.bankEconomicsVersion === 2);
+  return `<div class="feature-selection-summary small${plainEdition ? ' sr-only' : ''}" role="status" aria-live="polite">${esc(featureSelectionSummary(options))}</div>` +
+    `<div class="feature-modes" role="group" aria-label="Campaign edition">` + editionChoice('core', !selectedFeatureCount(rules), prefix, settings.disabled) + editionChoice('expanded', !!options.financialGroupVersion, prefix, settings.disabled) + '</div>' +
+    `<details class="feature-edition-more"><summary>Everything Expanded adds</summary><ul class="small">${expandedEditionDescription().map(text => '<li>' + esc(text) + '</li>').join('')}</ul>` +
+    '<p class="small">Systems work together; starting a subsidiary remains your choice. Rules are fixed once play starts. Preview balance remains provisional.</p></details>' +
     `<details hidden class="feature-selection-details" data-feature-prefix="${esc(prefix)}"${(settings.expanded ?? featureSelectionExpansion[prefix]) ? ' open' : ''}><summary>Compatibility settings</summary>` +
     `<div hidden data-feature-fields>` +
     pilot + descriptors.filter(feature => feature.field !== 'featureRulesVersion').map(row).join('') + '</div></details>' +
     '<div class="feature-selection-status small bad" role="alert"></div>';
 }
+// Each edition card names itself and says what it is; the pressed card is the edition that will be played.
+function editionChoice(edition, pressed, prefix, disabled) {
+  const id = (prefix || 'setup-') + edition + 'EditionInfo', name = edition === 'core' ? 'Core edition' : 'Expanded edition';
+  return `<button type="button" class="btn feature-mode-card" data-feature-mode="${edition}" aria-pressed="${pressed}" aria-label="${name}" aria-describedby="${esc(id)}"${disabled ? ' disabled' : ''}>` +
+    `<b>${name}</b><span id="${esc(id)}" class="feature-mode-info">${esc(edition === 'core' ? coreEditionDescription().join('. ') : 'The full simulation: 6 markets, staff, advertising, business banking, optional subsidiaries')}.</span></button>`;
+}
 function selectedFeatureCount(rules) { return rules.features.filter(feature => feature.visible && feature.enabled).length; }
+function coreEditionDescription() {
+  return ['The classic game: banking rivalry with deposits and loans', 'You pick the map: 4 to 12 markets'];
+}
 function expandedEditionDescription() {
   return ['Six regional markets with a finite customer economy and sustained rivalry: market dominance does not automatically end play', 'Persistent loan and deposit products, qualified company lending, a shared Fed calendar and fixed or liquid bank investments', 'Offices, shared service rooms, departments and specialist teams', 'Advertising, customer onboarding, business accounts and service contracts', 'Research delivery, optional insurance, investment advice, brokerage and custody businesses, company shares and reviewed acquisitions'];
 }
@@ -115,13 +125,14 @@ function bindFeatureSelection(container, binding) {
     if (typeof prefix === 'string') featureSelectionExpansion[prefix] = !!event.target.open;
   }, true);
   element.addEventListener('click', event => {
-    const mode = event.target?.dataset?.featureMode;
+    // The edition card holds a title and a description; a click on either selects the card.
+    const button = event.target?.closest?.('[data-feature-mode]') || event.target, mode = button?.dataset?.featureMode;
     if (!mode) return;
     const field = mode === 'core' ? 'campaignRulesVersion' : 'facilityExtensionsVersion';
     const input = element.querySelector(`[data-feature-field="${field}"]`);
     if (!input || input.disabled) return;
     input._editionRequest = mode;
-    input._editionButton = event.target;
+    input._editionButton = button;
     input.checked = mode !== 'core';
     input.dispatchEvent(new Event('change', { bubbles: true }));
   });
@@ -146,7 +157,7 @@ function bindFeatureSelection(container, binding) {
       pendingFeatureSelection = pending;
       $('#featureSelectionTitle').textContent = edition ? (edition === 'expanded' ? 'Choose Expanded edition?' : 'Choose Core edition?') : (requested ? 'Enable ' : 'Disable ') + descriptor.label + '?';
       $('#featureSelectionExplanation').textContent = edition ? 'This changes the setup for the next campaign only. Existing saves are unchanged. Nothing changes until you confirm.' : 'This selection also changes the systems below. Nothing changes until you confirm.';
-      $('#featureSelectionAffected').innerHTML = edition ? (edition === 'expanded' ? expandedEditionDescription() : ['Banking rivalry with funded deposits, loans and reconciled accounts; existing campaign-size choices', 'Expanded systems will be off for this new campaign']).map(text => '<li>' + esc(text) + '</li>').join('') : proposal.changes.filter(change => change.field !== field).map(change =>
+      $('#featureSelectionAffected').innerHTML = edition ? (edition === 'expanded' ? expandedEditionDescription() : [...coreEditionDescription(), 'Expanded systems will be off for this new campaign']).map(text => '<li>' + esc(text) + '</li>').join('') : proposal.changes.filter(change => change.field !== field).map(change =>
         `<li>${esc(change.label)}: ${change.to ? 'on' : 'off'}${change.reason ? ' — ' + esc(change.reason) : ''}</li>`).join('');
       const dialog = $('#featureSelectionDialog'); dialog.classList.remove('hidden');
       if (dialog.showModal && !dialog.open) dialog.showModal();
@@ -155,13 +166,28 @@ function bindFeatureSelection(container, binding) {
     } catch (error) { featureSelectionError(element, current, error.message); }
   });
 }
+// Expanded always plays six markets in two regions, whatever map size is chosen. Show that size and lock
+// the selects while it applies; going back to Core restores the player's own choice. The engine forces the
+// same scope, so the value passed to campaign creation does not change the game.
+const SETUP_SCOPE_IDS = Object.freeze(['aiScope', 'hotScope', 'lanScope', 'hostScope', 'ghScope', 'onlineScope']);
+function syncScopeSelectors(options) {
+  const fixed = E.campaignRules(options, { context: 'lobby' }).enabled.includes('campaignRulesVersion');
+  for (const id of SETUP_SCOPE_IDS) {
+    const select = $('#' + id), note = $('#' + id + 'Note');
+    if (!select) continue;
+    if (fixed && !select.disabled) { select.dataset.chosenScope = select.value; select.value = 'regional'; }
+    else if (!fixed && select.disabled && select.dataset.chosenScope) { select.value = select.dataset.chosenScope; delete select.dataset.chosenScope; }
+    select.disabled = fixed;
+    if (note) note.hidden = !fixed;
+  }
+}
 function initializeSetupFeatures() {
   const container = $('#setupFeatureOptions'), initial = readSetupFeatureOptions();
   // This is a new-game draft, not an import or a running campaign. Standard
   // Core gets the same reporting profile as an explicit Core edition choice.
   const options = E.campaignRules(initial, { context: 'lobby' }).enabled.length === 0
     ? E.previewCampaignEdition(initial, 'core', { currentReporting: true, currentEconomics: true, currentRivalry: true, currentResearch: true, currentLending: true, currentMonetaryPolicy: true, currentBusiness: true, currentDigitalCommercial: true, currentPartnerCards: true, currentCardEconomics: true, currentBankCards: true, currentResearchTree: true }).options : initial;
-  const refresh = selected => { container.innerHTML = renderFeatureSelection(selected); };
+  const refresh = selected => { container.innerHTML = renderFeatureSelection(selected); syncScopeSelectors(selected); };
   refresh(options);
   // Read the committed selection, not the browser's already-toggled checkbox.
   let committed = options;

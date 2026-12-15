@@ -140,7 +140,7 @@ function renderLobbyControls(){
  $('#lobbyReady').disabled=blocked||lobbyDirty||lobbySettingsDirty||confirmation||(!me.ready&&!compatibility.compatible);$('#lobbySave').disabled=blocked||me.ready;
  $('#lobbyName').disabled=blocked||me.ready;$('#lobbyColor').disabled=blocked||me.ready;$('#lobbyCrest').disabled=blocked||me.ready;$('#lobbyMonogram').disabled=blocked||me.ready;
  renderBankLogoControls('lobby');
- $('#lobbyScope').disabled=i!==0||confirmation||lobbyDraftSettings().campaignRulesVersion===1;$('#lobbyScenario').disabled=i!==0||confirmation;
+ $('#lobbyScope').disabled=i!==0||confirmation||lobbyDraftSettings().campaignRulesVersion===1;$('#lobbyScopeNote').hidden=lobbyDraftSettings().campaignRulesVersion!==1;$('#lobbyScenario').disabled=i!==0||confirmation;
  $('#lobbySettings').disabled=i!==0||confirmation;
  $('#lobbyDiscardSettings').disabled=i!==0||confirmation||!lobbySettingsDirty;
  $('#lobbyReady').textContent=me.ready?'Not ready':'Confirm ready';
@@ -156,9 +156,9 @@ function renderLobby(){
  }
  show('#lobbyScreen');const host=p2pRole==='host',i=host?0:1,settings=lobby.settings;
  $('#lobbyBanks').innerHTML=lobby.players.map((p,n)=>'<div class="lobby-bank" style="--identity-color:'+E.bankColor(p.color,n)+'"><span class="small muted">'+(n===0?'HOST · INSTITUTION 1':'GUEST · INSTITUTION 2')+(n===i?' · YOU':' · FRIEND')+'</span><h3>'+bankIdentityMarkup(p,{seat:n,size:'large',showName:true})+'</h3>'+(lobby.resume?'<span class="small">Plays saved bank '+(lobby.resume.identities?bankIdentityMarkup(lobby.resume.identities[n],{seat:n,showName:true}):'<strong>'+esc(lobby.resume.banks[n])+'</strong>')+'</span> ':'')+'<span class="'+(p.ready?'good':'muted')+'">'+(p.ready?'✓ Confirmed ready':'○ Reviewing setup')+'</span><span class="micro muted"> · '+esc(p.color)+'</span></div>').join('');
- if(!lobbyDirty){$('#lobbyName').value=(lobbyPending?lobbyPending.player:lobby.players[i]).name;$('#lobbyColor').value=(lobbyPending?lobbyPending.player:lobby.players[i]).color;const mark=E.bankIdentity((lobbyPending?lobbyPending.player:lobby.players[i]).identity,$('#lobbyName').value,i);$('#lobbyCrest').value=mark.crest;$('#lobbyMonogram').value=mark.monogram;bankLogoDrafts.lobby.jpeg=mark.jpeg||'';}renderLobbyIdentityPreview();
+ if(!lobbyDirty){$('#lobbyName').value=(lobbyPending?lobbyPending.player:lobby.players[i]).name;$('#lobbyColor').value=(lobbyPending?lobbyPending.player:lobby.players[i]).color;const mark=E.bankIdentity((lobbyPending?lobbyPending.player:lobby.players[i]).identity,$('#lobbyName').value,i);$('#lobbyCrest').value=mark.crest;$('#lobbyMonogram').value=mark.monogram===E.bankMonogram($('#lobbyName').value)?'':mark.monogram;bankLogoDrafts.lobby.jpeg=mark.jpeg||'';}renderLobbyIdentityPreview();
  if(!lobbySettingsDirty){$('#lobbyScope').value=settings.scope;$('#lobbyScenario').value=settings.scenario}
- $('#lobbyScope').disabled=!host||settings.campaignRulesVersion===1;$('#lobbyScenario').disabled=!host;
+ $('#lobbyScope').disabled=!host||settings.campaignRulesVersion===1;$('#lobbyScenario').disabled=!host;$('#lobbyRepositoryNote').hidden=!gh.active;
  $('#lobbySettings').classList.toggle('hidden',!host);$('#lobbyStart').classList.toggle('hidden',!host);
  $('#lobbyDiscardSettings').classList.toggle('hidden',!host);
  $('#lobbyRetry').classList.toggle('hidden',!gh.active);

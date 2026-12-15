@@ -1,6 +1,6 @@
 
 :root{--bank-me:#2878e0;--bank-rival:#e1505c}
-.bank-colors{margin:14px 0;padding:12px;border:1px solid #cbd6e2;border-radius:10px;background:#f7f9fc}.bank-color-fields{display:flex;flex-wrap:wrap;gap:16px}.bank-color-fields label{font-size:.78rem}.bank-color-fields input[type=color]{width:62px;height:40px;padding:3px;cursor:pointer;border:1px solid #66788f;border-radius:7px;background:white;vertical-align:middle}.bank-identity{display:flex;flex-wrap:wrap;gap:8px 22px;margin:10px 0;font-size:.8rem;color:#24364d}.bank-label{display:inline-flex;align-items:center;gap:7px;max-width:100%}.bank-swatch{display:inline-block;width:17px;height:17px;flex:0 0 17px;border:1px solid #24364d;border-radius:50%;background:var(--bank-me);box-shadow:0 0 0 2px white}.bank-swatch.rival{background:var(--bank-rival);border-radius:2px;outline:1px dashed #24364d;outline-offset:2px}
+.bank-colors{margin:0 0 10px;padding:10px 12px;border:1px solid #cbd6e2;border-radius:10px;background:#f7f9fc}.bank-color-fields{display:flex;flex-wrap:wrap;gap:16px}.bank-color-fields label{font-size:.78rem}.bank-color-fields input[type=color]{width:62px;height:40px;padding:3px;cursor:pointer;border:1px solid #66788f;border-radius:7px;background:white;vertical-align:middle}.bank-identity{display:flex;flex-wrap:wrap;gap:8px 22px;margin:10px 0;font-size:.8rem;color:#24364d}.bank-label{display:inline-flex;align-items:center;gap:7px;max-width:100%}.bank-swatch{display:inline-block;width:17px;height:17px;flex:0 0 17px;border:1px solid #24364d;border-radius:50%;background:var(--bank-me);box-shadow:0 0 0 2px white}.bank-swatch.rival{background:var(--bank-rival);border-radius:2px;outline:1px dashed #24364d;outline-offset:2px}
 .district-top.me{fill:var(--bank-me)}.district-top.rival{fill:var(--bank-rival)}.branch-pin{stroke:var(--bank-me)}.branch-rival{stroke:var(--bank-rival);stroke-dasharray:1 1}
 .share-ring{background:conic-gradient(var(--bank-me) calc(var(--share)*1%),var(--bank-rival) 0)}.market-node.me{border-left-color:var(--bank-me)}.market-node.rival{border-left-color:var(--bank-rival);border-left-style:dashed}.legend .l-me{background:var(--bank-me)}.legend .l-rival{background:var(--bank-rival);border-radius:0;outline:1px dashed #24364d;outline-offset:1px}
 .chart-me{stroke:var(--bank-me);paint-order:stroke;filter:drop-shadow(0 1px 1px #52657a)}.chart-rival{stroke:var(--bank-rival);stroke-dasharray:7 4;filter:drop-shadow(0 1px 1px #52657a)}.chart-dot-me{fill:var(--bank-me);stroke:#24364d}.chart-dot-rival{fill:var(--bank-rival);stroke:#24364d}.versus-bar .me{background:var(--bank-me)}.versus-bar .rival{background:repeating-linear-gradient(135deg,transparent 0 5px,#ffffff70 5px 7px),var(--bank-rival)}
@@ -10,3 +10,18 @@
 
 /* Uploaded marks stay inside the same compact bank identity frame. */
 .bank-crest-upload{border:1px solid var(--crest-color);border-radius:6px;background:#fff;padding:2px;box-sizing:border-box;overflow:hidden}.bank-crest-upload img{display:block;width:100%;height:100%;object-fit:contain}.bank-logo-upload{margin-top:12px}.bank-logo-upload>label{display:block;font-size:.7rem;font-weight:700;margin-bottom:6px}.bank-logo-upload-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.bank-logo-upload input[type=file]{min-width:0;max-width:100%;width:230px;font-size:.72rem;flex:1 1 175px}.bank-logo-upload button{font-size:.72rem;padding:7px 10px}.bank-logo-upload p{margin:6px 0 0}.bank-logo-status{min-height:1.25em;overflow-wrap:anywhere}
+/* The bank look is optional: the preview stays visible and its controls fold away. */
+/* Heading, then the crest and name with its "Change" control on one line; opening the control moves it below. */
+.bank-colors .bank-logo-editors{align-items:start}
+.bank-colors .bank-identity-editor{display:flex;flex-wrap:wrap;align-items:center;align-content:flex-start;gap:2px 12px}
+.bank-colors .bank-identity-editor>h3{flex:0 0 100%;margin:0}
+.bank-colors .bank-identity-editor>.bank-logo-preview{flex:1 1 auto;min-width:0;margin:0}
+.bank-identity-more{flex:0 1 auto;min-width:0}
+.bank-identity-more[open]{flex-basis:100%}
+.bank-identity-more>summary{cursor:pointer;font-size:.82rem;font-weight:700;color:#1f5fae;padding:4px 0}
+.bank-identity-more[open]>summary{margin-bottom:8px}
+.bank-colors:not(:has(.bank-identity-more[open])) #bankColorHelp{display:none}
+.bank-identity-problem{display:block;margin-top:4px}
+.bank-colors #bankColorHelp{margin:8px 0 0;color:#33475f}
+.bank-colors .bank-look-title{margin:0 0 6px;font-size:.85rem;color:#18304d}
+.setup~.bank-colors{margin-top:14px}
