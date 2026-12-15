@@ -131,8 +131,8 @@ the selected capability, retaining unfinished edits.
 
 Choose a crest, monogram, bank color or supported JPG logo in setup or the lobby.
 Both editions retain those identities in the campaign and results. In **This
-month → Announcement**, choose Public or Shareholders, enter up to 240 characters,
-preview, then explicitly add it to the plan. Core retains its Overview composer.
+month → Announcement**, choose Public or Shareholders and enter up to 240 characters.
+The exact published text appears as you type; add it to the plan explicitly. Core retains its Overview composer.
 It appears once at the start of the next month's events for both players. The
 audience is wording, not privacy; the announcement has no economic effect.
 

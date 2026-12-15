@@ -25342,7 +25342,7 @@ function renderFunctionEconomicImpact(built,selected){
  }catch(error){return '<p class="notice">Financial forecast unavailable: '+esc(error.message)+'. Review shared capacity and funding. No orders changed.</p>';}
 }
 // The editor is private to this owner/month; only Stage touches the shared
-// monthly draft. Preview and results use the same engine-formatted plain text.
+// monthly draft. The live preview and results use the same engine-formatted plain text.
 let announcementEditor={owner:null,campaign:null,cycle:null,resolution:null,stamp:null,audience:'public',text:'',review:null,notice:'',revision:0};
 function resetAnnouncementEditor(){announcementEditor={...announcementEditor,owner:null,review:null,revision:announcementEditor.revision+1};}
 function announcementEditorContext(v){return {campaign:presentationCampaignIdentity(v),attempt:connectionAttempt,connection:featureConnectionGeneration,link:linkSession,repository:gh,lan};}
@@ -25368,36 +25368,40 @@ function renderBankAnnouncements(v){
   announcementEditor={...announcementEditorContext(v),owner:v.me.id,cycle:v.cycle,resolution:v.resolutionId,stamp,audience:staged?.audience||'public',text:staged?.text||'',review:null,notice:'',revision:announcementEditor.revision};
  }
  const revision=++announcementEditor.revision,disabled=locked?' disabled':'',state=announcementEditor;
+ const stageLabel=expanded?(staged?'Update planned action':'Add to monthly plan'):'Stage announcement';
  mount.innerHTML='<section class="financial-explanation" aria-labelledby="announcementTitle"><h2 id="announcementTitle">BANK ANNOUNCEMENTS</h2><p class="small">Send a joke or a statement to the public or your shareholders. Published statements appear first in the next round’s results for both players. They have no cost or gameplay effect.</p>'+ 
   '<p id="announcementStatus" class="small" role="status"></p><div id="announcementStaged" class="notice"'+(staged?'':' hidden')+' style="white-space:pre-wrap;overflow-wrap:anywhere"></div>'+ 
   (expanded?'<fieldset class="interface-announcement-audience"><legend>Audience</legend><input type="hidden" id="announcementAudience"><button type="button" class="btn" data-announcement-audience="public"'+disabled+'>Public</button><button type="button" class="btn" data-announcement-audience="shareholders"'+disabled+'>Shareholders</button></fieldset>':'<div class="row"><label for="announcementAudience">Audience <select id="announcementAudience"'+disabled+'><option value="public">Public</option><option value="shareholders">Shareholders</option></select></label></div>')+ 
   '<label for="announcementText">Your announcement</label><textarea id="announcementText" rows="3" aria-describedby="announcementCount announcementPrivacy" style="display:block;width:100%;box-sizing:border-box;resize:vertical"'+disabled+'></textarea>'+ 
-  '<p id="announcementCount" class="micro"></p><p id="announcementPrivacy" class="micro">Private until both plans resolve. Preview checks your exact text; Stage adds it to this month’s plan. Mark Ready locks it with your other instructions.</p>'+ 
-  '<div class="workbench-toolbar"><button type="button" class="btn" id="announcementPreview"'+disabled+'>Preview</button><button type="button" class="btn" id="announcementStage" disabled>Stage announcement</button><button type="button" class="btn" id="announcementEdit"'+(locked||!staged?' disabled':'')+'>Edit staged</button><button type="button" class="btn" id="announcementRemove"'+(locked||!staged?' disabled':'')+'>Remove announcement</button><button type="button" class="btn" id="announcementDiscard"'+disabled+'>Discard edits</button></div>'+ 
-  '<div id="announcementExactPreview" class="notice" hidden style="white-space:pre-wrap;overflow-wrap:anywhere"></div></section>';
+  '<p id="announcementCount" class="micro"></p><p id="announcementPrivacy" class="micro">Private until both plans resolve. The exact published text appears below as you type; '+stageLabel+' adds it to this month’s plan. Mark Ready locks it with your other instructions.</p>'+ 
+  '<div id="announcementExactPreview" class="notice" hidden style="white-space:pre-wrap;overflow-wrap:anywhere"></div>'+ 
+  '<div class="workbench-toolbar"><button type="button" class="btn" id="announcementStage" disabled>'+stageLabel+'</button><button type="button" class="btn" id="announcementRemove"'+(locked||!staged?' disabled hidden':'')+'>Remove announcement</button><button type="button" class="btn" id="announcementDiscard" hidden'+disabled+'>Discard edits</button></div></section>';
  $('#announcementAudience').value=state.audience;$('#announcementText').value=state.text;
  const current=()=>{const now=currentView();return announcementEditor.revision===revision&&announcementEditorCurrent(now)&&!now.me.submitted&&!now.gameOver?now:null;};
  const status=text=>{$('#announcementStatus').textContent=text;state.notice=text;};
  const count=()=>{$('#announcementCount').textContent=E.BankAnnouncements.length(state.text)+' / '+E.BankAnnouncements.MAX_CHARACTERS+' characters';};
  const read=()=>({audience:$('#announcementAudience').value,text:$('#announcementText').value});
- const invalidate=()=>{if(!current())return;Object.assign(state,read());state.review=null;$('#announcementStage').disabled=true;$('#announcementExactPreview').hidden=true;status('Unstaged edits. Preview, then Stage to include this message.');count();};
+ // The exact preview follows the working text; Stage is enabled whenever that text is valid and differs from the plan.
+ const refresh=()=>{
+  const entered=read(),changed=JSON.stringify(entered)!==JSON.stringify({audience:staged?.audience||'public',text:staged?.text||''});
+  $('#announcementDiscard').hidden=!changed;$('#announcementExactPreview').hidden=true;$('#announcementStage').disabled=true;state.review=null;
+  if(!changed||locked)return false;
+  try{const message=E.BankAnnouncements.validate(entered);state.review={message,stamp:JSON.stringify(entered)};$('#announcementExactPreview').textContent=E.BankAnnouncements.format(v.me,message);$('#announcementExactPreview').hidden=false;$('#announcementStage').disabled=false;status('Not in your plan yet. Check the exact published text below, then choose '+stageLabel+'.');return true;}
+  catch(error){status(error.message);return false;}
+ };
+ const edited=()=>{if(!current())return;Object.assign(state,read());if(!refresh()&&$('#announcementDiscard').hidden)status(planStatus());count();};
  count();
  if(staged)$('#announcementStaged').textContent=E.BankAnnouncements.format(v.me,staged);
- status(state.notice||(locked?(staged?'Announcement locked with your submitted plan.':'No announcement in the locked plan.'):(staged?'Staged for this month. You can edit or remove it before Mark Ready.':'No announcement staged.')));
- $('#announcementText').addEventListener('input',invalidate);$('#announcementAudience').addEventListener('change',invalidate);
- if(expanded){$('#announcementStage').textContent=staged?'Update planned action':'Add to monthly plan';$$('[data-announcement-audience]').forEach(button=>{button.setAttribute('aria-pressed',String(button.dataset.announcementAudience===state.audience));button.onclick=()=>{if(!current())return;$('#announcementAudience').value=button.dataset.announcementAudience;invalidate();$$('[data-announcement-audience]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.announcementAudience===state.audience)));};});}
- if(state.review&&state.review.stamp===JSON.stringify(read())){$('#announcementExactPreview').textContent=E.BankAnnouncements.format(v.me,state.review.message);$('#announcementExactPreview').hidden=false;$('#announcementStage').disabled=locked;}
- $('#announcementPreview').addEventListener('click',()=>{
-  const now=current();if(!now)return;
-  try{Object.assign(state,read());const message=E.BankAnnouncements.validate(read());state.review={message,stamp:JSON.stringify(read())};$('#announcementExactPreview').textContent=E.BankAnnouncements.format(now.me,message);$('#announcementExactPreview').hidden=false;$('#announcementStage').disabled=false;status('Exact preview. Stage this text to include it in your plan.');count();}
-  catch(error){state.review=null;$('#announcementStage').disabled=true;$('#announcementExactPreview').hidden=true;status(error.message);}
- });
+ const planStatus=()=>locked?(staged?'Announcement locked with your submitted plan.':'No announcement in the locked plan.'):(staged?'In this month’s plan. Edit the text to replace it, or remove it before Mark Ready.':'No announcement in this month’s plan.');
+ status(state.notice||planStatus());
+ refresh();
+ $('#announcementText').addEventListener('input',edited);$('#announcementAudience').addEventListener('change',edited);
+ if(expanded){$$('[data-announcement-audience]').forEach(button=>{button.setAttribute('aria-pressed',String(button.dataset.announcementAudience===state.audience));button.onclick=()=>{if(!current())return;$('#announcementAudience').value=button.dataset.announcementAudience;edited();$$('[data-announcement-audience]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.announcementAudience===state.audience)));};});}
  $('#announcementStage').addEventListener('click',()=>{
   const now=current();if(!now)return;
-  if(!state.review||state.review.stamp!==JSON.stringify(read())){status('Your text changed. Preview it again before staging.');return;}
-  draft.announcement=E.BankAnnouncements.validate(state.review.message);state.stamp=JSON.stringify(draft.announcement);state.review=null;state.notice='Announcement staged for this month.';render();
+  if(!refresh()||state.review.stamp!==JSON.stringify(read()))return;
+  draft.announcement=E.BankAnnouncements.validate(state.review.message);state.stamp=JSON.stringify(draft.announcement);state.review=null;state.notice='Announcement added to this month’s plan.';render();
  });
- $('#announcementEdit').addEventListener('click',()=>{if(!current()||!draft.announcement)return;Object.assign(state,draft.announcement);state.review=null;state.notice='Edit the message, then Preview and Stage the replacement.';renderBankAnnouncements(currentView());$('#announcementText').focus();});
  $('#announcementRemove').addEventListener('click',()=>{if(!current())return;delete draft.announcement;state.stamp=undefined;state.audience='public';state.text='';state.review=null;state.notice='Announcement removed from this month’s plan.';render();});
  $('#announcementDiscard').addEventListener('click',()=>{if(!current())return;state.audience=draft.announcement?.audience||'public';state.text=draft.announcement?.text||'';state.review=null;state.notice='Unstaged edits discarded.';renderBankAnnouncements(currentView());});
 }
