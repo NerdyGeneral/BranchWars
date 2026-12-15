@@ -255,7 +255,7 @@ async function ghCreateRoom(){
   for(let reservationTry=0;reservationTry<5&&!gh.sha;reservationTry++){gh.room=ghRoomCode();const existing=await ghRead('host','');if(attempt!==connectionAttempt)return;if(existing.missing){try{gh.sha=await ghWrite('host',{seq:0,messages:[]},'')||''}catch(e){if(attempt!==connectionAttempt)return;const accepted=await ghRead('host','');if(attempt!==connectionAttempt)return;if(!accepted.missing&&Number(accepted.data&&accepted.data.seq)===0)gh.sha=accepted.sha||'';else throw e}}}
   if(attempt!==connectionAttempt)return;if(!gh.sha)throw Error('Could not reserve a unique repository room. Try again.');
   show('#connectScreen');$('#rejoinBtn').classList.add('hidden');$('#answerArea').classList.add('hidden');
-  $('#connectInstructions').innerHTML=`<b>ROOM OPEN.</b> Send this join code to your rival. They need their own access token; never send them yours.${gh.private?'':'<br><b class="bad">WARNING:</b> This repository is public, so the fictional campaign files will also be public.'}`;
+  $('#connectInstructions').innerHTML=`<b>ROOM OPEN.</b> Send this join code to your friend. They need their own access token; never send them yours.${gh.private?'':'<br><b class="bad">WARNING:</b> This repository is public, so the fictional campaign files will also be public.'}`;
   $('#outCodeLabel').textContent='JOIN CODE';$('#outCode').classList.remove('room-code');
   $('#outCode').value=pack('BW7-ROOM-',{repo:gh.repo,room:gh.room});
   setConnection(`REPOSITORY ROOM ${gh.room} // WAITING FOR RIVAL`,'warn');ghCheckpoint();ghPoll();
