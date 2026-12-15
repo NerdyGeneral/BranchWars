@@ -135,6 +135,8 @@ the selected capability, retaining unfinished edits.
 Choose a crest, monogram, bank color or supported JPG logo under **Bank look** on
 the start screen (**Change crest, color or logo**) or in the lobby. A monogram is
 one to three letters or numbers; left blank, it follows the bank's initials.
+In the lobby, **Confirm ready** also saves unsaved identity edits; any identity
+change asks the other player to confirm again.
 Both editions retain those identities in the campaign and results. In **This
 month → Announcement**, choose Public or Shareholders and enter up to 240 characters.
 The exact published text appears as you type; add it to the plan explicitly. Core retains its

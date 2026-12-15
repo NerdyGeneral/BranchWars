@@ -19,7 +19,7 @@ let rivalPlanning=null;
 // planningRequest holds the one month it is resolving.
 let planningWorkerState=null,planningRequest=null;
 // Lobby state belongs to the connection, never to simulation state or its RNG.
-let lobby=null,lobbyPending=null,lobbyDirty=false,lobbySettingsDirty=false;
+let lobby=null,lobbyPending=null,lobbyDirty=false,lobbySettingsDirty=false,lobbyConfirmAfterSave=false;
 // Capability acknowledgements are connection-local, never saved campaign rules.
 let featureConnectionGeneration=0,featurePeerCapabilities=null,featurePeerGeneration=-1,featurePeerFresh=false,featureChallenge='';
 // Public guest snapshots are replaced even when only the rival's Ready state

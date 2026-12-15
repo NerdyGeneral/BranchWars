@@ -124,6 +124,24 @@ async function main(){
  // Compaction keeps the newest acknowledged lobby snapshot, without dropping commands.
  const compact=harness();compact.c.frames=[{seq:1,msg:{type:'lobby'}},{seq:2,msg:{type:'lobby_update'}},{seq:3,msg:{type:'lobby',lobby:{guestAck:'ack'}}}];
  assert.deepEqual(copy(compact.run('ghCompact(frames).map(e=>e.seq)')),[2,3]);
+ // Confirm ready with unsaved identity edits saves them, then confirms, as two separate lobby updates.
+ for(const transport of ['gh','lan','p2p']){
+  const quick=peers(transport);await quick.guest.run("handleMessage({type:'hello_request'})");await quick.drain();
+  for(const [peer,seat,name] of [[quick.guest,1,'Harbor Trust'],[quick.host,0,'Cedar Trust']]){
+   peer.elements.get('#lobbyName').value=name;peer.elements.get('#lobbyName').listeners.input();
+   assert(!peer.elements.get('#lobbyReady').disabled,'unsaved identity edits do not block Confirm ready');
+   assert.match(peer.elements.get('#lobbyProgress').textContent,/Confirm ready saves them/);
+   click(peer,'#lobbyReady');await quick.drain();
+   assert.equal(quick.host.state().lobby.players[seat].name,name,transport+' saved the edit');
+   assert(quick.host.state().lobby.players[seat].ready,transport+' one click saved and confirmed');
+   assert(!peer.run('lobbyDirty')&&!peer.run('lobbyConfirmAfterSave'));
+  }
+  assert(!quick.host.state().lobby.players[1].ready,'the host identity change still resets the guest confirmation');
+  assert.match(quick.host.state().lobby.note,/Identity updated/);
+  click(quick.guest,'#lobbyReady');await quick.drain();
+  assert(quick.host.state().lobby.players.every(p=>p.ready));
+  assert.equal(quick.host.state().lobby.note,'','a stale setup note is cleared once both players confirm');
+ }
  console.log('Multiplayer lobby/status checks passed: all three transports, identities, readiness, authority, revisions, reconnects, preview rules, reload, idle polling and failure states.');
 }
 main().catch(error=>{console.error(error);process.exitCode=1});
