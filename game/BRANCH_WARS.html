@@ -676,6 +676,13 @@ html{background:#e9eef5}body{color:var(--ink);background:radial-gradient(circle 
 #peopleAllocationMount>.panel,#customerCommercialMount>.panel,#productPolicyMount>.panel{margin:0;box-shadow:none}
 #peopleAllocationMount:not([hidden]){margin-bottom:16px}
 #productPolicyMount[hidden],#productProgramsPanel[hidden],#customerHouseholdMount[hidden],#customerCommercialMount[hidden],#customerGrowthPanel[hidden],#peopleAllocationMount[hidden]{display:none!important}
+/* Month results: headline figures, grouped lines and an always-visible Continue. */
+.resolution-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:.5rem;margin:.8rem 0 .4rem}
+.resolution-summary div{border:1px solid rgba(120,140,160,.45);border-radius:8px;padding:.45rem .6rem}
+.resolution-summary dt{font-size:.78rem;opacity:.8}.resolution-summary dd{margin:0;font-weight:700;font-size:1.05rem}.resolution-summary small{display:block;font-size:.75rem;opacity:.8}
+.resolution-list li.resolution-group{border-bottom:0;padding:.25rem 0}.resolution-list li.resolution-group:before{content:none}
+.resolution-group summary{cursor:pointer;font-weight:700;padding:.35rem 0}.resolution-group .resolution-list{margin:.2rem 0 .4rem}
+.resolution-actions{position:sticky;bottom:-22px;margin:0 -22px -22px;padding:12px 22px;background:inherit;border-top:1px solid rgba(120,140,160,.35)}
 </style>
 <style id="market-office-ui">/* Contextual desks use the game's type, controls and bank accent. */
 .market-workbench{grid-template-columns:minmax(0,1.12fr) minmax(430px,1fr);align-items:start}
@@ -1036,7 +1043,7 @@ body.game-interface-active .shell>.mast{display:none}
   <section id="gameOver" class="panel hidden"><span class="small muted">FINAL MARKET RANKING</span><div id="winnerText" style="font-size:1.22rem;font-weight:bold"></div><div id="endingNote" class="small muted"></div><div class="rule"></div><div id="finalCards" class="final-grid"></div><div class="rule"></div><div class="row"><button id="rematchBtn" class="btn primary">[ REQUEST REMATCH ]</button><button id="closeGameBtn" class="btn danger">[ CLOSE COMMAND CENTER ]</button><span id="rematchStatus" class="small muted"></span></div></section>
   <div class="footer">BRANCH WARS // OPEN-ENDED MARKET WAR // FICTIONAL STRATEGY SIMULATOR // DO NOT ENTER CUSTOMER INFORMATION</div>
 </div>
-<div id="resolutionScreen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="resolutionTitle"><div class="resolution-card"><span class="kicker">MARKET SIMULATION COMPLETE</span><h2 id="resolutionTitle" tabindex="-1"></h2><div class="small muted">Both institutions executed simultaneously.</div><ul id="resolutionList" class="resolution-list"></ul><button id="resolutionContinue" class="btn primary">[ REVIEW NEW MARKET ]</button></div></div>
+<div id="resolutionScreen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="resolutionTitle"><div class="resolution-card"><span class="kicker">MARKET SIMULATION COMPLETE</span><h2 id="resolutionTitle" tabindex="-1"></h2><div class="small muted">Both institutions executed simultaneously.</div><div id="resolutionSummary"></div><ul id="resolutionList" class="resolution-list"></ul><div class="resolution-actions"><button id="resolutionContinue" class="btn primary">[ CONTINUE ]</button></div></div></div>
 <div id="privacyScreen" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="privacyTitle" aria-describedby="privacyText"><div class="privacy-card"><div class="kicker">CONFIDENTIAL HANDOFF</div><h2 id="privacyTitle"></h2><p id="privacyText"></p><button id="privacyContinue" class="btn primary">[ I AM THE CORRECT PLAYER ]</button></div></div>
 <div id="toast" class="toast hidden"></div>
 <dialog id="featureSelectionDialog" class="feature-dialog hidden" aria-labelledby="featureSelectionTitle" aria-describedby="featureSelectionExplanation">
@@ -26349,7 +26356,47 @@ function initiativeFeedbackLines(v){
   row.status==='unknown'?[`Your submitted ${row.name}: the start outcome cannot be confirmed from available history. Check your bank before selecting it again; no cost conclusion is available.`]:[]);
 }
 function resolutionDisplayLines(v){return [...(v.resolution||[]),...initiativeFeedbackLines(v)]}
-function renderHistory(v){const lines=resolutionDisplayLines(v);$('#lastResolution').innerHTML=lines.length?lines.map((x,i)=>`<div class="history-item">${announcementResolutionMarkup(v,x,i)}</div>`).join(''):'<span class="small muted">The opening market is paused. Configure your institution and mark Ready.</span>'}
+// Display wording for saved result lines; the recorded log is unchanged. Money
+// signs follow the game format, months replace cycles and turns, and the
+// production figure is not called operating profit (that is recorded later,
+// after head-office costs, and is the figure This month shows).
+function resolutionReadable(text){
+ const note=' Production profit excludes separately reported head-office department costs.';
+ let line=String(text).replace(/\$-(?=\d)/g,'−$');
+ if(line.includes(note))line=line.replace(note,'').replace('operating profit ','production profit (before head-office costs) ');
+ return line.replace(/\/turn\b/g,'/month').replace(/\bnext cycle\b/g,'next month').replace(/\bcycle (\d+)/g,'month $1');
+}
+function resolutionLineMarkup(v,text,index){
+ const markup=announcementResolutionMarkup(v,text,index);
+ return markup===esc(text)?esc(resolutionReadable(text)):markup;
+}
+// Own-bank headline figures for the month just resolved, from the same records
+// as This month and the scoreboard.
+function resolutionSummaryMarkup(v){
+ if(!v.me?.stats)return '';
+ const cycle=v.gameOver?v.cycle:v.cycle-1,report=v.me.operatingReport,before=(v.trend||[]).find(t=>t.cycle===cycle-1);
+ const change=(now,old)=>Number.isFinite(old)?(now>=old?'+':'')+money(now-old)+' this month':'';
+ const items=[['Operating profit',report?.cycle===cycle?overviewDollars(report.profit):'Unavailable','After all monthly costs'],
+  ['Deposits',money(v.me.stats.deposits),change(v.me.stats.deposits,before?.meDeposits)],
+  ['Loans',money(v.me.stats.loans),change(v.me.stats.loans,before?.meLoans)],
+  ['Capital ratio',Number(v.me.capitalRatio).toFixed(1)+'%',v.me.capitalTier?.short||''],
+  ['Enterprise value',Number(v.me.score).toFixed(1),v.rival?'Rival '+Number(v.rival.score).toFixed(1):'']];
+ return '<dl class="resolution-summary">'+items.map(([label,value,note])=>`<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd>${note?`<small>${esc(note)}</small>`:''}</div>`).join('')+'</dl>';
+}
+// Lines grouped by who they concern. Announcements and your bank stay open;
+// one group needs no headings.
+function resolutionListMarkup(v,lines){
+ const groups=[['Announcements',true,[]],['Your bank',true,[]],[v.rival?.name||'Rival bank',false,[]],['Market & economy',false,[]]];
+ lines.forEach((text,index)=>{
+  const markup=resolutionLineMarkup(v,text,index),announcement=markup!==esc(resolutionReadable(text));
+  const group=announcement?0:v.me&&(text.startsWith(v.me.name)||text.startsWith('Your '))?1:v.rival&&text.startsWith(v.rival.name)?2:3;
+  groups[group][2].push(`<li>${markup}</li>`);
+ });
+ const used=groups.filter(g=>g[2].length);
+ if(used.length<2)return used.map(g=>g[2].join('')).join('');
+ return used.map(([title,open,items])=>`<li class="resolution-group"><details${open?' open':''}><summary>${esc(title)} · ${items.length}</summary><ul class="resolution-list">${items.join('')}</ul></details></li>`).join('');
+}
+function renderHistory(v){const lines=resolutionDisplayLines(v);$('#lastResolution').innerHTML=lines.length?lines.map((x,i)=>`<div class="history-item">${resolutionLineMarkup(v,x,i)}</div>`).join(''):'<span class="small muted">The opening market is paused. Configure your institution and mark Ready.</span>'}
 let gameOverlayReturnFocus = null;
 function openGameOverlay(id,buttonId) {
  if(typeof closeGameHelp==='function')closeGameHelp(false);
@@ -26369,10 +26416,12 @@ function closeGameOverlay(id) {
  gameOverlayReturnFocus=null;
 }
 function gameOverlayKey(event) {
- const button=!$('#privacyScreen').classList.contains('hidden')?$('#privacyContinue'):!$('#resolutionScreen').classList.contains('hidden')?$('#resolutionContinue'):null;
+ const privacy=!$('#privacyScreen').classList.contains('hidden'),button=privacy?$('#privacyContinue'):!$('#resolutionScreen').classList.contains('hidden')?$('#resolutionContinue'):null;
  if(button&&event.key==='Tab'){event.preventDefault();button.focus()}
+ // Escape closes results like Continue. The privacy handoff needs a deliberate click.
+ if(button&&!privacy&&event.key==='Escape'){event.preventDefault();button.click()}
 }
-function maybeResolution(v){if(v.resolutionId>lastResolutionId&&v.resolution.length){lastResolutionId=v.resolutionId;$('#resolutionTitle').textContent=`CYCLE ${v.gameOver?v.cycle:v.cycle-1} RESULTS`;$('#resolutionList').innerHTML=resolutionDisplayLines(v).map((x,i)=>`<li>${announcementResolutionMarkup(v,x,i)}</li>`).join('');openGameOverlay('#resolutionScreen','#resolutionTitle')}}
+function maybeResolution(v){if(v.resolutionId>lastResolutionId&&v.resolution.length){lastResolutionId=v.resolutionId;$('#resolutionTitle').textContent=`MONTH ${v.gameOver?v.cycle:v.cycle-1} RESULTS`;$('#resolutionSummary').innerHTML=resolutionSummaryMarkup(v);$('#resolutionList').innerHTML=resolutionListMarkup(v,resolutionDisplayLines(v));$('#resolutionContinue').textContent=v.gameOver?'[ SEE FINAL STANDINGS ]':`[ CONTINUE TO MONTH ${v.cycle} ]`;openGameOverlay('#resolutionScreen','#resolutionTitle')}}
 function showPrivacy(nextSeat,title,text){privacyNext=()=>{seat=nextSeat;draft=null;draftOwner='';lastCycle=0;closeGameOverlay('#privacyScreen');render()};$('#privacyTitle').textContent=title;$('#privacyText').textContent=text;openGameOverlay('#privacyScreen','#privacyContinue')}
 function validateFacilitySubmission(v,plan){
  // A disabled button is not a submission boundary. Reuse the same pure engine
@@ -26801,7 +26850,7 @@ function renderInterfaceMonth(v,route,mount,review,f){
 }
 function interfaceEventMarkup(v,text,index){
  const bank=[v.me,v.rival].find(p=>(p.sponsorshipEvents||[]).some(e=>e.text===text));
- if(!bank)return announcementResolutionMarkup(v,text,index);
+ if(!bank)return resolutionLineMarkup(v,text,index);
  const event=bank.sponsorshipEvents.find(e=>e.text===text);
  return '<div class="brand-sponsor-event">'+brandCampaignLogo(event.package)+'<div>'+bankIdentityMarkup(bank,{showName:true})+'<p>'+esc(text)+'</p></div></div>';
 }
@@ -28137,7 +28186,7 @@ function ipsSpendingLimitMarkup(v,q){
 }
 function ipsReportHistory(v){
  const rows=E.IncomeReview.history(v),text='<p>Retained owner actuals only. Forecasts are excluded and missing historical records remain unavailable.</p>'+ipsTable(['Month','Loan income','Credit losses','Business / merchant income','Service contract fees','Net operating principal change'],rows.map(p=>[p.cycle,...['loanIncome','chargeoff','commercialIncome','contractFees','loanGrowth'].map(k=>Number.isFinite(p[k])?ipsMoney(p[k]):'Unavailable')]));
- return text+'<h3>Latest resolution</h3>'+(resolutionDisplayLines(v).length?'<ol class="ips-events">'+resolutionDisplayLines(v).map((line,i)=>'<li>'+announcementResolutionMarkup(v,line,i)+'</li>').join('')+'</ol>':'<p>No completed resolution yet.</p>')+'<h3>Retained campaign log</h3><ol class="ips-events">'+(v.log||[]).map(x=>'<li><b>Month '+x.cycle+' · '+esc(x.kind)+'</b> '+esc(x.text)+'</li>').join('')+'</ol>';
+ return text+'<h3>Latest resolution</h3>'+(resolutionDisplayLines(v).length?'<ol class="ips-events">'+resolutionDisplayLines(v).map((line,i)=>'<li>'+resolutionLineMarkup(v,line,i)+'</li>').join('')+'</ol>':'<p>No completed resolution yet.</p>')+'<h3>Retained campaign log</h3><ol class="ips-events">'+(v.log||[]).map(x=>'<li><b>Month '+x.cycle+' · '+esc(x.kind)+'</b> '+esc(x.text)+'</li>').join('')+'</ol>';
 }
 function ipsReportPortfolios(v){
  let text='<h3>Deposits</h3>';const deposits=E.depositSummary(v.me,v.economy?{economy:v.economy}:null);

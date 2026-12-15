@@ -302,7 +302,7 @@ function ipsSpendingLimitMarkup(v,q){
 }
 function ipsReportHistory(v){
  const rows=E.IncomeReview.history(v),text='<p>Retained owner actuals only. Forecasts are excluded and missing historical records remain unavailable.</p>'+ipsTable(['Month','Loan income','Credit losses','Business / merchant income','Service contract fees','Net operating principal change'],rows.map(p=>[p.cycle,...['loanIncome','chargeoff','commercialIncome','contractFees','loanGrowth'].map(k=>Number.isFinite(p[k])?ipsMoney(p[k]):'Unavailable')]));
- return text+'<h3>Latest resolution</h3>'+(resolutionDisplayLines(v).length?'<ol class="ips-events">'+resolutionDisplayLines(v).map((line,i)=>'<li>'+announcementResolutionMarkup(v,line,i)+'</li>').join('')+'</ol>':'<p>No completed resolution yet.</p>')+'<h3>Retained campaign log</h3><ol class="ips-events">'+(v.log||[]).map(x=>'<li><b>Month '+x.cycle+' · '+esc(x.kind)+'</b> '+esc(x.text)+'</li>').join('')+'</ol>';
+ return text+'<h3>Latest resolution</h3>'+(resolutionDisplayLines(v).length?'<ol class="ips-events">'+resolutionDisplayLines(v).map((line,i)=>'<li>'+resolutionLineMarkup(v,line,i)+'</li>').join('')+'</ol>':'<p>No completed resolution yet.</p>')+'<h3>Retained campaign log</h3><ol class="ips-events">'+(v.log||[]).map(x=>'<li><b>Month '+x.cycle+' · '+esc(x.kind)+'</b> '+esc(x.text)+'</li>').join('')+'</ol>';
 }
 function ipsReportPortfolios(v){
  let text='<h3>Deposits</h3>';const deposits=E.depositSummary(v.me,v.economy?{economy:v.economy}:null);

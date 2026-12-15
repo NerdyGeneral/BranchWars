@@ -229,7 +229,7 @@ function renderInterfaceMonth(v,route,mount,review,f){
 }
 function interfaceEventMarkup(v,text,index){
  const bank=[v.me,v.rival].find(p=>(p.sponsorshipEvents||[]).some(e=>e.text===text));
- if(!bank)return announcementResolutionMarkup(v,text,index);
+ if(!bank)return resolutionLineMarkup(v,text,index);
  const event=bank.sponsorshipEvents.find(e=>e.text===text);
  return '<div class="brand-sponsor-event">'+brandCampaignLogo(event.package)+'<div>'+bankIdentityMarkup(bank,{showName:true})+'<p>'+esc(text)+'</p></div></div>';
 }

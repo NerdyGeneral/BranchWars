@@ -47,7 +47,47 @@ function initiativeFeedbackLines(v){
   row.status==='unknown'?[`Your submitted ${row.name}: the start outcome cannot be confirmed from available history. Check your bank before selecting it again; no cost conclusion is available.`]:[]);
 }
 function resolutionDisplayLines(v){return [...(v.resolution||[]),...initiativeFeedbackLines(v)]}
-function renderHistory(v){const lines=resolutionDisplayLines(v);$('#lastResolution').innerHTML=lines.length?lines.map((x,i)=>`<div class="history-item">${announcementResolutionMarkup(v,x,i)}</div>`).join(''):'<span class="small muted">The opening market is paused. Configure your institution and mark Ready.</span>'}
+// Display wording for saved result lines; the recorded log is unchanged. Money
+// signs follow the game format, months replace cycles and turns, and the
+// production figure is not called operating profit (that is recorded later,
+// after head-office costs, and is the figure This month shows).
+function resolutionReadable(text){
+ const note=' Production profit excludes separately reported head-office department costs.';
+ let line=String(text).replace(/\$-(?=\d)/g,'−$');
+ if(line.includes(note))line=line.replace(note,'').replace('operating profit ','production profit (before head-office costs) ');
+ return line.replace(/\/turn\b/g,'/month').replace(/\bnext cycle\b/g,'next month').replace(/\bcycle (\d+)/g,'month $1');
+}
+function resolutionLineMarkup(v,text,index){
+ const markup=announcementResolutionMarkup(v,text,index);
+ return markup===esc(text)?esc(resolutionReadable(text)):markup;
+}
+// Own-bank headline figures for the month just resolved, from the same records
+// as This month and the scoreboard.
+function resolutionSummaryMarkup(v){
+ if(!v.me?.stats)return '';
+ const cycle=v.gameOver?v.cycle:v.cycle-1,report=v.me.operatingReport,before=(v.trend||[]).find(t=>t.cycle===cycle-1);
+ const change=(now,old)=>Number.isFinite(old)?(now>=old?'+':'')+money(now-old)+' this month':'';
+ const items=[['Operating profit',report?.cycle===cycle?overviewDollars(report.profit):'Unavailable','After all monthly costs'],
+  ['Deposits',money(v.me.stats.deposits),change(v.me.stats.deposits,before?.meDeposits)],
+  ['Loans',money(v.me.stats.loans),change(v.me.stats.loans,before?.meLoans)],
+  ['Capital ratio',Number(v.me.capitalRatio).toFixed(1)+'%',v.me.capitalTier?.short||''],
+  ['Enterprise value',Number(v.me.score).toFixed(1),v.rival?'Rival '+Number(v.rival.score).toFixed(1):'']];
+ return '<dl class="resolution-summary">'+items.map(([label,value,note])=>`<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd>${note?`<small>${esc(note)}</small>`:''}</div>`).join('')+'</dl>';
+}
+// Lines grouped by who they concern. Announcements and your bank stay open;
+// one group needs no headings.
+function resolutionListMarkup(v,lines){
+ const groups=[['Announcements',true,[]],['Your bank',true,[]],[v.rival?.name||'Rival bank',false,[]],['Market & economy',false,[]]];
+ lines.forEach((text,index)=>{
+  const markup=resolutionLineMarkup(v,text,index),announcement=markup!==esc(resolutionReadable(text));
+  const group=announcement?0:v.me&&(text.startsWith(v.me.name)||text.startsWith('Your '))?1:v.rival&&text.startsWith(v.rival.name)?2:3;
+  groups[group][2].push(`<li>${markup}</li>`);
+ });
+ const used=groups.filter(g=>g[2].length);
+ if(used.length<2)return used.map(g=>g[2].join('')).join('');
+ return used.map(([title,open,items])=>`<li class="resolution-group"><details${open?' open':''}><summary>${esc(title)} · ${items.length}</summary><ul class="resolution-list">${items.join('')}</ul></details></li>`).join('');
+}
+function renderHistory(v){const lines=resolutionDisplayLines(v);$('#lastResolution').innerHTML=lines.length?lines.map((x,i)=>`<div class="history-item">${resolutionLineMarkup(v,x,i)}</div>`).join(''):'<span class="small muted">The opening market is paused. Configure your institution and mark Ready.</span>'}
 let gameOverlayReturnFocus = null;
 function openGameOverlay(id,buttonId) {
  if(typeof closeGameHelp==='function')closeGameHelp(false);
@@ -67,10 +107,12 @@ function closeGameOverlay(id) {
  gameOverlayReturnFocus=null;
 }
 function gameOverlayKey(event) {
- const button=!$('#privacyScreen').classList.contains('hidden')?$('#privacyContinue'):!$('#resolutionScreen').classList.contains('hidden')?$('#resolutionContinue'):null;
+ const privacy=!$('#privacyScreen').classList.contains('hidden'),button=privacy?$('#privacyContinue'):!$('#resolutionScreen').classList.contains('hidden')?$('#resolutionContinue'):null;
  if(button&&event.key==='Tab'){event.preventDefault();button.focus()}
+ // Escape closes results like Continue. The privacy handoff needs a deliberate click.
+ if(button&&!privacy&&event.key==='Escape'){event.preventDefault();button.click()}
 }
-function maybeResolution(v){if(v.resolutionId>lastResolutionId&&v.resolution.length){lastResolutionId=v.resolutionId;$('#resolutionTitle').textContent=`CYCLE ${v.gameOver?v.cycle:v.cycle-1} RESULTS`;$('#resolutionList').innerHTML=resolutionDisplayLines(v).map((x,i)=>`<li>${announcementResolutionMarkup(v,x,i)}</li>`).join('');openGameOverlay('#resolutionScreen','#resolutionTitle')}}
+function maybeResolution(v){if(v.resolutionId>lastResolutionId&&v.resolution.length){lastResolutionId=v.resolutionId;$('#resolutionTitle').textContent=`MONTH ${v.gameOver?v.cycle:v.cycle-1} RESULTS`;$('#resolutionSummary').innerHTML=resolutionSummaryMarkup(v);$('#resolutionList').innerHTML=resolutionListMarkup(v,resolutionDisplayLines(v));$('#resolutionContinue').textContent=v.gameOver?'[ SEE FINAL STANDINGS ]':`[ CONTINUE TO MONTH ${v.cycle} ]`;openGameOverlay('#resolutionScreen','#resolutionTitle')}}
 function showPrivacy(nextSeat,title,text){privacyNext=()=>{seat=nextSeat;draft=null;draftOwner='';lastCycle=0;closeGameOverlay('#privacyScreen');render()};$('#privacyTitle').textContent=title;$('#privacyText').textContent=text;openGameOverlay('#privacyScreen','#privacyContinue')}
 function validateFacilitySubmission(v,plan){
  // A disabled button is not a submission boundary. Reuse the same pure engine
