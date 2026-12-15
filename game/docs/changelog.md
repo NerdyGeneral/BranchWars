@@ -1,5 +1,78 @@
 # Changelog
 
+## Online Game — play over the internet without port forwarding
+
+- New start-screen mode **Online Game**, listed first among the multiplayer
+  options. The host presses *Host game*; the game appears under *Open games*
+  for every player using the same build, and a friend presses *Join*. An
+  *Unlisted* game is hidden from the list and joined with an eight-character
+  room code (`ABCD-EFGH`). Both then pass through the existing shared lobby,
+  feature handshake, state sync, plans, recall and rematch.
+- Transport: public relay servers over secure WebSockets, used as a dumb
+  message board. Both browsers only make outbound connections, so no port
+  forwarding, NAT traversal or WebRTC is involved. Five default relays, a
+  validated custom relay list under *Relay servers (advanced)*, and a truthful
+  "3 of 5 relay servers connected" status.
+- All room traffic is end-to-end encrypted (x-only ECDH on secp256k1, HKDF,
+  AES-256-GCM with a random IV and an AAD binding version, room, sender,
+  recipient and sequence), gzip-compressed when the browser offers it, chunked
+  and delivered in order exactly once over a reliable channel with
+  acknowledgements and retransmission. Decrypted messages still go through the
+  normal `handleMessage` validation. Listings are public signed events with an
+  expiry; unlisted listings are encrypted with a key derived from the room code.
+- Seats: the first valid join takes the seat; later players are told "That game
+  already has two players." A player who reloads the page presses *Rejoin game*
+  in the same browser tab (the room key lives in sessionStorage only, never in a
+  save). A host reload keeps the seat reserved and knocks the rival back in. The
+  host's *Reopen seat* is the only way for a different player to take a seat; the
+  running campaign then returns to the shared lobby as a resumed save. A rival who
+  leaves the lobby reopens the seat automatically.
+- Clock skew is detected from relay refusals and reported as a plain request to
+  correct the computer's date and time. Unsupported browsers get a plain message.
+- Online rooms reuse the existing relayed `lan` campaign mode (host autosave,
+  rematch, Continue). No engine or content change; no save-version change.
+- Tests: `online_crypto`, `online_relay`, `online_directory`, `online_room`,
+  `online_integration` and `online_play` (the interface wiring end to end over an
+  in-memory relay network), all in the fast gate.
+- Hardening after review:
+  - Unlisted rooms bind the join handshake to the room code, so a watcher who
+    copies the host key and room id from a sealed listing cannot take the seat.
+    A code lookup only trusts listings that prove the code (sealed content, or
+    an HMAC proof tag bound to the author's key and room on listed rooms), so a
+    copied code tag cannot redirect a player to an impostor; a code topic
+    stuffed with junk only delays the lookup until the host's next refresh.
+  - Join requests carry a 16-bit proof of work bound to the joiner's key, the
+    host and the room (paid once per key, in slices); the host rejects junk with
+    one hash before any key agreement, and the budget for new keys was raised.
+  - A seat is only offered until the joiner's first channel packet arrives: a
+    lost answer, a cancelled join or a joiner who gives up no longer leaves a
+    ghost seat and a withdrawn listing. Several offers may be outstanding; the
+    first to confirm wins and the others are told the room is full.
+  - Clock: short-lived room events are stamped slightly ahead and a learned
+    correction follows relay refusals, so a clock a minute or two slow still
+    plays; only a hopeless clock is reported. Other people's listings no longer
+    raise the clock warning.
+  - A reloaded host knocks again whenever it hears the rival's old channel, and
+    keeps knocking once a minute while the rival is away. A plan marked Ready
+    while the channel was being renewed is sent again automatically.
+  - Relay sockets that stay open but stop answering are detected (unanswered
+    keepalive lookup or publishes) and reconnected. Inbound budgets are charged
+    only after the subscription filter, and the seated rival has its own budget.
+  - The public list ranks and ages games by when this computer saw them, so
+    future-dated listings gain nothing; a burst of new keys cannot evict games
+    already tracked. Each row shows a short ID that the host's desk repeats.
+  - Interface: join failures appear in the Online panel and are scrolled into
+    view; a waiting join shows its attempts; a game that did not answer loses its
+    Join button until its host refreshes; the list no longer rebuilds every 15 s
+    (focus stays put, ages tick in place, counts are announced separately);
+    "Cannot reach any relay server" replaces an endless "Connecting"; the host
+    desk says "Opening your game" until the listing is accepted; the bank preview
+    follows the Online panel's name; closing the page (pagehide) withdraws a
+    waiting listing; the privacy note mentions that relays see internet
+    addresses.
+  - Without compression, messages up to the 4 MiB limit now arrive (the
+    receiver applied the 2 MiB compressed limit to uncompressed bodies).
+
 ## Local V3.1 candidate — technically verified, not published
 
 ### Group8 accounting book version4 — premises capitalised
