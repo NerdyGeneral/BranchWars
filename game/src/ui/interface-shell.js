@@ -6,8 +6,9 @@ const interfacePanelHomes=new Map();
 let interfaceHeaderObserver=null;
 let interfaceTickerPaused=false;
 function interfaceHeaderSpacing(){
- const header=$('#interfaceHeader'),measure=()=>{const height=header?.getBoundingClientRect?.().height;if(Number.isFinite(height))document.documentElement?.style?.setProperty('--interface-header-height',height+'px');};
- measure();if(!interfaceHeaderObserver&&typeof ResizeObserver==='function'&&header){interfaceHeaderObserver=new ResizeObserver(measure);interfaceHeaderObserver.observe(header);}
+ // The header only stays pinned on roomy screens (interface-shell.css); when it scrolls away, nothing needs clearing.
+ const header=$('#interfaceHeader'),measure=()=>{const height=header?.getBoundingClientRect?.().height,pinned=typeof getComputedStyle!=='function'||getComputedStyle(header).position==='sticky';if(Number.isFinite(height))document.documentElement?.style?.setProperty('--interface-header-height',(pinned?height:0)+'px');};
+ measure();if(!interfaceHeaderObserver&&typeof ResizeObserver==='function'&&header){interfaceHeaderObserver=new ResizeObserver(measure);interfaceHeaderObserver.observe(header);window.addEventListener?.('resize',measure);}
 }
 function expandedInterfaceEnabled(v){return !!(v?.me?.financialGroup||v?.financialGroupVersion);}
 function interfaceToken(v=currentView()){
@@ -83,21 +84,31 @@ function openInterfaceWorkspace(workspace,viewKey,context={}){
  // typed route directly; no hidden desk is opened to manufacture another view.
  workspaceTab={month:'overview',markets:'markets',banking:'products',people:'workforce',strategy:'strategy',group:'group',reports:'intelligence',review:'overview',utilities:'overview'}[workspace];
  renderExpandedInterface(v);
- const destination=$('#interface'+workspace[0].toUpperCase()+workspace.slice(1))?.querySelector?.('h1');
+ // Every workspace renders an h1; the breadcrumb is the fallback so focus never drops to <body>.
+ const destination=$('#interface'+workspace[0].toUpperCase()+workspace.slice(1))?.querySelector?.('h1')||$('#interfaceLocation');
  destination?.setAttribute?.('tabindex','-1');destination?.focus?.({preventScroll:true});destination?.scrollIntoView?.({block:'start',behavior:'instant'});
  return true;
 }
 function interfaceNavigate(item,{remember=true}={}){
  const v=currentView();if(!v||!expandedInterfaceEnabled(v))return false;
  interfaceIdentity(v);
- if(remember){interfaceState.trail.push({route:JSON.parse(JSON.stringify(interfaceState.route)),token:interfaceToken(v),label:$('#interfaceLocation')?.textContent||'previous task',scrollY:window.scrollY,focusId:document.activeElement?.id||null});if(interfaceState.trail.length>12)interfaceState.trail.shift();}
+ if(remember){const origin=document.activeElement,crumbs=[...($('#interfaceLocation')?.children||[])].filter(x=>!x.classList?.contains('interface-crumb-separator')).map(x=>x.textContent).filter(Boolean);interfaceState.trail.push({route:JSON.parse(JSON.stringify(interfaceState.route)),token:interfaceToken(v),label:crumbs.join(' › ')||'previous task',scrollY:window.scrollY,focusId:origin?.id||null,origin:origin&&origin!==document.body&&typeof CSS!=='undefined'?{selector:logicalControlSelector(origin),text:origin.textContent?.trim()||''}:null});if(interfaceState.trail.length>12)interfaceState.trail.shift();}
  const next=interfaceLegacyRoute(item.tab||'overview',item);
  return openInterfaceWorkspace(next.workspace,next.view,next.context);
 }
 function interfaceReturn(){
  const frame=interfaceState.trail.at(-1);if(!frame||!interfaceCurrent(frame.token,false)){interfaceState.trail=[];renderExpandedInterface(currentView());return false;}
  interfaceState.trail.pop();openInterfaceWorkspace(frame.route.workspace,frame.route.view,frame.route.context);
- requestAnimationFrame(()=>{if(!interfaceCurrent(frame.token,false))return;if(frame.focusId)$('#'+frame.focusId)?.focus?.({preventScroll:true});window.scrollTo?.({top:frame.scrollY,behavior:'auto'});});return true;
+ requestAnimationFrame(()=>{if(!interfaceCurrent(frame.token,false))return;window.scrollTo?.({top:frame.scrollY,behavior:'auto'});interfaceReturnFocus(frame);});return true;
+}
+// Put focus back on the control that started the detour. If it no longer exists,
+// use the first heading in the restored view rather than one scrolled out of sight.
+function interfaceReturnFocus(frame){
+ const byId=frame.focusId&&$('#'+frame.focusId),matches=!byId&&frame.origin?.selector?[...(document.querySelectorAll?.(frame.origin.selector)||[])].filter(el=>el.offsetParent!==null):[];
+ const origin=byId||matches.find(el=>el.textContent?.trim()===frame.origin.text)||matches[0];
+ if(origin){origin.focus?.({preventScroll:true});return;}
+ const heading=[...($('.interface-main')?.querySelectorAll?.('h1,h2,h3')||[])].find(h=>{const r=h.getBoundingClientRect?.();return r&&r.height>0&&r.top>=0&&r.top<window.innerHeight;});
+ if(heading){heading.setAttribute('tabindex','-1');heading.focus?.({preventScroll:true});}
 }
 function renderExpandedGame(v){
  if(v.gameOver){renderFinal(v);maybeResolution(v);return;}
@@ -118,7 +129,7 @@ function renderExpandedInterface(v,review){
   $('#interfaceHeader').innerHTML='<div class="interface-bank"><div class="interface-bank-mark">'+bankIdentityMarkup(v.me,{size:'small',showName:false})+'</div><div><span class="interface-eyebrow">Your institution</span><strong>'+esc(v.me.name)+'</strong><span>Month '+v.cycle+' · '+esc(E.SCOPES[v.scope]?.name||v.scope)+'</span></div></div><div class="interface-money"><div class="interface-spend"><span>Available to spend</span><strong class="'+(f.room<0?'bad':'')+'">'+overviewDollars(f.room)+'</strong><button type="button" class="interface-text-button" data-interface-budget>How this is calculated</button></div>'+[['Deposits',v.me.stats?.deposits,'Customer balances'],['Loans',v.me.stats?.loans,'Outstanding book']].map(([label,n,note])=>'<div><span>'+label+'</span><strong'+(Number.isFinite(n)?' title="'+overviewDollars(n)+'">'+money(n):'>Unavailable')+'</strong><small>'+note+'</small></div>').join('')+'<div><span>Planned commitments</span><strong>'+overviewDollars(committed)+'</strong><small>Bank instructions</small></div><div><span>Bank cash</span><strong>'+overviewDollars(f.cash)+'</strong><small>'+(decisionCash?'Executive call '+overviewDollars(decisionCash):'Current balance')+'</small></div><div><span>Capital ratio</span><strong>'+ (Number.isFinite(v.me.capitalRatio)?v.me.capitalRatio.toFixed(1)+'%':'Unavailable')+'</strong><small>'+esc(v.me.capitalTier?.short||'')+'</small></div></div><button type="button" class="btn primary interface-review-button" data-interface-review>Review month <span>'+rows.length+'</span></button>';
   $('#interfaceSession').innerHTML='<div class="interface-session-bank">'+bankIdentityMarkup(v.rival,{seat:1,size:'small',showName:false})+'<span><b>'+esc(v.rival.name)+'</b><small>Rival · '+(v.rival.submitted?'Ready':'Planning')+'</small></span></div><span class="interface-owner-status">'+(v.me.submitted?'Your plan is ready':v.gameOver?'Campaign ended':'Your plan is editable')+'</span><div id="interfaceLinkMount"></div>';
   interfaceMountPanel('linkState','interfaceLinkMount');
-  $('#interfaceNavigation').innerHTML=INTERFACE_WORKSPACES.map(([key,label,no])=>'<button type="button" data-interface-workspace="'+key+'" aria-current="'+(route.workspace===key?'page':'false')+'"><span>'+no+'</span>'+label+'</button>').join('')+'<div class="interface-nav-secondary"><button type="button" data-interface-workspace="reports" aria-current="'+(route.workspace==='reports'?'page':'false')+'">Reports</button><button type="button" data-interface-workspace="utilities" aria-current="'+(route.workspace==='utilities'?'page':'false')+'">Save &amp; help</button><button type="button" id="interfaceHelpButton" aria-haspopup="dialog">Help &amp; find controls</button></div>';
+  $('#interfaceNavigation').innerHTML=INTERFACE_WORKSPACES.map(([key,label,no])=>'<button type="button" data-interface-workspace="'+key+'" aria-current="'+(route.workspace===key?'page':'false')+'"><span aria-hidden="true">'+no+'</span>'+label+'</button>').join('')+'<div class="interface-nav-secondary"><button type="button" data-interface-workspace="reports" aria-current="'+(route.workspace==='reports'?'page':'false')+'">Reports</button><button type="button" data-interface-workspace="utilities" aria-current="'+(route.workspace==='utilities'?'page':'false')+'">Save &amp; help</button><button type="button" id="interfaceHelpButton" aria-haspopup="dialog">Help &amp; find controls</button></div>';
   const frame=interfaceState.trail.at(-1);$('#interfaceReturnBar').innerHTML=frame&&interfaceCurrent(frame.token,false)?'<button type="button" class="interface-text-button" id="interfaceBack">← Return to '+esc(frame.label)+'</button>':'';
   const title=INTERFACE_WORKSPACES.find(x=>x[0]===route.workspace)?.[1]||({reports:'Reports',review:'Review month',utilities:'Save & help'})[route.workspace];interfaceSetLocation([title]);
   for(const key of ['month','markets','banking','people','strategy','group','reports','review','utilities']){
@@ -167,7 +178,7 @@ function bindInterfaceDecision(v){
  $('#interfaceDecisionAdd')?.addEventListener('click',()=>{if(!fresh()||!['a','b'].includes(state.value))return;draft.decision=state.value;state.dirty=false;state.stamp=JSON.stringify(draft.decision);renderReady(currentView());$('#interfaceDecisionAdd')?.focus?.({preventScroll:true});});
  $('#interfaceDecisionDiscard')?.addEventListener('click',()=>{if(!fresh())return;interfaceState.decision=null;renderExpandedInterface(currentView());$('#interfaceDecisionAdd')?.focus?.({preventScroll:true});});
 }
-function interfaceIssueList(items,kind){return items.length?'<ul class="interface-issue-list">'+items.map((item,index)=>'<li><div><b>'+esc(item.title)+'</b><p>'+esc(item.text)+'</p>'+(item.links?.length?'<p class="interface-issue-links">'+item.links.map((link,j)=>'<button type="button" class="interface-text-button" data-interface-issue="'+kind+':'+index+':'+j+'">'+esc(link.label)+' →</button>').join('')+'</p>':'')+'</div><button type="button" class="btn" data-interface-issue="'+kind+':'+index+'">Open</button></li>').join('')+'</ul>':'<p class="small">'+(kind==='blockers'?'Required decisions complete.':'No listed warnings.')+'</p>';}
+function interfaceIssueList(items,kind){return items.length?'<ul class="interface-issue-list">'+items.map((item,index)=>'<li><div><b>'+esc(item.title)+'</b><p>'+esc(item.text)+'</p>'+(item.links?.length?'<p class="interface-issue-links">'+item.links.map((link,j)=>'<button type="button" class="interface-text-button" data-interface-issue="'+kind+':'+index+':'+j+'">'+esc(link.label)+' →</button>').join('')+'</p>':'')+'</div><button type="button" class="btn" data-interface-issue="'+kind+':'+index+'" aria-label="Open: '+esc(item.title)+'">Open</button></li>').join('')+'</ul>':'<p class="small">'+(kind==='blockers'?'Required decisions complete.':'No listed warnings.')+'</p>';}
 // An issue button opens the issue itself, or one of its listed editors.
 function interfaceIssueRoute(lists,key){const [kind,index,link]=key.split(':'),item=lists[kind]?.[Number(index)];return link===undefined?item:item?.links?.[Number(link)];}
 // Cosmetic market quotes and chart coordinates use only the public score view.

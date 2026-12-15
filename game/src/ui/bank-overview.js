@@ -16,14 +16,17 @@ function bankFinancialOverview(v,review){
 }
 function bankAttentionItems(v,review,financial){
  const p=v.me,rows=[],add=(id,kind,title,text,tab,target,extra={})=>rows.push({id,kind,title,text,tab,target,...extra});
- for(const row of review.warnings)add(row.id,'watch',row.title,row.text,row.tab,row.target,{desk:row.desk,peopleDesk:row.peopleDesk,workspace:row.workspace,view:row.view,context:row.context,functionId:row.functionId,officeId:row.officeId});
  // Below 4% capital the bank is on the way to receivership. These rows are
  // marked urgent, lead the list and link to the tools that can raise capital.
  const urgent=['critical','failing'].includes(p.capitalTier?.key),recovery={workspace:'banking',view:'treasury',context:{objectId:'recovery'}};
  const remedies=[{label:'Compare recovery choices',...recovery},...(p.expandedBusinessVersion===1?[{label:'Raise parent capital',workspace:'group',view:'ownership',context:{}}]:[]),...(p.financialGroup?[{label:'Invest parent cash in the bank',workspace:'group',view:'parent',context:{}}]:[])];
  const names=remedies.map(x=>x.label.toLowerCase()),remedyText=' Ways to raise capital: '+(names.length>1?names.slice(0,-1).join(', ')+' or '+names.at(-1):names[0])+'.';
- if(p.capitalTier?.key!=='strong'&&p.capitalTier)add('capital','watch',p.capitalTier.name,
-  'Current bank capital ratio '+Number(p.capitalRatio).toFixed(1)+'%. '+(p.capitalTier.text||'Review funding, capital and exposure before expanding.')+(urgent?(p.capitalTier.key==='failing'?' Receivership count: '+(p.distress||0)+' of '+v.receivershipCycles+' months.':' Below 2% starts the receivership count.')+remedyText:''),urgent?'overview':'operations',urgent?'#bankRecoveryMount':'#operatingPreview',urgent?{urgent:true,...recovery,links:remedies}:{desk:'forecast'});
+ // The plan review's capital warning already names the tier and is listed once;
+ // an urgent tier replaces it with the same wording plus the receivership count and remedies.
+ const capitalWarning=review.warnings.find(row=>row.id==='capital');
+ for(const row of review.warnings)if(!(urgent&&row===capitalWarning))add(row.id,'watch',row.title,row.text,row.tab,row.target,{desk:row.desk,peopleDesk:row.peopleDesk,workspace:row.workspace,view:row.view,context:row.context,functionId:row.functionId,officeId:row.officeId});
+ if(p.capitalTier?.key!=='strong'&&p.capitalTier&&(urgent||!capitalWarning))add('capital','watch',capitalWarning?.title||p.capitalTier.name,
+  (capitalWarning?.text||'Current bank capital ratio '+Number(p.capitalRatio).toFixed(1)+'%. '+(p.capitalTier.text||'Review funding, capital and exposure before expanding.'))+(urgent?(p.capitalTier.key==='failing'?' Receivership count: '+(p.distress||0)+' of '+v.receivershipCycles+' months.':' Below 2% starts the receivership count.')+remedyText:''),urgent?'overview':'operations',urgent?'#bankRecoveryMount':'#operatingPreview',urgent?{urgent:true,...recovery,links:remedies}:{desk:'forecast'});
  if(p.distress>0&&!(urgent&&p.capitalTier.key==='failing'))add('distress','watch','Institutional failure risk',p.distress+' of '+v.receivershipCycles+' critical months recorded. A positive cash balance does not establish solvency.'+remedyText,'overview','#bankRecoveryMount',{urgent:true,...recovery,links:remedies});
  if(financial.protection?.remaining<0&&!review.blockers.some(row=>['facilities','budget'].includes(row.id)))add('protected-room','watch','Protected spending room is negative',overviewDollars(-financial.protection.remaining)+' exceeds the protected cash envelope. Review commitments and your explicit reserve settings.','operations','#planBudget',{desk:'forecast'});
  const payables=p.accounting?.accounts.payables;
@@ -74,7 +77,9 @@ function renderBankOverview(v,review){
  renderBankAnnouncements(v);
 
  if(bankOverviewState.owner!==v.me.id||bankOverviewState.campaign!==game)bankOverviewState={owner:v.me.id,campaign:game,filter:'all',page:0};
- const financial=bankFinancialOverview(v,review),items=bankAttentionItems(v,review,financial).filter(row=>!review.warnings.some(w=>w.id===row.id)),selected=bankOverviewState.filter;
+ // Plan warnings are listed with the plan; capital status is also a recorded risk,
+ // so it stays in the inbox (as "What this inbox checks" says).
+ const financial=bankFinancialOverview(v,review),items=bankAttentionItems(v,review,financial).filter(row=>row.id==='capital'||!review.warnings.some(w=>w.id===row.id)),selected=bankOverviewState.filter;
  const filters=[['all','All'],['watch','Watch'],['upcoming','Upcoming']];
  const shown=selected==='all'?items:items.filter(row=>row.kind===selected);
  const pages=Math.max(1,Math.ceil(shown.length/10));bankOverviewState.page=Math.min(bankOverviewState.page,pages-1);

@@ -27,7 +27,7 @@ async function main(){
   async function open(workspace){await activate(page,page.locator('[data-interface-workspace="'+workspace+'"]'));}
   for(const width of [1366,1024,480]){
    await page.setViewportSize({width,height:900});await settle(page);
-   const measured=await page.evaluate(()=>({actual:document.querySelector('#interfaceHeader').getBoundingClientRect().height,declared:parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--interface-header-height')),padding:parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)}));
+   const measured=await page.evaluate(()=>({actual:getComputedStyle(document.querySelector('#interfaceHeader')).position==='sticky'?document.querySelector('#interfaceHeader').getBoundingClientRect().height:0,declared:parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--interface-header-height')),padding:parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)}));
    check('Dynamic long-name header spacing '+width,Math.abs(measured.actual-measured.declared)<1&&measured.padding>=measured.actual+15,measured);
    await open('markets');await activate(page,page.locator('.im-map-point[data-im-market="downtown"]'));check('Markets keyboard selection has local focus '+width,await page.locator('.im-inspector').evaluate(el=>el.contains(document.activeElement)));
    await visibleFocus('Markets selected inspector clears header '+width);

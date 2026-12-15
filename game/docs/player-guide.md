@@ -135,7 +135,8 @@ the selected capability, retaining unfinished edits.
 Choose a crest, monogram, bank color or supported JPG logo in setup or the lobby.
 Both editions retain those identities in the campaign and results. In **This
 month → Announcement**, choose Public or Shareholders and enter up to 240 characters.
-The exact published text appears as you type; add it to the plan explicitly. Core retains its Overview composer.
+The exact published text appears as you type; add it to the plan explicitly. Core retains its
+Overview composer, collapsed under **Bank announcement** at the end of the Overview.
 It appears once at the start of the next month's events for both players. The
 audience is wording, not privacy; the announcement has no economic effect.
 
@@ -751,7 +752,7 @@ expansion remains future work; the existing twelve-market legacy map is retained
    Both players need a compatible build. See Play modes for connection details.
 5. Review the executive decision, staff allocation and forecast. Building,
    hiring, research and diversification are optional, not compulsory purchases.
-6. **MARK READY** seals the monthly plan. Resolution waits for both institutions.
+6. **Mark ready** seals the monthly plan. Resolution waits for both institutions.
    Export before updating, changing browsers or closing a hosting session.
 
 ### Your first staffing and planning decisions
@@ -1209,7 +1210,7 @@ The market is paused while both institutions prepare. You may:
 - Request emergency board capital when the institution is in genuine distress
 - Answer the current executive call
 
-Click MARK READY when finished. Once both institutions are ready, the game
+Click **Mark ready** when finished. Once both institutions are ready, the game
 simulates the month: customer activity, deposit and loan production, credit
 losses, earnings, opportunity contests, project progress, branch influence,
 career milestones, and market-share movement all resolve simultaneously.
@@ -1529,7 +1530,9 @@ No network, server, Python, PowerShell, installation, or firewall permission.
 
 PASS & PLAY
 Two people use one computer. Each prepares a sealed plan behind a privacy
-handoff screen; both plans then resolve simultaneously.
+handoff screen; both plans then resolve simultaneously. A save file holds both
+banks' confidential mandates and any sealed plan, so Export save asks before
+writing it during a Pass & Play campaign.
 
 INTRANET ROOM (RECOMMENDED FOR TWO COMPUTERS)
 The host runs OPEN_LAN_GAME.bat. The bundled PowerShell server displays a local
@@ -1580,7 +1583,7 @@ forwarded mail. If a code is refused, the message says why: the wrong kind of
 code, only part of one, a code damaged in transit, or a code that answers an
 invitation you have since replaced.
 
-A dropped link no longer ends the campaign. The header carries NEW LINK CODE:
+A dropped link no longer ends the campaign. The header carries **New link code**:
 the host generates a replacement invitation, the rival pastes it and returns a
 response, and play resumes on the cycle where it stopped. A brief interruption
 is given time to recover on its own before the game reports it as lost.
@@ -1674,7 +1677,7 @@ SHA-256 commitment, and the actual plan is revealed only after the host has also
 locked a plan. A changed reveal is rejected. Both players must use the same
 current game version; older clients that send plaintext plans are refused.
 The token is kept in session storage, not permanent local storage, and normally
-disappears when the browser session closes. FORGET SESSION TOKEN removes it
+disappears when the browser session closes. **Forget session token** removes it
 immediately. The repository name is remembered for convenience.
 
 Repository Link writes to the repository's default branch. Do not enable branch
@@ -1693,14 +1696,14 @@ so pasting a room code cannot redirect a player's token to another server.
 - Yellow can mean waiting for the first peer file, resuming, or a rate-limit
   cooldown. Read the status text instead of treating every yellow state as the
   same failure. Repeated Retry does not bypass GitHub's cooldown.
-- For an interruption, keep the original tab open and use **Retry Repository
-  Link**. A pending sealed plan is retained; do not create another room or join
+- For an interruption, keep the original tab open and use **Retry repository
+  link**. A pending sealed plan is retained; do not create another room or join
   the occupied seat from a second tab.
-- After reloading, select Repository Link and **Resume Repository Session** in
+- After reloading, select Repository Link and **Resume repository session** in
   the same tab at the same address. If access was refused, reload first, enter
   your own replacement token on setup, then Resume. Do not share the token.
 - Recovery is a browser-session checkpoint, not cloud backup. Closing the tab,
-  clearing storage or changing the file/URL can lose it. The host should EXPORT
+  clearing storage or changing the file/URL can lose it. The host should use **Export save**
   regularly. Importing that campaign provides pass-and-play recovery; it does
   not recreate the old repository room or a missing guest seal.
 
@@ -1731,7 +1734,7 @@ contents with a bug report.
    it. Keep the tab open. No month should resolve before the host also locks a
    plan; Retry must not create a second charge or replace the guest's seal.
 6. With only the guest ready in a later month, reload each original tab once
-   and use **Resume Repository Session**. Both must retain the same room,
+   and use **Resume repository session**. Both must retain the same room,
    identities and month; the guest must still be ready. Submit the host plan
    and verify exactly one month resolves, then play two more months.
 7. Test a short sleep/wake on one computer while both are planning. Resume in
@@ -1905,7 +1908,7 @@ expired work with the ordinary growth you gave up.
 
 Large autosaves and GitHub tab checkpoints are compressed without removing
 campaign history. Older uncompressed records still load. Before reverting to
-an older game build, use **EXPORT**: older builds cannot read the new compressed
+an older game build, use **Export save**: older builds cannot read the new compressed
 browser records, but exports retain the ordinary campaign format. Storage still
 has browser-dependent limits; if a save warning appears, export immediately.
 Keep the prior export until the new one has been imported successfully.

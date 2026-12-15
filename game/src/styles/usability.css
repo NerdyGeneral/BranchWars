@@ -31,17 +31,25 @@
    lobby and results keep their full presentation. */
 .shell:has(#gameScreen:not(.hidden))>.mast{display:none}
 .shell:has(#gameScreen:not(.hidden)) #gameScreen>.panel{margin-bottom:.35rem;padding:.4rem .7rem}
-.command-bar-row{display:flex;align-items:center;gap:.9rem;flex-wrap:wrap}
-.command-bar-status{display:flex;flex-direction:column;gap:.02rem;min-width:0;flex:1 1 340px}
+.command-bar-row{display:flex;align-items:center;gap:.5rem .9rem;flex-wrap:wrap}
+/* The command bar is one wrapping row. Each group has a floor it never shrinks
+   below: the status and bank names stack on their own lines, the four headline
+   figures always show in full, and the seat/connection text and buttons wrap
+   inside the actions group (or below the figures) instead of clipping them. */
+.command-bar-status{display:flex;flex-direction:column;gap:.1rem;min-width:min(17rem,100%);flex:1 1 17rem}
 .command-bar-status .kicker{line-height:1.2}
-.command-bar-status .bank-identity{margin:0;font-size:.7rem;display:flex;gap:.6rem;flex-wrap:nowrap;overflow:hidden;white-space:nowrap}
-.command-bar-status .bank-identity .bank-label{overflow:hidden;text-overflow:ellipsis}
-.command-bar-status>.small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
-.command-bar-actions{margin-left:auto;flex:0 0 auto;align-items:center;gap:.4rem;flex-wrap:nowrap;min-width:0}
-.command-bar .headline-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.55rem;flex:1 1 290px;min-width:0;overflow:hidden}
-.command-bar .headline-grid .summary{padding:0;border:0;background:none;min-height:0;overflow:hidden;box-shadow:none;min-width:0}
-.command-bar .headline-grid .summary span{font-size:.62rem;letter-spacing:.04em}
-.command-bar .headline-grid .summary b{display:block;font-size:1rem;margin:0;line-height:1.2}
+.command-bar-status>.small{line-height:1.5}
+.command-bar-status .bank-identity{margin:0;font-size:.72rem;display:flex;flex-direction:column;align-items:flex-start;gap:.15rem}
+.command-bar-status .bank-identity .bank-label{display:flex;align-items:center;gap:.3rem;min-width:0;max-width:100%}
+.command-bar-status .bank-identity .bank-label b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bank-line-style{flex:none;white-space:nowrap;color:var(--muted);font-weight:400}
+.command-bar-actions{margin-left:auto;flex:2 1 15rem;justify-content:flex-end;align-items:center;gap:.4rem .5rem;flex-wrap:wrap;min-width:0}
+.command-bar-actions>#readyState,.command-bar-actions>#linkState,#gameScreen .command-bar-actions .btn{white-space:nowrap}
+.command-bar .headline-grid{display:grid;grid-template-columns:repeat(4,max-content);gap:.2rem 1.1rem;flex:0 0 auto}
+.command-bar .headline-grid .summary{padding:0;border:0;border-radius:0;background:none;min-height:0;overflow:visible;box-shadow:none}
+.command-bar .headline-grid .summary::after{position:static;display:block;margin-top:.25rem}
+.command-bar .headline-grid .summary span{font-size:.72rem;letter-spacing:.04em;white-space:nowrap;color:#566a80}
+.command-bar .headline-grid .summary b{display:block;font-size:1rem;margin:0;line-height:1.2;white-space:nowrap}
 .command-bar .summary-more{margin-top:.3rem}
 .command-bar .summary-more>summary{cursor:pointer;font-size:.72rem;color:var(--muted);padding:.1rem 0}
 .command-bar .summary-more .summary-grid{grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:.45rem;margin-top:.3rem}
@@ -59,11 +67,9 @@
 #gameScreen #monthlyPlanReview>summary{padding:.25rem 0;font-size:.84rem}
 @media(max-width:900px){
  .command-bar-row{gap:.5rem}
- .command-bar-actions{margin-left:0;width:100%}
- .command-bar .headline-grid{flex-basis:100%}
+ .command-bar-actions{margin-left:0;flex-basis:100%;justify-content:flex-start}
+ .command-bar .headline-grid{flex-basis:100%;grid-template-columns:repeat(4,minmax(max-content,1fr))}
 }
-/* Keep the bar on one line on desktop; the figures shrink before it wraps. */
-@media(min-width:1100px){.command-bar-row{flex-wrap:nowrap}}
 .workspace-nav .workspace-destinations{align-items:center;gap:.5rem}
 @media(min-width:901px){
  .workspace-nav #gameHelpOpen{padding:.28rem .55rem;font-size:.82rem}
@@ -75,21 +81,22 @@
  #gameScreen .readybar{flex-wrap:nowrap}
  #gameScreen .readybar>div:first-child{min-width:0;flex:1 1 auto}
  #gameScreen .readybar .row{flex:0 0 auto}
- #gameScreen .readybar>.small{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ /* The reason Ready is blocked wraps instead of being cut off. */
+ #gameScreen .readybar>.small{flex:0 1 auto;min-width:9rem;max-width:24rem}
  .workspace-nav .workspace-destinations>#gameHelpOpen{align-self:center}
 }
 .command-bar .summary-more>summary{line-height:1.15}
 /* Campaign controls shrink to a single compact row. Setup, lobby and results
    keep full-size buttons; only the persistent framing is reduced. */
 @media(min-width:901px){
- #gameScreen .readybar{padding:0;min-height:0}
+ #gameScreen .readybar{padding:.45rem .75rem;min-height:0}
  #gameScreen .command-bar-actions .btn,#gameScreen .readybar .btn,.workspace-nav #gameHelpOpen{
   padding:.32rem .6rem;min-height:0;line-height:1.25}
  .workspace-nav #workspaceTabs .workspace-tab{min-height:0}
  #gameScreen #monthlyReviewDetails>summary{padding:.25rem 0}
 }
 @media(min-width:901px){
- .command-bar-status .kicker{font-size:.68rem}
+ .command-bar-status .kicker{font-size:.72rem}
  #gameScreen .readybar>div:first-child b{font-size:.9rem}
 }
 /* Final campaign framing budget: tighter shell padding, gaps and line heights so
@@ -97,7 +104,7 @@
 @media(min-width:901px){
  .shell:has(#gameScreen:not(.hidden)){padding-top:.5rem}
  .shell:has(#gameScreen:not(.hidden)) #gameScreen>.panel{margin-bottom:.3rem;padding:.35rem .7rem}
- #gameScreen .command-bar-status .kicker,#gameScreen .command-bar-status>.small{line-height:1.2}
+ #gameScreen .command-bar-status .kicker{line-height:1.2}
  #gameScreen .command-bar .summary-more{margin-top:.15rem}
  #gameScreen .readybar>div:first-child{gap:.5rem}
  #gameScreen .readybar .checklist{line-height:1.2}
@@ -108,45 +115,17 @@
 .command-bar-row>.summary-more{flex:0 0 auto;margin:0}
 .command-bar-row>.summary-more[open]{flex-basis:100%;margin-top:.3rem}
 .command-bar-row>.summary-more:not([open])>summary{white-space:nowrap}
-/* The open disclosure asks for a full row of its own, which only works while the
-   row wraps. Above 1100px the row is nowrap, so flex-basis:100% with no shrink
-   crushed the seat/status block and the headline figures to zero width and ran
-   the tiles outside the panel. Let the row wrap for as long as it is open. */
-@media(min-width:1100px){.command-bar-row:has(>.summary-more[open]){flex-wrap:wrap}}
-/* Bank names identify the seats and must stay readable; the planning/connection
-   text is the part that may shorten when the row is tight. */
-@media(min-width:901px){
- .command-bar-status{flex:1 1 380px}
- .command-bar-actions>#readyState,.command-bar-actions>#linkState{
-  min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
- .command-bar-actions{min-width:0}
-}
 /* Narrow layouts keep the wrapped command bar and the per-destination
    descriptions, but the oversized controls and padding are campaign chrome at
    every width. */
 @media(max-width:900px){
- #gameScreen .readybar{padding:0;min-height:0}
+ #gameScreen .readybar{padding:.45rem .75rem;min-height:0}
  #gameScreen .command-bar-actions .btn,#gameScreen .readybar .btn,.workspace-nav #gameHelpOpen{
   padding:.32rem .6rem;min-height:0;line-height:1.25}
  .workspace-nav .workspace-groups button{padding:.3rem .5rem}
  .workspace-nav #workspaceTabs .workspace-tab{min-height:0;padding:.3rem .55rem}
  #gameScreen #monthlyReviewDetails>summary{padding:.2rem 0}
  .command-bar-status{flex:1 1 100%}
-}
-/* The seat name must survive truncation; the "solid / circle" map legend that
-   follows it is the part that may be clipped when the bar is tight. */
-@media(min-width:901px){
- .command-bar-status{flex:1 1 420px}
- .command-bar-status .bank-identity .bank-label{display:inline-flex;align-items:center;gap:.25rem;min-width:0}
- .command-bar-status .bank-identity .bank-label b{flex:0 0 auto}
- .command-bar-row>.summary-grid{margin-right:.35rem}
- .command-bar-actions{gap:.5rem}
-}
-@media(min-width:901px){
- .command-bar .headline-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
- .command-bar-row>.summary-grid{margin-right:.75rem}
- .command-bar .headline-grid .summary b,.command-bar .headline-grid .summary span{
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
 }
 /* Market risk on the board. Losing a market is the most consequential thing that
    happens to a seat; it should be visible where the markets are, not only as a
@@ -164,7 +143,7 @@
    below it, reachable from an identified office without visiting Operations. */
 .market-workbench{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:1rem;align-items:start}
 .market-workbench .map{min-width:0;margin:0}
-.market-workbench .map-board:after{content:"MARKET MAP · SELECT TO INSPECT"}
+.market-workbench .map-board:after{content:"MARKET MAP · SELECT TO INSPECT";max-width:120px;line-height:1.35}
 .market-inspector{min-width:0;padding:1rem;border:1px solid #bbcbd7;border-radius:10px;background:#f6f9fb;color:#203648}
 .market-inspector h3{font-size:1.2rem;margin:.2rem 0}
 .market-inspector h4{margin:.8rem 0 .4rem}
@@ -183,7 +162,6 @@
 .project-entry-price{padding:.4rem .5rem;border-left:3px solid #a57929;background:#fff5dc;color:#5d471d}
 .market-local-projects .btn:disabled{opacity:1;color:#657180;background:#edf1f4}
 .market-workspace>#facilityNetworkPanel,.market-workspace>#facilityLifecyclePanel{margin-top:.75rem}
-@media(min-width:1200px){.market-workbench .market-node{width:106px;padding:7px}.market-workbench .market-name{font-size:.71rem}.market-workbench .node-meta{font-size:.49rem}.market-workbench .map-board{min-height:500px}}
 @media(max-width:1199px){.market-workbench{grid-template-columns:1fr}.market-inspector{grid-row:1}.market-office-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1rem}.market-local-projects{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.8rem}.market-local-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:600px){.market-local-metrics{grid-template-columns:1fr 1fr}.market-inspector{padding:.75rem}}
 /* Keep the market visible beside a long catalog rather than growing a blank
@@ -233,10 +211,10 @@
 .object-row{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;padding:12px;border:1px solid #d3dce1;border-radius:8px;background:#f5f7f8;color:#29414f;cursor:pointer;font:inherit;min-height:66px}
 .object-row:hover{background:#eaf0f3}.object-row[aria-pressed="true"]{background:#e6eff3;border-color:#406c83;box-shadow:inset 3px 0 #406c83}
 .object-row b{font-size:.9rem;display:block}.object-row small{display:block;margin-top:5px;color:#596e7b;font-size:.76rem}
-.object-tag{font-size:.68rem;white-space:nowrap;font-weight:600;color:#4c6777}
+.object-tag{font-size:.72rem;white-space:nowrap;font-weight:600;color:#4c6777}
 .object-detail{min-width:0;background:#fff;border:1px solid #d2dce2;border-radius:10px;padding:22px}
 .object-detail h3{font-size:1.3rem;margin:4px 0 12px}.object-detail p{line-height:1.5}
-.eyebrow{font-size:.68rem;letter-spacing:.08em;color:#607785;font-weight:700}
+.eyebrow{font-size:.72rem;letter-spacing:.08em;color:#4f6472;font-weight:700}
 .decision-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0}
 .commercial-snapshot .decision-facts{grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}
 .commercial-snapshot .decision-facts .micro{display:block;margin-top:6px}
@@ -363,13 +341,36 @@
 #peopleAllocationMount>.panel,#customerCommercialMount>.panel,#productPolicyMount>.panel{margin:0;box-shadow:none}
 #peopleAllocationMount:not([hidden]){margin-bottom:16px}
 #productPolicyMount[hidden],#productProgramsPanel[hidden],#customerHouseholdMount[hidden],#customerCommercialMount[hidden],#customerGrowthPanel[hidden],#peopleAllocationMount[hidden]{display:none!important}
-/* Month results: headline figures, grouped lines and an always-visible Continue. */
-.resolution-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:.5rem;margin:.8rem 0 .4rem}
-.resolution-summary div{border:1px solid rgba(120,140,160,.45);border-radius:8px;padding:.45rem .6rem}
-.resolution-summary dt{font-size:.78rem;opacity:.8}.resolution-summary dd{margin:0;font-weight:700;font-size:1.05rem}.resolution-summary small{display:block;font-size:.75rem;opacity:.8}
+/* Month results: a short "your month" summary above the full report, and a Continue row that stays in view on small screens. */
+.resolution-summary:empty{display:none}
+.resolution-summary{margin:12px 0 4px;padding:12px 14px;border:1px solid #d5deea;border-radius:10px;background:#f6f9fd}
+.resolution-figures{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 16px;margin:8px 0 0}
+.resolution-figures div{min-width:0}
+.resolution-figures dt{font-size:.74rem;color:#566a80}
+.resolution-figures dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+.resolution-figures small{display:inline-block;font-weight:400;color:#31425a;white-space:nowrap}
+.resolution-call,.resolution-alert{margin:10px 0 0;font-size:.9rem;line-height:1.45}
+.resolution-alert{padding:6px 10px;border-left:3px solid #b45309;background:#fff7e8;color:#6b3b07}
+.resolution-report-title{display:block;margin-top:14px}
+.resolution-actions{position:sticky;bottom:-22px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 -22px -22px;padding:12px 22px;background:inherit;border-top:1px solid #d5deea}
+/* Month results lines grouped by who they concern; one group needs no headings. */
 .resolution-list li.resolution-group{border-bottom:0;padding:.25rem 0}.resolution-list li.resolution-group:before{content:none}
 .resolution-group summary{cursor:pointer;font-weight:700;padding:.35rem 0}.resolution-group .resolution-list{margin:.2rem 0 .4rem}
-.resolution-actions{position:sticky;bottom:-22px;margin:0 -22px -22px;padding:12px 22px;background:inherit;border-top:1px solid rgba(120,140,160,.35)}
-
+/* Ending screen: rematch confirmation and read-only final reports. */
 .rematch-confirm{margin-top:12px;padding:12px 14px;border-left:3px solid #bd8d3c;background:#faf0db}.rematch-confirm p{margin:0 0 10px}
 .final-reports{margin-top:14px}.final-report-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.final-report-tabs .btn[aria-pressed=true]{outline:2px solid currentColor}.final-report-body{max-height:70vh;overflow:auto}
+/* Core Overview: the optional announcement editor is collapsed under a standard small section heading. */
+.announcement-panel{margin-top:0}
+.announcement-heading{display:inline;margin:0 .75rem 0 0;font-size:1rem;letter-spacing:.08em;color:#31425a}
+.announcement-details>summary .small{font-weight:400}
+/* Executive overview: cards keep their own height instead of stretching to the taller column (no blank band around the chart). */
+.situation-grid{align-items:start}
+/* Core city map cards: value and facilities as label-over-number columns, status on its own row, so nothing spills past the card.
+   Cards keep one 132px width and readable 11.5px labels; the grid positions in dashboard.js keep them apart on a 660px-tall board. */
+.market-node .market-name{font-size:.8rem}
+.market-node .node-share,.market-node .facility-chip{font-size:.72rem}
+.market-node .node-meta{display:grid;grid-template-columns:auto auto;justify-content:start;gap:2px 10px;color:#566a80;font-size:.72rem;line-height:1.25}
+.market-node .node-meta>span{min-width:0;white-space:nowrap}
+.market-node .node-meta small{display:block;font-size:inherit;letter-spacing:.02em}
+.market-node .node-meta .node-status{grid-column:1/-1;font-weight:700;color:#31425a}
+@media(min-width:1200px){.market-workbench .map-board{min-height:660px}}

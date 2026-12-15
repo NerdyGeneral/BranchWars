@@ -18,7 +18,7 @@ const run=s=>vm.runInContext(s,c);
 run("maybeResolution({resolutionId:1,resolution:['test result'],cycle:2,gameOver:false})");
 assert.equal(elements.get('#resolutionList').innerHTML,'<li>test result</li>');
 assert.equal(elements.get('#resolutionTitle').textContent,'MONTH 1 RESULTS','Results use the same month numbering as the header');
-assert.equal(elements.get('#resolutionContinue').textContent,'[ CONTINUE TO MONTH 2 ]');
+assert.equal(elements.get('#resolutionContinue').textContent,'Continue to month 2');
 assert.equal(focused,elements.get('#resolutionTitle'));
 assert.equal(focused.focusOptions.preventScroll,true);
 assert.equal(card.scrollTop,0,'Long results begin at the heading and first announcement');

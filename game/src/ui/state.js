@@ -39,7 +39,23 @@ function marketEntries(v){
   return Object.entries(v&&v.territories||{}).sort(([ak,a],[bk,b])=>
     rank(a)-rank(b)||(b.value||0)-(a.value||0)||String(a.name||ak).localeCompare(String(b.name||bk)));
 }
-function toast(t){$('#toast').textContent=t;$('#toast').classList.remove('hidden');clearTimeout(toast.t);toast.t=setTimeout(()=>$('#toast').classList.add('hidden'),2600)}
+// #toast is a polite live region that stays in the accessibility tree (idle = visually hidden and empty).
+// It stays up for 60ms per character (at least 4s) and waits while hovered or focused; × dismisses it.
+function toast(t){
+ const box=$('#toast'),text=$('#toastText')||box;if(!box)return;
+ clearTimeout(toast.t);text.textContent=String(t??'');box.classList.remove('toast-idle');$('#toastClose')?.removeAttribute?.('hidden');
+ toast.ms=Math.max(4000,text.textContent.length*60);toast.t=setTimeout(hideToast,toast.ms);
+}
+function hideToast(){
+ clearTimeout(toast.t);const box=$('#toast'),back=toast.from;toast.from=null;if(!box)return;
+ const hadFocus=box.contains?.(document.activeElement);box.classList.add('toast-idle');if($('#toastText'))$('#toastText').textContent='';$('#toastClose')?.setAttribute?.('hidden','');
+ if(hadFocus&&back?.isConnected)back.focus?.({preventScroll:true});
+}
+function holdToast(event){
+ const box=$('#toast');if(!box||box.classList.contains('toast-idle'))return;
+ if(event.type==='focusin'&&!box.contains(event.relatedTarget))toast.from=event.relatedTarget;
+ clearTimeout(toast.t);if(['mouseleave','focusout'].includes(event.type)&&!box.matches(':hover')&&!box.contains(event.relatedTarget))toast.t=setTimeout(hideToast,toast.ms||4000);
+}
 function show(id){if(id!=='#gameScreen'&&typeof closeGameHelp==='function')closeGameHelp(false);['#startScreen','#connectScreen','#lobbyScreen','#gameScreen','#gameOver'].forEach(x=>$(x).classList.add('hidden'));$(id).classList.remove('hidden')}
 function setStartMessage(t){$('#startMsg').textContent=t||''}
 function setMode(next){mode=next;$$('.mode').forEach(x=>x.classList.toggle('active',x.dataset.mode===mode));$('#aiSetup').classList.toggle('hidden',mode!=='ai');$('#hotseatSetup').classList.toggle('hidden',mode!=='hotseat');$('#lanSetup').classList.toggle('hidden',mode!=='lan');$('#p2pSetup').classList.toggle('hidden',mode!=='p2p');$('#ghGuide').classList.toggle('hidden',mode!=='gh');$('#ghSetup').classList.toggle('hidden',mode!=='gh');setStartMessage('');renderSetupBankIdentities()}

@@ -26,13 +26,19 @@ function renderBankAnnouncements(v){
  }
  const revision=++announcementEditor.revision,disabled=locked?' disabled':'',state=announcementEditor;
  const stageLabel=expanded?(staged?'Update planned action':'Add to monthly plan'):'Stage announcement';
- mount.innerHTML='<section class="financial-explanation" aria-labelledby="announcementTitle"><h2 id="announcementTitle">BANK ANNOUNCEMENTS</h2><p class="small">Send a joke or a statement to the public or your shareholders. Published statements appear first in the next round’s results for both players. They have no cost or gameplay effect.</p>'+ 
+ // Core keeps this optional, no-effect editor one click away (collapsed) so it
+ // does not sit between the key numbers; Expanded gives it its own page.
+ const wasOpen=!expanded&&!!mount.querySelector?.('details.announcement-details')?.open,open=wasOpen||pendingAnnouncementEdits(v);
+ const audienceName=staged?.audience==='shareholders'?'Shareholders':'Public',summaryState=staged?(locked?'locked in plan':'staged')+' · '+audienceName:locked?'none in the locked plan':'none staged';
+ const intro='<p class="small">Send a joke or a statement to the public or your shareholders. Published statements appear first in the next month’s results for both players. They have no cost or gameplay effect.</p>';
+ mount.innerHTML=(expanded?'<section class="financial-explanation" aria-labelledby="announcementTitle"><h2 id="announcementTitle">BANK ANNOUNCEMENTS</h2>'+intro:
+  '<section class="financial-explanation announcement-panel" aria-labelledby="announcementTitle"><details class="announcement-details"'+(open?' open':'')+'><summary><h2 id="announcementTitle" class="announcement-heading">BANK ANNOUNCEMENT</h2> <span class="small muted">Optional · no gameplay effect · '+summaryState+'</span></summary>'+intro)+ 
   '<p id="announcementStatus" class="small" role="status"></p><div id="announcementStaged" class="notice"'+(staged?'':' hidden')+' style="white-space:pre-wrap;overflow-wrap:anywhere"></div>'+ 
   (expanded?'<fieldset class="interface-announcement-audience"><legend>Audience</legend><input type="hidden" id="announcementAudience"><button type="button" class="btn" data-announcement-audience="public"'+disabled+'>Public</button><button type="button" class="btn" data-announcement-audience="shareholders"'+disabled+'>Shareholders</button></fieldset>':'<div class="row"><label for="announcementAudience">Audience <select id="announcementAudience"'+disabled+'><option value="public">Public</option><option value="shareholders">Shareholders</option></select></label></div>')+ 
   '<label for="announcementText">Your announcement</label><textarea id="announcementText" rows="3" aria-describedby="announcementCount announcementPrivacy" style="display:block;width:100%;box-sizing:border-box;resize:vertical"'+disabled+'></textarea>'+ 
   '<p id="announcementCount" class="micro"></p><p id="announcementPrivacy" class="micro">Private until both plans resolve. The exact published text appears below as you type; '+stageLabel+' adds it to this month’s plan. Mark Ready locks it with your other instructions.</p>'+ 
   '<div id="announcementExactPreview" class="notice" hidden style="white-space:pre-wrap;overflow-wrap:anywhere"></div>'+ 
-  '<div class="workbench-toolbar"><button type="button" class="btn" id="announcementStage" disabled>'+stageLabel+'</button><button type="button" class="btn" id="announcementRemove"'+(locked||!staged?' disabled hidden':'')+'>Remove announcement</button><button type="button" class="btn" id="announcementDiscard" hidden'+disabled+'>Discard edits</button></div></section>';
+  '<div class="workbench-toolbar"><button type="button" class="btn" id="announcementStage" disabled>'+stageLabel+'</button><button type="button" class="btn" id="announcementRemove"'+(locked||!staged?' disabled hidden':'')+'>Remove announcement</button><button type="button" class="btn" id="announcementDiscard" hidden'+disabled+'>Discard edits</button></div>'+(expanded?'':'</details>')+'</section>';
  $('#announcementAudience').value=state.audience;$('#announcementText').value=state.text;
  const current=()=>{const now=currentView();return announcementEditor.revision===revision&&announcementEditorCurrent(now)&&!now.me.submitted&&!now.gameOver?now:null;};
  const status=text=>{$('#announcementStatus').textContent=text;state.notice=text;};
