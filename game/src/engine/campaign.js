@@ -42,8 +42,8 @@ function validateCampaignPolicies(o){
   throw Error('Unsupported computer office policy for these campaign rules.');
 }
 function validateCreationOptions(o){
- validateCampaignPolicies(o);
  validateCampaignCreationValues(o);
+ validateCampaignPolicies(o);
  for(const identity of [o.identity1,o.identity2])if(identity!==undefined)validateBankIdentity(identity);
  if(o.startingWorkforce!==undefined&&o.startingWorkforce!=='covered')throw Error('Unsupported starting workforce instruction.');
 }

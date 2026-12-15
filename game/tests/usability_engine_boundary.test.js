@@ -434,6 +434,8 @@ const engine=html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
 // assignment v1. Expanded solo games opt into office planning v1. Campaigns
 // without markers retain historical rules. See ai_cash_planning and the
 // unchanged fixed-campaign, resumed and half-ready replay fixtures.
-const expected="4c1562a13d0852a959e88ff8e2d526d7ac2aff163b7a475712d62a347ca9aabb";
+// Preserve the original validation order for missing creation options.
+// The lifecycle comparisons pin the published errors and random consumption.
+const expected="0cd835f7eb7d363352147847c3e5aebfdce9c690f74099fabe86cbb8b7a12da3";
 assert.equal(createHash('sha256').update(engine).digest('hex'),expected,'The reviewed integration engine changed; repeat scoped compatibility and repair checks before updating its fingerprint');
 console.log(JSON.stringify({suite:'usability-engine-boundary',engineSha256:expected,scope:'Exact assembled simulation byte preservation; not UI, runtime or release acceptance.'}));

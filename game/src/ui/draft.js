@@ -8,7 +8,7 @@ function setWorkspaceTab(tab,snapshot){
  const valid=['overview','markets','customers','credit','group','products','operations','workforce','competition','strategy','intelligence'];
  const previous=workspaceTab;
  workspaceTab=valid.includes(tab)?tab:'overview';
- if(previous!==workspaceTab)window.scrollTo?.({top:0,left:0,behavior:'instant'});
+ if(previous!==workspaceTab)globalThis.window?.scrollTo?.({top:0,left:0,behavior:'instant'});
  // Reuse one synchronous owner view throughout this navigation. Never cache it
  // across turns, owners or callbacks; mature histories can be tens of MB.
  let v=interfaceView;const getView=()=>v===undefined?(v=currentView()):v;

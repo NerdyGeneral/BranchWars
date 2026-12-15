@@ -2305,8 +2305,8 @@ function validateCampaignPolicies(o){
   throw Error('Unsupported computer office policy for these campaign rules.');
 }
 function validateCreationOptions(o){
- validateCampaignPolicies(o);
  validateCampaignCreationValues(o);
+ validateCampaignPolicies(o);
  for(const identity of [o.identity1,o.identity2])if(identity!==undefined)validateBankIdentity(identity);
  if(o.startingWorkforce!==undefined&&o.startingWorkforce!=='covered')throw Error('Unsupported starting workforce instruction.');
 }
@@ -19788,7 +19788,7 @@ function holdToast(event){
 function show(id){
  if(id==='#startScreen'){
   if(typeof interfaceRestoreCore==='function'&&document.body?.classList?.contains('game-interface-active'))interfaceRestoreCore();
-  window.scrollTo?.({top:0,left:0,behavior:'instant'});
+  globalThis.window?.scrollTo?.({top:0,left:0,behavior:'instant'});
  }
  if(id!=='#gameScreen'&&typeof closeGameHelp==='function')closeGameHelp(false);['#startScreen','#connectScreen','#lobbyScreen','#gameScreen','#gameOver'].forEach(x=>$(x).classList.add('hidden'));$(id).classList.remove('hidden')}
 // Start-screen feedback: errors are red alerts, information is plain text. The message goes to the end of the
@@ -20768,7 +20768,7 @@ function setWorkspaceTab(tab,snapshot){
  const valid=['overview','markets','customers','credit','group','products','operations','workforce','competition','strategy','intelligence'];
  const previous=workspaceTab;
  workspaceTab=valid.includes(tab)?tab:'overview';
- if(previous!==workspaceTab)window.scrollTo?.({top:0,left:0,behavior:'instant'});
+ if(previous!==workspaceTab)globalThis.window?.scrollTo?.({top:0,left:0,behavior:'instant'});
  // Reuse one synchronous owner view throughout this navigation. Never cache it
  // across turns, owners or callbacks; mature histories can be tens of MB.
  let v=interfaceView;const getView=()=>v===undefined?(v=currentView()):v;
@@ -21058,7 +21058,7 @@ function enterGame(suppressReplay=false){
  if(suppressReplay&&v){
   setWorkspaceTab('overview');
   const campaign=game||view,owner=v.me.id;
-  const resetScroll=()=>{if((game||view)===campaign&&currentView()?.me.id===owner&&workspaceTab==='overview')window.scrollTo?.({top:0,left:0,behavior:'auto'});};
+  const resetScroll=()=>{if((game||view)===campaign&&currentView()?.me.id===owner&&workspaceTab==='overview')globalThis.window?.scrollTo?.({top:0,left:0,behavior:'auto'});};
   if(typeof requestAnimationFrame==='function')requestAnimationFrame(resetScroll);else resetScroll();
  }
 }
@@ -29769,7 +29769,7 @@ function openInterfaceWorkspace(workspace,viewKey,context={}){
  renderExpandedInterface(v);
  // Every workspace renders an h1; the breadcrumb is the fallback so focus never drops to <body>.
  const destination=$('#interface'+workspace[0].toUpperCase()+workspace.slice(1))?.querySelector?.('h1')||$('#interfaceLocation');
- window.scrollTo?.({top:0,left:0,behavior:'instant'});
+ globalThis.window?.scrollTo?.({top:0,left:0,behavior:'instant'});
  destination?.setAttribute?.('tabindex','-1');destination?.focus?.({preventScroll:true});
  return true;
 }
@@ -29783,7 +29783,7 @@ function interfaceNavigate(item,{remember=true}={}){
 function interfaceReturn(){
  const frame=interfaceState.trail.at(-1);if(!frame||!interfaceCurrent(frame.token,false)){interfaceState.trail=[];renderExpandedInterface(currentView());return false;}
  interfaceState.trail.pop();openInterfaceWorkspace(frame.route.workspace,frame.route.view,frame.route.context);
- requestAnimationFrame(()=>{if(!interfaceCurrent(frame.token,false))return;window.scrollTo?.({top:frame.scrollY,behavior:'auto'});interfaceReturnFocus(frame);});return true;
+ requestAnimationFrame(()=>{if(!interfaceCurrent(frame.token,false))return;globalThis.window?.scrollTo?.({top:frame.scrollY,behavior:'auto'});interfaceReturnFocus(frame);});return true;
 }
 // Put focus back on the control that started the detour. If it no longer exists,
 // use the first heading in the restored view rather than one scrolled out of sight.

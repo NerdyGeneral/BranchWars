@@ -101,7 +101,7 @@ function enterGame(suppressReplay=false){
  if(suppressReplay&&v){
   setWorkspaceTab('overview');
   const campaign=game||view,owner=v.me.id;
-  const resetScroll=()=>{if((game||view)===campaign&&currentView()?.me.id===owner&&workspaceTab==='overview')window.scrollTo?.({top:0,left:0,behavior:'auto'});};
+  const resetScroll=()=>{if((game||view)===campaign&&currentView()?.me.id===owner&&workspaceTab==='overview')globalThis.window?.scrollTo?.({top:0,left:0,behavior:'auto'});};
   if(typeof requestAnimationFrame==='function')requestAnimationFrame(resetScroll);else resetScroll();
  }
 }

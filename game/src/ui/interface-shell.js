@@ -86,7 +86,7 @@ function openInterfaceWorkspace(workspace,viewKey,context={}){
  renderExpandedInterface(v);
  // Every workspace renders an h1; the breadcrumb is the fallback so focus never drops to <body>.
  const destination=$('#interface'+workspace[0].toUpperCase()+workspace.slice(1))?.querySelector?.('h1')||$('#interfaceLocation');
- window.scrollTo?.({top:0,left:0,behavior:'instant'});
+ globalThis.window?.scrollTo?.({top:0,left:0,behavior:'instant'});
  destination?.setAttribute?.('tabindex','-1');destination?.focus?.({preventScroll:true});
  return true;
 }
@@ -100,7 +100,7 @@ function interfaceNavigate(item,{remember=true}={}){
 function interfaceReturn(){
  const frame=interfaceState.trail.at(-1);if(!frame||!interfaceCurrent(frame.token,false)){interfaceState.trail=[];renderExpandedInterface(currentView());return false;}
  interfaceState.trail.pop();openInterfaceWorkspace(frame.route.workspace,frame.route.view,frame.route.context);
- requestAnimationFrame(()=>{if(!interfaceCurrent(frame.token,false))return;window.scrollTo?.({top:frame.scrollY,behavior:'auto'});interfaceReturnFocus(frame);});return true;
+ requestAnimationFrame(()=>{if(!interfaceCurrent(frame.token,false))return;globalThis.window?.scrollTo?.({top:frame.scrollY,behavior:'auto'});interfaceReturnFocus(frame);});return true;
 }
 // Put focus back on the control that started the detour. If it no longer exists,
 // use the first heading in the restored view rather than one scrolled out of sight.

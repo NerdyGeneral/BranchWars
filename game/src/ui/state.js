@@ -71,7 +71,7 @@ function holdToast(event){
 function show(id){
  if(id==='#startScreen'){
   if(typeof interfaceRestoreCore==='function'&&document.body?.classList?.contains('game-interface-active'))interfaceRestoreCore();
-  window.scrollTo?.({top:0,left:0,behavior:'instant'});
+  globalThis.window?.scrollTo?.({top:0,left:0,behavior:'instant'});
  }
  if(id!=='#gameScreen'&&typeof closeGameHelp==='function')closeGameHelp(false);['#startScreen','#connectScreen','#lobbyScreen','#gameScreen','#gameOver'].forEach(x=>$(x).classList.add('hidden'));$(id).classList.remove('hidden')}
 // Start-screen feedback: errors are red alerts, information is plain text. The message goes to the end of the
