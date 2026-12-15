@@ -18,7 +18,7 @@ body.game-interface-active .shell>.mast{display:none}
 #expandedInterface button,#expandedInterface input,#expandedInterface select,#expandedInterface textarea{font:inherit}
 #expandedInterface button{cursor:pointer}
 #expandedInterface button:disabled{cursor:not-allowed;opacity:.52}
-#expandedInterface button:focus-visible,#expandedInterface a:focus-visible,#expandedInterface input:focus-visible,#expandedInterface select:focus-visible,#expandedInterface textarea:focus-visible{outline:3px solid #73a9eb;outline-offset:3px}
+#expandedInterface button:focus-visible,#expandedInterface a:focus-visible,#expandedInterface input:focus-visible,#expandedInterface select:focus-visible,#expandedInterface textarea:focus-visible{outline:3px solid #1f5fa8;outline-offset:3px}
 #expandedInterface .btn{font:600 13px/1.35 Arial,Helvetica,sans-serif;color:#29435d;background:#fff;border:1px solid #cbd7e6;border-radius:5px;padding:9px 13px;letter-spacing:0;white-space:normal;box-shadow:none;min-height:36px;text-transform:none}
 #expandedInterface .btn:hover:not(:disabled){background:#eff5fd;border-color:#90b4e0}
 #expandedInterface .btn.primary{color:white;background:#246dcc;border-color:#246dcc}
