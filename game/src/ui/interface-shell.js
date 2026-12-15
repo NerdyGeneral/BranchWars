@@ -84,21 +84,31 @@ function openInterfaceWorkspace(workspace,viewKey,context={}){
  // typed route directly; no hidden desk is opened to manufacture another view.
  workspaceTab={month:'overview',markets:'markets',banking:'products',people:'workforce',strategy:'strategy',group:'group',reports:'intelligence',review:'overview',utilities:'overview'}[workspace];
  renderExpandedInterface(v);
- const destination=$('#interface'+workspace[0].toUpperCase()+workspace.slice(1))?.querySelector?.('h1');
+ // Every workspace renders an h1; the breadcrumb is the fallback so focus never drops to <body>.
+ const destination=$('#interface'+workspace[0].toUpperCase()+workspace.slice(1))?.querySelector?.('h1')||$('#interfaceLocation');
  destination?.setAttribute?.('tabindex','-1');destination?.focus?.({preventScroll:true});destination?.scrollIntoView?.({block:'start',behavior:'instant'});
  return true;
 }
 function interfaceNavigate(item,{remember=true}={}){
  const v=currentView();if(!v||!expandedInterfaceEnabled(v))return false;
  interfaceIdentity(v);
- if(remember){interfaceState.trail.push({route:JSON.parse(JSON.stringify(interfaceState.route)),token:interfaceToken(v),label:$('#interfaceLocation')?.textContent||'previous task',scrollY:window.scrollY,focusId:document.activeElement?.id||null});if(interfaceState.trail.length>12)interfaceState.trail.shift();}
+ if(remember){const origin=document.activeElement,crumbs=[...($('#interfaceLocation')?.children||[])].filter(x=>!x.classList?.contains('interface-crumb-separator')).map(x=>x.textContent).filter(Boolean);interfaceState.trail.push({route:JSON.parse(JSON.stringify(interfaceState.route)),token:interfaceToken(v),label:crumbs.join(' › ')||'previous task',scrollY:window.scrollY,focusId:origin?.id||null,origin:origin&&origin!==document.body&&typeof CSS!=='undefined'?{selector:logicalControlSelector(origin),text:origin.textContent?.trim()||''}:null});if(interfaceState.trail.length>12)interfaceState.trail.shift();}
  const next=interfaceLegacyRoute(item.tab||'overview',item);
  return openInterfaceWorkspace(next.workspace,next.view,next.context);
 }
 function interfaceReturn(){
  const frame=interfaceState.trail.at(-1);if(!frame||!interfaceCurrent(frame.token,false)){interfaceState.trail=[];renderExpandedInterface(currentView());return false;}
  interfaceState.trail.pop();openInterfaceWorkspace(frame.route.workspace,frame.route.view,frame.route.context);
- requestAnimationFrame(()=>{if(!interfaceCurrent(frame.token,false))return;if(frame.focusId)$('#'+frame.focusId)?.focus?.({preventScroll:true});window.scrollTo?.({top:frame.scrollY,behavior:'auto'});});return true;
+ requestAnimationFrame(()=>{if(!interfaceCurrent(frame.token,false))return;window.scrollTo?.({top:frame.scrollY,behavior:'auto'});interfaceReturnFocus(frame);});return true;
+}
+// Put focus back on the control that started the detour. If it no longer exists,
+// use the first heading in the restored view rather than one scrolled out of sight.
+function interfaceReturnFocus(frame){
+ const byId=frame.focusId&&$('#'+frame.focusId),matches=!byId&&frame.origin?.selector?[...(document.querySelectorAll?.(frame.origin.selector)||[])].filter(el=>el.offsetParent!==null):[];
+ const origin=byId||matches.find(el=>el.textContent?.trim()===frame.origin.text)||matches[0];
+ if(origin){origin.focus?.({preventScroll:true});return;}
+ const heading=[...($('.interface-main')?.querySelectorAll?.('h1,h2,h3')||[])].find(h=>{const r=h.getBoundingClientRect?.();return r&&r.height>0&&r.top>=0&&r.top<window.innerHeight;});
+ if(heading){heading.setAttribute('tabindex','-1');heading.focus?.({preventScroll:true});}
 }
 function renderExpandedGame(v){
  if(v.gameOver){renderFinal(v);maybeResolution(v);return;}

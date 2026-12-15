@@ -233,9 +233,15 @@ function renderCoreCapital(v){
 // competitive actions, project cards). Put keyboard focus back on the same
 // logical control, or its enabled partner, instead of leaving it on <body>.
 // Registered in the capture phase, before the handler detaches the button.
+// A selector that finds the same logical control after its markup is rebuilt:
+// its id, or its tag plus every data-* attribute. Empty when it has neither.
+function logicalControlSelector(el){
+ const data=Object.entries(el?.dataset||{});
+ return el?.id?'#'+CSS.escape(el.id):data.length?el.tagName.toLowerCase()+data.map(([k,val])=>'[data-'+k.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())+'="'+CSS.escape(val)+'"]').join(''):'';
+}
 function restoreRebuiltControlFocus(event){
  const button=event.target?.closest?.('button');if(!button||!button.closest('#gameScreen'))return;
- const data=Object.entries(button.dataset||{}),key=button.id?'#'+CSS.escape(button.id):data.length?'button'+data.map(([k,val])=>'[data-'+k.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())+'="'+CSS.escape(val)+'"]').join(''):'';
+ const key=logicalControlSelector(button);
  if(!key)return;
  let scope=button.parentElement;while(scope&&!scope.id)scope=scope.parentElement;const scopeId=scope?.id||'';
  requestAnimationFrame(()=>{
