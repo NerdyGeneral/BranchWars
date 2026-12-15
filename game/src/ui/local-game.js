@@ -34,7 +34,10 @@ function importSave(file) {
   reader.onerror = () => { if (current()) setStartMessage('The save file could not be read. Your current campaign is unchanged.'); };
   reader.readAsText(file);
 }
-function exportSave(){if(p2pRole==='guest'){toast('Only the multiplayer host can export the authoritative save.');return}if(!game)return;const blob=new Blob([JSON.stringify(game,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`Branch_Wars_Cycle_${game.cycle}_Save.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+// Names say which campaign and month a file holds, so two exports cannot be confused.
+function exportFileName(g,date=new Date()){const bank=String(g.players?.[0]?.name||'').normalize('NFKD').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'Campaign',day=[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');return `Branch_Wars_${bank}_Month_${g.cycle}_${day}_Save.json`}
+// A host export taken while only the guest is Ready would show the guest's sealed plan before the host commits.
+function exportSave(){if(p2pRole==='guest'){toast('Only the multiplayer host can export the authoritative save.');return}if(!game)return;if(p2pRole==='host'&&!game.gameOver&&game.players[1].submitted&&!game.players[0].submitted){toast('Mark Ready first, or wait for this month to resolve: the guest’s sealed plan would be in the file.');return}downloadFile(exportFileName(game),JSON.stringify(game),'application/json')}
 function enterGame(suppressReplay=false){
  show('#gameScreen');const v=currentView();if(suppressReplay&&v)lastResolutionId=v.resolutionId||0;render();
  if(suppressReplay&&v){
@@ -44,4 +47,19 @@ function enterGame(suppressReplay=false){
   if(typeof requestAnimationFrame==='function')requestAnimationFrame(resetScroll);else resetScroll();
  }
 }
-function leaveGame(){resetLink();clearTimeout(gh.retryTimer);gh=emptyGh();lan.active=false;clearTimeout(lan.retryTimer);lan=emptyLan();game=null;view=null;p2pRole='';draft=null;draftOwner='';lastCycle=0;lastResolutionId=0;show('#startScreen');updateContinue()}
+// Exit keeps the autosave, but not plan changes that were never marked Ready, nor
+// months an autosave failed to write. leaveGame() itself stays unconditional.
+function exitLosses(){
+ const v=currentView(),losses=[];if(!v||v.gameOver)return losses;
+ const staged=draft&&draftOwner===v.me.id&&lastCycle===v.cycle&&!v.me.submitted?stagedChangeCount(v):0;
+ if(staged)losses.push(`${staged} planned ${staged===1?'change':'changes'} for month ${v.cycle}. Plans are kept only after Ready.`);
+ const unsaved=saveFailureText();if(unsaved)losses.push(unsaved+' Export first to keep the current month.');
+ return losses;
+}
+function requestExit(){
+ const losses=exitLosses();if(!losses.length){leaveGame();return}
+ $('#exitConfirmList').innerHTML=losses.map(text=>'<li>'+esc(text)+'</li>').join('');
+ const dialog=$('#exitConfirmDialog');dialog.classList.remove('hidden');if(dialog.showModal&&!dialog.open)dialog.showModal();$('#exitConfirmCancel').focus?.();
+}
+function closeExitConfirm(leave){const dialog=$('#exitConfirmDialog');if(dialog.close&&dialog.open)dialog.close();dialog.classList.add('hidden');if(leave)leaveGame();else $('#exitBtn').focus?.()}
+function leaveGame(){resetLink();clearTimeout(gh.retryTimer);gh=emptyGh();lan.active=false;clearTimeout(lan.retryTimer);lan=emptyLan();game=null;view=null;p2pRole='';draft=null;draftOwner='';lastCycle=0;lastResolutionId=0;show('#startScreen');updateContinue();paintSavedProblem()}

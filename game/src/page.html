@@ -39,6 +39,7 @@
 
   <section id="startScreen" class="panel">
     <div class="kicker">OPEN A CAMPAIGN</div><div class="rule"></div>
+    <div id="savedProblem" class="notice hidden" role="status"><b>A saved campaign was found but cannot be opened.</b> <span id="savedProblemText"></span><div class="row" style="margin-top:7px"><button id="savedProblemDownload" type="button" class="btn">Download saved data</button></div></div>
     <div id="setupFeatureOptions" class="notice" aria-label="Optional campaign systems">
       <p class="small muted">Optional systems are off by default. Review their requirements before starting.</p>
       <input id="rivalryPilot" type="checkbox" hidden aria-label="rivalryPilot">
@@ -104,6 +105,7 @@
         <div class="row command-bar-actions"><span id="readyState" class="small"></span><span id="linkState" class="connection good"></span><button id="relinkBtn" class="btn hidden">[ NEW LINK CODE ]</button><button id="exportBtn" class="btn">[ EXPORT ]</button><button id="exitBtn" class="btn danger">[ EXIT ]</button></div>
         <details class="summary-more"><summary>More figures</summary><div class="summary-grid"><div class="summary"><span>MARKETS</span><b id="myMarkets"></b></div><div class="summary"><span>DEPOSITS</span><b id="myDeposits"></b></div><div class="summary"><span>LOANS</span><b id="myLoans"></b></div><div class="summary"><span>LAST PROFIT</span><b id="myProfit"></b></div><div class="summary"><span>RISK / HEAT</span><b id="myRisk"></b></div></div></details>
       </div>
+      <div id="saveWarning" class="save-warning hidden" role="status"><span id="saveWarningText"></span> <button id="saveWarningExport" type="button" class="btn">Export now</button></div>
     </section>
     <nav class="panel workspace-nav" aria-label="Command center workspace">
       <div id="workspaceGroups" class="workspace-groups" role="group" aria-label="Management tasks">
@@ -189,6 +191,12 @@
   <p id="featureSelectionExplanation" class="small">This selection also changes the systems below. Nothing changes until you confirm.</p>
   <ul id="featureSelectionAffected"></ul>
   <div class="row"><button id="featureSelectionCancel" type="button" class="btn">Cancel</button><button id="featureSelectionConfirm" type="button" class="btn primary">Confirm changes</button></div>
+</dialog>
+<dialog id="exitConfirmDialog" class="feature-dialog hidden" aria-labelledby="exitConfirmTitle" aria-describedby="exitConfirmExplanation">
+  <h2 id="exitConfirmTitle">Exit and lose unsaved work?</h2>
+  <p id="exitConfirmExplanation" class="small">Everything else stays as last saved. Exiting now loses:</p>
+  <ul id="exitConfirmList"></ul>
+  <div class="row"><button id="exitConfirmCancel" type="button" class="btn">Keep playing</button><button id="exitConfirmLeave" type="button" class="btn danger">Exit anyway</button></div>
 </dialog>
 <dialog id="gameHelp" class="game-help-dialog" aria-labelledby="gameHelpTitle" aria-describedby="gameHelpDescription">
   <header class="section-head"><h2 id="gameHelpTitle">Help &amp; find controls</h2><button id="gameHelpClose" type="button" class="btn">Close help</button></header>

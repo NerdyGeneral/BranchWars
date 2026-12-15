@@ -158,6 +158,8 @@ function monthlyChangeRows(v){
  // newProject is a compatibility alias for the first newProjects entry.
  return rows.filter(row=>!['newProject','projectTargets'].includes(row.path[0]));
 }
+// The count the player sees in Review month, in either edition.
+function stagedChangeCount(v){return (typeof expandedInterfaceEnabled==='function'&&expandedInterfaceEnabled(v)?interfacePlanRows(v):monthlyChangeRows(v)).length}
 function monthlyChangeName(path){
  if(path[0]==='treasuryPolicy')return 'Bank treasury';
  if(path[0]==='announcement')return 'Bank announcement';
