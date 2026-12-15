@@ -407,7 +407,9 @@ function basePlan(g, p) {
   {
     const g = fresh();
     for (const hires of [true, '2', 1.5, -1]) assert.throws(() => E.submit(g, 0, { ...E.chooseBot(g, 0), hires }), /whole generalist hire count/, `hires=${JSON.stringify(hires)} must be refused`);
-    assert.throws(() => E.submit(g, 0, { ...E.chooseBot(g, 0), note: 'x'.repeat(70000) }), /too large/, 'an oversized plan must be refused before it is stored or echoed');
+    assert.throws(() => E.submit(g, 0, { ...E.chooseBot(g, 0), newProjects: Array.from({ length: 20000 }, () => 'branch') }), /too large/, 'an oversized plan must be refused before it is stored or echoed');
+    for (const extra of [{ note: 'x' }, { junk: 'x'.repeat(70000) }, { __proto__: null, constructor: 1 }]) assert.throws(() => E.submit(g, 0, { ...E.chooseBot(g, 0), ...extra }), /does not recognize/, `unknown plan field ${Object.keys(extra)[0]} must be refused before it is stored or echoed in lastPlans`);
+    assert.throws(() => E.submit(g, 0, [E.chooseBot(g, 0)]), /does not recognize/, 'a plan must be an object, not a list');
     assert.equal(g.players[0].submitted, null, 'refused plans must not seal the seat');
   }
   for (const mode of ['hotseat', 'ai']) {
