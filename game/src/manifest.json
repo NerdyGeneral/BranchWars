@@ -224,6 +224,7 @@
       "ui/holding-capital.js",
       "ui/core-multiplayer-reports.js",
       "ui/core-multiplayer.js",
+      "ui/desktop.js",
       "ui/bootstrap.js"
     ]
   },
@@ -256,6 +257,7 @@
     "styles/interface-people-strategy.css",
     "styles/brand-campaigns.css",
     "styles/online-play.css",
-    "styles/core-multiplayer.css"
+    "styles/core-multiplayer.css",
+    "styles/desktop.css"
   ]
 }

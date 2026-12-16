@@ -41,6 +41,14 @@ Public HTTPS deployment, the [separate-location playtest](core-online-playtest.m
 human balance testing and complete standard/Windows release gates remain
 outstanding. No public service, merge or release was published.
 
+## Desktop interface candidate
+
+This presentation update retains existing campaign, save and simulation rules.
+The [desktop quick start](player-guide.md#desktop-quick-start) covers the new
+setup and Expanded workflow. Run `node tools/desktop_browser.js` from `game/`
+with Playwright and Chromium for the desktop regression checks. The test blocks
+external traffic. It cannot establish public relay availability. This combined draft also includes the larger Core setup described above.
+
 ## September 28 — Planning repairs on PR #33
 
 Core and Expanded planning repairs are implemented and scoped-tested; see the

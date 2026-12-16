@@ -33,3 +33,32 @@ body.core-multiplayer-active{background:#eef3f7;color:#26374b}
 .cm-setup{margin:20px 0;padding:20px;background:#f1f6fc;color:#26374b;border:1px solid #b9cde2;border-radius:8px}.cm-setup summary{font-size:19px;font-weight:bold;cursor:pointer}.cm-setup-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}.cm-setup-fields>label:last-child{grid-column:span 2}.cm-setup-roster{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}.cm-setup-roster fieldset{min-width:0;padding:14px;border:1px solid #bfcfdf;border-radius:6px;margin:12px 0 18px;background:#fff}.cm-setup-roster legend{font-weight:bold}.cm-online-setup{border-top:1px solid #c1d2e3;margin-top:20px;padding-top:15px}.cm-setup .cm-status{padding:10px 0}
 @media(max-width:1100px){.cm-header{flex-wrap:wrap}.cm-header-facts{margin-left:80px}.cm-projects{grid-template-columns:repeat(2,minmax(0,1fr))}.cm-setup-roster{grid-template-columns:repeat(2,minmax(0,1fr))}.cm-setup-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.cm-header,.cm-content{padding:18px 14px}.cm-header h1{font-size:24px!important}.cm-header-facts{margin-left:0;gap:17px;flex-wrap:wrap}.cm-header-facts dd{font-size:16px}.cm-roster{grid-template-columns:repeat(2,minmax(0,1fr));padding:14px;gap:12px}.cm-roster .cm-bank-badge{width:34px;height:34px}.cm-tabs{padding:12px;gap:6px}.cm-tabs .btn{font-size:13px!important;padding:9px!important}.cm-columns,.cm-projects,.cm-research{grid-template-columns:1fr}.cm-options{grid-template-columns:1fr}.cm-decision{grid-template-columns:1fr}.cm-research nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.cm-card{padding:18px}.cm-ready{padding:12px;flex-wrap:wrap}.cm-ready p{flex-basis:100%}.cm-influence{grid-template-columns:1fr}.cm-status{padding:9px 14px}.cm-setup{padding:15px}.cm-setup-fields{grid-template-columns:1fr}.cm-setup-fields>label:last-child{grid-column:auto}.cm-setup-roster{grid-template-columns:1fr}.cm-lobby-roster li{flex-direction:column;gap:2px}}
+
+/* The larger campaign owns the setup area while its roster is open. */
+#startScreen:has(.cm-setup[open]) #coreMultiplayerSetup~:not(#startMsg){display:none!important}
+#startScreen .cm-setup{background:#f3f8f6;border:1px solid #c7dbd1;padding:9px 13px;margin:14px 0 0}
+#startScreen .cm-setup summary{font-size:15px;color:#075d4e}
+#startScreen .cm-setup:not([open]) summary span:last-child,#startScreen .cm-setup[open] summary span:first-child{display:none}
+#startScreen .cm-setup label{margin:4px 0 0;font-size:13px}
+#startScreen .cm-setup [hidden]{display:none!important}
+#startScreen .cm-setup .cm-setup-roster fieldset{margin:12px 0;padding:8px 13px}
+#startScreen .cm-setup :is(input:not([type=checkbox]),select){padding:6px 8px;margin:3px 0 4px;height:36px}
+#startScreen .cm-local-choice{display:flex;align-items:center;gap:16px}
+#startScreen .cm-setup p,#startScreen .cm-local-choice span{font-size:14px;line-height:1.45;margin:7px 0}
+#startScreen .cm-setup .cm-online-setup{margin-top:12px;padding:10px 0 0}
+#startScreen .cm-setup .cm-online-setup h3{margin:0}
+#startScreen .cm-setup summary:focus-visible{outline-offset:3px}
+#startScreen .cm-setup .cm-status:empty{display:none}
+@media(min-width:1024px){
+ #startScreen .cm-setup-fields{grid-template-columns:1fr 1.4fr 1.5fr 1.5fr 1.5fr}
+ #startScreen .cm-setup-fields>label:last-child{grid-column:auto}
+ #startScreen .cm-setup .cm-setup-roster{grid-template-columns:repeat(auto-fit,minmax(205px,1fr))}
+ #startScreen .cm-setup fieldset label:not(:first-of-type){display:inline-block;width:46%;vertical-align:top}
+ #startScreen .cm-setup fieldset label:last-of-type{margin-left:6%}
+ #startScreen .cm-setup fieldset label:nth-last-child(2){width:48%}
+ #startScreen .cm-setup .cm-online-setup{display:grid;grid-template-columns:1.5fr 1fr;gap:6px 15px}
+ #startScreen .cm-online-setup>:not(label),#startScreen .cm-online-setup>.cm-check{grid-column:1/-1;margin:0}
+ #startScreen .cm-online-setup .cm-actions{margin-top:4px;gap:6px}
+ #startScreen .cm-online-setup .cm-actions .btn{margin:0;padding:7px 10px;font-size:14px}
+ #startScreen #cmCreateRoom,#startScreen #cmJoinRoom{color:white;background:#086451}
+}
