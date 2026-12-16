@@ -3,7 +3,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 // Exercise the authored map in isolation while the engine integration is built.
 // The real legacy catalog is loaded, rather than a second copy of its districts.
 const sourceRoot=path.join(__dirname,'..','src'),catalog=fs.readFileSync(path.join(sourceRoot,'content/catalog.js'),'utf8');
-const legacy=catalog.match(/const TERRITORIES=([\s\S]*?);\nconst STRATEGY_BRANCHES/);
+const legacy=catalog.match(/const TERRITORIES=([\s\S]*?);\r?\nconst STRATEGY_BRANCHES/);
 assert(legacy,'Legacy territory catalog was not found.');
 const context={};
 vm.runInNewContext('const TERRITORIES='+legacy[1]+';\n'+fs.readFileSync(path.join(sourceRoot,'content/core-map.js'),'utf8')+'\nglobalThis.maps={TERRITORIES,CORE_MAPS,coreMapTerritories,coreMapStarts,coreMapShares,initializeCoreMap,validateCoreMap};',context);
