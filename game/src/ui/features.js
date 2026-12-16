@@ -153,7 +153,7 @@ function bindFeatureSelection(container, binding) {
       const proposal = edition ? E.previewCampaignEdition(options, edition, { currentReporting: true, currentEconomics: true, currentRivalry: true, currentResearch: true, currentLending: true, currentMonetaryPolicy: true, currentBusiness: true, currentDigitalCommercial: true, currentPartnerCards: true, currentCardEconomics: true, currentBankCards: true, currentResearchTree: true }) : E.previewFeatureSelection(options, { field, value: requested ? descriptor.setupVersion : 0 });
       if (!proposal.rules.valid) throw Error(proposal.rules.issues.map(issue => issue.message).join(' '));
       const pending = { container: element, control: editionButton || control, proposal, revision: current.getRevision?.() ?? 0, before: JSON.stringify(options) };
-      if (!proposal.requiresConfirmation) { commitFeatureSelection(pending); return; }
+      if ((edition && element.id === 'setupFeatureOptions') || !proposal.requiresConfirmation) { commitFeatureSelection(pending); return; }
       pendingFeatureSelection = pending;
       $('#featureSelectionTitle').textContent = edition ? (edition === 'expanded' ? 'Choose Expanded edition?' : 'Choose Core edition?') : (requested ? 'Enable ' : 'Disable ') + descriptor.label + '?';
       $('#featureSelectionExplanation').textContent = edition ? 'This changes the setup for the next campaign only. Existing saves are unchanged. Nothing changes until you confirm.' : 'This selection also changes the systems below. Nothing changes until you confirm.';
@@ -172,6 +172,7 @@ function bindFeatureSelection(container, binding) {
 const SETUP_SCOPE_IDS = Object.freeze(['aiScope', 'hotScope', 'lanScope', 'hostScope', 'ghScope', 'onlineScope']);
 function syncScopeSelectors(options) {
   const fixed = E.campaignRules(options, { context: 'lobby' }).enabled.includes('campaignRulesVersion');
+  if($('#exRulesLabel'))$('#exRulesLabel').hidden=options.researchTreeVersion!==1;
   for (const id of SETUP_SCOPE_IDS) {
     const select = $('#' + id), note = $('#' + id + 'Note');
     if (!select) continue;

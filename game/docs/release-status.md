@@ -1,5 +1,18 @@
 # Release status and known issues
 
+## Desktop planning and Executive rules v1 candidate
+
+Solo players can opt into Expanded 9.42. Existing saves retain their rules.
+New leader contracts and twelve research projects apply only to this version.
+The 2–4 bank server continues to use Core 10.1. Two-bank public listings and
+private Core server rooms remain separate services.
+
+Desktop acceptance includes the pricing-to-settlement workflow, keyboard
+focus, independent market panes and a four-seat loopback server. Local checks
+cover the behavior fixtures, historical saves, determinism and the opt-in rules.
+Long-run 9.42 balance, a physical multi-computer session and hosted availability
+remain unverified. See [the player guide](player-guide.md#executive-campaigns-and-monthly-planning).
+
 ## October 3 — Core 10.1 multiplayer candidate
 
 The [approved plan](core-multiplayer-plan.md) is implemented as **Core · larger

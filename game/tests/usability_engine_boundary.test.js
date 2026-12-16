@@ -453,6 +453,11 @@ const engine=html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
 // The size limit and rollback also cover the final multiplayer submission.
 // Replayed the unchanged 20 campaigns / 790 turns and three half-ready saves,
 // plus 120 multiplayer months and an interrupted final submission with AI.
-const expected="0ed8d341937f94a5a928f88e776f3d3d9bf515c1f62e866b65f3c312a230d097";
+// Opt-in solo Expanded 9.42 adds research and leader contracts. Compared
+// against a34b406 (0ed8d341): three months each of standard Core and Expanded,
+// identical creation, plans, owner views, half-ready and settled restored games.
+// All 20 fixed campaigns / 790 turns, saved continuations and determinism passed.
+// No behavioral golden or preserved save was changed.
+const expected="c8e6582bfe2c64d2c371994f1eef49d7b2f168e2d02fbb8ed024a37022a094ab";
 assert.equal(createHash('sha256').update(engine).digest('hex'),expected,'The reviewed integration engine changed; repeat scoped compatibility and repair checks before updating its fingerprint');
 console.log(JSON.stringify({suite:'usability-engine-boundary',engineSha256:expected,scope:'Exact assembled simulation byte preservation; not UI, runtime or release acceptance.'}));

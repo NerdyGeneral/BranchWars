@@ -19,18 +19,16 @@ test('one Expanded choice exposes the complete investment stack without opening 
  const reset=E.previewCampaignEdition(q.options,'core',{currentEconomics:true});assert.deepEqual(copy(reset.rules.enabled),['incomeHistoryVersion','commercialServiceVersion','bankEconomicsVersion']);assert.deepEqual(copy(E.createGame({...reset.options,mode:'ai',seed:73,created:1})),copy(E.createGame({...core,researchProgramVersion:undefined,mode:'ai',seed:73,created:1})));
  assert.throws(()=>E.previewCampaignEdition(core,'unknown'));
 });
-test('confirmation, cancellation, hidden scalar retention and returning to Core work through setup',()=>{
- const h=harness(),initial=copy(h.run('readSetupFeatureOptions()'));select(h,'expanded');assert(h.run('featureSelectionPending()'));assert.deepEqual(copy(h.run('readSetupFeatureOptions()')),initial);
- h.run('cancelFeatureSelectionConfirmation()');assert.deepEqual(copy(h.run('readSetupFeatureOptions()')),initial);
- select(h,'expanded');assert(h.confirmFeatures());assert.equal(h.run('readSetupFeatureOptions().investmentNotesVersion'),1);assert.equal(h.run('readSetupFeatureOptions().sharedPremisesVersion'),1);assert.equal(h.run('readSetupFeatureOptions().bankRivalryVersion'),1);assert.equal(h.run('readSetupFeatureOptions().balanceSheetLendingVersion'),1);assert.equal(h.run('readSetupFeatureOptions().expandedBusinessVersion'),1);assert.equal(h.run('E.createGame({...readSetupFeatureOptions(),seed:1,created:1}).version'),'9.41');assert.match(h.elements.get('#featureSelectionAffected').innerHTML,/brokerage and custody/);assert.match(h.elements.get('#featureSelectionAffected').innerHTML,/shared service rooms/);
- const selected=copy(h.run('readSetupFeatureOptions()'));select(h,'core');h.run('cancelFeatureSelectionConfirmation()');assert.deepEqual(copy(h.run('readSetupFeatureOptions()')),selected);
- select(h,'core');assert(h.confirmFeatures());assert.equal(h.run('E.campaignRules(readSetupFeatureOptions()).enabled.length'),4);assert.equal(h.run('readSetupFeatureOptions().incomeHistoryVersion'),1);assert.equal(h.run('readSetupFeatureOptions().investmentNotesVersion'),undefined);assert.equal(h.run('readSetupFeatureOptions().expandedBusinessVersion'),undefined);
+test('local edition selection is immediate and retains hidden scalar settings',()=>{
+ const h=harness();select(h,'expanded');assert(!h.run('featureSelectionPending()'));
+ assert.equal(h.run('readSetupFeatureOptions().investmentNotesVersion'),1);assert.equal(h.run('readSetupFeatureOptions().sharedPremisesVersion'),1);assert.equal(h.run('readSetupFeatureOptions().bankRivalryVersion'),1);assert.equal(h.run('readSetupFeatureOptions().balanceSheetLendingVersion'),1);assert.equal(h.run('readSetupFeatureOptions().expandedBusinessVersion'),1);assert.equal(h.run('E.createGame({...readSetupFeatureOptions(),seed:1,created:1}).version'),'9.41');
+ select(h,'core');assert(!h.run('featureSelectionPending()'));assert.equal(h.run('E.campaignRules(readSetupFeatureOptions()).enabled.length'),4);assert.equal(h.run('readSetupFeatureOptions().incomeHistoryVersion'),1);assert.equal(h.run('readSetupFeatureOptions().investmentNotesVersion'),undefined);assert.equal(h.run('readSetupFeatureOptions().expandedBusinessVersion'),undefined);
 });
-test('Expanded confirmation explains the edition instead of listing internal dependencies',()=>{
- const h=harness();select(h,'expanded');const content=h.elements.get('#featureSelectionAffected').innerHTML;
- assert.match(content,/qualified company lending/);assert.equal((content.match(/<li>/g)||[]).length,5);
+test('Expanded setup explains the edition instead of listing internal dependencies',()=>{
+ const h=harness();select(h,'expanded');const content=h.run('expandedEditionDescription()').join(' ');
+ assert.match(content,/qualified company lending/);assert.equal(h.run('expandedEditionDescription().length'),5);assert.match(content,/brokerage and custody/);assert.match(content,/shared service rooms/);
  assert.doesNotMatch(content,/required dependency|companyCreditVersion/);
- h.run('cancelFeatureSelectionConfirmation()');assert.equal(h.run('readSetupFeatureOptions().companyCreditVersion'),undefined);
+ assert.equal(h.run('readSetupFeatureOptions().companyCreditVersion'),1);
 });
 test('historical custom proposals explicitly remove incompatible reporting without repairing imported rules',()=>{
  const h=harness(),E=h.c.window.BWEngine,core=copy(h.run('readSetupFeatureOptions()')),before=JSON.stringify(core);

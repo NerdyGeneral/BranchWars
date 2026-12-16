@@ -39,6 +39,8 @@ function createBaseCampaign(o){
 function validateCampaignPolicies(o){
  if(o.specialistAssignmentVersion!==undefined&&(o.specialistAssignmentVersion!==1||o.workforceVersion!==1))throw Error('Unsupported specialist assignment policy.');
  if(o.openingTrendVersion!==undefined&&o.openingTrendVersion!==1)throw Error('Unsupported opening trend policy.');
+ if(o.executiveRulesVersion!==undefined&&(o.executiveRulesVersion!==1||o.mode!=='ai'||o.researchTreeVersion!==1||o.financialGroupVersion!==10))
+  throw Error('Executive rules require a solo Expanded campaign.');
  if(o.aiOfficeVersion!==undefined&&(o.aiOfficeVersion!==1||o.mode!=='ai'||o.researchTreeVersion!==1||o.financialGroupVersion!==10))
   throw Error('Unsupported computer office policy for these campaign rules.');
 }

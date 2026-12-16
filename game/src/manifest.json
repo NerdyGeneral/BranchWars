@@ -225,6 +225,7 @@
       "ui/core-multiplayer-reports.js",
       "ui/core-multiplayer.js",
       "ui/desktop.js",
+      "ui/executive.js",
       "ui/bootstrap.js"
     ]
   },
@@ -258,6 +259,7 @@
     "styles/brand-campaigns.css",
     "styles/online-play.css",
     "styles/core-multiplayer.css",
-    "styles/desktop.css"
+    "styles/desktop.css",
+    "styles/executive.css"
   ]
 }

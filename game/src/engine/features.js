@@ -176,6 +176,7 @@ const CAMPAIGN_OPTION_ERRORS = Object.freeze([
 function campaignFeature(field) { return CAMPAIGN_FEATURES.find(row => row.field === field); }
 function campaignVersion(source) {
   if(source.coreMultiplayerVersion===1)return '10.1';
+  if(source.executiveRulesVersion===1)return '9.42';
   if(source.researchTreeVersion===1)return '9.41';
   if(source.bankCardsVersion===1)return '9.40';
   if(source.cardEconomicsVersion===1)return '9.39';
@@ -225,7 +226,7 @@ function campaignVersion(source) {
 }
 function campaignVersionSupported(version) {
   if(version==='10.1')return true;
-  if(version==='9.41'||version==='9.40'||version==='9.39'||version==='9.38'||version==='9.37'||version==='9.33'||version==='9.34'||version==='9.35'||version==='9.36')return true;
+  if(version==='9.42'||version==='9.41'||version==='9.40'||version==='9.39'||version==='9.38'||version==='9.37'||version==='9.33'||version==='9.34'||version==='9.35'||version==='9.36')return true;
   if(version==='8.20'||version==='8.19'||version==='8.18'||version==='9.32')return true;
   if(version==='9.31')return true;
   if(version==='8.17'||version==='9.30')return true;
@@ -291,7 +292,7 @@ function campaignRules(source, { context = 'creation' } = {}) {
     if (!campaignVersionSupported(source.version)) issues.push({ field: 'version', code: 'unsupported_save', message: 'Unsupported campaign save version.' });
     else if ((source.featureRulesVersion === 1 || source.version === '8.14') && (!modular || source.version !== (source.productProgramsVersion === 2 ? '8.15' : '8.14')))
       issues.push({ field: 'featureRulesVersion', code: 'rules_marker_mismatch', message: 'Modular combinations requires matching v8.14 campaign rules.' });
-    else if ((Object.values(versions).some(v => v > 0) || !['6.0', '7.0', '7.1', '8.0'].includes(source.version)) && source.version !== campaignVersion(versions))
+    else if ((Object.values(versions).some(v => v > 0) || !['6.0', '7.0', '7.1', '8.0'].includes(source.version)) && source.version !== campaignVersion({...versions,executiveRulesVersion:source.executiveRulesVersion}))
       issues.push({ field: 'version', code: 'save_version_mismatch', message: 'Campaign version does not match its enabled features.' });
   }
   const fundingRulesVersion = versions.campaignRulesVersion === 1 ? 2 : source.fundingRulesVersion === undefined ? (saved ? 1 : 2) : source.fundingRulesVersion;
@@ -300,7 +301,7 @@ function campaignRules(source, { context = 'creation' } = {}) {
   const options = Object.fromEntries(Object.entries(versions).filter(([field, value]) => !(['campaignRulesVersion', 'featureRulesVersion'].includes(field) && !value)));
   options.fundingRulesVersion = fundingRulesVersion;
   if(source.coreMultiplayerVersion===1)options.coreMap=source.coreMap;
-  return { context, featureRulesVersion: modular ? 1 : 0, version: campaignVersion(versions), options,
+  return { context, featureRulesVersion: modular ? 1 : 0, version: campaignVersion({...versions,executiveRulesVersion:source.executiveRulesVersion}), options,
     enabled: CAMPAIGN_FEATURE_FIELDS.filter(field => versions[field] > 0),
     features: CAMPAIGN_FEATURES.map(def => ({ ...def, requires: campaignRequirements(def, modular), enabled: versions[def.field] > 0, version: versions[def.field],
       available: def.available && !(modular && ['relationshipOffersVersion', 'onboardingVersion', 'financialGroupVersion'].includes(def.field)),

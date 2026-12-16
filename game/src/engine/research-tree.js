@@ -13,7 +13,7 @@ const ResearchTree=(()=>{
  const SLOTS=Object.freeze(['F','A1','A2','B1','B2','X']);
  // Family levels reuse the capability-track effects (see LEVEL_TEXT). Path A
  // and path B each reach level 3; the capstone gives level 4.
- const FAMILIES=Object.freeze({
+ const BASE_FAMILIES=Object.freeze({
   network:{name:'Network & Markets',promise:'Office reach, local service and a stable deposit franchise.',paths:{A:'Local service',B:'Office network'}},
   digital:{name:'Digital Systems',promise:'Onboarding, servicing and automation that scale without headcount.',paths:{A:'Customer channels',B:'Automation & analytics'}},
   commercial:{name:'Commercial Banking',promise:'Business relationships, treasury services and commercial credit.',paths:{A:'Treasury & payments',B:'Commercial credit & pricing'}},
@@ -42,7 +42,7 @@ const ResearchTree=(()=>{
  });
  const ADDITIVE=Object.freeze(['execution','compliance','attention','acquisitionWork']);
  const n=(family,slot,name,cost,effects,text,extra={})=>({family,slot,name,cost,effects,text,...extra});
- const NODES=Object.freeze({
+ const BASE_NODES=Object.freeze({
   // Network & Markets
   marketPlanning:n('network','F','Market Planning',100000,{service:1.05},'Household service capacity +5%.'),
   localServiceDesign:n('network','A1','Local Service Design',140000,{deposits:1.06},'Deposit growth from bankers and offices +6%.'),
@@ -86,6 +86,27 @@ const ResearchTree=(()=>{
   capitalPlanning:n('risk','B2','Capital Planning',180000,{reserve:.85},'Liquidity reserve held back from lending -15%. Capital rules are unchanged.'),
   integratedRiskControls:n('risk','X','Integrated Risk Controls',260000,{newLoanRisk:.92},'Credit risk on new loans -8%.')
  });
+ // Executive rules v1 is an opt-in solo extension. Keep the v1 book and model
+ // catalogue byte-compatible for every other campaign.
+ const FAMILIES=Object.freeze({...BASE_FAMILIES,
+  marketing:{name:'Marketing & Analytics',promise:'Attract new customers or retain the ones you already have.',paths:{A:'Acquisition',B:'Retention'}},
+  wealth:{name:'Wealth Management',promise:'Increase wealth relationships or improve advisory capacity.',paths:{A:'Financial planning',B:'Private banking'}}
+ });
+ const NODES=Object.freeze({...BASE_NODES,
+  segmentation:n('marketing','F','Customer Segmentation',100000,{deposits:1.025},'Deposit growth from bankers and offices +2.5%.'),
+  attribution:n('marketing','A1','Campaign Attribution',140000,{relationships:1.05},'Business and merchant relationship growth +5%.'),
+  referrals:n('marketing','A2','Referral Networks',180000,{deposits:1.05},'Deposit growth from bankers and offices +5%.'),
+  exitSignals:n('marketing','B1','Exit Signals',140000,{runoff:.9},'Rate-sensitive runoff −10%.'),
+  loyaltyOffers:n('marketing','B2','Loyalty Offers',180000,{runoff:.85},'Rate-sensitive runoff −15%.'),
+  lifecycleMarketing:n('marketing','X','Lifecycle Marketing',260000,{relationships:1.07,deposits:1.03},'Business growth +7% and banker and office deposit growth +3%.'),
+  advisoryDesk:n('wealth','F','Advisory Desk',100000,{wealthGrowth:1.1,depositService:.97},'Wealth relationship growth +10% and deposit servicing cost −3%.'),
+  personalPlans:n('wealth','A1','Personal Financial Plans',140000,{wealthGrowth:1.15,runoff:.95},'Wealth relationship growth +15% and rate-sensitive runoff −5%.'),
+  estatePlanning:n('wealth','A2','Estate Planning',180000,{wealthGrowth:1.2,depositService:.94},'Wealth relationship growth +20% and deposit servicing cost −6%.'),
+  privateBankers:n('wealth','B1','Private Bankers',140000,{service:1.04},'Household service capacity +4%.'),
+  familyOffices:n('wealth','B2','Family Offices',180000,{officeDeposits:1.08},'Office deposit capacity +8%.'),
+  wealthNetwork:n('wealth','X','Integrated Advisory Network',260000,{wealthGrowth:1.12,runoff:.9},'Wealth relationship growth +12% and rate-sensitive runoff −10%.')
+ });
+ const catalog=p=>p?.executiveRulesVersion===1?NODES:BASE_NODES;
  const bySlot=(family,slot)=>Object.keys(NODES).find(k=>NODES[k].family===family&&NODES[k].slot===slot);
  // F opens both paths; each second node needs its first; the capstone needs either finished path.
  function requires(key){const {family,slot}=NODES[key];
@@ -130,7 +151,7 @@ const ResearchTree=(()=>{
  // Every active source of an effect: learned nodes, combinations and the added models.
  function sources(p){
   if(!enabled(p))return [];const out=[];
-  for(const [k,d] of Object.entries(NODES))if(has(p,k))out.push({kind:'node',key:k,name:d.name,effects:d.effects});
+  for(const [k,d] of Object.entries(catalog(p)))if(has(p,k))out.push({kind:'node',key:k,name:d.name,effects:d.effects});
   for(const k of combinations(p))out.push({kind:'combination',key:k,name:COMBINATIONS[k].name,effects:COMBINATIONS[k].effects});
   for(const [family,models] of Object.entries(MODELS)){const m=models[p.specializations?.[family]];if(m?.effects)out.push({kind:'model',key:family+':'+p.specializations[family],name:m.name,effects:m.effects});}
   return out;
@@ -140,15 +161,21 @@ const ResearchTree=(()=>{
  function effect(p,term){return ADDITIVE.includes(term)?additive(p,term):multiplier(p,term);}
  // The model table in the shape researchModelTable returns.
  function modelTable(){return Object.fromEntries(Object.entries(MODELS).map(([f,ms])=>[f,Object.fromEntries(Object.entries(ms).map(([k,m])=>[k,{name:m.name,desc:m.desc}]))]));}
- function branchTable(){return Object.fromEntries(Object.entries(FAMILIES).map(([f,d])=>[f,{name:d.name,promise:d.promise,nodes:familyNodes(f).map(k=>({key:k,name:NODES[k].name,cost:NODES[k].cost,desc:NODES[k].text}))}]));}
+ function branchTable(){return Object.fromEntries(Object.entries(BASE_FAMILIES).map(([f,d])=>[f,{name:d.name,promise:d.promise,nodes:familyNodes(f).map(k=>({key:k,name:NODES[k].name,cost:NODES[k].cost,desc:NODES[k].text}))}]));}
  function initialize(g,o){
   if(o.researchTreeVersion!==1||o.digitalCommercialVersion!==1)return;g.researchTreeVersion=1;
-  for(const p of g.players){p.researchTreeVersion=1;p.researchTree={version:1,nodes:Object.fromEntries(Object.keys(NODES).map(k=>[k,{funded:0,completed:0}]))};
+  if(o.executiveRulesVersion===1)g.executiveRulesVersion=1;
+  for(const p of g.players){
+   if(g.executiveRulesVersion===1){
+    p.executiveRulesVersion=1;
+    p.contracts=Object.fromEntries(departmentRoles().map(role=>[role,null]));
+   }
+   p.researchTreeVersion=1;p.researchTree={version:1,nodes:Object.fromEntries(Object.keys(catalog(p)).map(k=>[k,{funded:0,completed:0}]))};
    // The recurring research mandate covers Risk & Capital too.
    const r=p.management?.research;if(r&&!r.priority.includes('risk')){r.priority.push('risk');r.targets.risk=1;}}
  }
  function issue(p,key){
-  const d=NODES[key];if(!enabled(p)||!d)return 'This research requires Expanded 9.41.';if(has(p,key))return 'This research is already learned.';
+  const d=NODES[key];if(!enabled(p)||!Object.hasOwn(catalog(p),key))return 'This research requires Expanded 9.41.';if(has(p,key))return 'This research is already learned.';
   const r=requires(key),missing=r.all.filter(k=>!has(p,k));
   if(missing.length)return 'Learn '+missing.map(k=>NODES[k].name).join(' and ')+' in an earlier month.';
   if(r.any.length&&!r.any.some(k=>has(p,k)))return 'Learn '+r.any.map(k=>NODES[k].name).join(' or ')+' in an earlier month.';
@@ -169,7 +196,7 @@ const ResearchTree=(()=>{
   }
  }
  function quote(g,p,plan,key){
-  const d=NODES[key];if(!d)throw Error('Unknown research.');const without=copy(plan);delete without.nodeFunding?.[key];
+  const d=catalog(p)[key];if(!Object.hasOwn(catalog(p),key))throw Error('Unknown research.');const without=copy(plan);delete without.nodeFunding?.[key];
   const other=Object.keys(without.nodeFunding||{}).find(k=>NODES[k]?.family===d.family);
   const b=planBudget(p,without,g),envelope=(without.departmentPolicy?.envelopes.research??Infinity)-spend(without),funded=book(p).nodes[key].funded,left=d.cost-funded,
    reason=issue(p,key)||(other?'Staged funding for '+NODES[other].name+' uses this family\'s research slot this month.':''),
@@ -193,22 +220,34 @@ const ResearchTree=(()=>{
  function project(g,out,index){
   if(!enabled(g))return;const p=g.players[index];
   out.researchTreeVersion=1;out.me.researchTreeVersion=1;out.me.researchTree=copy(p.researchTree);
-  out.researchTreeRules={families:copy(FAMILIES),levels:copy(LEVEL_TEXT),nodes:Object.fromEntries(Object.entries(NODES).map(([k,d])=>[k,{...copy(d),requires:requires(k)}])),
+  const extended=g.executiveRulesVersion===1;
+  if(extended){
+   out.executiveRulesVersion=1;out.me.executiveRulesVersion=1;out.me.contracts=copy(p.contracts);
+   delete out.rival.contracts;delete out.rival.executiveRulesVersion;
+  }
+  out.researchTreeRules={families:copy(extended?FAMILIES:BASE_FAMILIES),levels:copy(LEVEL_TEXT),nodes:Object.fromEntries(Object.entries(catalog(p)).map(([k,d])=>[k,{...copy(d),requires:requires(k)}])),
    combinations:copy(COMBINATIONS),models:copy(MODELS),terms:copy(TERMS),additive:[...ADDITIVE],cap:NODE_CAP};
+  if(extended){
+   out.researchTreeRules.terms.wealthGrowth='Wealth relationship growth';
+   for(const id of ['marketing','wealth'])out.researchTreeRules.levels[id]='Each completed project adds the listed benefit. These specializations have no separate operating model.';
+  }
   out.me.researchCombinations=combinations(p);
   out.strategyBranches=branchTable();out.strategySpecializations=modelTable();
-  out.capabilityTiers=Object.fromEntries(Object.keys(FAMILIES).map(f=>{let t=0;return [f,['F','A1','A2','X'].map(s=>t+=NODES[bySlot(f,s)].cost)];}));
+  out.capabilityTiers=Object.fromEntries(Object.keys(BASE_FAMILIES).map(f=>{let t=0;return [f,['F','A1','A2','X'].map(s=>t+=NODES[bySlot(f,s)].cost)];}));
   if(p.submitted?.nodeFunding)out.me.pendingNodeFunding=copy(p.submitted.nodeFunding);
   for(const [id,plan]of Object.entries(out.lastPlans||{}))if(id!==out.me.id)delete plan.nodeFunding;
  }
  function validate(s,context){
   const active=enabled(s),owners=context==='game'?s.players:[s.me],exact=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).sort().join()===keys.slice().sort().join();
   if(s.researchTreeVersion!==undefined&&!active||s.version==='9.41'&&!active||active&&s.digitalCommercialVersion!==1)throw Error('Unsupported research tree rules.');
+  if(s.executiveRulesVersion!==undefined&&(s.executiveRulesVersion!==1||s.mode!=='ai'||!active||s.financialGroupVersion!==10))throw Error('Invalid Executive rules version.');
+  if(s.rival?.contracts!==undefined||s.rival?.executiveRulesVersion!==undefined)throw Error('Private leadership information exposed.');
+  for(const p of owners)validateExecutiveContracts(s,p);
   if(active)validateCampaignRules(s,context);
   for(const p of owners){
    if(p.researchTreeVersion!==(active?1:undefined)||!active&&p.researchTree!==undefined)throw Error('Invalid research tree boundary.');if(!active)continue;
    if(p.digitalCommercial!==undefined)throw Error('A research tree campaign has no separate capability book.');
-   const b=p.researchTree;if(!exact(b,['version','nodes'])||b.version!==1||!exact(b.nodes,Object.keys(NODES)))throw Error('Invalid research tree book.');
+   const b=p.researchTree;if(!exact(b,['version','nodes'])||b.version!==1||!exact(b.nodes,Object.keys(catalog(p))))throw Error('Invalid research tree book.');
    for(const [key,row]of Object.entries(b.nodes)){
     if(!exact(row,['funded','completed'])||!Number.isSafeInteger(row.funded)||row.funded<0||row.funded>NODES[key].cost||!Number.isSafeInteger(row.completed)||row.completed<0||row.completed>(s.gameOver?s.cycle:s.cycle-1)||!!row.completed!==(row.funded===NODES[key].cost))throw Error('Invalid research progress.');
     // Funding may start only once prerequisites were learned in an earlier month.
@@ -233,6 +272,10 @@ const ResearchTree=(()=>{
   const fit={network:branchLevels(p)*2+a.service,digital:s.digital/12+(doctrine==='digital'?2:0),commercial:(s.business+s.merchant)/22+a.business,
    operations:a.operations*1.6+p.projects.length,acquisition:s.influence/9,risk:s.loans/9e6+s.compliance/14+(s.chargeoffs||0)/6e6};
   if(doctrine==='community')fit.network+=1.5;if(doctrine==='commercial')fit.commercial+=1.5;if(doctrine==='efficiency')fit.operations+=1.5;if(doctrine==='people')fit.network+=1;
+  if(p.executiveRulesVersion===1){
+   fit.marketing=a.business+Math.max(0,50-s.reputation)/10;
+   fit.wealth=(s.wealth||0)/8+branchLevels(p);
+  }
   return fit;
  }
  function bot(g,index,plan){
@@ -259,6 +302,6 @@ const ResearchTree=(()=>{
   }
   if(plan.nodeFunding&&!Object.keys(plan.nodeFunding).length)delete plan.nodeFunding;
  }
- return Object.freeze({NODE_CAP,SLOTS,FAMILIES,LEVEL_TEXT,TERMS,ADDITIVE,NODES,COMBINATIONS,MODELS,enabled,has,level,spent,learned,requires,combination,combinations,sources,
+ return Object.freeze({NODE_CAP,SLOTS,FAMILIES:BASE_FAMILIES,LEVEL_TEXT,TERMS,ADDITIVE,NODES:BASE_NODES,catalog,COMBINATIONS,MODELS,enabled,has,level,spent,learned,requires,combination,combinations,sources,
   multiplier,additive,effect,modelTable,branchTable,initialize,issue,spend,remaining,validatePlan,quote,settle,project,validate,bot,trim,nextNode,bySlot});
 })();
