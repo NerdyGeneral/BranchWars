@@ -1060,19 +1060,307 @@ body.core-multiplayer-active{background:#eef3f7;color:#26374b}
 .cm-setup{margin:20px 0;padding:20px;background:#f1f6fc;color:#26374b;border:1px solid #b9cde2;border-radius:8px}.cm-setup summary{font-size:19px;font-weight:bold;cursor:pointer}.cm-setup-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}.cm-setup-fields>label:last-child{grid-column:span 2}.cm-setup-roster{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}.cm-setup-roster fieldset{min-width:0;padding:14px;border:1px solid #bfcfdf;border-radius:6px;margin:12px 0 18px;background:#fff}.cm-setup-roster legend{font-weight:bold}.cm-online-setup{border-top:1px solid #c1d2e3;margin-top:20px;padding-top:15px}.cm-setup .cm-status{padding:10px 0}
 @media(max-width:1100px){.cm-header{flex-wrap:wrap}.cm-header-facts{margin-left:80px}.cm-projects{grid-template-columns:repeat(2,minmax(0,1fr))}.cm-setup-roster{grid-template-columns:repeat(2,minmax(0,1fr))}.cm-setup-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.cm-header,.cm-content{padding:18px 14px}.cm-header h1{font-size:24px!important}.cm-header-facts{margin-left:0;gap:17px;flex-wrap:wrap}.cm-header-facts dd{font-size:16px}.cm-roster{grid-template-columns:repeat(2,minmax(0,1fr));padding:14px;gap:12px}.cm-roster .cm-bank-badge{width:34px;height:34px}.cm-tabs{padding:12px;gap:6px}.cm-tabs .btn{font-size:13px!important;padding:9px!important}.cm-columns,.cm-projects,.cm-research{grid-template-columns:1fr}.cm-options{grid-template-columns:1fr}.cm-decision{grid-template-columns:1fr}.cm-research nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.cm-card{padding:18px}.cm-ready{padding:12px;flex-wrap:wrap}.cm-ready p{flex-basis:100%}.cm-influence{grid-template-columns:1fr}.cm-status{padding:9px 14px}.cm-setup{padding:15px}.cm-setup-fields{grid-template-columns:1fr}.cm-setup-fields>label:last-child{grid-column:auto}.cm-setup-roster{grid-template-columns:1fr}.cm-lobby-roster li{flex-direction:column;gap:2px}}
+
+/* The larger campaign owns the setup area while its roster is open. */
+#startScreen:has(.cm-setup[open]) #coreMultiplayerSetup~:not(#startMsg){display:none!important}
+#startScreen .cm-setup{background:#f3f8f6;border:1px solid #c7dbd1;padding:9px 13px;margin:14px 0 0}
+#startScreen .cm-setup summary{font-size:15px;color:#075d4e}
+#startScreen .cm-setup:not([open]) summary span:last-child,#startScreen .cm-setup[open] summary span:first-child{display:none}
+#startScreen .cm-setup label{margin:4px 0 0;font-size:13px}
+#startScreen .cm-setup [hidden]{display:none!important}
+#startScreen .cm-setup .cm-setup-roster fieldset{margin:12px 0;padding:8px 13px}
+#startScreen .cm-setup :is(input:not([type=checkbox]),select){padding:6px 8px;margin:3px 0 4px;height:36px}
+#startScreen .cm-local-choice{display:flex;align-items:center;gap:16px}
+#startScreen .cm-setup p,#startScreen .cm-local-choice span{font-size:14px;line-height:1.45;margin:7px 0}
+#startScreen .cm-setup .cm-online-setup{margin-top:12px;padding:10px 0 0}
+#startScreen .cm-setup .cm-online-setup h3{margin:0}
+#startScreen .cm-setup summary:focus-visible{outline-offset:3px}
+#startScreen .cm-setup .cm-status:empty{display:none}
+@media(min-width:1024px){
+ #startScreen .cm-setup-fields{grid-template-columns:1fr 1.4fr 1.5fr 1.5fr 1.5fr}
+ #startScreen .cm-setup-fields>label:last-child{grid-column:auto}
+ #startScreen .cm-setup .cm-setup-roster{grid-template-columns:repeat(auto-fit,minmax(205px,1fr))}
+ #startScreen .cm-setup fieldset label:not(:first-of-type){display:inline-block;width:46%;vertical-align:top}
+ #startScreen .cm-setup fieldset label:last-of-type{margin-left:6%}
+ #startScreen .cm-setup fieldset label:nth-last-child(2){width:48%}
+ #startScreen .cm-setup .cm-online-setup{display:grid;grid-template-columns:1.5fr 1fr;gap:6px 15px}
+ #startScreen .cm-online-setup>:not(label),#startScreen .cm-online-setup>.cm-check{grid-column:1/-1;margin:0}
+ #startScreen .cm-online-setup .cm-actions{margin-top:4px;gap:6px}
+ #startScreen .cm-online-setup .cm-actions .btn{margin:0;padding:7px 10px;font-size:14px}
+ #startScreen #cmCreateRoom,#startScreen #cmJoinRoom{color:white;background:#086451}
+}
+</style>
+<style id="desktop-ui">/* Branch Wars desktop. Let small windows reflow into the original stacked layout. */
+:root{--desk-night:#142f3b;--desk-green:#086451;--desk-mint:#cff3db;--desk-edge:#c9d9d9}
+#deskSettings[hidden],#extraModes[hidden]{display:none!important}
+#deskSettings{display:flex;align-items:center;flex-wrap:wrap;gap:16px;padding:10px;background:#ebf4ef;margin-bottom:14px}
+#deskSettings label{display:flex;align-items:center;gap:6px;font-size:14px;margin:0}
+#deskSettings input{width:17px;height:17px;accent-color:var(--desk-green)}
+#districtSky{display:none}
+.shell:not(:has(#startScreen:not(.hidden))) #deskPreferences{display:none}
+#deskPreferences{position:relative;z-index:1}
+#extraModes{margin-top:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#playModes .mode-group-linked .mode-grid{grid-template-columns:1fr}
+#playModes{grid-template-columns:2fr 1fr auto;align-items:stretch;gap:10px}
+#playModes .mode-group-title{position:absolute;clip-path:inset(100%);height:1px}
+#playModes .mode-grid,#playModes .mode{height:100%}
+#startScreen .mode-tag{margin:0 4px;background:#e6f4ec;color:#065142}
+#startScreen .mode{min-height:0;padding:11px 14px;border:1px solid var(--desk-edge);border-radius:8px;box-shadow:none}
+#startScreen .mode.active,#startScreen .feature-mode-card[aria-pressed=true]{background:#edf9f2;color:#10493d;border-color:#15705c;box-shadow:inset 0 0 0 1px #15705c}
+#startScreen .mode.active strong,#startScreen .mode.active:after,#startScreen .feature-mode-card[aria-pressed=true] b{color:#005448}
+#startScreen .mode:before{display:none}
+#startScreen .btn.primary,#expandedInterface .btn.primary,.resolution-card .btn.primary{background:var(--desk-green);border-color:var(--desk-green);color:#fff}
+#startScreen .btn.primary:hover,#expandedInterface .btn.primary:hover{background:#064938}
+#startScreen .setup-step-no{background:#204753}
+#startScreen .online-columns{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+#startScreen .online-browse{background:#f5faf8;display:flex;flex-direction:column}
+#startScreen .online-games{max-height:200px;overflow:auto}
+#startScreen .online-code{order:-1;margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid var(--desk-edge);border-top:0}
+#startScreen .online-intro{background:none;padding:0;border:none}
+#startScreen .online-intro>p{font-size:13px;margin:2px 0}
+#startScreen .online-intro summary{font-size:13px}
+#startScreen .online-host-fields label,#startScreen .online-identity label{font-size:13px}
+#startScreen .online-identity,.desk-online .setup-step{margin:7px 0}
+#startScreen .online-host,#startScreen .online-browse{padding:14px}
+#startScreen .online-visibility label{padding:6px 10px}
+@media(min-width:1024px){
+ #onlineSetup .online-host-fields,#onlineSetup .online-visibility{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #onlineSetup .online-visibility legend{font-size:13px}
+ #onlineSetup .online-host-btn{padding:9px}
+ #onlineSetup .online-host-fields select{max-width:100%}
+ #startScreen #onlineSetup{gap:7px}
+ #startScreen.desk-online .mode>span{display:none}
+ #startScreen.desk-online .online-identity{margin:0}
+ .shell:has(#startScreen.desk-online:not(.hidden))>.mast:has(#deskPreferences){padding-block:8px}
+}
+#startScreen .online-identity input,#startScreen .online-host select{min-height:36px;padding:7px 9px}
+#startScreen.desk-online .online-intro>p{display:none}
+@media(min-width:960px){
+ body:has(#startScreen:not(.hidden)){background:linear-gradient(148deg,#e0ebe9,#f7f6f1 70%);min-height:100vh}
+ body:has(#startScreen:not(.hidden)) .shell{max-width:1370px;padding:16px 28px}
+ .shell>.mast:has(#deskPreferences){position:relative;overflow:hidden;background:var(--desk-night);margin:0 0 12px;padding:21px 26px;border:0;border-radius:14px;box-shadow:none}
+ .mast .brand-title{font:700 31px/1.1 Georgia,serif;color:white;letter-spacing:-.6px}
+ .mast .brand-mark{background:var(--desk-mint);color:#123d34;box-shadow:none;border-radius:50%;font-family:Georgia,serif}
+ .mast .brand-sub{color:#c3dce0}
+ #districtSky{display:block;position:absolute;right:15%;top:0;height:100%;width:43%}
+ #districtSky svg{width:100%;height:100%;display:block}
+ #deskPreferences{background:#ffffff11;border:1px solid #94acb4;color:white}
+ #deskPreferences:hover{background:#365461}
+ #startScreen{padding:17px 24px 20px;border-radius:13px;box-shadow:0 10px 36px #123d3410}
+ #startTitle{font-size:20px;letter-spacing:0;text-transform:none;color:#183744;margin:0}
+ #startScreen #resumeStrip{padding:9px 12px;border-radius:7px;margin:9px 0;background:#edf5f1;border:1px solid var(--desk-edge)}
+ #startScreen #resumeStrip:has(#continueBtn.hidden):not(:has(#startMsg:not(:empty))){position:absolute;right:24px;top:10px;margin:0;padding:0;border:none;background:none}
+ #resumeStrip:has(#continueBtn.hidden) .resume-text{display:none}
+ #startScreen{position:relative}
+ #setupFeatureOptions{background:white;border:none;padding:0;margin:0}
+ #setupFeatureOptions .feature-modes{gap:10px}
+ #setupFeatureOptions .feature-mode-card{border-radius:8px;padding:9px 14px}
+ #startScreen .setup-step{margin:15px 0 7px}
+ #startScreen .setup label{font-size:13px}
+ #startScreen .bank-colors{margin:12px 0 0;padding:9px 12px}
+ #startScreen.desk-online .bank-colors{margin-top:14px}
+ #startScreen.desk-online #editionStepTitle,#startScreen.desk-online .setup-step:has(#setupStepTitle){position:absolute;clip-path:inset(100%);height:1px;margin:0}
+ #startScreen.desk-online .feature-modes{margin-top:8px}
+ #startScreen.desk-online .feature-mode-card{align-items:center;padding:7px}
+ #startScreen.desk-online .feature-mode-info{display:none}
+ #startScreen.desk-online .online-intro{margin-bottom:3px}
+}
+@media(max-width:959px){
+ #playModes,#extraModes,#startScreen .online-columns{grid-template-columns:1fr}
+}
+.desk-static *, .desk-static *::before,.desk-static *::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}
+body.game-interface-active{background:#eef3f1}
+#expandedInterface{font-family:'Segoe UI',Arial,sans-serif;--interface-blue:#086451;--interface-line:#ccdcda;--interface-ink:#172f3a;font-variant-numeric:tabular-nums}
+#interfaceHeader{background:var(--desk-night);color:#fff;gap:14px;padding:12px 18px;border:0}
+#interfaceHeader .interface-money span,#interfaceHeader .interface-bank>div:last-child>span,#interfaceHeader .interface-money small{color:#c7dce0}
+#interfaceHeader .interface-money strong{color:white;font-size:17px}
+#interfaceHeader .interface-spend strong{font-size:23px;color:#b7efce}
+#interfaceHeader .interface-spend strong.bad{color:#ffb9a9}
+#interfaceHeader .interface-spend button{color:#cbf5dc}
+#interfaceHeader .interface-review-button{background:var(--desk-mint);color:#123d34;border-color:transparent}
+#interfaceHeader .interface-review-button span{background:#175549;color:white;padding:0 6px}
+#interfaceHeader .interface-review-button:hover{background:white}
+#interfaceSession{padding:6px 16px;min-height:38px;background:#f1f6f5;border-color:var(--desk-edge)}
+#interfaceNavigation{background:#eaf0ee;gap:4px;padding:14px 10px}
+#interfaceNavigation button[aria-current=page]{background:#fff;color:#065545;box-shadow:inset 3px 0 0 #006853,0 1px 3px #122e3912}
+#interfaceNavigation button:hover{color:#064c40;background:#f7fcfa}
+#expandedInterface h1{font:600 26px/1.14 Georgia,serif;color:#173b44;letter-spacing:-.6px}
+#expandedInterface .btn[aria-pressed=true],#expandedInterface .ips-item.selected,.interface-choice.selected{background:#e7f6ed;color:#03543f;border-color:#157662}
+#expandedInterface .interface-workspace-heading{margin:2px 0 10px}
+#expandedInterface .interface-workspace-heading .interface-eyebrow{display:none}
+#expandedInterface .interface-view-tabs{margin-bottom:12px;padding-bottom:10px}
+#expandedInterface .interface-card{border-radius:10px;padding:16px}
+#expandedInterface .interface-review-grid{margin:10px 0 16px}
+#interfaceReview{display:flex;flex-direction:column}
+#interfaceReview .interface-review-grid{align-items:start}
+#interfaceReview .interface-submit-card{position:sticky;z-index:4;bottom:0;gap:12px;min-height:68px;padding:10px 16px;box-shadow:0 -6px 16px #17354310;border-color:#b2cec3;background:#f1faf5;max-height:35vh;overflow:auto;flex-wrap:wrap}
+#interfaceReview .interface-submit-card>div:first-child{flex:1;min-width:200px}
+#interfaceReview .interface-submit-card h2{font-size:16px;margin-bottom:4px}
+#interfaceReview .interface-submit-card p{margin:2px 0}
+#interfaceSubmitActions{flex-wrap:wrap;max-width:100%}
+#interfaceReview .interface-submit-card:has([data-interface-issue]) #readyBtn:disabled:not(:only-child){display:none}
+#interfaceReview .interface-submit-card>.interface-actions{margin:0}
+#interfaceReview .interface-submit-card:has(#interfaceReadyDiscard){align-items:start}
+#interfaceReview .interface-submit-card:has(#interfaceReadyDiscard) #interfaceSubmitActions{position:sticky;top:0}
+#expandedInterface :is(.desk-label,.desk-sub){font-size:12px;color:#44626a;font-weight:600}
+.desk-brief{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(255px,100%),1fr));gap:14px}
+.desk-brief>div{display:flex;flex-wrap:wrap;align-items:center;align-content:start;gap:10px;padding:17px;background:#f4f8f7;border:1px solid var(--desk-edge);border-radius:10px}
+.desk-brief>div:first-child{background:#e7f6ed;border-color:#afd6c2}
+#expandedInterface .desk-brief :is(h2,p,.desk-label){width:100%;margin:0}
+#expandedInterface .desk-brief h2{font-size:19px}
+.desk-label{text-transform:uppercase;letter-spacing:1px}
+.desk-focus{font-size:13px;color:#3c5a52}
+.desk-wire{margin:12px 0 16px;border-left:3px solid #cc9641;background:#fffaed;padding:11px 16px}
+.desk-wire b{margin-right:12px}
+.desk-medal{display:inline-block;color:#774914;background:#faebc2;border:1px solid #dbc897;padding:3px 8px;font-weight:600;font-size:12px;border-radius:5px;margin-left:8px}
+.desk-medal:before{content:'★ ';color:#976108}
+.desk-results{padding:10px 0;margin-bottom:12px;border-bottom:1px solid #bccdcc}
+.desk-results p{font-size:14px;margin:6px 0}
+.desk-cost{display:block;color:var(--desk-green);font-size:17px;margin-top:10px}
+#interfaceMonthBody .interface-card:has(.interface-options)>.interface-actions{position:sticky;bottom:0;background:white;padding:10px 0;box-shadow:0 -3px 8px #16374408}
+
+
+.desk-seat{font-size:12px;font-weight:700;color:#07614e}
+.desk-map-tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.desk-map-tools select,.desk-goal select{min-width:0;max-width:100%;font:inherit;border:1px solid #a9bbbe;background:#fff;color:#173647;border-radius:6px;padding:6px 10px}
+.desk-map-tools select{margin-left:auto}
+.desk-list .im-map,.desk-list .im-map-legend,.desk-map .im-market-row[aria-pressed=false]{display:none}
+#expandedInterface .desk-map>nav[aria-label=Markets]{grid-template-columns:1fr}
+.im-map{margin:5px 0 8px;border-color:#a4c9c2;background:#d8ebe9}
+.im-map .city-ground{fill:#7fb4a4}.im-map .city-block{fill:#e8efd9}.im-map .city-water{fill:#9ed3df}
+.im-directory .im-map-point.selected{border-color:#146953;box-shadow:0 0 0 2px #146953}
+.desk-building{position:absolute;width:30px;bottom:98%;left:50%;transform:translateX(-50%);pointer-events:none}
+.desk-pulse,.desk-coverage,.desk-goal{padding:12px 15px;background:#f0f7f4;border:1px solid #ccded8;border-radius:8px;margin:10px 0}
+.desk-pulse p{margin:5px 0!important}
+.desk-project{position:sticky;bottom:0;margin:16px 0 0;padding:12px;background:#edf8f2;z-index:3;box-shadow:0 -4px 15px #152d3712;border:1px solid #b3d2c2;border-radius:8px}
+.desk-build-summary{flex:1;min-width:130px;font-size:13px}
+.desk-coverage>div,.desk-qualify{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid #d4e3df;padding:7px 0;margin-top:7px}
+.desk-people{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+#expandedInterface .desk-people .btn{display:flex;flex-direction:column;gap:6px;align-items:start;justify-content:start;padding:13px;text-align:left;white-space:normal;font-size:14px}
+#expandedInterface .desk-people button:disabled{opacity:1;cursor:default;background:#f6f8fb;color:#405568}
+.desk-people .ex-face{width:76px;border-radius:14px}
+.desk-people b{font-size:16px}
+.desk-people p{font-weight:400;font-size:13px}
+.desk-people [aria-pressed=true] b:after{content:' ✓'}
+.desk-goal{display:flex;align-items:start;gap:15px;flex-wrap:wrap}
+.desk-goal label,.desk-goal>div{flex:1;min-width:min(230px,100%);font-size:14px}
+.desk-goal select{width:100%;margin-top:5px}
+#expandedInterface .rt-node.desk-on-path{border-color:#09715c;box-shadow:inset 0 3px #168867;background:#ebfaf3}
+#expandedInterface .rt-node.rt-locked{opacity:1;color:#425a6b}
+#expandedInterface .rt-node.rt-locked *{color:#435968}
+#expandedInterface .rt-node.selected{outline:2px solid #175da0}
+#expandedInterface :focus-visible,#startScreen :focus-visible{outline:3px solid #ae5d0e;outline-offset:2px}
+#interfaceHeader :focus-visible{outline:3px solid #ffd693}
+#expandedInterface .rt-node:focus-visible{outline:3px solid #ae5d0e}
+.desk-compact #expandedInterface :is(.interface-card,.ips-inspector,.im-inspector,.finance-inspector,.im-directory,.ips-item){padding:9px}
+.desk-compact #expandedInterface .ips-staff-guide,.desk-compact .interface-workspace-heading p{display:none}
+@media(min-width:1024px) and (min-height:640px){
+ body.game-interface-active>.shell{max-width:100%;margin:0;padding:0!important}
+ body.game-interface-active .shell>.footer{display:none}
+ #gameScreen.interface-enabled{padding:0;margin:0}
+ #expandedInterface{display:grid;grid-template-rows:auto auto minmax(0,1fr);height:100dvh;border:0;border-radius:0}
+ #expandedInterface[hidden]{display:none}
+ #expandedInterface .interface-body{min-height:0;grid-template-columns:168px minmax(0,1fr);grid-template-rows:minmax(0,1fr);display:grid}
+ #interfaceNavigation{overflow:auto;flex-direction:column;flex-wrap:nowrap;min-height:0}
+ #interfaceNavigation button{flex:none;width:100%}
+ #deskMain{min-height:0;overflow:auto;overscroll-behavior:contain;padding:14px 22px;scrollbar-gutter:stable;scroll-padding:12px 0 100px}
+ #deskMain:has(#interfaceReview:not([hidden])){scroll-padding-bottom:155px}
+ #deskMain:has(#interfaceMarkets:not([hidden])){display:flex;flex-direction:column;overflow:hidden}
+ #interfaceMarkets{flex:1;min-height:0}
+ #interfaceMarkets .interface-markets{height:100%;grid-template-columns:minmax(0,46%) minmax(0,1fr);align-items:stretch;gap:16px;max-width:none}
+ #interfaceMarkets :is(.im-inspector,.im-directory){overflow:auto;position:relative;top:auto;padding:14px;min-height:0;scrollbar-gutter:stable;scroll-padding:12px 0 96px}
+ #interfaceMarkets .im-inspector-head{padding-bottom:10px;margin-bottom:10px}
+ #interfaceMarkets .im-directory{background:#f4f8f7}
+ #interfaceMarkets .im-inspector:has(.desk-project){padding-bottom:0}
+ #interfaceMarkets .im-map-point{padding:4px 2px}
+ #interfaceMarkets .im-map-point small:last-child{display:none}
+ #interfaceMarkets .im-directory .im-caption{display:none}
+ #interfaceMarkets .im-map-legend{margin-bottom:8px}
+ #interfaceMarkets .im-directory>h3{margin:10px 0 6px}
+ #interfaceMarkets .im-city-board{max-height:45vh;max-width:70vh;margin:auto}
+ #interfaceMarkets .im-directory>nav{gap:6px}
+ #interfaceMarkets .im-inspector .im-actions:has([data-im-action=save]),#expandedInterface .ips-quote .ips-actions{position:sticky;bottom:0;background:#fff;padding:9px 0;z-index:2}
+ #interfaceLocation{margin-bottom:9px}
+ #interfaceNavigation .interface-nav-secondary{display:flex;flex-direction:column}
+ #expandedInterface #interfaceReview .interface-submit-card{margin-bottom:0}
+}
+@media(min-width:1024px) and (max-width:1290px){
+ #interfaceHeader{grid-template-columns:minmax(160px,1fr) auto}
+ #interfaceHeader .interface-money{grid-row:2;grid-column:1/-1;grid-template-columns:1.3fr repeat(5,1fr)}
+ #interfaceHeader .interface-review-button{grid-row:1;grid-column:2}
+ #interfaceHeader .interface-bank>div:last-child{flex-direction:row;align-items:center;gap:9px}
+ #interfaceHeader .interface-bank .interface-eyebrow{display:none}
+ #expandedInterface .interface-body{grid-template-columns:148px minmax(0,1fr)}
+ #deskMain{padding:12px}
+ #interfaceMarkets .interface-markets{grid-template-columns:minmax(0,48%) minmax(0,1fr)}
+ #interfaceMarkets .im-map-point{width:21%}
+ #interfaceMarkets .im-directory .im-map-point span{font-size:11px}
+}
+@media(max-width:1023px){.desk-people{grid-template-columns:repeat(auto-fit,minmax(165px,1fr))}}
+@media(prefers-reduced-motion:reduce){.interface-ticker *{animation:none!important}}
+
+
+@media(min-width:1024px){
+ #expandedInterface .ips-workspace:has(.ips-employers)>.ips-workspace-title{float:left;margin:5px 24px 0 0}
+ #expandedInterface .ips-employer-title{position:absolute;clip-path:inset(100%);height:1px}
+ #expandedInterface .ips-employers{padding:0;border:none;margin:0 0 10px}
+ #expandedInterface .ips-views{clear:both;margin:0 0 10px}
+ #expandedInterface .ips-inspector:has(.desk-candidates){padding:16px}
+ #expandedInterface .ips-inspector:has(.desk-candidates) .ips-facts{margin:8px 0}
+ #expandedInterface .desk-candidates h3{font-size:15px;margin:14px 0 4px}
+ #expandedInterface .desk-people .btn{display:grid;grid-template-columns:56px 1fr;align-items:center;gap:5px 9px}
+ .desk-people .ex-face{grid-row:1/3;width:56px}
+ .desk-people :is(strong,small,p){grid-column:1/-1;margin:3px 0}
+ .desk-people b{align-self:end}
+ .desk-people span{align-self:start;font-weight:500;font-size:13px}
+ #expandedInterface .desk-people .btn small{color:inherit;font-weight:500;font-size:13px}
+ #expandedInterface .desk-people .btn strong{margin-top:7px}
+}
+@media(min-width:1024px) and (max-height:850px){
+ body:has(#startScreen:not(.hidden)) .shell{padding-block:9px}
+ .shell>.mast:has(#deskPreferences){padding:11px 22px;margin-bottom:8px}
+ #startScreen{padding:11px 20px 12px}
+ #startScreen .setup-step{margin:10px 0 6px}
+ #startScreen .mode{padding:8px 11px}
+ #startScreen .bank-colors{padding:7px 10px;margin:9px 0 0}
+ #startScreen.desk-online>h2.setup-step{position:absolute;clip-path:inset(100%);height:1px;margin:0}
+ #startScreen.desk-online #playModes{margin-top:15px}
+ #startScreen.desk-online .online-host,#startScreen.desk-online .online-browse{padding:10px 13px}
+ #startScreen .online-visibility{margin:6px 0 0}
+ #startScreen .online-host-btn{margin-top:9px}
+ #startScreen .online-host h3{margin-bottom:6px}
+ #startScreen .online-choice span{line-height:1.3}
+ #startScreen .online-choice b{display:inline;margin-right:5px}
+ #startScreen .online-advanced{padding-top:4px}
+ #startScreen .online-identity input,#startScreen .online-host select{padding-block:5px}
+ #interfaceHeader{padding-block:8px}
+ #interfaceSession{padding-block:4px}
+ #expandedInterface .desk-brief>div{padding:13px}
+}
+#expandedInterface .desk-rival{position:relative}
+#expandedInterface .desk-rival .ex-face{position:absolute;right:13px;top:13px;width:45px;border-radius:50%}
+#expandedInterface .desk-rival :is(.desk-label,h2){padding-right:52px}
+#expandedInterface .desk-rival p{font-size:14px}
+#expandedInterface .desk-results strong{color:#173747}
 </style>
 </head>
 <body>
 <div class="shell">
-  <header class="panel mast"><div class="mast-grid"><div class="brand"><div class="brand-mark">BW</div><div><div class="brand-title">Branch Wars</div><div class="brand-sub">Executive Command · City Banking Strategy</div></div></div><div class="mast-meta">BUILD A LOCAL EMPIRE · OUTMANEUVER THE COMPETITION<br>SOLO · PASS &amp; PLAY · ONLINE GAME · INTRANET ROOM · REPOSITORY LINK · DIRECT P2P</div></div></header>
+  <header class="panel mast"><div class="mast-grid"><div class="brand"><div class="brand-mark">BW</div><div><div class="brand-title">Branch Wars</div><div class="brand-sub">Executive Command · City Banking Strategy</div></div></div><div class="mast-meta"><div id="districtSky" aria-hidden="true"></div><button type="button" class="btn" id="deskPreferences" aria-expanded="false" aria-controls="deskSettings">Settings</button></div></div></header>
 
   <section id="startScreen" class="panel" role="main" aria-labelledby="startTitle">
-    <h1 id="startTitle" class="kicker">OPEN A CAMPAIGN</h1><div class="rule"></div>
+    <section id="deskSettings" hidden aria-label="Display settings"><strong>Display settings</strong>
+      <label><input type="checkbox" id="deskAdvice" checked> Monthly advisor</label>
+      <label><input type="checkbox" id="deskStatic"> Reduce motion</label>
+      <label><input type="checkbox" id="deskDense"> Compact spacing</label>
+      <button type="button" id="deskClose" class="btn">Done</button></section>
+    <h1 id="startTitle" class="kicker">Open a campaign</h1>
     <section id="resumeStrip" class="notice resume-strip" aria-labelledby="resumeTitle"><div class="resume-text"><h2 id="resumeTitle" class="resume-title">Have a save file?</h2><p id="continueInfo" class="small">Import save opens a campaign file made with Export save.</p></div><div class="row"><button id="continueBtn" type="button" class="btn primary hidden">Continue saved campaign</button><button id="importBtn" type="button" class="btn">Import save</button><input id="importFile" type="file" accept="application/json,.json" class="hidden" aria-label="Save file to import"></div></section>
     <div id="savedProblem" class="notice hidden" role="status"><b>A saved campaign was found but cannot be opened.</b> <span id="savedProblemText"></span><div class="row" style="margin-top:7px"><button id="savedProblemDownload" type="button" class="btn">Download saved data</button></div></div>
-    <h2 class="setup-step"><span class="setup-step-no" aria-hidden="true">1</span>How do you want to play?</h2>
-    <div class="mode-groups"><div class="mode-group" role="group" aria-labelledby="modeGroupLocal"><h3 id="modeGroupLocal" class="mode-group-title">On this computer</h3><div class="mode-grid"><button type="button" class="mode active" data-mode="ai" aria-pressed="true"><strong>Solo vs Corporate AI</strong><span>Your bank against a computer rival.</span></button><button type="button" class="mode" data-mode="hotseat" aria-pressed="false"><strong>Pass &amp; Play</strong><span>Two players take turns here. Plans stay hidden.</span></button></div></div><div class="mode-group mode-group-linked" role="group" aria-labelledby="modeGroupLinked"><h3 id="modeGroupLinked" class="mode-group-title">With someone on another computer</h3><div class="mode-grid"><button type="button" class="mode mode-online" data-mode="online" aria-pressed="false"><strong>Online Game <em class="mode-tag">Recommended</em></strong><span>Over the internet. No setup.</span></button><button type="button" class="mode" data-mode="lan" aria-pressed="false"><strong>Intranet Room</strong><span>Same office network. The host runs OPEN_LAN_GAME.bat.</span></button><button type="button" class="mode" data-mode="gh" aria-pressed="false"><strong>Repository Link</strong><span>Between offices. Each player needs a GitHub token.</span></button><button type="button" class="mode" data-mode="p2p" aria-pressed="false"><strong>Direct P2P</strong><span>No server: swap two codes. Usually same network.</span></button></div></div></div>
     <section id="coreMultiplayerSetup" aria-label="Core multiplayer campaign setup"></section>
+    <h2 class="setup-step"><span class="setup-step-no" aria-hidden="true">1</span>How do you want to play?</h2>
+    <div class="mode-groups" id="playModes"><div class="mode-group" role="group" aria-labelledby="modeGroupLocal"><h3 id="modeGroupLocal" class="mode-group-title">On this computer</h3><div class="mode-grid"><button type="button" class="mode active" data-mode="ai" aria-pressed="true"><strong>Solo vs Corporate AI</strong><span>Your bank against a computer rival.</span></button><button type="button" class="mode" data-mode="hotseat" aria-pressed="false"><strong>Pass &amp; Play</strong><span>Two players take turns here. Plans stay hidden.</span></button></div></div><div class="mode-group mode-group-linked" role="group" aria-labelledby="modeGroupLinked"><h3 id="modeGroupLinked" class="mode-group-title">With someone on another computer</h3><div class="mode-grid"><button type="button" class="mode mode-online" data-mode="online" aria-pressed="false"><strong>Online Game <em class="mode-tag">Recommended</em></strong><span>Over the internet. No setup.</span></button></div></div><button type="button" class="btn" id="moreLinks" aria-expanded="false" aria-controls="extraModes">More connections</button></div>
+    <div class="mode-grid" id="extraModes" hidden><button type="button" class="mode" data-mode="lan" aria-pressed="false"><strong>Intranet Room</strong><span>Same office network. The host runs OPEN_LAN_GAME.bat.</span></button><button type="button" class="mode" data-mode="gh" aria-pressed="false"><strong>Repository Link</strong><span>Between offices. Each player needs a GitHub token.</span></button><button type="button" class="mode" data-mode="p2p" aria-pressed="false"><strong>Direct P2P</strong><span>No server: swap two codes. Usually same network.</span></button></div>
     <h2 id="editionStepTitle" class="setup-step"><span class="setup-step-no" aria-hidden="true">2</span>Choose the edition</h2>
     <div id="setupFeatureOptions" class="notice" role="group" aria-labelledby="editionStepTitle">
       <p class="small muted">Optional systems are off by default. Review their requirements before starting.</p>
@@ -1104,6 +1392,11 @@ body.core-multiplayer-active{background:#eef3f7;color:#26374b}
       <div id="onlineResume" class="notice online-resume hidden" role="status"><span id="onlineResumeText"></span><span class="row"><button id="onlineResumeBtn" class="btn primary" type="button">Rejoin game</button><button id="onlineResumeForget" class="btn" type="button">Forget it</button></span></div>
       <div class="form-grid online-identity"><div><label for="onlinePlayer">YOUR NAME <span class="micro muted">optional, shown in the list</span></label><input id="onlinePlayer" class="field" maxlength="24" autocomplete="off" placeholder="For example, Sam"></div><div><label for="onlineBank">YOUR BANK NAME</label><input id="onlineBank" class="field" maxlength="36" value="Steenburgen National Bank"></div></div>
       <div class="online-columns">
+        <section class="online-browse" aria-labelledby="onlineBrowseTitle"><div class="online-browse-head"><h3 id="onlineBrowseTitle">Open games</h3><span id="onlineRelayStatus" class="small muted" role="status"></span></div>
+          <div id="onlineJoinMsg" class="warning hidden" role="alert"></div>
+          <ul id="onlineGames" class="online-games" aria-labelledby="onlineBrowseTitle"></ul><span id="onlineGamesCount" class="sr-only" role="status"></span>
+          <div class="online-code"><label for="onlineCode">JOIN WITH A ROOM CODE</label><div class="online-code-row"><input id="onlineCode" class="field" maxlength="12" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="ABCD-EFGH"><button id="onlineJoinCode" class="btn" type="button">Join</button></div></div>
+        </section>
         <section class="online-host" aria-labelledby="onlineHostTitle"><h3 id="onlineHostTitle">Host a game</h3>
           <div class="online-host-fields"><div><label for="onlineScope">MAP SIZE</label><select id="onlineScope" class="field" aria-describedby="onlineScopeNote"><option value="town">Town · 4 markets</option><option value="regional">Region · 6 markets</option><option value="state">State · 8 markets</option><option value="national" selected>National · 12 markets</option></select><span id="onlineScopeNote" class="micro muted scope-note" hidden>Expanded always plays 6 markets in 2 regions.</span></div>
           <div><label for="onlineScenario">ECONOMY</label><select id="onlineScenario" class="field" aria-describedby="onlineScenarioHint"><option value="balanced">Balanced Economy</option><option value="rate">Rate Shock</option><option value="regulatory">Regulatory Siege</option><option value="growth">Growth Frenzy</option></select><span id="onlineScenarioHint" class="micro muted economy-hint"></span></div></div>
@@ -1113,13 +1406,8 @@ body.core-multiplayer-active{background:#eef3f7;color:#26374b}
           </fieldset>
           <button id="onlineHostBtn" class="btn primary online-host-btn" type="button">Host game</button>
         </section>
-        <section class="online-browse" aria-labelledby="onlineBrowseTitle"><div class="online-browse-head"><h3 id="onlineBrowseTitle">Open games</h3><span id="onlineRelayStatus" class="small muted" role="status"></span></div>
-          <div id="onlineJoinMsg" class="warning hidden" role="alert"></div>
-          <ul id="onlineGames" class="online-games" aria-labelledby="onlineBrowseTitle"></ul><span id="onlineGamesCount" class="sr-only" role="status"></span>
-          <div class="online-code"><label for="onlineCode">JOIN WITH A ROOM CODE</label><div class="online-code-row"><input id="onlineCode" class="field" maxlength="12" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="ABCD-EFGH"><button id="onlineJoinCode" class="btn" type="button">Join</button></div></div>
-        </section>
       </div>
-      <details id="onlineRelays" class="online-advanced"><summary>Relay servers (advanced)</summary>
+      <details id="onlineRelays" class="online-advanced"><summary>Connection help and relay servers</summary>
         <p class="small muted"><span id="onlineRelayNote"></span> To use your own relay, enter one secure address per line, such as wss://relay.example.org. Both players need at least one relay in common, and the relay must accept short-lived messages. Leave the list empty to restore the defaults.</p>
         <textarea id="onlineRelayList" class="field codebox" rows="5" spellcheck="false" aria-label="Relay server addresses, one per line"></textarea>
         <div class="online-relay-actions"><button id="onlineRelaySave" class="btn" type="button">Save relay list</button><button id="onlineRelayReset" class="btn" type="button">Use the default list</button><span id="onlineRelayMsg" class="small muted" role="status"></span></div>
@@ -1164,7 +1452,7 @@ body.core-multiplayer-active{background:#eef3f7;color:#26374b}
 
   <main id="gameScreen" class="hidden"><h1 id="coreWorkspaceTitle" class="sr-only">Overview</h1>
 <section id="coreMultiplayerGame" hidden aria-label="Core multiplayer bank management"></section>
-<section id="expandedInterface" hidden aria-label="Expanded bank management"><header id="interfaceHeader"></header><div id="interfaceSession"></div><div class="interface-body"><nav id="interfaceNavigation" aria-label="Bank workspaces"></nav><div class="interface-main"><nav id="interfaceLocation" aria-label="Current location" tabindex="-1"></nav><div id="interfaceReturnBar"></div><section id="interfaceMonth" hidden></section><section id="interfaceMarkets" hidden></section><section id="interfaceBanking" hidden></section><section id="interfacePeople" hidden></section><section id="interfaceStrategy" hidden></section><section id="interfaceGroup" hidden></section><section id="interfaceReports" hidden></section><section id="interfaceReview" hidden></section><section id="interfaceUtilities" hidden></section></div></div></section>
+<section id="expandedInterface" hidden aria-label="Expanded bank management"><header id="interfaceHeader"></header><div id="interfaceSession"></div><div class="interface-body"><nav id="interfaceNavigation" aria-label="Bank workspaces"></nav><div class="interface-main" id="deskMain"><nav id="interfaceLocation" aria-label="Current location" tabindex="-1"></nav><div id="interfaceReturnBar"></div><section id="interfaceMonth" hidden></section><section id="interfaceMarkets" hidden></section><section id="interfaceBanking" hidden></section><section id="interfacePeople" hidden></section><section id="interfaceStrategy" hidden></section><section id="interfaceGroup" hidden></section><section id="interfaceReports" hidden></section><section id="interfaceReview" hidden></section><section id="interfaceUtilities" hidden></section></div></div></section>
     <section class="panel command-bar" aria-label="Campaign status and headline figures">
       <div class="command-bar-row">
         <div class="command-bar-status"><span class="kicker">EXECUTIVE COMMAND CENTER</span><span class="small"><span id="modeBadge" class="modebadge"></span> // MONTH <b id="cycleNo"></b>/<span id="maxCycles"></span> // <span id="scopeName" class="blue"></span></span><div id="bankIdentity" class="bank-identity" aria-label="Bank identities"></div></div>
@@ -20343,7 +20631,9 @@ function renderEconomyHint(select){
  const hint=select&&$('#'+select.id+'Hint');if(!hint)return;
  hint.textContent={balanced:'A mix of conditions; no kind of event is favoured.',rate:'Mostly tight money: deposits cost more, and rate wars and recession warnings come up more often.',regulatory:'No boom months; regulatory exams, fraud reviews and cyber drills come up more often.',growth:'Mostly strong loan demand; competitor closures, viral success stories and board sessions come up more often. A computer rival plays more aggressively.'}[select.value]||'';
 }
-function setMode(next){mode=next;$$('.mode').forEach(x=>{x.classList.toggle('active',x.dataset.mode===mode);x.setAttribute('aria-pressed',String(x.dataset.mode===mode))});$('#aiSetup').classList.toggle('hidden',mode!=='ai');$('#hotseatSetup').classList.toggle('hidden',mode!=='hotseat');$('#lanSetup').classList.toggle('hidden',mode!=='lan');if(mode==='lan'){const fileWindow=lanServerUnreachable();$('#lanFileNotice').hidden=!fileWindow;$('#createLan').disabled=fileWindow;$('#joinLan').disabled=fileWindow}$('#p2pSetup').classList.toggle('hidden',mode!=='p2p');$('#ghGuide').classList.toggle('hidden',mode!=='gh');$('#ghSetup').classList.toggle('hidden',mode!=='gh');if(mode==='gh'){const saved=ghSessionSaved();$('#ghResumeBox').hidden=!saved;$('#ghGuideDetails').open=!saved}$('#onlineSetup').classList.toggle('hidden',mode!=='online');$('#setupStepTitle').textContent=['ai','hotseat'].includes(mode)?'Name your bank and start':'Host or join a game';setStartMessage('');renderSetupBankIdentities();onlineSetPanel(mode==='online')}
+function setMode(next){mode=next;
+ if(typeof deskSetMode==='function')deskSetMode(next);
+ $$('.mode').forEach(x=>{x.classList.toggle('active',x.dataset.mode===mode);x.setAttribute('aria-pressed',String(x.dataset.mode===mode))});$('#aiSetup').classList.toggle('hidden',mode!=='ai');$('#hotseatSetup').classList.toggle('hidden',mode!=='hotseat');$('#lanSetup').classList.toggle('hidden',mode!=='lan');if(mode==='lan'){const fileWindow=lanServerUnreachable();$('#lanFileNotice').hidden=!fileWindow;$('#createLan').disabled=fileWindow;$('#joinLan').disabled=fileWindow}$('#p2pSetup').classList.toggle('hidden',mode!=='p2p');$('#ghGuide').classList.toggle('hidden',mode!=='gh');$('#ghSetup').classList.toggle('hidden',mode!=='gh');if(mode==='gh'){const saved=ghSessionSaved();$('#ghResumeBox').hidden=!saved;$('#ghGuideDetails').open=!saved}$('#onlineSetup').classList.toggle('hidden',mode!=='online');$('#setupStepTitle').textContent=['ai','hotseat'].includes(mode)?'Name your bank and start':'Host or join a game';setStartMessage('');renderSetupBankIdentities();onlineSetPanel(mode==='online')}
 const SETUP_FEATURE_IDS = Object.freeze({ facilityExtensionsVersion:'facilityExtensionsPreview', commercialAccountsVersion:'commercialAccountsPreview', financialGroupVersion: 'financialGroupPreview', campaignRulesVersion: 'rivalryPilot', serviceExpansionVersion: 'serviceExpansion',
   managementVersion: 'institutionManagement', customerDemandVersion: 'customerNeeds', workforceVersion: 'specialistWorkforce',
   customerOwnershipVersion: 'householdOwnership', creditPerformanceVersion: 'creditPerformance', segmentDepositsVersion: 'segmentDeposits',
@@ -21482,7 +21772,7 @@ function paintSavedCampaign(saved){
  const notice=$('#savedProblem');if(!notice)return null;
  const resumable=!$('#continueBtn').classList.contains('hidden'),s=resumable?{status:'ok',game:saved||savedGame()}:savedGameStatus(),problem=['damaged','unsupported'].includes(s.status);
  notice.classList.toggle('hidden',!problem);$('#savedProblemText').textContent=s.status==='unsupported'?`It was made by a newer version of Branch Wars (save version ${s.version}). Open it in that version, or download it here first: starting or importing a campaign replaces it.`:s.status==='damaged'?'The stored data is damaged or incomplete. Download it first if you want to keep it: starting or importing a campaign replaces it.':'';
- const g=resumable&&s.game;$('#resumeTitle').textContent=g?'Your saved campaign':'Have a save file?';
+ const g=resumable&&s.game;if(typeof deskSkyline==='function')deskSkyline(g);$('#resumeTitle').textContent=g?'Your saved campaign':'Have a save file?';
  $('#continueInfo').textContent=g?describeSavedCampaign(g)+'. This browser keeps one saved campaign; the game asks before a new or imported campaign replaces it.':'Import save opens a campaign file made with Export save.';
  return s;
 }
@@ -24142,7 +24432,7 @@ function onlinePaintList(){
   return {id:game.id,age:onlineAge(game.ageSeconds),joinable,
    head:'<li class="online-game'+(joinable?'':' blocked')+'"><div class="online-game-main"><b>'+bank+'</b>'+(game.name?'<span class="online-game-host">hosted by '+esc(game.name)+'</span>':'')+
     '<span class="online-game-facts">'+facts+'</span><span class="online-game-age" data-online-age="'+id+'">',
-   tail:'</span></div>'+(joinable?'<button type="button" class="btn primary" data-online-join="'+id+'" aria-label="Join '+bank+(game.fingerprint?' (ID '+esc(game.fingerprint)+')':'')+'">Join</button>':'<span class="online-game-reason">'+esc(blocked||game.reason||'Cannot be joined.')+'</span>')+'</li>'};
+   tail:'</span>'+(joinable?'<span class="desk-seat">1 open seat</span>':'')+'</div>'+(joinable?'<button type="button" class="btn primary" data-online-join="'+id+'" aria-label="Join '+bank+(game.fingerprint?' (ID '+esc(game.fingerprint)+')':'')+'">Join</button>':'<span class="online-game-reason">'+esc(blocked||game.reason||'Cannot be joined.')+'</span>')+'</li>'};
  }):[];
  const empty=!onlineBrowse?'':state&&state.unreachable&&!state.connected?'Open games appear here once a relay server can be reached. The game keeps trying.':state&&state.loaded?'No open games right now. Host one and it appears here for other players, or join a friend with their room code.':'Looking for open games...';
  const shape=!onlineBrowse?'':rows.length?rows.map(row=>row.head+row.tail).join(''):'<li class="online-empty">'+esc(empty)+'</li>';
@@ -29855,7 +30145,7 @@ function resolutionLineMarkup(v,text,index){
 const resolutionBefore={};
 // Own-bank headline figures for the month just resolved, from the same records
 // as This month and the scoreboard: values with this month's change, the tier's
-// restriction when below Well capitalized, and the executive call's outcome.
+// restriction when below Well capitalized, and the executive decision's outcome.
 function resolutionSummaryMarkup(v){
  const me=v?.me;if(!me?.id)return '';
  const cycle=v.gameOver?v.cycle:v.cycle-1,before=resolutionBefore[me.id]?.cycle===cycle?resolutionBefore[me.id]:null;
@@ -29872,7 +30162,7 @@ function resolutionSummaryMarkup(v){
  if(Number.isFinite(me.score))rows.push(figure('Your enterprise value',me.score.toFixed(1),Number.isFinite(meChange)?signed(meChange):''));
  if(Number.isFinite(v.rival?.score))rows.push(figure('Rival enterprise value',v.rival.score.toFixed(1),Number.isFinite(rivalChange)?signed(rivalChange):''));
  const report=me.operatingReport;
- if(me.stats)rows.push(figure('Operating profit',report?.cycle===cycle&&Number.isFinite(report.profit)?overviewDollars(report.profit):'Unavailable','','after all monthly costs, before executive calls'));
+ if(me.stats)rows.push(figure('Operating profit',report?.cycle===cycle&&Number.isFinite(report.profit)?overviewDollars(report.profit):'Unavailable','','after all monthly costs, before executive decisions'));
  if(Number.isFinite(me.stats?.cash))rows.push(figure('Cash',overviewDollars(me.stats.cash),before&&Number.isFinite(before.cash)?signedDollars(me.stats.cash-before.cash):''));
  if(Number.isFinite(me.stats?.deposits))rows.push(figure('Deposits',money(me.stats.deposits),balanceChange(me.stats.deposits,'deposits','meDeposits')));
  if(Number.isFinite(me.stats?.loans))rows.push(figure('Loans',money(me.stats.loans),balanceChange(me.stats.loans,'loans','meLoans')));
@@ -29888,20 +30178,20 @@ function resolutionSummaryMarkup(v){
    d.earnings&&d.earnings!==d.cash?'retained earnings '+signedDollars(d.earnings):'',
    ...Object.entries(names).filter(([key])=>d[key]).map(([key,label])=>label+' '+(d[key]>0?'+':'−')+Math.abs(d[key]))].filter(Boolean);
   const label=event&&choice&&event[choice]?`${esc(title(event.name))}: <b>${esc(event[choice])}</b>`:'Your response';
-  lines.push(`<p class="resolution-call">Executive call · ${label}${call?' · '+esc(effects.join(' · ')):''}${d.cash?'. Executive-call cash is charged to retained earnings, not operating profit.':''}</p>`);
+  lines.push(`<p class="resolution-call">Executive decision · ${label}${call?' · '+esc(effects.join(' · ')):''}${d.cash?'. This cash adjustment goes directly to retained earnings.':''}</p>`);
  }
  if(!rows.length&&!lines.length)return '';
- return `<span class="kicker">YOUR MONTH</span><dl class="resolution-figures">${rows.join('')}</dl>${lines.join('')}`;
+ return `<span class="kicker">YOUR MONTH</span>${typeof deskResults==="function"?deskResults(v,cycle):""}<dl class="resolution-figures">${rows.join('')}</dl>${lines.join('')}`;
 }
 // Lines grouped by who they concern: the bank a line starts with, else the bank
 // it names (outside competitors winning back your deposits). Announcements and
 // your bank stay open; one group needs no headings.
 function resolutionListMarkup(v,lines){
  const mine=test=>!!v.me&&(test(v.me.name)||test('Your ')),theirs=test=>!!v.rival&&test(v.rival.name);
- const groups=[['Announcements',true,[]],['Your bank',true,[]],[v.rival?.name||'Rival bank',false,[]],['Market & economy',false,[]]];
+ const groups=[['Announcements',true,[]],['Your bank',true,[]],[v.rival?.name||'Rival bank',false,[]],['Market & economy',false,[]],['Deposit transfers by market',false,[]]];
  lines.forEach((text,index)=>{
   const markup=resolutionLineMarkup(v,text,index),announcement=markup!==esc(resolutionReadable(text));
-  const group=announcement?0:mine(text.startsWith.bind(text))?1:theirs(text.startsWith.bind(text))?2:mine(text.includes.bind(text))?1:theirs(text.includes.bind(text))?2:3;
+  const group=announcement?0:/ won \$[\d,]+ of existing deposits from /.test(text)?4:mine(text.startsWith.bind(text))?1:theirs(text.startsWith.bind(text))?2:mine(text.includes.bind(text))?1:theirs(text.includes.bind(text))?2:3;
   groups[group][2].push(`<li>${markup}</li>`);
  });
  const used=groups.filter(g=>g[2].length);
@@ -30249,6 +30539,7 @@ function interfaceCurrent(token,writable=true){
 function interfaceIdentity(v){
  const token=interfaceToken(v);
  if(!interfaceState.token||Object.keys(token).some(key=>key!=='frame'&&token[key]!==interfaceState.token[key])){
+  const pane=$('#deskMain');if(pane)pane.scrollTop=0;
   interfaceState={token,route:{workspace:'month',view:'summary',context:{}},trail:[],decision:null,message:'',rendering:false};
  }
  return interfaceState;
@@ -30311,6 +30602,7 @@ function openInterfaceWorkspace(workspace,viewKey,context={}){
  // typed route directly; no hidden desk is opened to manufacture another view.
  workspaceTab={month:'overview',markets:'markets',banking:'products',people:'workforce',strategy:'strategy',group:'group',reports:'intelligence',review:'overview',utilities:'overview'}[workspace];
  renderExpandedInterface(v);
+ const pane=$('#deskMain');if(pane)pane.scrollTop=0;
  // Every workspace renders an h1; the breadcrumb is the fallback so focus never drops to <body>.
  const destination=$('#interface'+workspace[0].toUpperCase()+workspace.slice(1))?.querySelector?.('h1')||$('#interfaceLocation');
  globalThis.window?.scrollTo?.({top:0,left:0,behavior:'instant'});
@@ -30320,18 +30612,22 @@ function openInterfaceWorkspace(workspace,viewKey,context={}){
 function interfaceNavigate(item,{remember=true}={}){
  const v=currentView();if(!v||!expandedInterfaceEnabled(v))return false;
  interfaceIdentity(v);
- if(remember){const origin=document.activeElement,crumbs=[...($('#interfaceLocation')?.children||[])].filter(x=>!x.classList?.contains('interface-crumb-separator')).map(x=>x.textContent).filter(Boolean);interfaceState.trail.push({route:JSON.parse(JSON.stringify(interfaceState.route)),token:interfaceToken(v),label:crumbs.join(' › ')||'previous task',scrollY:window.scrollY,focusId:origin?.id||null,origin:origin&&origin!==document.body&&typeof CSS!=='undefined'?{selector:logicalControlSelector(origin),text:origin.textContent?.trim()||''}:null});if(interfaceState.trail.length>12)interfaceState.trail.shift();}
+ if(remember){const origin=document.activeElement,crumbs=[...($('#interfaceLocation')?.children||[])].filter(x=>!x.classList?.contains('interface-crumb-separator')).map(x=>x.textContent).filter(Boolean);interfaceState.trail.push({route:JSON.parse(JSON.stringify(interfaceState.route)),token:interfaceToken(v),label:crumbs.join(' › ')||'previous task',scrollY:window.scrollY,inside:$('#deskMain')?.scrollTop||0,inspector:$('.im-inspector')?.scrollTop||0,issue:origin?.hasAttribute?.('data-interface-issue'),focusId:origin?.id||null,origin:origin&&origin!==document.body&&typeof CSS!=='undefined'?{selector:logicalControlSelector(origin),text:origin.textContent?.trim()||''}:null});if(interfaceState.trail.length>12)interfaceState.trail.shift();}
  const next=interfaceLegacyRoute(item.tab||'overview',item);
  return openInterfaceWorkspace(next.workspace,next.view,next.context);
 }
 function interfaceReturn(){
  const frame=interfaceState.trail.at(-1);if(!frame||!interfaceCurrent(frame.token,false)){interfaceState.trail=[];renderExpandedInterface(currentView());return false;}
  interfaceState.trail.pop();openInterfaceWorkspace(frame.route.workspace,frame.route.view,frame.route.context);
- requestAnimationFrame(()=>{if(!interfaceCurrent(frame.token,false))return;globalThis.window?.scrollTo?.({top:frame.scrollY,behavior:'auto'});interfaceReturnFocus(frame);});return true;
+ requestAnimationFrame(()=>{if(!interfaceCurrent(frame.token,false))return;globalThis.window?.scrollTo?.({top:frame.scrollY,behavior:'auto'});const pane=$('#deskMain'),inspector=$('.im-inspector');if(pane)pane.scrollTop=frame.inside||0;if(inspector)inspector.scrollTop=frame.inspector||0;interfaceReturnFocus(frame);});return true;
 }
 // Put focus back on the control that started the detour. If it no longer exists,
 // use the first heading in the restored view rather than one scrolled out of sight.
 function interfaceReturnFocus(frame){
+ if(frame.route?.workspace==='review'&&frame.issue){
+  const next=$('#interfaceSubmitActions [data-interface-issue]')||$('#interfaceReadyCheck')||$('#readyBtn');
+  if(next&&!next.disabled){next.focus?.({preventScroll:true});return;}
+ }
  const byId=frame.focusId&&$('#'+frame.focusId),matches=!byId&&frame.origin?.selector?[...(document.querySelectorAll?.(frame.origin.selector)||[])].filter(el=>el.offsetParent!==null):[];
  const origin=byId||matches.find(el=>el.textContent?.trim()===frame.origin.text)||matches[0];
  if(origin){origin.focus?.({preventScroll:true});return;}
@@ -30354,7 +30650,7 @@ function renderExpandedInterface(v,review){
   root.hidden=false;$('#gameScreen').classList.add('interface-enabled');document.body.classList.add('game-interface-active');
   review=review||monthlyPlanReview(v);review={...review,warnings:[...review.warnings,...interfacePendingEdits(v)]};const f=bankFinancialOverview(v,review),route=interfaceState.route,rows=interfacePlanRows(v),token=interfaceToken(v);
   const committed=f.quote?.total,decisionCash=interfaceDecisionCash(v);
-  $('#interfaceHeader').innerHTML='<div class="interface-bank"><div class="interface-bank-mark">'+bankIdentityMarkup(v.me,{size:'small',showName:false})+'</div><div><span class="interface-eyebrow">Your institution</span><strong>'+esc(v.me.name)+'</strong><span>Month '+v.cycle+' · '+esc(E.SCOPES[v.scope]?.name||v.scope)+'</span></div></div><div class="interface-money"><div class="interface-spend"><span>Available to spend</span><strong class="'+(f.room<0?'bad':'')+'">'+overviewDollars(f.room)+'</strong><button type="button" class="interface-text-button" data-interface-budget>How this is calculated</button></div>'+[['Deposits',v.me.stats?.deposits,'Customer balances'],['Loans',v.me.stats?.loans,'Outstanding book']].map(([label,n,note])=>'<div><span>'+label+'</span><strong'+(Number.isFinite(n)?' title="'+overviewDollars(n)+'">'+money(n):'>Unavailable')+'</strong><small>'+note+'</small></div>').join('')+'<div><span>Planned commitments</span><strong>'+overviewDollars(committed)+'</strong><small>Bank instructions</small></div><div><span>Bank cash</span><strong>'+overviewDollars(f.cash)+'</strong><small>'+(decisionCash?'Executive call '+overviewDollars(decisionCash):'Current balance')+'</small></div><div><span>Capital ratio</span><strong>'+ (Number.isFinite(v.me.capitalRatio)?v.me.capitalRatio.toFixed(1)+'%':'Unavailable')+'</strong><small>'+esc(v.me.capitalTier?.short||'')+'</small></div></div><button type="button" class="btn primary interface-review-button" data-interface-review>Review month <span>'+rows.length+' '+(rows.length===1?'action':'actions')+'</span></button>';
+  $('#interfaceHeader').innerHTML='<div class="interface-bank"><div class="interface-bank-mark">'+bankIdentityMarkup(v.me,{size:'small',showName:false})+'</div><div><span class="interface-eyebrow">Your institution</span><strong>'+esc(v.me.name)+'</strong><span>Month '+v.cycle+' · '+esc(E.SCOPES[v.scope]?.name||v.scope)+'</span></div></div><div class="interface-money"><div class="interface-spend"><span>Available to spend</span><strong class="'+(f.room<0?'bad':'')+'">'+overviewDollars(f.room)+'</strong><button type="button" class="interface-text-button" data-interface-budget>How this is calculated</button></div>'+[['Deposits',v.me.stats?.deposits,'Customer balances'],['Loans',v.me.stats?.loans,'Outstanding book']].map(([label,n,note])=>'<div><span>'+label+'</span><strong'+(Number.isFinite(n)?' title="'+overviewDollars(n)+'">'+money(n):'>Unavailable')+'</strong><small>'+note+'</small></div>').join('')+'<div><span>Planned commitments</span><strong>'+overviewDollars(committed)+'</strong><small>Bank instructions</small></div><div><span>Bank cash</span><strong>'+overviewDollars(f.cash)+'</strong><small>'+(decisionCash?'Executive decision '+overviewDollars(decisionCash):'Current balance')+'</small></div><div><span>Capital ratio</span><strong>'+ (Number.isFinite(v.me.capitalRatio)?v.me.capitalRatio.toFixed(1)+'%':'Unavailable')+'</strong><small>'+esc(v.me.capitalTier?.short||'')+'</small></div></div><button type="button" class="btn primary interface-review-button" data-interface-review>Review month <span>'+(review.blockers.length?review.blockers.length+' required':rows.length+' '+(rows.length===1?'action':'actions'))+'</span></button>';
   $('#interfaceSession').innerHTML='<div class="interface-session-bank">'+bankIdentityMarkup(v.rival,{seat:1,size:'small',showName:false})+'<span><b>'+esc(v.rival.name)+'</b><small>Rival · '+(v.rival.submitted?'Ready':'Planning')+'</small></span></div><span class="interface-owner-status">'+(v.me.submitted?'Your plan is ready':v.gameOver?'Campaign ended':'Your plan is editable')+'</span><div id="interfaceLinkMount"></div>';
   interfaceMountPanel('linkState','interfaceLinkMount');interfaceMountPanel('relinkBtn','interfaceLinkMount');interfaceMountPanel('saveWarning','interfaceLinkMount');
   $('#interfaceNavigation').innerHTML=INTERFACE_WORKSPACES.map(([key,label,no])=>'<button type="button" data-interface-workspace="'+key+'" aria-current="'+(route.workspace===key?'page':'false')+'"><span aria-hidden="true">'+no+'</span>'+label+'</button>').join('')+'<div class="interface-nav-secondary"><button type="button" data-interface-workspace="reports" aria-current="'+(route.workspace==='reports'?'page':'false')+'">Reports</button><button type="button" data-interface-workspace="utilities" aria-current="'+(route.workspace==='utilities'?'page':'false')+'">Save &amp; help</button><button type="button" id="interfaceHelpButton" aria-haspopup="dialog">Help &amp; find controls</button></div>';
@@ -30377,6 +30673,7 @@ function renderExpandedInterface(v,review){
   $('#interfaceHeader').onclick=event=>{if(!interfaceCurrent(token,false))return;if(event.target.closest('[data-interface-review]'))openInterfaceWorkspace('review');if(event.target.closest('[data-interface-budget]'))interfaceNavigate({workspace:'reports',view:'commitments'});};
   $('#interfaceNavigation').onclick=event=>{if(event.target.closest('#interfaceHelpButton')){openGameHelp(null,event.target.closest('#interfaceHelpButton'));return;}const button=event.target.closest('[data-interface-workspace]');if(button&&interfaceCurrent(token,false)){interfaceState.trail=[];openInterfaceWorkspace(button.dataset.interfaceWorkspace);$('#interfaceLocation')?.focus?.({preventScroll:true});}};
   $('#interfaceBack')?.addEventListener('click',interfaceReturn);
+  deskBindNavigation(mount,token);
   interfaceHeaderSpacing();
  }finally{interfaceState.rendering=false;}
 }
@@ -30398,15 +30695,15 @@ function interfaceDecisionMarkup(v){
  const state=interfaceDecisionForm(v),selected=state.value,locked=v.me.submitted||v.gameOver;
  let q=null,error='';try{if(selected)q=E.decisionQuote(v.me,v.event,selected);}catch(e){error=e.message;}
  const labels={staff:'Bankers',reputation:'Reputation',morale:'Morale',compliance:'Compliance risk',attention:'Corporate attention',influence:'Influence',momentum:'Momentum'};
- return '<section class="interface-card"><span class="interface-eyebrow">Required decision</span><h2>'+esc(v.event.name)+'</h2><p>'+esc(v.event.text)+'</p><div class="interface-options">'+['a','b'].map(key=>'<button type="button" class="interface-choice '+(selected===key?'selected':'')+'" data-interface-decision="'+key+'" aria-pressed="'+(selected===key)+'" '+(locked?'disabled':'')+'><strong>'+esc(v.event[key])+'</strong><span>'+esc(v.event[key+'d'])+'</span></button>').join('')+'</div>'+(q?'<div class="interface-quote"><h3>Consequences of this response</h3><dl><div><dt>Cash paid now</dt><dd>'+overviewDollars(q.paid)+'</dd></div><div><dt>Cash received</dt><dd>'+overviewDollars(q.received)+'</dd></div><div><dt>Cash balance change</dt><dd>'+overviewDollars(q.cashChange)+'</dd></div><div><dt>'+(q.accounting?'Equity':'Capital')+' change</dt><dd>'+overviewDollars(q.equityChange)+'</dd></div></dl><p>'+esc(Object.entries(labels).filter(([key])=>q.changes[key]).map(([key,label])=>label+' '+(q.changes[key]>0?'+':'')+q.changes[key]).join(' · '))+'</p>'+(q.securitiesSold||q.loansSold||q.borrowed?'<p class="warn">Funding: securities sold '+overviewDollars(q.securitiesSold)+' · loans sold '+overviewDollars(q.loansSold)+' · emergency debt '+overviewDollars(q.borrowed)+' · funding loss '+overviewDollars(q.fundingLoss)+'</p>':'')+'<p class="small">Immediate estimate before other monthly orders. This call is outside planned commitments; later operations and rival actions may change results.</p></div>':error?'<p class="bad">'+esc(error)+'</p>':'<p class="small">Choose a response to see its cash, capital and staffing consequences.</p>')+'<div class="interface-actions"><button type="button" class="btn primary" id="interfaceDecisionAdd" '+(locked||!q?'disabled':'')+'>'+(draft.decision?'Update planned action':'Add to monthly plan')+'</button><button type="button" class="btn" id="interfaceDecisionDiscard" '+(locked||!state.dirty?'disabled':'')+'>Discard edits</button><span class="small">'+(state.dirty?'Unstaged changes':draft.decision?'Response '+draft.decision.toUpperCase()+' is in your plan':'No response planned')+'</span></div></section>';
+ return '<section class="interface-card"><span class="interface-eyebrow">Required decision</span><h2>'+esc(v.event.name)+'</h2><p>'+esc(v.event.text)+'</p><div class="interface-options">'+['a','b'].map(key=>'<button type="button" class="interface-choice '+(selected===key?'selected':'')+'" data-interface-decision="'+key+'" aria-pressed="'+(selected===key)+'" '+(locked?'disabled':'')+'><strong>'+esc(v.event[key])+'</strong><span>'+esc(v.event[key+'d'])+'</span>'+deskDecision(v,key,labels)+'</button>').join('')+'</div>'+(q?'<div class="interface-quote"><h3>Consequences of this response</h3><dl><div><dt>Cash paid now</dt><dd>'+overviewDollars(q.paid)+'</dd></div><div><dt>Cash received</dt><dd>'+overviewDollars(q.received)+'</dd></div><div><dt>Cash balance change</dt><dd>'+overviewDollars(q.cashChange)+'</dd></div><div><dt>'+(q.accounting?'Equity':'Capital')+' change</dt><dd>'+overviewDollars(q.equityChange)+'</dd></div></dl><p>'+esc(Object.entries(labels).filter(([key])=>q.changes[key]).map(([key,label])=>label+' '+(q.changes[key]>0?'+':'')+q.changes[key]).join(' · '))+'</p>'+(q.securitiesSold||q.loansSold||q.borrowed?'<p class="warn">Funding: securities sold '+overviewDollars(q.securitiesSold)+' · loans sold '+overviewDollars(q.loansSold)+' · emergency debt '+overviewDollars(q.borrowed)+' · funding loss '+overviewDollars(q.fundingLoss)+'</p>':'')+'<p class="small">Immediate estimate before other monthly orders. This call is outside planned commitments; later operations and rival actions may change results.</p></div>':error?'<p class="bad">'+esc(error)+'</p>':'<p class="small">Executive decisions are paid outside your spending room. Choose one to inspect the full estimate.</p>')+'<div class="interface-actions"><button type="button" class="btn primary" id="interfaceDecisionAdd" '+(locked||!q?'disabled':'')+'>'+(draft.decision?'Update planned action':interfaceState.trail.at(-1)?.route.workspace==='review'?'Add and return to review':'Add to monthly plan')+'</button><button type="button" class="btn" id="interfaceDecisionDiscard" '+(locked||!state.dirty?'disabled':'')+'>Discard edits</button><span class="small">'+(state.dirty?'Unstaged changes':draft.decision?'Response '+draft.decision.toUpperCase()+' is in your plan':'No response planned')+'</span></div></section>';
 }
 function bindInterfaceDecision(v){
  const token=interfaceToken(v),state=interfaceDecisionForm(v),route=interfaceState.route,fresh=()=>interfaceCurrent(token)&&interfaceState.route===route&&interfaceState.decision===state;
  $$('[data-interface-decision]').forEach(button=>button.onclick=()=>{if(!fresh())return;state.value=button.dataset.interfaceDecision;state.dirty=state.value!==draft.decision;renderExpandedInterface(currentView());$('[data-interface-decision="'+state.value+'"]')?.focus?.({preventScroll:true});});
- $('#interfaceDecisionAdd')?.addEventListener('click',()=>{if(!fresh()||!['a','b'].includes(state.value))return;draft.decision=state.value;state.dirty=false;state.stamp=JSON.stringify(draft.decision);renderReady(currentView());$('#interfaceDecisionAdd')?.focus?.({preventScroll:true});});
+ $('#interfaceDecisionAdd')?.addEventListener('click',()=>{if(!fresh()||!['a','b'].includes(state.value))return;draft.decision=state.value;state.dirty=false;state.stamp=JSON.stringify(draft.decision);toast('Executive decision added to your monthly plan.');renderReady(currentView());if(interfaceState.trail.at(-1)?.route.workspace==='review'){interfaceReturn();return;}$('#interfaceDecisionAdd')?.focus?.({preventScroll:true});});
  $('#interfaceDecisionDiscard')?.addEventListener('click',()=>{if(!fresh())return;interfaceState.decision=null;renderExpandedInterface(currentView());$('#interfaceDecisionAdd')?.focus?.({preventScroll:true});});
 }
-function interfaceIssueList(items,kind){return items.length?'<ul class="interface-issue-list">'+items.map((item,index)=>'<li><div><b>'+esc(item.title)+'</b><p>'+esc(item.text)+'</p>'+(item.links?.length?'<p class="interface-issue-links">'+item.links.map((link,j)=>'<button type="button" class="interface-text-button" data-interface-issue="'+kind+':'+index+':'+j+'">'+esc(link.label)+' →</button>').join('')+'</p>':'')+'</div><button type="button" class="btn" data-interface-issue="'+kind+':'+index+'" aria-label="Open: '+esc(item.title)+'">Open</button></li>').join('')+'</ul>':'<p class="small">'+(kind==='blockers'?'Required decisions complete.':'No listed warnings.')+'</p>';}
+function interfaceIssueList(items,kind){return items.length?'<ul class="interface-issue-list">'+items.map((item,index)=>'<li><div><b>'+esc(deskIssueTitle(item))+'</b><p>'+esc(item.text)+'</p>'+(item.links?.length?'<p class="interface-issue-links">'+item.links.map((link,j)=>'<button type="button" class="interface-text-button" data-interface-issue="'+kind+':'+index+':'+j+'">'+esc(link.label)+' →</button>').join('')+'</p>':'')+'</div><button type="button" class="btn" data-interface-issue="'+kind+':'+index+'" aria-label="Open: '+esc(deskIssueTitle(item))+'">'+(item.id==='decision'?'Choose response':item.id==='focus'?'Pick market':item.id==='allocation'?'Assign staff':'View details')+'</button></li>').join('')+'</ul>':'<p class="small">'+(kind==='blockers'?'Required decisions complete.':'No listed warnings.')+'</p>';}
 // An issue button opens the issue itself, or one of its listed editors.
 function interfaceIssueRoute(lists,key){const [kind,index,link]=key.split(':'),item=lists[kind]?.[Number(index)];return link===undefined?item:item?.links?.[Number(link)];}
 // Cosmetic market quotes and chart coordinates use only the public score view.
@@ -30452,16 +30749,17 @@ function interfaceRankingsMarkup(v){
 function renderInterfaceMonth(v,route,mount,review,f){
  const views=[['summary','Summary'],['decision','Executive decision'],['announcements','Announcement'],['events','Events']],key=views.some(x=>x[0]===route.view)?route.view:'summary',rows=interfacePlanRows(v),token=interfaceToken(v);
  interfaceSetLocation(['This month',views.find(x=>x[0]===key)[1]]);
- mount.innerHTML=(key==='summary'?interfaceTickerMarkup(v):'')+'<header class="interface-workspace-heading"><div><span class="interface-eyebrow">Month '+v.cycle+'</span><h1>This month</h1><p>Understand the result. Choose your next moves.</p></div></header><nav class="interface-view-tabs" aria-label="This month views">'+views.map(([id,label])=>'<button type="button" class="btn" data-interface-month="'+id+'" aria-pressed="'+(key===id)+'">'+label+'</button>').join('')+'</nav><div id="interfaceMonthBody"></div>';
+ mount.innerHTML='<header class="interface-workspace-heading"><div><span class="interface-eyebrow">Month '+v.cycle+'</span><h1>This month</h1><p>Understand the result. Choose your next moves.</p></div></header><nav class="interface-view-tabs" aria-label="This month views">'+views.map(([id,label])=>'<button type="button" class="btn" data-interface-month="'+id+'" aria-pressed="'+(key===id)+'">'+label+'</button>').join('')+'</nav><div id="interfaceMonthBody"></div>';
  const body=$('#interfaceMonthBody');
  if(key==='decision'){body.innerHTML=interfaceDecisionMarkup(v);bindInterfaceDecision(v);}
  else if(key==='announcements'){interfaceMountPanel('bankAnnouncements',body);renderBankAnnouncements(v);}
  else if(key==='events')body.innerHTML='<section class="interface-card"><h2>'+(v.resolutionId?'Latest month’s events':'Opening conditions')+'</h2><p class="small">Announcements appear first. These are recorded results, not forecasts.</p>'+(v.resolution?.length?'<ol class="interface-events">'+resolutionDisplayLines(v).map((text,i)=>'<li>'+interfaceEventMarkup(v,text,i)+'</li>').join(''):'<p>'+esc(v.economy.text)+'</p>')+'</section>';
  else{
   const listed=bankAttentionItems(v,review,f).filter(item=>!review.blockers.some(x=>x.id===item.id)),urgent=listed.filter(item=>item.urgent),attention=listed.filter(item=>!item.urgent).slice(0,8);
-  body.innerHTML='<div class="interface-result-strip"><article><span>Operating profit'+(f.operating?' · month '+f.operating.cycle:'')+'</span><strong>'+overviewDollars(f.operating?.profit)+'</strong><small>'+ (f.operating?'Recorded operating result':'No completed month')+'</small></article><article><span>Deposits · now</span><strong>'+overviewDollars(v.me.stats.deposits)+'</strong><small>Customer funds, a bank liability</small></article><article><span>Loans · now</span><strong>'+overviewDollars(v.me.stats.loans)+'</strong><small>Outstanding bank assets</small></article><article><span>Planned actions</span><strong>'+rows.length+'</strong><button type="button" class="interface-text-button" data-month-review>Review your plan →</button></article></div><div class="interface-month-columns"><section class="interface-card"><div class="interface-section-heading"><h2>Required before Ready</h2><span class="interface-count">'+review.blockers.length+'</span></div>'+(urgent.length?'<div class="interface-urgent"><span class="interface-eyebrow">Urgent · does not block Ready</span>'+interfaceIssueList(urgent,'urgent')+'</div>':'')+interfaceIssueList(review.blockers,'blockers')+'</section><section class="interface-card"><div class="interface-section-heading"><h2>Watch this month</h2><span class="interface-count">'+attention.length+'</span></div>'+interfaceIssueList(attention,'attention')+'<button type="button" class="interface-text-button" data-month-review>See all warnings and commitments →</button></section></div><section class="interface-card interface-month-news"><div><span class="interface-eyebrow">Economic conditions</span><h2>'+esc(v.economy.name)+'</h2><p>'+esc(v.economy.text)+'</p></div><div><span>Benchmark rate</span><strong>'+Number(v.economy.rate).toFixed(2)+'%</strong><button type="button" class="interface-text-button" data-month-treasury>Open Treasury →</button></div></section>';
+  body.innerHTML='<div class="interface-result-strip"><article><span>Operating profit'+(f.operating?' · month '+f.operating.cycle:'')+'</span><strong>'+(f.operating?overviewDollars(f.operating.profit):'—')+'</strong><small>'+ (f.operating?'Recorded operating result':'No completed month')+'</small></article><article><span>Deposits · now</span><strong>'+overviewDollars(v.me.stats.deposits)+'</strong><small>Customer funds, a bank liability</small></article><article><span>Loans · now</span><strong>'+overviewDollars(v.me.stats.loans)+'</strong><small>Outstanding bank assets</small></article><article><span>Planned actions</span><strong>'+rows.length+'</strong><button type="button" class="interface-text-button" data-month-review>Review your plan →</button></article></div><div class="interface-month-columns"><section class="interface-card"><div class="interface-section-heading"><h2>Required before Ready</h2><span class="interface-count">'+review.blockers.length+'</span></div>'+(urgent.length?'<div class="interface-urgent"><span class="interface-eyebrow">Urgent · does not block Ready</span>'+interfaceIssueList(urgent,'urgent')+'</div>':'')+interfaceIssueList(review.blockers,'blockers')+'</section><section class="interface-card"><div class="interface-section-heading"><h2>Watch this month</h2><span class="interface-count">'+attention.length+'</span></div>'+interfaceIssueList(attention,'attention')+'<button type="button" class="interface-text-button" data-month-review>See all warnings and commitments →</button></section></div><section class="interface-card interface-month-news"><div><span class="interface-eyebrow">Economic conditions</span><h2>'+esc(v.economy.name)+'</h2><p>'+esc(v.economy.text)+'</p></div><div><span>Benchmark rate</span><strong>'+Number(v.economy.rate).toFixed(2)+'%</strong><button type="button" class="interface-text-button" data-month-treasury>Open Treasury →</button></div></section>';
   body.onclick=event=>{if(!interfaceCurrent(token,false))return;const button=event.target.closest('[data-interface-issue]');if(button){const item=interfaceIssueRoute({blockers:review.blockers,attention,urgent},button.dataset.interfaceIssue);if(item)interfaceNavigate(item);}if(event.target.closest('[data-month-review]'))openInterfaceWorkspace('review');if(event.target.closest('[data-month-treasury]'))interfaceNavigate({workspace:'banking',view:'treasury'});};
-  body.insertAdjacentHTML('afterbegin',interfaceRankingsMarkup(v));
+  body.insertAdjacentHTML('afterbegin',deskBrief(v,review));
+  if(v.resolutionId)body.insertAdjacentHTML('beforeend',interfaceRankingsMarkup(v)+interfaceTickerMarkup(v));
   $('#interfaceTickerPause')?.addEventListener('click',event=>{if(!interfaceCurrent(token,false))return;interfaceTickerPaused=!interfaceTickerPaused;$('#interfaceMonth .interface-ticker')?.classList.toggle('is-paused',interfaceTickerPaused);event.currentTarget.setAttribute('aria-pressed',String(interfaceTickerPaused));event.currentTarget.textContent=interfaceTickerPaused?'Resume ticker':'Pause ticker';});
  }
  mount.querySelectorAll('[data-interface-month]').forEach(button=>button.onclick=()=>{if(interfaceCurrent(token,false))openInterfaceWorkspace('month',button.dataset.interfaceMonth);});
@@ -30535,17 +30833,20 @@ function interfaceChangeTitle(v,row){
 function renderInterfaceReview(v,route,mount,review,f){
  const rows=interfacePlanRows(v),token=interfaceToken(v),stamp=JSON.stringify(draft),locked=v.me.submitted||v.gameOver,q=f.quote,decision=interfaceDecisionCash(v);
  interfaceSetLocation([route.workspace==='reports'?'Reports':'Review month',route.workspace==='reports'?'Spending commitments':'Your monthly plan']);
- mount.innerHTML='<header class="interface-workspace-heading"><div><span class="interface-eyebrow">Month '+v.cycle+'</span><h1>'+ (route.workspace==='reports'?'Spending commitments':'Review month')+'</h1><p>One shared plan. Nothing executes until the month resolves.</p></div></header><section class="interface-card"><h2>Spending position</h2><div class="interface-result-strip"><article><span>Available to spend</span><strong>'+overviewDollars(f.room)+'</strong></article><article><span>Planned commitments</span><strong>'+overviewDollars(q?.total)+'</strong></article><article><span>Bank cash</span><strong>'+overviewDollars(f.cash)+'</strong></article>'+(decision?'<article><span>Executive call · outside this budget</span><strong>'+overviewDollars(decision)+'</strong><small>Cash change from your staged response</small></article>':'')+'</div><p class="small">Available to spend is what remains of this month’s spending limit after the current plan and required obligations. It is not total cash, projected income, subsidiary money or client assets. The executive call is paid separately and is not part of this budget.</p>'+(!q||f.quoteError?'<p class="bad">Quote unavailable. '+esc(f.quoteError||'Resolve the quoted instruction errors below.')+'</p>':'<dl class="interface-budget-lines">'+[['Optional commitments',q.discretionaryCommitments],['Required recurring obligations',q.mandatoryObligations],['Capital spending limit',q.capitalBudget],['Protected cash reserve',f.protection?.reserve],['Competitive action',q.action],['Research',q.research],['Recruiting',q.recruiting],['New initiatives',q.projects],['Office conversion',q.facilityConversion],['Office maintenance and renovation',q.facilityLifecycle],['Commercial suite construction',q.facilityExtensions],['Shared premises construction',q.sharedPremises],['Department leadership',q.departmentLeadership],['Department purchased work',q.departmentFunctions],['Training',q.training],['Advertising and sponsorship',q.advertising],['Digital platform vendor',q.digitalPlatform],['Relationship offers',q.relationshipOffers],['Application processing',q.onboarding],['Product retirement',q.productRetirement],['Execution capacity',q.capacity]].filter(([label,n])=>Number.isFinite(n)&&(n!==0||['Optional commitments','Capital spending limit','Protected cash reserve','Execution capacity'].includes(label))).map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+(label==='Execution capacity'?value+' work units':overviewDollars(value))+'</dd></div>').join('')+'</dl>')+'</section><div class="interface-review-grid"><section class="interface-card"><h2>Planned actions <span class="interface-count">'+rows.length+'</span></h2><p class="small">Changes from the opening draft, including delegated defaults. Removing a change restores its opening value. Active commitments continue unless explicitly changed.</p>'+(rows.length?'<ol class="interface-plan-list">'+rows.map((row,index)=>'<li><div><b>'+esc(interfaceChangeTitle(v,row))+'</b><p>'+esc(row.description||(row.initiative?(row.after?'Start project':'Remove start instruction'):monthlyChangeValue(v,row.after,row.path)))+'</p><small>'+esc(monthlyChangeTiming(row.path))+'</small></div><div class="interface-row-actions"><button type="button" class="btn" data-interface-edit="'+index+'">Edit</button><button type="button" class="interface-text-button" data-interface-remove="'+index+'" '+(locked?'disabled':'')+'>Remove</button></div></li>').join('')+'</ol>':'<p>No changes to the opening draft.</p>')+'<p class="small" role="status">'+esc(interfaceState.message||'')+'</p></section><aside><section class="interface-card"><h2>Submission blockers</h2>'+interfaceIssueList(review.blockers,'blockers')+'</section><section class="interface-card"><h2>Warnings</h2>'+interfaceIssueList(review.warnings,'warnings')+'</section></aside></div><section class="interface-card"><h2>Ongoing commitments</h2>'+interfaceRecurringMarkup(v,q)+'<div class="interface-actions"><button type="button" class="btn" data-interface-recurring="operations">Operating forecast</button><button type="button" class="btn" data-interface-recurring="group">Group statements</button></div></section><section class="interface-card interface-submit-card"><div><h2>'+ (locked?'Your plan is locked':'Ready for the month?')+'</h2><p>Both institutions must be ready before resolution. Recall is available only while the other bank has not submitted.</p><div id="interfaceSubmitMessage"></div></div><div class="interface-actions" id="interfaceSubmitActions"></div></section>';
+ mount.innerHTML='<header class="interface-workspace-heading"><div><span class="interface-eyebrow">Month '+v.cycle+'</span><h1>'+ (route.workspace==='reports'?'Spending commitments':'Review month')+'</h1><p>One shared plan. Nothing executes until the month resolves.</p></div></header><section class="interface-card"><h2>Spending position</h2><div class="interface-result-strip"><article><span>Available to spend</span><strong>'+overviewDollars(f.room)+'</strong></article><article><span>Planned commitments</span><strong>'+overviewDollars(q?.total)+'</strong></article><article><span>Bank cash</span><strong>'+overviewDollars(f.cash)+'</strong></article>'+(decision?'<article><span>Executive decision · outside this budget</span><strong>'+overviewDollars(decision)+'</strong><small>Cash change from your staged response</small></article>':'')+'</div><p class="small">Available to spend is what remains of this month’s spending limit after the current plan and required obligations. It is not total cash, projected income, subsidiary money or client assets. The executive decision is paid separately and is not part of this budget.</p>'+(!q||f.quoteError?'<p class="bad">Quote unavailable. '+esc(f.quoteError||'Resolve the quoted instruction errors below.')+'</p>':'<dl class="interface-budget-lines">'+[['Optional commitments',q.discretionaryCommitments],['Required recurring obligations',q.mandatoryObligations],['Capital spending limit',q.capitalBudget],['Protected cash reserve',f.protection?.reserve],['Competitive action',q.action],['Research',q.research],['Recruiting',q.recruiting],['New initiatives',q.projects],['Office conversion',q.facilityConversion],['Office maintenance and renovation',q.facilityLifecycle],['Commercial suite construction',q.facilityExtensions],['Shared premises construction',q.sharedPremises],['Department leadership',q.departmentLeadership],['Department purchased work',q.departmentFunctions],['Training',q.training],['Advertising and sponsorship',q.advertising],['Digital platform vendor',q.digitalPlatform],['Relationship offers',q.relationshipOffers],['Application processing',q.onboarding],['Product retirement',q.productRetirement],['Execution capacity',q.capacity]].filter(([label,n])=>Number.isFinite(n)&&(n!==0||['Optional commitments','Capital spending limit','Protected cash reserve','Execution capacity'].includes(label))).map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+(label==='Execution capacity'?value+' work units':overviewDollars(value))+'</dd></div>').join('')+'</dl>')+'</section><div class="interface-review-grid"><section class="interface-card"><h2>Planned actions <span class="interface-count">'+rows.length+'</span></h2><p class="small">Changes from the opening draft, including delegated defaults. Removing a change restores its opening value. Active commitments continue unless explicitly changed.</p>'+(rows.length?'<ol class="interface-plan-list">'+rows.map((row,index)=>'<li><div><b>'+esc(interfaceChangeTitle(v,row))+'</b><p>'+esc(row.description||(row.initiative?(row.after?'Start project':'Remove start instruction'):monthlyChangeValue(v,row.after,row.path)))+'</p><small>'+esc(monthlyChangeTiming(row.path))+'</small></div><div class="interface-row-actions"><button type="button" class="btn" data-interface-edit="'+index+'">Edit</button><button type="button" class="interface-text-button" data-interface-remove="'+index+'" '+(locked?'disabled':'')+'>Remove</button></div></li>').join('')+'</ol>':'<p>No changes to the opening draft.</p><p class="small">Existing commitments already count toward the spending limit.</p>')+'<p class="small" role="status">'+esc(interfaceState.message||'')+'</p></section><aside><section class="interface-card"><h2>Submission blockers</h2>'+interfaceIssueList(review.blockers,'blockers')+'</section><section class="interface-card"><h2>Warnings</h2>'+interfaceIssueList(review.warnings,'warnings')+'</section></aside></div><section class="interface-card"><h2>Ongoing commitments</h2>'+interfaceRecurringMarkup(v,q)+'<div class="interface-actions"><button type="button" class="btn" data-interface-recurring="operations">Operating forecast</button><button type="button" class="btn" data-interface-recurring="group">Group statements</button></div></section><section class="interface-card interface-submit-card"><div><h2>'+ (locked?'Your plan is locked':'Ready for the month?')+'</h2><p>Both institutions must be ready before resolution. Recall is available only while the other bank has not submitted.</p><div id="interfaceSubmitMessage"></div></div><div class="interface-actions" id="interfaceSubmitActions"></div></section>';
  if(route.workspace==='reports'){
   mount.querySelector('.interface-review-grid')?.remove();mount.querySelector('.interface-submit-card')?.remove();
   mount.insertAdjacentHTML('beforeend','<button type="button" class="btn" id="interfaceManagePlan">Manage monthly plan →</button>');
   $('#interfaceManagePlan').onclick=()=>{if(interfaceCurrent(token,false))interfaceNavigate({workspace:'review',view:'plan'});};
   mount.querySelectorAll('[data-interface-recurring]').forEach(button=>button.onclick=()=>{if(interfaceCurrent(token,false))interfaceNavigate({workspace:'reports',view:button.dataset.interfaceRecurring});});return;
  }
+ const grid=mount.querySelector('.interface-review-grid'),heading=mount.querySelector('.interface-workspace-heading');
+ if(grid&&heading?.after)heading.after(grid);
  interfaceMountPanel('submitMsg','interfaceSubmitMessage');interfaceMountPanel('readyBtn','interfaceSubmitActions');interfaceMountPanel('recallBtn','interfaceSubmitActions');
  $('#readyBtn').textContent='Ready for month '+v.cycle;$('#readyBtn').disabled=locked||review.blockers.length>0||typeof rivalIsPlanning==='function'&&rivalIsPlanning();$('#recallBtn').textContent='Recall plan';$('#recallBtn').classList.toggle('hidden',!v.me.submitted||v.rival.submitted||v.gameOver||repositoryPlanLocked());
  // Working edits that were never added are lost at Ready. They do not block
  // Ready, but marking Ready with them asks first, in the page.
+ if(!locked&&review.blockers.length)$('#interfaceSubmitActions').insertAdjacentHTML('afterbegin','<button type="button" class="btn primary" data-interface-issue="blockers:0">'+esc(deskIssueTitle(review.blockers[0]))+'</button>');
  const pending=locked?[]:interfacePendingEdits(v),confirming=pending.length>0&&!!interfaceState.readyConfirm&&interfaceCurrent(interfaceState.readyConfirm,false),count=pending.length+' unsaved edit'+(pending.length===1?'':'s');
  $('#readyBtn').classList.toggle('hidden',pending.length>0);
  if(pending.length){
@@ -30665,8 +30966,8 @@ function interfaceMarketsMap(v,market){
  const nodes=entries.map(([key,t])=>{
   const [x,y]=mapPosition(key,t),[label,owner]=ownerLabel(t.shares[0]),withdrawn=!!t.exited?.[0],streak=t.exitStreak?.[0]||0;
   const status=!t.unlocked?'Opens month '+t.unlock:withdrawn?'Withdrawn':streak?'At risk':label;
-  const description=t.name+', '+status+', your influence '+t.shares[0].toFixed(1)+' percent, rival influence '+t.shares[1].toFixed(1)+' percent, facilities '+t.branches[0]+' to '+t.branches[1];
-  return '<button type="button" class="im-map-point '+owner+(key===market?' selected':'')+(!t.unlocked?' locked':'')+(withdrawn?' withdrawn':streak?' at-risk':'')+'" style="--x:'+x+'%;--y:'+Math.min(91,y+7)+'%" data-im-market="'+esc(key)+'" aria-label="'+esc(description)+'" title="'+esc(description)+'" aria-pressed="'+(key===market)+'"><span>'+esc(t.name)+'</span><small>'+(!t.unlocked?'Opens '+t.unlock:withdrawn?'Withdrawn':Number(t.shares[0]).toFixed(0)+'% influence')+'</small><small>Offices: You '+t.branches[0]+' · Rival '+t.branches[1]+'</small></button>';
+  const description=t.name+', '+deskMarketMetric(v,key)+', '+status+', your influence '+t.shares[0].toFixed(1)+' percent, rival influence '+t.shares[1].toFixed(1)+' percent, facilities '+t.branches[0]+' to '+t.branches[1];
+  return '<button type="button" class="im-map-point '+owner+(key===market?' selected':'')+(!t.unlocked?' locked':'')+(withdrawn?' withdrawn':streak?' at-risk':'')+'" style="--x:'+x+'%;--y:'+Math.min(91,y+7)+'%" data-im-market="'+esc(key)+'" aria-label="'+esc(description)+'" title="'+esc(description)+'" aria-pressed="'+(key===market)+'">'+deskBuilding(v,key)+'<span>'+esc(t.name)+'</span><small>'+(!t.unlocked?'Opens '+t.unlock:withdrawn?'Withdrawn':deskMarketMetric(v,key))+'</small><small>Offices: You '+t.branches[0]+' · Rival '+t.branches[1]+'</small></button>';
  }).join('');
  return '<section class="im-map" aria-label="City map · select a market to inspect"><div class="im-city-board"><svg class="im-city-art" viewBox="0 0 1000 650" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path class="city-water" d="M690,0 H1000 V650 H820 C875,535 760,446 806,342 846,251 752,151 690,0Z"/><polygon class="city-ground" points="55,275 330,46 825,116 950,408 710,620 190,572"/><polygon class="city-block" points="120,286 336,86 525,113 320,305"/><polygon class="city-block" points="339,322 548,126 768,157 565,350"/><polygon class="city-block" points="594,364 786,182 900,405 715,574"/><polygon class="city-block" points="148,324 310,340 538,555 207,531"/>'+roads+districts+'<ellipse cx="505" cy="362" rx="230" ry="118" fill="none" stroke="#91b7aa" stroke-width="2" stroke-dasharray="7 8" opacity=".65"/></svg>'+nodes+'</div></section><div class="im-map-legend"><span><i class="me"></i>Your influence</span><span><i class="rival"></i>Rival influence</span><span><i class="contested"></i>Contested</span><span>Building pins = bank facilities</span></div><p class="im-caption">Select a district to inspect it. Influence is not deposit ownership. Monthly focus stays <b>'+esc(v.territories[draft.focus]?.name||draft.focus)+'</b>.</p>';
 }
@@ -30694,8 +30995,9 @@ function interfaceMarketsProjectView(v,c,view){
  if(proposal.effects?.length)h+='<ul class="im-effects">'+proposal.effects.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul>';
  // A staged order's proposal is its removal, so the current plan is shown
  // first and the removal only as a labelled preview.
- h+=(picked&&proposal.status.eligible?interfaceMarketsStatus({eligible:true,warning:''},'In your monthly plan.')+'<h4>Current plan</h4>'+interfaceMarketsBudget(v,draft)+(proposal.candidate?'<details class="im-preview"><summary>If you remove it</summary>'+interfaceMarketsBudget(v,proposal.candidate)+'</details>':''):interfaceMarketsStatus(proposal.status)+(proposal.candidate?'<h4>Plan with this added</h4>'+interfaceMarketsBudget(v,proposal.candidate):''))+'<div class="im-actions">'+interfaceMarketsButton(picked?'Remove from plan':'Add to plan','project',{primary:true,disabled:!proposal.status.eligible})+'</div><p class="im-caption">Work progresses through settlement and can stall when execution is unavailable. Work units are not a guaranteed opening date.</p></section></div>';
+ h+=(picked&&proposal.status.eligible?interfaceMarketsStatus({eligible:true,warning:''},'In your monthly plan.')+'<h4>Current plan</h4>'+interfaceMarketsBudget(v,draft)+(proposal.candidate?'<details class="im-preview"><summary>If you remove it</summary>'+interfaceMarketsBudget(v,proposal.candidate)+'</details>':''):interfaceMarketsStatus(proposal.status)+(proposal.candidate?'<h4>Plan with this added</h4>'+interfaceMarketsBudget(v,proposal.candidate):''))+'<p class="im-caption">Work progresses through settlement and can stall when execution is unavailable. Work units are not a guaranteed opening date.</p></section></div>';
  if(existing.length)h+='<section class="im-running"><h4>Already underway in this market</h4>'+existing.map(p=>'<p>'+esc(E.PROJECTS[p.key]?.name||p.key)+' · '+Number(p.progress)+' / '+Number(p.total)+' work completed</p>').join('')+'<p class="im-caption">Paid ordinary projects have no general cancellation action.</p></section>';
+ h+='<div class="im-actions desk-project">'+deskBuildStrip(v,key,market,terms,rating)+interfaceMarketsButton(picked?'Remove from plan':'Add to plan','project',{primary:true,disabled:!proposal.status.eligible})+'</div>';
  return {html:h,actions:{project:()=>{const q=interfaceMarketsProjectProposal(currentView(),market,key);return {eligible:q.status.eligible,reason:q.status.reason,plan:q.candidate};}}};
 }
 function interfaceMarketsLifecycleProposal(v,office,form,action='settings'){
@@ -30906,6 +31208,7 @@ function interfaceMarketsOfficeOverview(v,o){
 function interfaceMarketsOverview(v,market){
  const t=v.territories[market],book=v.me.marketBook?.markets[market],offices=(v.me.facilityNetwork?.offices||[]).filter(o=>o.closedCycle===null&&o.market===market),form=interfaceMarketsForm(v,'focus:'+market),focus=marketActionProposal(v,market,null);
  let h='<h3>'+esc(t.name)+'</h3>'+interfaceMarketsFacts([['Your influence',t.shares[0].toFixed(1)+'%'],['Rival influence',t.shares[1].toFixed(1)+'%'],['Operating offices · you / rival',t.branches[0]+' / '+t.branches[1]],['Your offices under construction',v.me.projects.filter(p=>v.projects[p.key]?.kind==='branch'&&p.target===market).length],['Market value',t.value],...(book?[['Your deposits',lifecycleMoney(book.deposits)],['Your loans',lifecycleMoney(book.loans)]]:[])]);
+ h+=deskMarketPulse(v,market);
  h+=[v.me,v.rival].filter(bank=>bank.sponsorship?.market===market).map(bank=>'<div class="brand-market-sponsor">'+bankIdentityMarkup(bank,{showName:true})+brandSponsorshipBadge(bank)+'</div>').join('');
   h+='<p class="im-status">'+esc(!t.unlocked?'Opens month '+t.unlock:t.exited?.[0]?'Withdrawn. Paid re-entry is quoted when you build here.':draft.focus===market?'This is your monthly focus.':'Inspecting only. Your monthly focus remains '+v.territories[draft.focus]?.name+'.')+'</p>';
  if(draft.focus!==market)h+=interfaceMarketsButton(form.focus?'Keep current monthly focus':'Change monthly focus','prepare-focus',{disabled:v.me.submitted||v.gameOver||!t.unlocked});
@@ -30958,13 +31261,14 @@ function renderInterfaceMarkets(v,route,mount){
   else content=interfaceMarketsOverview(v,market);
  }catch(error){content={html:'<p class="im-status bad">This selection is unavailable: '+esc(error.message)+'</p>',actions:{}};}
  const offices=(v.me.facilityNetwork?.offices||[]).filter(o=>o.closedCycle===null&&o.market===market);
- mount.innerHTML='<div class="interface-markets"><aside class="im-directory"><div class="im-directory-heading"><h1>Markets</h1>'+interfaceMarketsButton('Compare offices','compare')+'</div>'+interfaceMarketsMap(v,market)+'<nav aria-label="Markets">'+Object.entries(v.territories).map(([key,t])=>'<button type="button" class="im-market-row" data-im-market="'+esc(key)+'" aria-pressed="'+(key===market)+'"><span><b>'+esc(t.name)+'</b><small>'+(!t.unlocked?'Opens month '+t.unlock:t.exited?.[0]?'Withdrawn':key===draft.focus?'Monthly focus':'Inspect')+'</small></span><span>'+t.branches[0]+(t.branches[0]===1?' office':' offices')+'</span></button>').join('')+'</nav><h3>Your offices · '+esc(name)+'</h3>'+offices.map(o=>interfaceMarketsLink(facilityUiModel(o.model),'office',{market,office:o.id},facilityUiOfficeLabel(o))).join('')+'</aside><section class="im-inspector" aria-labelledby="imInspectorTitle"><header class="im-inspector-head"><div><span class="eyebrow">'+esc(name)+(office?' · '+esc(facilityUiOfficeLabel(office)):'')+'</span><h2 id="imInspectorTitle" tabindex="-1">'+esc(office?facilityUiModel(office.model):view==='build'?'Build an office':view==='improve'?'Improve this market':view==='compare'?'Network comparison':'Market details')+'</h2></div>'+(office||view!=='overview'?interfaceMarketsButton('Market overview','back'):'')+'</header>'+(office?interfaceMarketsTabs(interfaceMarketsOfficeTabs(v,office),['suite','room','premises'].includes(view)?'services':['staff','maintenance','renovate','convert','services'].includes(view)?view:'office',{market,office:office.id}):['overview','build','improve'].includes(view)?interfaceMarketsTabs([['Overview','overview'],['Build an office','build'],['Improve network','improve']],view,{market}):'')+(v.me.submitted||v.gameOver?'<p class="im-status">Planning is locked. You can inspect existing offices and their records.</p>':'')+content.html+'</section></div>';
+ mount.innerHTML='<div class="interface-markets"><aside aria-label="Market directory" class="im-directory '+(state.list?'desk-list':'desk-map')+'"><div class="im-directory-heading"><h1>Markets</h1>'+interfaceMarketsButton('Compare offices','compare')+'</div>'+deskMapBar(v,state)+interfaceMarketsMap(v,market)+'<nav aria-label="Markets">'+deskMarkets(v,state).map(([key,t])=>'<button type="button" class="im-market-row" data-im-market="'+esc(key)+'" aria-pressed="'+(key===market)+'"><span><b>'+esc(t.name)+'</b><small>'+(!t.unlocked?'Opens month '+t.unlock:t.exited?.[0]?'Withdrawn':key===draft.focus?'Monthly focus':'Inspect')+'</small></span><span>'+deskMarketMetric(v,key)+' · '+t.branches[0]+(t.branches[0]===1?' office':' offices')+'</span></button>').join('')+'</nav><h3>Your offices · '+esc(name)+'</h3>'+offices.map(o=>interfaceMarketsLink(facilityUiModel(o.model),'office',{market,office:o.id},facilityUiOfficeLabel(o))).join('')+'</aside><section class="im-inspector" tabindex="0" aria-labelledby="imInspectorTitle"><header class="im-inspector-head"><div><span class="eyebrow">'+esc(name)+(office?' · '+esc(facilityUiOfficeLabel(office)):'')+'</span><h2 id="imInspectorTitle" tabindex="-1">'+esc(office?facilityUiModel(office.model):view==='build'?'Build an office':view==='improve'?'Improve this market':view==='compare'?'Network comparison':'Market details')+'</h2></div>'+(office||view!=='overview'?interfaceMarketsButton('Market overview','back'):'')+'</header>'+(office?interfaceMarketsTabs(interfaceMarketsOfficeTabs(v,office),['suite','room','premises'].includes(view)?'services':['staff','maintenance','renovate','convert','services'].includes(view)?view:'office',{market,office:office.id}):['overview','build','improve'].includes(view)?interfaceMarketsTabs([['Overview','overview'],['Build an office','build'],['Improve network','improve']],view,{market}):'')+(v.me.submitted||v.gameOver?'<p class="im-status">Planning is locked. You can inspect existing offices and their records.</p>':'')+content.html+'</section></div>';
  if(typeof interfaceSetLocation==='function')interfaceSetLocation(['Markets',name,...(office?[facilityUiModel(office.model)]:[]),...(view!=='overview'&&view!=='office'?[{staff:'Staff time',maintenance:'Maintenance & hubs',renovate:'Renovate',convert:'Convert',services:'Services & expansion',suite:'Commercial banking suite',room:'Service space',build:'Build an office',improve:'Improve network',compare:'Office network',network:'Office network',premises:'Premises network'}[view]||view]:[])]);
  const refresh=()=>{
   const source=document.activeElement,keys=['imAction','imModel','imPath','imValue'].filter(key=>source?.dataset?.[key]!==undefined),identity=Object.fromEntries(keys.map(key=>[key,source.dataset[key]]));
   renderInterfaceMarkets(currentView(),route,mount);
   if(keys.length){const replacement=[...mount.querySelectorAll('button')].find(button=>keys.every(key=>button.dataset[key]===identity[key]));(replacement||mount.querySelector('#imInspectorTitle'))?.focus?.();}
  },safe=()=>interfaceMarketsCurrent(token,false);
+ deskMapBind(mount,state,v,route,safe);
  mount.querySelectorAll('[data-im-market]').forEach(el=>el.addEventListener('click',()=>{if(safe())interfaceMarketsGo('overview',{market:el.dataset.imMarket});}));
  mount.querySelectorAll('[data-im-view]').forEach(el=>el.addEventListener('click',()=>{if(safe())interfaceMarketsGo(el.dataset.imView,JSON.parse(el.dataset.imContext));}));
  mount.querySelectorAll('[data-im-cross]').forEach(el=>el.addEventListener('click',()=>{if(safe())interfaceNavigate(JSON.parse(el.dataset.imCross),{remember:true});}));
@@ -31661,7 +31965,7 @@ function ipsPeopleStaff(v,route,mount){
  const form=ipsForm(v,'bank-allocation',draft.allocation),roles=Object.keys(v.roles),selected=roles.includes(route.context?.role)?route.context.role:roles[0],assigned=Object.values(form.value).reduce((n,x)=>n+(Number(x)||0),0);
  const planned=Object.fromEntries(idleSpecialists(v.me,draft.allocation).map(r=>[r.role,r.idle])),idle=idleSpecialists(v.me,form.value).find(r=>r.role===selected),fix=idle&&ipsSpecialistMove(v,form.value,selected,idle.idle);
  ipsSplit(v,route,mount,roles.map(key=>({key,name:v.roles[key].name,detail:(draft.allocation[key]||0)+(draft.allocation[key]===1?' employee assigned':' employees assigned')+(planned[key]?' · '+planned[key]+' specialist'+(planned[key]===1?'':'s')+' outside role':'')})),selected,'role');
- const body='<h2>'+esc(v.roles[selected].name)+'</h2>'+ipsPeopleGuide()+'<p>'+esc(v.roles[selected].desc)+'</p>'+ipsFacts([['Bank employees',v.me.stats.staff],['Working allocation',assigned],['Unassigned',v.me.stats.staff-assigned],['Specialists in this role',v.me.workforce?.departments[selected]?.count||0]])+ipsField(form,selected,'Employees assigned',{max:v.me.stats.staff})+(idle?'<p class="notice warn">'+esc(idleSpecialistText(idle))+'.</p>'+(fix?'<button type="button" class="btn" id="ipsAssignSpecialists">'+esc(fix.label)+'</button>':'<p>Lower another role first, then raise this one.</p>'):'')+'<p>These are whole employees assigned across the bank. Specialists are included in that headcount, not extra people. Office time, teaching and task reservations share this same finite pool.</p>'+ipsRouteButton('Review work coverage','people','coverage')+ipsRouteButton('Recruit employees','people','recruitment');
+ const body='<h2>'+esc(v.roles[selected].name)+'</h2>'+deskRoster(v,selected)+ipsPeopleGuide()+'<p>'+esc(v.roles[selected].desc)+'</p>'+ipsFacts([['Bank employees',v.me.stats.staff],['Working allocation',assigned],['Unassigned',v.me.stats.staff-assigned],['Specialists in this role',v.me.workforce?.departments[selected]?.count||0]])+ipsField(form,selected,'Employees assigned',{max:v.me.stats.staff})+(idle?'<p class="notice warn">'+esc(idleSpecialistText(idle))+'.</p>'+(fix?'<button type="button" class="btn" id="ipsAssignSpecialists">'+esc(fix.label)+'</button>':'<p>Lower another role first, then raise this one.</p>'):'')+'<p>These are whole employees assigned across the bank. Specialists are included in that headcount, not extra people. Office time, teaching and task reservations share this same finite pool.</p>'+ipsRouteButton('Review work coverage','people','coverage')+ipsRouteButton('Recruit employees','people','recruitment');
  const editor=ipsEditor(v,route,mount,'bank-allocation',form,body,(now,values)=>{const next=ipsCopy(draft);next.allocation=Object.fromEntries(roles.map(k=>[k,ipsNumber(values[k],v.roles[k].name,{max:now.me.stats.staff})]));if(Object.values(next.allocation).reduce((n,x)=>n+x,0)>now.me.stats.staff)throw Error('Assignments exceed current employees.');return next;},(now,next)=>'<p>'+Object.values(next.allocation).reduce((n,x)=>n+x,0)+' of '+now.me.stats.staff+' employees assigned. All employees must be allocated before submitting the month.</p>');
  const token=ipsToken(v);editor.querySelector?.('#ipsAssignSpecialists')?.addEventListener('click',()=>{if(!ipsCurrent(token))return;for(const [role,n] of Object.entries(fix.changes)){form.value[role]=(Number(form.value[role])||0)+n;if(!form.dirtyPaths.includes(role))form.dirtyPaths.push(role);}form.dirty=true;form.notice='';renderInterfacePeopleStrategy(currentView(),route,mount);});
 }
@@ -31724,12 +32028,12 @@ function ipsPeopleCoverage(v,route,mount){
 }
 function ipsPeopleLeadership(v,route,mount){
  if(!v.me.departmentOffice)return ipsUnavailable(mount,'Department leadership is not enabled in this campaign.');
- const roles=Object.keys(E.SPECIALIST_ROLES),items=[{key:'overview',name:'Department overview'},...roles.map(key=>({key,name:v.roles[key].name})),{key:'limits',name:'Shared limits'},{key:'proposal',name:'Bounded proposal'}],selected=items.some(x=>x.key===route.context?.role)?route.context.role:'overview',defaults=E.defaultDepartmentPlan(v.me),form=ipsForm(v,'bank-leadership',{policy:draft.departmentPolicy||defaults.departmentPolicy,orders:draft.leaderOrders||defaults.leaderOrders});
+ const roles=Object.keys(E.SPECIALIST_ROLES),items=[{key:'overview',name:'Department overview'},...roles.map(key=>({key,name:v.roles[key].name})),{key:'limits',name:'Shared limits'},{key:'proposal',name:'Suggest a plan within limits'}],selected=items.some(x=>x.key===route.context?.role)?route.context.role:'overview',defaults=E.defaultDepartmentPlan(v.me),form=ipsForm(v,'bank-leadership',{policy:draft.departmentPolicy||defaults.departmentPolicy,orders:draft.leaderOrders||defaults.leaderOrders});
  ipsSplit(v,route,mount,items,selected,'role');
- if(selected==='overview')return ipsRead(mount,'Department leadership',ipsPeopleGuide()+'<p>Appoint one existing specialist to lead a department. The role adds compensation and teaching duties; it does not hire another employee. Choose a department to compare profiles.</p><div class="ips-coverage-grid">'+roles.map(role=>{const leader=v.me.departmentOffice.leaders[role],d=leader&&E.DEPARTMENT_LEADERS[leader.profile],staff=v.me.workforce?.departments[role];return '<article class="ips-coverage-card"><h3>'+esc(v.roles[role].name)+'</h3><b>'+esc(d?.name||'No leader appointed')+'</b><p>'+(staff?.count||0)+' specialists within '+(draft.allocation[role]||0)+' assigned employees.'+((staff?.count||0)>(draft.allocation[role]||0)?' <b>'+(n=>n+(n===1?' works':' work')+' outside the role and add'+(n===1?'s':'')+' no skill bonus.')(staff.count-(draft.allocation[role]||0))+'</b>':'')+'</p>'+ipsRouteButton('Manage department','people','leadership',{role})+'</article>';}).join('')+'</div>'+ipsRouteButton('Shared budgets & limits','people','leadership',{role:'limits'}));
+ if(selected==='overview')return ipsRead(mount,'Department leadership',ipsPeopleGuide()+'<p>Appoint one existing specialist to lead a department. The role adds compensation and teaching duties; it does not hire another employee. Choose a department to compare profiles.</p><div class="ips-coverage-grid">'+roles.map(role=>{const leader=v.me.departmentOffice.leaders[role],d=leader&&E.DEPARTMENT_LEADERS[leader.profile],staff=v.me.workforce?.departments[role];return '<article class="ips-coverage-card"><h3>'+esc(v.roles[role].name)+'</h3><b>'+esc(d?executiveInternal(role,leader.profile).name+' · '+d.name:'No leader appointed')+'</b><p>'+(staff?.count||0)+' specialists within '+(draft.allocation[role]||0)+' assigned employees.'+((staff?.count||0)>(draft.allocation[role]||0)?' <b>'+(n=>n+(n===1?' works':' work')+' outside the role and add'+(n===1?'s':'')+' no skill bonus.')(staff.count-(draft.allocation[role]||0))+'</b>':'')+'</p>'+(staff?.count?'':ipsRouteButton('Recruit specialist · '+v.roles[role].name,'people','recruitment',{role}))+ipsRouteButton((staff?.count&&draft.allocation[role]?'Compare candidates · ':'Manage department · ')+v.roles[role].name,'people','leadership',{role})+'</article>';}).join('')+'</div>'+ipsRouteButton('Shared budgets & limits','people','leadership',{role:'limits'}));
  if(selected==='proposal'){
   const f=ipsForm(v,'department-proposal',{prepare:true});
-  return ipsEditor(v,route,mount,'department-proposal',f,'<h2>Bounded operating proposal</h2><p>Uses the current planned limits. Review exact service, research and training changes below. No hiring, borrowing, facility closure, acquisition, leader appointment, product change or submission is delegated.</p>',now=>{const prepared=E.departmentDraft(now.me,ipsCopy(draft),now.economy,now),next=ipsCopy(draft),allowed=['servicePolicy','investments','workforcePolicy'];for(const k of Object.keys(prepared.plan))if(!allowed.includes(k)&&JSON.stringify(prepared.plan[k])!==JSON.stringify(draft[k]))throw Error('Proposal changed an instruction outside its authority.');for(const k of allowed)if(prepared.plan[k]!==undefined)next[k]=ipsCopy(prepared.plan[k]);E.normalizeDepartmentPlan(now.me,next,now);E.departmentBudgetQuote(now.me,next,now);return next;},(now,next)=>departmentProposalComparison(now,['servicePolicy','investments','workforcePolicy'].filter(k=>JSON.stringify(next[k])!==JSON.stringify(draft[k])).map(key=>({key,before:draft[key],after:next[key]})),next));
+  return ipsEditor(v,route,mount,'department-proposal',f,'<h2>Suggested staffing and spending plan</h2><p>Uses the current planned limits. Review exact service, research and training changes below. No hiring, borrowing, facility closure, acquisition, leader appointment, product change or submission is delegated.</p>',now=>{const prepared=E.departmentDraft(now.me,ipsCopy(draft),now.economy,now),next=ipsCopy(draft),allowed=['servicePolicy','investments','workforcePolicy'];for(const k of Object.keys(prepared.plan))if(!allowed.includes(k)&&JSON.stringify(prepared.plan[k])!==JSON.stringify(draft[k]))throw Error('Proposal changed an instruction outside its authority.');for(const k of allowed)if(prepared.plan[k]!==undefined)next[k]=ipsCopy(prepared.plan[k]);E.normalizeDepartmentPlan(now.me,next,now);E.departmentBudgetQuote(now.me,next,now);return next;},(now,next)=>departmentProposalComparison(now,['servicePolicy','investments','workforcePolicy'].filter(k=>JSON.stringify(next[k])!==JSON.stringify(draft[k])).map(key=>({key,before:draft[key],after:next[key]})),next));
  }
  let body;
  if(selected==='limits'){
@@ -31737,7 +32041,7 @@ function ipsPeopleLeadership(v,route,mount){
   body='<h2>Shared spending & delegation limits</h2><p>These ceilings share existing bank cash; they are not prepaid funds. A lower limit does not erase obligations or silently rewrite another order.</p><div class="ips-field-grid">'+field('reserve','Common cash reserve ($)',E.DEPARTMENT_POLICY_LIMITS.reserve)+['vendors','research','leadership'].map(k=>field('envelopes.'+k,k+' ceiling ($/month)',E.DEPARTMENT_POLICY_LIMITS[k])).join('')+'</div><h3>Bounded manager</h3>'+ipsField(form,'policy.mandate.mode','Delivery proposal',{choices:[['manual','Manual'],['maintain-service','Maintain service']]})+'<div class="ips-field-grid">'+[['staffLimit','Maximum delivery employees','staff'],['vendorLimit','Maximum vendor units','vendorPoints'],['salesFloor','Minimum commercial sales employees','staff'],['trainingTarget','Training skill target','trainingTarget']].map(([k,label,max])=>field('mandate.'+k,label,E.DEPARTMENT_POLICY_LIMITS[max]||100)).join('')+'</div>'+ipsField(form,'policy.mandate.training','Propose training within ceilings',{choices:[['false','Off'],['true','On']]})+ipsRouteButton('Review bounded proposal','people','leadership',{role:'proposal'});
  }else{
   const leader=v.me.departmentOffice.leaders[selected],profile=leader&&E.DEPARTMENT_LEADERS[leader.profile];
-  body='<h2>'+esc(v.roles[selected].name)+' leadership</h2>'+ipsFacts([['Current leader',profile?.name||'None appointed'],['Eligible specialist employees',v.me.workforce?.departments[selected]?.count||0],['Unpaid compensation',ipsMoney(v.me.departmentOffice.arrears[selected])],['Existing employee appointed',leader?'Yes':'No']])+ipsField(form,'orders.'+selected,'Monthly leader instruction',{choiceNotes:Object.fromEntries(Object.entries(E.DEPARTMENT_LEADERS).map(([key,d])=>[key,'Appointment '+ipsMoney(d.appointment)+' · '+d.description])),choices:[['null','Keep current leader'],['none','Remove current leader'],...Object.entries(E.DEPARTMENT_LEADERS).map(([key,d])=>[key,d.name+' · '+ipsMoney(d.salary)+'/month'])]})+ipsField(form,'policy.envelopes.training.'+selected,'Department training ceiling ($/month)',{max:E.DEPARTMENT_POLICY_LIMITS.training})+'<p>Promotes an existing assigned specialist; it creates no employee. Replacing a profile resets that leader’s experience and can incur severance. Teaching reserves existing time and needs paid compensation and funded classes.</p>'+ipsRouteButton('Set actual training','people','training',{role:selected})+ipsRouteButton('Shared limits','people','leadership',{role:'limits'});
+  body='<h2>'+esc(v.roles[selected].name)+' leadership</h2>'+ipsFacts([['Current leader',profile?executiveInternal(selected,leader.profile).name:'None appointed'],['Eligible specialist employees',v.me.workforce?.departments[selected]?.count||0],['Unpaid compensation',ipsMoney(v.me.departmentOffice.arrears[selected])],['Existing employee appointed',leader?'Yes':'No']])+deskCandidates(v,selected,form)+ipsField(form,'policy.envelopes.training.'+selected,'Department training ceiling ($/month)',{max:E.DEPARTMENT_POLICY_LIMITS.training})+'<p>Promotes an existing assigned specialist; it creates no employee. Replacing a profile resets that leader’s experience and can incur severance. Teaching reserves existing time and needs paid compensation and funded classes.</p>'+ipsRouteButton('Set actual training','people','training',{role:selected})+ipsRouteButton('Shared limits','people','leadership',{role:'limits'});
  }
  ipsEditor(v,route,mount,'bank-leadership',form,body,(now,values)=>{const next=ipsCopy(draft),p=ipsCopy(values.policy),m=p.mandate;p.reserve=ipsNumber(p.reserve,'Common reserve');for(const k of ['vendors','research','leadership'])p.envelopes[k]=ipsNumber(p.envelopes[k],k+' ceiling');for(const k of roles)p.envelopes.training[k]=ipsNumber(p.envelopes.training[k],k+' training ceiling');for(const k of ['staffLimit','vendorLimit','salesFloor','trainingTarget'])m[k]=ipsNumber(m[k],k);m.training=String(m.training)==='true';next.departmentPolicy=p;next.leaderOrders=Object.fromEntries(roles.map(k=>[k,String(values.orders[k])==='null'?null:values.orders[k]]));E.normalizeDepartmentPlan(now.me,next,now);E.departmentBudgetQuote(now.me,next,now);return next;},(now,next)=>departmentQuoteMarkup(E.departmentBudgetQuote(now.me,next,now)));
 }
@@ -32051,8 +32355,11 @@ function renderResearchTree(v,route,mount){
 function researchTreeFamily(v,route,mount,family,wanted){
  const T=E.ResearchTree,rules=v.researchTreeRules,f=rules.families[family],keys=T.SLOTS.map(s=>T.bySlot(family,s)),token=ipsToken(v);
  const node=keys.includes(wanted)?wanted:rtStaged(v,family)||keys.find(k=>!T.has(v.me,k)&&!T.issue(v.me,k))||keys.find(k=>!T.has(v.me,k))||keys[0];
+ const goal=Object.hasOwn(rules.nodes,route.context?.goal)&&rules.nodes[route.context.goal].family===family?route.context.goal:null;
+ const pace=[rules.cap/2,rules.cap/4].includes(route.context?.pace)?route.context.pace:rules.cap;
+ const pathToGoal=goal?deskResearchPath(v,goal,pace):null;
  const d=rules.nodes[node],q=T.quote(v,v.me,draft,node),level=T.level(v.me,family),learned=T.learned(v.me,family),staged=rtStaged(v,family);
- const button=key=>{const n=rules.nodes[key],s=rtNodeState(v,key);return '<button type="button" class="rt-node rt-'+s.state+(key===node?' selected':'')+'" data-rt-node="'+esc(key)+'" aria-pressed="'+(key===node)+'"'+(s.why?' title="'+esc(s.why)+'"':'')+'><small>'+esc(RT_SLOT_LABEL[n.slot])+'</small><b>'+esc(n.name)+'</b><span>'+esc(interfaceTerms(n.text))+'</span><em>'+esc(s.label)+'</em></button>';};
+ const button=key=>{const n=rules.nodes[key],s=rtNodeState(v,key);return '<button type="button" class="rt-node rt-'+s.state+(pathToGoal?.keys.includes(key)?' desk-on-path':'')+(key===node?' selected':'')+'" data-rt-node="'+esc(key)+'" aria-pressed="'+(key===node)+'"'+(s.why?' title="'+esc(s.why)+'"':'')+'><small>'+esc(RT_SLOT_LABEL[n.slot])+'</small><b>'+esc(n.name)+'</b><span>'+esc(interfaceTerms(n.text))+'</span><em>'+esc(s.label)+'</em></button>';};
  const path=(p,a,b)=>'<div class="rt-path"><h4>Path '+p+' · '+esc(f.paths[p])+'</h4>'+button(T.bySlot(family,a))+'<span class="rt-link" aria-hidden="true"></span>'+button(T.bySlot(family,b))+'</div>';
  const tree='<div class="rt-tree" role="group" aria-label="'+esc(f.name)+' research tree">'+button(keys[0])+'<span class="rt-link" aria-hidden="true"></span><div class="rt-paths">'+path('A','A1','A2')+path('B','B1','B2')+'</div><span class="rt-link" aria-hidden="true"></span>'+button(T.bySlot(family,'X'))+'<p class="micro">The capstone needs the second node of either path.</p></div>';
  const nextLevel=q.completed?level:d.slot==='X'?4:Math.min(3,learned+1),combos=Object.values(rules.combinations).filter(c=>c.requires.includes(node));
@@ -32065,7 +32372,7 @@ function researchTreeFamily(v,route,mount,family,wanted){
   '<p><b>Needs:</b> '+esc(rtRequires(v,node))+'.</p>'+(learnedNode?'':'<p>Learning it '+(nextLevel>level?'raises '+esc(f.name)+' to level '+nextLevel+'.':'keeps '+esc(f.name)+' at level '+level+' (level 3 is the most without the capstone).')+'</p>')+
   (combos.length?'<p><b>Part of:</b> '+combos.map(c=>esc(c.name)).join(', ')+'.</p>':'')+status+
   (learnedNode||locked?'':ipsField(form,'amount','Funding this month ($)',{max:rules.cap,help:'At most '+ipsMoney(rules.cap)+' a month, at least $1,000 (or the final remainder). Zero removes it. One node per family each month.'})+'<div class="ips-actions"><button type="button" class="btn" id="rtStageMax">Stage '+ipsMoney(q.maximum)+'</button></div>')+'</section>';
- const body='<span class="interface-eyebrow">Research family</span><h2>'+esc(f.name)+'</h2><p>'+esc(interfaceTerms(f.promise))+'</p>'+
+ const body=deskGoal(v,goal,pathToGoal,pace)+'<span class="interface-eyebrow">Research family</span><h2>'+esc(f.name)+'</h2><p>'+esc(interfaceTerms(f.promise))+'</p>'+
   ipsFacts([['Family level',level+' of 4'],['Nodes learned',learned+' of 6'],['Paid research',ipsMoney(T.spent(v.me,family))],['Staged this month',staged?ipsMoney(draft.nodeFunding[staged]):'None']])+
   '<div class="rt-layout">'+tree+detail+'</div>'+
   '<h3>What each level gives</h3><p>'+esc(interfaceTerms(rules.levels[family]))+'</p>'+
@@ -32076,6 +32383,21 @@ function researchTreeFamily(v,route,mount,family,wanted){
  if(learnedNode||locked){inspector=mount.querySelector?.('.ips-inspector')||mount;inspector.innerHTML=body;}
  else inspector=ipsEditor(v,route,mount,'tree-'+node,form,body,(now,values)=>candidate(now,ipsNumber(values.amount,'Research funding',{max:rules.cap})),(now,next)=>'<p>'+ipsMoney(next.nodeFunding?.[node]||0)+' for '+esc(d.name)+' is paid when the month resolves. No benefit until the node is fully paid.</p>',{planned:(draft.nodeFunding?.[node]||0)>0});
  for(const b of inspector.querySelectorAll?.('[data-rt-node]')||[])b.addEventListener('click',()=>{if(!ipsCurrent(token,false))return;const key=b.dataset.rtNode;openInterfaceWorkspace('strategy','research',{...route.context,research:'family:'+family,node:key});$('[data-rt-node="'+key+'"]')?.focus?.({preventScroll:true});});
+ const target=inspector.querySelector?.('#deskTarget');
+ if(target)target.onchange=()=>{
+  if(!ipsCurrent(token,false))return;
+  const key=target.value;
+  if(!Object.hasOwn(rules.nodes,key)){openInterfaceWorkspace('strategy','research',{node});return;}
+  const next=deskResearchPath(v,key).keys[0]||key;
+  openInterfaceWorkspace('strategy','research',{node:next,goal:key,pace});
+  $('#deskTarget')?.focus?.();
+ };
+ const rate=inspector.querySelector?.('#deskPace');
+ if(rate)rate.onchange=()=>{
+  if(!ipsCurrent(token,false))return;
+  openInterfaceWorkspace('strategy','research',{...route.context,pace:Number(rate.value)});
+  $('#deskPace')?.focus?.();
+ };
  const max=inspector.querySelector?.('#rtStageMax');
  if(max){max.disabled=q.maximum<=0||!ipsCurrent(token);max.title=q.reason||'Stage the most that fits this month';
   max.addEventListener('click',()=>{if(!ipsCurrent(token))return;try{const now=currentView(),live=E.ResearchTree.quote(now,now.me,draft,node);if(live.maximum<=0)throw Error(live.reason||'No funding fits the current protected budget.');draft=candidate(now,live.maximum);ipsQuoteBudget(now,draft);delete ipsScope(now).forms['tree-'+node];renderReady(now);$('#rtStageMax')?.focus?.({preventScroll:true});}catch(e){form.notice=e.message;const n=$('#ipsNotice');if(n)n.textContent=e.message;}});}
@@ -32361,10 +32683,43 @@ function resumeCoreMultiplayer(restored){
 function renderCoreMultiplayerSetup(){
  const mount=$('#coreMultiplayerSetup');if(!mount)return;
  const expanded=mount.querySelector?.('.cm-setup')?.open||coreMultiInitialRoom()||coreMultiSavedPending()||coreMultiSavedSeat();
- mount.innerHTML='<details class="cm-setup"'+(expanded?' open':'')+'><summary>Core · larger map & 2–4 banks</summary><p>Play 24 fictional markets with any mix of human and AI opponents. Human banks plan privately on one computer or join an online room.</p><div class="cm-setup-fields"><label for="cmBankCount">Banks<select id="cmBankCount">'+[2,3,4].map(n=>'<option value="'+n+'" '+(n===coreMultiSetup.count?'selected':'')+'>'+n+' banks</option>').join('')+'</select></label><label for="cmMapChoice">Map<select id="cmMapChoice"><option value="continental" '+(coreMultiSetup.map==='continental'?'selected':'')+'>Continental · 24 markets</option><option value="national" '+(coreMultiSetup.map==='national'?'selected':'')+'>National · 12 markets</option></select></label><label for="cmScenarioChoice">Economy<select id="cmScenarioChoice">'+Object.entries(E.SCENARIOS).map(([key,d])=>'<option value="'+key+'" '+(key===coreMultiSetup.scenario?'selected':'')+'>'+esc(d.name||d)+'</option>').join('')+'</select></label><label for="cmDifficultyChoice">Local AI difficulty<select id="cmDifficultyChoice">'+[['analyst','Junior analysts'],['vp','Regional VPs'],['chairman','Chairman’s office']].map(([key,label])=>'<option value="'+key+'" '+(key===coreMultiSetup.difficulty?'selected':'')+'>'+label+'</option>').join('')+'</select></label><label for="cmSeed">Seed (optional)<input id="cmSeed" maxlength="100" value="'+esc(coreMultiSetup.seed)+'" placeholder="A repeatable campaign seed"></label></div><div class="cm-setup-roster">'+coreMultiSetup.players.slice(0,coreMultiSetup.count).map((bank,i)=>'<fieldset><legend>Bank '+(i+1)+'</legend><label for="cmBankName'+i+'">Name<input id="cmBankName'+i+'" maxlength="36" value="'+esc(bank.name)+'"></label><label for="cmBankType'+i+'">Player<select id="cmBankType'+i+'" '+(!i?'disabled':'')+'><option value="human" '+(!bank.isBot?'selected':'')+'>Human</option><option value="ai" '+(bank.isBot?'selected':'')+'>AI</option></select></label><label for="cmBankColor'+i+'">Color<input id="cmBankColor'+i+'" type="color" value="'+coreMultiColor(bank.color,i)+'"></label></fieldset>').join('')+'</div><button type="button" class="btn primary" id="cmStartLocal">Start local campaign</button><div class="cm-online-setup"><h3>Online room</h3><p>Use a game server reachable by every player. Share its server address and room code. Each person joins their own private bank.</p><label for="cmServerUrl">Game server address<input id="cmServerUrl" type="url" value="'+esc(coreMultiDefaultServer())+'" placeholder="https://your-game-server.example"></label><label for="cmRoomCode">Room code<input id="cmRoomCode" maxlength="16" autocomplete="off" value="'+esc(coreMultiInitialRoom())+'" placeholder="Room code from the host"></label><div class="cm-actions"><button type="button" class="btn" id="cmCreateRoom">Create online room</button><button type="button" class="btn" id="cmJoinRoom">Join room as Bank 1 name</button><button type="button" class="btn" id="cmRetryConnection" hidden>Retry connection</button><button type="button" class="btn" id="cmDiscardConnection" hidden>Discard pending connection</button><button type="button" class="btn" id="cmReconnectRoom">Reconnect remembered bank</button><label class="btn" for="cmReconnectKeyFile">Reconnect with private key</label><input id="cmReconnectKeyFile" type="file" accept=".json,application/json" hidden><label class="btn" for="cmRoomSaveFile">Create room from campaign save</label><input id="cmRoomSaveFile" type="file" accept=".json,application/json" hidden></div><label class="cm-check"><input id="cmRememberSeat" type="checkbox" checked> Remember this private bank on this device</label><p class="cm-note">Your private seat key stays in this browser. You can also download a reconnect key after joining.</p><p class="cm-note">Room creation uses the roster above. Human slots are claimed by joining; AI slots are filled by the server. Online uses the bank count, player types, map, economy, seed and Bank 1 name. Other names, colors and AI difficulty above apply to local play.</p></div><p id="cmSetupStatus" class="cm-status" role="status"></p></details>';
+ mount.innerHTML='<details class="cm-setup"'+(expanded?' open':'')+'><summary><span>Core multiplayer · 2–4 banks on a larger map</span><span>← Return to standard setup</span></summary><p id="cmEligibility" role="status"></p><div class="cm-setup-fields"><label for="cmBankCount">Banks<select id="cmBankCount" aria-describedby="cmEligibility">'+[2,3,4].map(n=>'<option value="'+n+'" '+(n===coreMultiSetup.count?'selected':'')+'>'+n+' banks</option>').join('')+'</select></label><label for="cmMapChoice">Map<select id="cmMapChoice"><option value="continental" '+(coreMultiSetup.map==='continental'?'selected':'')+'>Continental · 24 markets</option><option value="national" '+(coreMultiSetup.map==='national'?'selected':'')+'>National · 12 markets</option></select></label><label for="cmScenarioChoice">Economy<select id="cmScenarioChoice">'+Object.entries(E.SCENARIOS).map(([key,d])=>'<option value="'+key+'" '+(key===coreMultiSetup.scenario?'selected':'')+'>'+esc(d.name||d)+'</option>').join('')+'</select></label><label for="cmDifficultyChoice">Local AI difficulty<select id="cmDifficultyChoice">'+[['analyst','Junior analysts'],['vp','Regional VPs'],['chairman','Chairman’s office']].map(([key,label])=>'<option value="'+key+'" '+(key===coreMultiSetup.difficulty?'selected':'')+'>'+label+'</option>').join('')+'</select></label><label for="cmSeed">Seed (optional)<input id="cmSeed" maxlength="100" value="'+esc(coreMultiSetup.seed)+'" placeholder="A repeatable campaign seed"></label></div><div class="cm-setup-roster">'+coreMultiSetup.players.map((bank,i)=>'<fieldset data-cm-seat="'+i+'"'+(i>=coreMultiSetup.count?' hidden':'')+'><legend>Bank '+(i+1)+'</legend><label for="cmBankName'+i+'">Name<input id="cmBankName'+i+'" maxlength="36" value="'+esc(bank.name)+'"></label><label for="cmBankType'+i+'">Player<select id="cmBankType'+i+'" '+(!i?'disabled':'')+'><option value="human" '+(!bank.isBot?'selected':'')+'>Human</option><option value="ai" '+(bank.isBot?'selected':'')+'>AI</option></select></label><label for="cmBankColor'+i+'">Color<input id="cmBankColor'+i+'" type="color" value="'+coreMultiColor(bank.color,i)+'"></label></fieldset>').join('')+'</div><div class="cm-local-choice"><button type="button" class="btn primary" id="cmStartLocal">Start on this computer</button><span>Human players take turns privately. AI banks play automatically.</span></div><div class="cm-online-setup"><h3>Play on a server</h3><p>For a private room, share the server address and code. Joining uses your first bank name. The host chooses the map and opponents.</p><label for="cmServerUrl">Game server address<input id="cmServerUrl" type="url" value="'+esc(coreMultiDefaultServer())+'" placeholder="https://your-game-server.example"></label><label for="cmRoomCode">Room code<input id="cmRoomCode" maxlength="16" autocomplete="off" value="'+esc(coreMultiInitialRoom())+'" placeholder="Room code from the host"></label><div class="cm-actions"><button type="button" class="btn" id="cmCreateRoom">Create online room</button><button type="button" class="btn" id="cmJoinRoom">Join with first bank name</button><button type="button" class="btn" id="cmRetryConnection" hidden>Retry connection</button><button type="button" class="btn" id="cmDiscardConnection" hidden>Discard pending connection</button><button type="button" class="btn" id="cmReconnectRoom">Reconnect remembered bank</button><button class="btn" type="button" id="cmPickKey">Reconnect with private key</button><input id="cmReconnectKeyFile" type="file" accept=".json,application/json" hidden><button class="btn" type="button" id="cmPickSave">Create room from campaign save</button><input id="cmRoomSaveFile" type="file" accept=".json,application/json" hidden></div><label class="cm-check"><input id="cmRememberSeat" type="checkbox" checked> Remember this private bank on this device</label><p class="cm-note">Your private seat key stays in this browser. You can also download a reconnect key after joining.</p><p class="cm-note">Room creation uses the roster above. Human slots are claimed by joining; AI slots are filled by the server. Online uses the bank count, player types, map, economy, seed and Bank 1 name. Other names, colors and AI difficulty above apply to local play.</p></div><p id="cmSetupStatus" class="cm-status" role="status"></p></details>';
  coreMultiPendingControls();if(coreMultiSavedPending())$('#cmSetupStatus').textContent='A room connection is unconfirmed. Retry it to recover the same bank.';
  $('#cmRetryConnection').addEventListener('click',coreMultiRetryConnection);$('#cmDiscardConnection').addEventListener('click',coreMultiDiscardConnection);
- $('#cmBankCount').addEventListener('change',()=>{try{coreMultiReadSetup();coreMultiSetup.count=Number($('#cmBankCount').value);renderCoreMultiplayerSetup();}catch(error){$('#cmSetupStatus').textContent=error.message;}});
+ // Keep the same form controls alive when the roster shrinks. That also
+ // preserves server, code, remember-seat preference and partially typed names.
+ const panel=mount.querySelector?.('.cm-setup');
+ const refresh=()=>{
+  const count=coreMultiSetup.count;
+  let humans=0;
+  for(let i=0;i<4;i++){
+   const seat=mount.querySelector?.('[data-cm-seat="'+i+'"]');
+   if(seat)seat.hidden=i>=count;
+   if(i<count&&(!i||$('#cmBankType'+i).value==='human'))humans++;
+  }
+  $('#cmEligibility').textContent='Core edition · '+count+' banks · '+humans+' human · '+(count-humans)+' AI. Choose 12 or 24 markets. Three or four banks require Core. Expanded supports two banks in standard setup.';
+ };
+ $('#cmBankCount').addEventListener('change',()=>{
+  coreMultiSetup.count=Number($('#cmBankCount').value);
+  refresh();
+ });
+ for(let i=1;i<4;i++)$('#cmBankType'+i).addEventListener('change',refresh);
+ refresh();
+ panel?.addEventListener?.('toggle',()=>{
+  const first=$('#cmBankName0'),second=$('#cmBankName1');
+  const source=mode==='hotseat'?$('#hotName1'):mode==='online'?$('#onlineBank'):mode==='ai'?$('#aiName'):null;
+  if(panel.open){
+   if(first.value==='Your Bank'&&source?.value)first.value=source.value;
+   if(mode==='hotseat'&&second.value==='Bank 2'&&$('#hotName2')?.value){
+    second.value=$('#hotName2').value;
+    $('#cmBankType1').value='human';
+   }
+   refresh();
+  }
+  if(mode==='online')onlineSetPanel(!panel.open);
+ });
+ $('#cmPickKey').addEventListener('click',()=>$('#cmReconnectKeyFile').click());
+ $('#cmPickSave').addEventListener('click',()=>$('#cmRoomSaveFile').click());
  $('#cmStartLocal').addEventListener('click',startCoreMultiplayer);$('#cmCreateRoom').addEventListener('click',()=>coreMultiConnect('create'));$('#cmJoinRoom').addEventListener('click',()=>coreMultiConnect('join'));$('#cmReconnectRoom').addEventListener('click',coreMultiReconnect);$('#cmReconnectKeyFile').addEventListener('change',event=>coreMultiImportKey(event.target.files[0]));$('#cmRoomSaveFile').addEventListener('change',event=>coreMultiCreateFromSave(event.target.files[0]));
 }
 function coreMultiReadSetup(){
@@ -32507,7 +32862,287 @@ async function coreMultiExport(){
 async function coreMultiAdvance(){
  try{const v=currentView();if(coreMultiBanks(v).some(bank=>!bank.isBot&&!bank.eliminated))throw Error('Active human banks must submit their own plans.');if(coreMultiplayerOnlineActive())await coreMultiRoomRequest('advance',{commandId:coreMultiCommandId(),cycle:v.cycle,resolutionId:v.resolutionId});else{E.advanceCoreMultiplayerBots(game);draft=null;saveLocal();renderCoreMultiplayer(currentView());}}catch(error){coreMultiUi.error=error.message;renderCoreMultiplayer(currentView());}
 }
-$$('[data-workspace-tab]').forEach(b=>b.addEventListener('click',()=>{const tab=b.dataset.workspaceTab;setWorkspaceTab(tab);requestAnimationFrame(()=>{const target=tab==='strategy'?$('.game-layout'):$(`[data-workspace="${tab}"].active`);if(target){target.style.scrollMarginTop=(window.innerWidth>900?$('.workspace-nav').offsetHeight+20:12)+'px';target.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}})}));$$('.mode').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));$$('select[id$="Scenario"]').forEach(select=>{renderEconomyHint(select);select.addEventListener('change',()=>renderEconomyHint(select))});$('#startAi').addEventListener('click',()=>startLocal('ai'));$('#startHotseat').addEventListener('click',()=>startLocal('hotseat'));$('#createLan').addEventListener('click',createLanRoom);$('#joinLan').addEventListener('click',joinLanRoom);$('#continueBtn').addEventListener('click',continueSave);$('#importBtn').addEventListener('click',()=>$('#importFile').click());$('#importFile').addEventListener('change',e=>{const file=e.target.files[0];e.target.value='';if(file)importSave(file)});$('#replaceConfirmGo').addEventListener('click',()=>closeReplaceConfirm(true));$('#replaceConfirmCancel').addEventListener('click',()=>closeReplaceConfirm(false));$('#replaceConfirmExport').addEventListener('click',exportReplacedSave);$('#replaceConfirmDialog').addEventListener('cancel',e=>{e.preventDefault();closeReplaceConfirm(false)});$('#ghCreate').addEventListener('click',ghCreateRoom);$('#ghJoin').addEventListener('click',ghJoinRoom);$('#ghForget').addEventListener('click',ghForget);$('#ghResume').addEventListener('click',ghResume);$('#makeOffer').addEventListener('click',()=>createOffer(false));$('#makeAnswer').addEventListener('click',()=>{const again=relinking;relinking=false;createAnswer(again)});$('#relinkBtn').addEventListener('click',()=>{if(online.active){onlineRelink();return}if(gh.active){ghRetry();return}if(p2pRole==='host')createOffer(true);else startRejoin()});$('#rejoinBtn').addEventListener('click',startRejoin);$('#applyAnswer').addEventListener('click',applyAnswer);$('#copyCode').addEventListener('click',copyCode);$('#cancelConnect').addEventListener('click',()=>{if(game||view){relinking=false;show('#gameScreen');render()}else leaveGame()});$('#readyBtn').addEventListener('click',submitPlan);$('#recallBtn').addEventListener('click',recallPlan);$('#exportBtn').addEventListener('click',exportSave);$('#exportConfirmGo').addEventListener('click',()=>exportSave(true));$('#exportConfirmCancel').addEventListener('click',closeExportConfirm);$('#exportConfirmDialog').addEventListener('cancel',event=>{event.preventDefault();closeExportConfirm();});$('#exitBtn').addEventListener('click',requestExit);$('#closeGameBtn').addEventListener('click',leaveGame);$('#exitConfirmCancel').addEventListener('click',()=>closeExitConfirm(false));$('#exitConfirmLeave').addEventListener('click',()=>closeExitConfirm(true));$('#exitConfirmDialog').addEventListener('cancel',e=>{e.preventDefault();closeExitConfirm(false)});$('#saveWarningExport').addEventListener('click',exportSave);$('#savedProblemDownload').addEventListener('click',downloadSavedData);$('#rematchBtn').addEventListener('click',confirmRematch);$('#rematchConfirmYes').addEventListener('click',()=>{$('#rematchConfirm').classList.add('hidden');requestRematch()});$('#rematchConfirmNo').addEventListener('click',closeRematchConfirm);$('#finalExportBtn').addEventListener('click',exportSave);$('#finalReportsBtn').addEventListener('click',toggleFinalReports);$('#finalReviewBtn').addEventListener('click',()=>{const v=currentView();if(v?.gameOver&&v.resolution?.length)showResolution(v)});$('#resolutionContinue').addEventListener('click',()=>{closeGameOverlay('#resolutionScreen');const v=currentView();if(v&&v.gameOver)renderFinal(v)});$('#privacyContinue').addEventListener('click',()=>{if(privacyNext){const fn=privacyNext;privacyNext=null;fn()}});window.addEventListener('beforeunload',e=>{ghCheckpoint();onlineUnload();if(localSaveEligible())saveLocal();if(exitLosses().length){e.preventDefault();e.returnValue=''}});window.addEventListener('pagehide',onlineUnload);window.addEventListener('pageshow',onlinePageShow);initializeOnlinePlay();loadLanIp();ghRestore();paintSavedCampaign(updateContinue());setMode(onlineSavedResume()?'online':'ai');onlinePaintResume(true);initializeBankIdentityControls();
+// Self-contained vector portraits also work in the downloaded file offline.
+function executivePortrait(i){
+ const skin=['#bf774e','#834a35','#e7a67a','#f2bd96','#bd8056','#cf9166','#754435'][i%7],
+ hair=['#292132','#241f25','#863e2d','#27222a','#5a4032','#643a27','#313442','#d39b4b'][i%8],
+ suit=['#193d48','#273657','#70354c','#304451','#344e46'][i%5],
+ paper=['#edd5a9','#b4dbd2','#efbca7','#c6d1eb','#f1d29a'][i%5],
+ style=[0,1,2,3,4,5,6,0,1,5,4,3,6,2,1,0,4,6,2,1,3][i]??i%7;
+ const hairdo=[
+ 'M25 50Q9 21 37 16Q51 5 69 21Q83 31 74 52L66 40 63 28Q52 42 31 39Z',
+ 'M26 46Q16 17 39 16Q44 8 55 14Q74 10 77 33L72 48 68 32Q49 27 32 32Z',
+ 'M23 52Q13 13 48 12Q78 9 77 52L68 40Q63 29 46 25Q46 33 30 40Z',
+ 'M26 49Q15 13 50 14Q86 14 73 49L68 34Q55 33 48 24Q42 34 31 36Z',
+ 'M25 50Q19 38 24 24L19 17Q35 20 52 12Q79 8 75 49L69 32Q62 24 56 29Q35 35 29 32Z',
+ 'M22 52Q10 45 18 34Q12 21 29 18Q29 6 44 10Q56 1 65 13Q82 10 80 27Q92 35 78 50L69 42Q64 24 49 29Q33 25 29 45Z',
+ 'M25 53Q21 20 38 18Q68 7 76 35L73 48 68 35Q50 21 30 35Z'
+ ][style];
+ return `<svg class="ex-face" aria-hidden="true" viewBox="0 0 100 104">
+ <rect width="100" height="104" fill="${paper}"/><circle cx="42" cy="69" r="45" fill="#fff" opacity=".28"/>
+ ${[0,2,5].includes(style)?`<path d="M24 32Q21 49 14 77Q40 87 85 76L75 32Z" fill="${hair}"/>`:style===3?`<circle cx="51" cy="16" r="14" fill="${hair}"/>`:''}
+ <path fill="${suit}" d="M4 106Q6 85 25 82L50 74 79 83Q94 87 98 106Z"/>
+ <path fill="#faf9f0" d="M33 79L50 104 68 79 50 70Z"/>
+ <path fill="${skin}" d="M40 59H60V79L50 88 40 79Z"/><path fill="#542029" opacity=".32" d="M40 62H60V72L40 79Z"/>
+ <g fill="${skin}"><ellipse cx="27" cy="50" rx="5" ry="8"/><ellipse cx="73" cy="50" rx="5" ry="8"/>
+ <path d="M27 40Q27 17 50 18Q73 18 73 40L70 58Q64 72 50 74Q36 72 30 58Z"/></g>
+ <path fill="#622833" opacity=".15" d="M55 20Q72 25 73 41L70 58Q65 71 50 74Q63 64 64 50L63 28Z"/>
+ <path fill="${hair}" d="${hairdo}"/>
+ <g fill="none" stroke-linecap="round"><path stroke="${hair}" stroke-width="2.4" d="M34 42q5 -3 10 -1M56 41q5 -2 10 1"/>
+ <path stroke="#482227" opacity=".45" d="M50 48l-2 7 4 1"/><path stroke="#6c2d31" stroke-width="1.8" d="M43 61q7 ${i%3+3} 14 0"/></g>
+ <g fill="#291e22"><circle cx="40" cy="48" r="2"/><circle cx="60" cy="48" r="2"/></g>
+ ${i%3===0||i%7===1?'<g fill="none" stroke="#26323b" stroke-width="1.8"><rect x="31" y="43" width="16" height="11" rx="5"/><rect x="53" y="43" width="16" height="11" rx="5"/><path d="M47 47h6"/></g>':''}
+ ${style===4||style===6?`<path d="M28 49Q39 70 50 65Q64 66 72 49Q70 73 50 75Q31 72 28 49" fill="${hair}"/>`:''}
+ <path fill="#fff" opacity=".18" d="M32 78L20 88 30 90 25 94 40 104H49ZM68 78L80 88 70 90 75 94 60 104H51Z"/>
+ ${[1,4,6].includes(style)?'<path fill="#a85638" d="M44 86H56L52 92 55 104H45L48 92Z"/>':'<circle cx="71" cy="91" r="3" fill="#edc073"/>'}</svg>`;
+}
+const EX_INTERNAL=['Alex Green','Ida Moore','Luca Hart','Vic Tan','Alicia Watts','Miles Cruz','June Liu','Adam Sato','Nia Porter','Louis Gray','Zara Wells','Lou West'];
+function executiveInternal(role,key){
+ const n=Object.keys(E.SPECIALIST_ROLES).indexOf(role)*3+Object.keys(E.DEPARTMENT_LEADERS).indexOf(key);
+ return {name:EX_INTERNAL[n],portrait:n+21};
+}
+
+// Preferences are local presentation only. Never persist a campaign, role or plan here.
+const deskPreferences={advice:true,static:false,dense:false};
+function deskApplyPreferences(){
+ document.body?.classList?.toggle('desk-compact',deskPreferences.dense);
+ document.body?.classList?.toggle('desk-static',deskPreferences.static);
+}
+function deskSetMode(mode){
+ const extra=$('#extraModes'),more=$('#moreLinks'),advanced=['lan','gh','p2p'].includes(mode);
+ if(!extra||!more)return;
+ extra.hidden=!advanced;
+ more.setAttribute?.('aria-expanded',String(advanced));
+ $('#startScreen')?.classList.toggle('desk-online',mode==='online');
+}
+function initializeDesktop(){
+ const settings=$('#deskSettings'),open=$('#deskPreferences'),more=$('#moreLinks');
+ if(!settings||!open||!more)return;
+ const toggle=on=>{
+  settings.hidden=!on;open.setAttribute('aria-expanded',String(on));
+  (on?$('#deskAdvice'):open)?.focus?.();
+ };
+ open.onclick=()=>toggle(settings.hidden);
+ $('#deskClose').onclick=()=>toggle(false);
+ settings.onkeydown=e=>{if(e.key==='Escape')toggle(false);};
+ for(const key of Object.keys(deskPreferences)){
+  const field=$('#desk'+key[0].toUpperCase()+key.slice(1));
+  try{const value=localStorage.getItem('branchWars.display.'+key);if(value==='true'||value==='false')deskPreferences[key]=value==='true';}catch{}
+  field.checked=deskPreferences[key];
+  field.onchange=()=>{
+   deskPreferences[key]=field.checked;deskApplyPreferences();
+   try{localStorage.setItem('branchWars.display.'+key,String(field.checked));}catch{}
+  };
+ }
+ deskApplyPreferences();
+ more.onclick=()=>{
+  const extra=$('#extraModes');extra.hidden=!extra.hidden;
+  more.setAttribute('aria-expanded',String(!extra.hidden));
+  if(!extra.hidden)extra.querySelector?.('button')?.focus?.();
+ };
+}
+// The start page shows the scale of the whole saved district, never a player's orders.
+function deskSkyline(saved){
+ const box=$('#districtSky');if(!box)return;
+ const count=Array.isArray(saved?.players)?saved.players.reduce((sum,p)=>sum+(Array.isArray(p?.facilityNetwork?.offices)?p.facilityNetwork.offices.filter(x=>x&&x.closedCycle===null).length:0),0):0;
+ const blocks=[34,48,29,73,45,58,35,83,42,60,36,52,77,46,55,35,71,49,30,45,28];
+ const towers=blocks.map((h,i)=>{
+  const x=26*i,y=112-h-(i<Math.min(21,count)?16:0);
+  return '<g transform="translate('+x+' '+y+')"><path fill="'+(i%2?'#23606e':'#326d78')+'" d="M0 0l15 -6 10 6v108H0Z"/><path fill="#193b4b" d="M15 -6l10 6v110H15Z"/><rect x="2" y="4" width="12" height="104" fill="url(#deskLights)"/></g>';
+ }).join('');
+ box.innerHTML='<svg viewBox="0 0 548 112" preserveAspectRatio="xMidYMax meet"><defs><pattern id="deskLights" width="6" height="9" patternUnits="userSpaceOnUse"><rect width="3" height="4" fill="#ffdc91"/></pattern></defs><circle cx="365" cy="73" r="60" fill="#ffce86"/>'+towers+'<path fill="#0e2937" d="M0 97h70v-10h41v16h84v-9h60v8h126v-9h46v-8h24v14h97v15H0Z"/></svg>';
+}
+function deskDecision(v,key,labels){
+ try{
+  const q=E.decisionQuote(v.me,v.event,key);
+  return '<b class="desk-cost">'+(q.cashChange===0?'No cash change':overviewDollars(q.cashChange)+' cash')+'</b><span>'+esc(Object.entries(labels).filter(([k])=>q.changes[k]).map(([k,l])=>l+' '+(q.changes[k]>0?'+':'')+q.changes[k]).join(' · ')||'No immediate staff or reputation effects')+'</span>';
+ }catch{return '<span>Choose to inspect funding requirements</span>';}
+}
+function deskLead(v){
+ const gap=Number((v.me.score-v.rival.score).toFixed(1));
+ return !Number.isFinite(gap)?'Standings pending':!gap?'Banks tied':(gap>0?'You lead':'Rival leads')+' by '+Math.abs(gap)+' points';
+}
+function deskMilestones(v){
+ const earned=Array.isArray(v.me.achievements)?v.me.achievements:[];
+ return earned.map(id=>E.MILESTONES?.[id]?.name).filter(Boolean).map(name=>'<span class="desk-medal">'+esc(name)+'</span>').join('');
+}
+// Restrict comparisons to adjacent, settled reports owned by this player.
+function deskProfitChange(v,report){
+ const history=v.me.incomeHistory?.records;
+ if(!report||!Array.isArray(history))return '';
+ const previous=history.find(x=>x.cycle===report.cycle-1);
+ if(!previous||!Number.isFinite(previous.profit))return '';
+ const delta=Math.round(report.profit-previous.profit);
+ const changes=[['loanIncome','Loan income'],['commercialIncome','Commercial income'],['depositIncome','Deposit income'],['otherIncome','Other income'],['fundingCost','Funding cost',-1],['expense','Operating expenses',-1],['chargeoff','Credit losses',-1],['eventAdjustment','Event adjustments']]
+  .map(([key,label,sign=1])=>[label,Math.round((report[key]-previous[key])*sign)])
+  .filter(([,n])=>Number.isFinite(n)&&n).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
+ const main=changes.slice(0,2).map(([label,n])=>label+' '+(n>0?'added ':'reduced profit by ')+overviewDollars(Math.abs(n)));
+ return 'Operating profit '+(delta?(delta>0?'rose ':'fell ')+overviewDollars(Math.abs(delta)):'was unchanged')+' from month '+previous.cycle+'.'+(main.length?' '+main.join('. ')+'.':'');
+}
+function deskResults(v,cycle){
+ const r=v.me.operatingReport;
+ if(r?.cycle!==cycle||!Number.isFinite(r.profit))return '';
+ const upkeep=r.facilityMaintenance||0,change=deskProfitChange(v,r);
+ return '<div class="desk-results"><b>'+deskLead(v)+'</b> '+deskMilestones(v)+(change?'<p><strong>'+esc(change)+'</strong></p>':'')+
+  '<p>'+(upkeep?'Operations before office maintenance '+overviewDollars(r.profit+upkeep)+' · maintenance '+overviewDollars(-upkeep)+' · ':'')+'Operating '+(r.profit<0?'loss ':'profit ')+overviewDollars(Math.abs(r.profit))+'.</p>'+
+  (r.principalRepaid>0?'<p>Borrowers returned '+overviewDollars(r.principalRepaid)+' of principal to cash. This repays loans without increasing profit.</p>':'')+
+  (r.depositRunoff>0?'<p>Deposit runoff was '+overviewDollars(r.depositRunoff)+'. Review rates and customer retention in Banking.</p>':'')+'</div>';
+}
+function deskCommand(label,workspace,view,context={}){
+ return '<button class="btn" type="button" data-desk-go="'+esc(JSON.stringify({workspace,view,context}))+'">'+esc(label)+'</button>';
+}
+function deskIssueTitle(item){return item.id==='decision'?'Executive decision required':item.title;}
+function deskBrief(v,review){
+ const r=v.rival,profile=r.doctrineProfile||{},strategy=r.doctrine?.key||Object.keys(profile).sort((a,b)=>profile[b]-profile[a])[0];
+ const styles={community:'Community banking',commercial:'Commercial growth',digital:'Digital banking',efficiency:'Operating efficiency',people:'Staff development'};
+ const diff=r.stats?.deposits-v.me.stats.deposits;
+ const rival=Number.isFinite(diff)&&diff!==0?(diff>0?'Rival ahead by ':'You lead by ')+money(Math.abs(diff))+' in deposits.':'Deposits are level.';
+ const regular=v.me.operatingReport;
+ const report=regular?.cycle===v.cycle-1?regular:null;
+ const focus=v.territories[draft.focus];
+ const mission=report?.profit<0?['Inspect operating costs','reports','statements']:report?.depositRunoff>0?['Review deposit pricing','banking','deposits']:['Compare office sites','markets','overview'];
+ const intro=v.cycle===1?'Choose a response, explore a market and review your plan. Only required choices block Ready.':report?.profit<0?'Inspect your operating loss before expanding.':report?.depositRunoff>0?'Review why deposits left before changing your rates.':'Check the network for markets where your rival has an advantage.';
+ const event=review.blockers.length?deskIssueTitle(review.blockers[0]):'Required decisions complete';
+ return '<div class="desk-brief"><div><span class="desk-label">Month '+v.cycle+' · '+review.blockers.length+' required</span><h2>'+esc(event)+'</h2>'+
+ (review.blockers.length?'<button type="button" class="btn primary" data-interface-issue="blockers:0">'+esc(!draft.decision&&review.blockers[0].id==='decision'?'Choose a response':'Resolve now')+'</button>':'<button type="button" class="btn primary" data-month-review>Review and submit</button>')+
+ '<span class="desk-focus">Focus · '+esc(focus?.name||'Choose market')+'</span></div>'+
+ '<div class="desk-rival">'+executivePortrait(14+Math.max(0,Object.keys(styles).indexOf(strategy)))+'<span class="desk-label">Rival · '+esc(styles[strategy]||'Banking strategy')+'</span><h2>'+deskLead(v)+'</h2><p>'+esc(rival)+' '+esc(r.doctrine?.desc||'')+'</p>'+deskCommand('Rival intelligence','reports','intelligence')+'</div>'+
+ (deskPreferences.advice?'<div><span class="desk-label">Executive advisor</span><p>'+esc(deskProfitChange(v,report)||intro)+'</p>'+deskCommand(...mission)+'</div>':'')+'</div>'+
+ '<div class="desk-wire"><b>Market news</b> '+esc(v.economy.name)+' · '+Number(v.economy.rate).toFixed(2)+'% benchmark'+(report?' · '+money(report.depositGrowth||0)+' deposit growth · '+money(report.loanGrowth||0)+' loan growth':' · '+esc(v.event.name))+' '+deskMilestones(v)+'</div>';
+}
+function deskBindNavigation(root,token){
+ for(const button of root.querySelectorAll?.('[data-desk-go]')||[])button.onclick=()=>{
+  if(interfaceCurrent(token,false))interfaceNavigate(JSON.parse(button.dataset.deskGo));
+ };
+}
+
+
+// Display each district using the current owner's public view and unsubmitted plan only.
+function deskDistrict(v,key){
+ const p=v.me,offices=(p.facilityNetwork?.offices||[]).filter(o=>o.market===key&&o.closedCycle===null);
+ const maturity=E.FacilityLifecycle?.RULES?.rampMonths||4;
+ let missing=0,developing=0;
+ for(const office of offices){
+  const record=p.facilityLifecycle?.records[office.id];
+  if(record?.rampMonths<maturity)developing++;
+  const required=p.facilityExtensions?E.facilityExtensionStaffReference(p,office):E.FacilityLifecycle?.CATALOG[office.model]?.staffQuarters;
+  const assigned=draft.facilityLifecyclePolicy?.offices?.[office.id]?.staffQuarters||record?.staffQuarters;
+  if(required&&assigned)for(const [role,n] of Object.entries(required))missing+=Math.max(0,n-(assigned[role]||0));
+ }
+ const contribution=p.marketReport?.rows?.[key]?.contribution;
+ const relation=p.customerRelationships?.markets?.[key];
+ const clients=p.marketBook?.markets?.[key]?.customers;
+ return {count:offices.length,developing,missing,relation,clients,contribution};
+}
+const deskLayers={influence:'Influence',earnings:'Contribution',staff:'Staffing gaps',customers:'Customers'};
+function deskMarketMetric(v,key){
+ const layer=interfaceMarketsState.layer;
+ if(!layer||layer==='influence')return Number(v.territories[key].shares[0]).toFixed(0)+'% influence';
+ const d=deskDistrict(v,key);
+ if(layer==='earnings')return Number.isFinite(d.contribution)?money(d.contribution):'No report';
+ if(layer==='customers')return Number.isFinite(d.clients)?d.clients.toLocaleString('en-US')+' clients':'No count';
+ return !d.count?'No office':d.missing?employeeMonthsShort(d.missing)+' mo short':'Staffed';
+}
+function deskMarkets(v,state){
+ const entries=Object.entries(v.territories);
+ if(!state.list)return entries;
+ const scored=entries.map(([key,t])=>{
+  const d=deskDistrict(v,key);
+  const value=state.layer==='earnings'?d.contribution:state.layer==='customers'?d.clients:state.layer==='staff'?(d.count?d.missing:null):t.shares[0];
+  return {key,t,score:Number.isFinite(value)?value:-Infinity};
+ });
+ return scored.sort((a,b)=>b.score-a.score).map(({key,t})=>[key,t]);
+}
+function deskMapBar(v,state){
+ const notes={influence:'Share of local influence',earnings:'Latest contribution before shared costs',staff:'Planned time below full capacity, in employee-months',customers:'Household customers on your books'};
+ return '<div class="desk-map-tools"><button class="btn" type="button" data-desk-map="map" aria-pressed="'+!state.list+'">Map</button><button type="button" class="btn" data-desk-map="list" aria-pressed="'+!!state.list+'">List</button><select id="deskLayer" aria-label="Market measure">'+
+ Object.entries(deskLayers).map(([k,label])=>'<option value="'+k+'" '+(k===state.layer?'selected':'')+'>'+label+'</option>').join('')+'</select></div><p class="desk-sub">'+notes[state.layer||'influence']+(state.list?' · Highest first':'')+' · Focus <b>'+esc(v.territories[draft.focus]?.name||'—')+'</b></p>';
+}
+function deskMapBind(mount,state,v,route,safe){
+ const redraw=selector=>{
+  renderInterfaceMarkets(currentView(),route,mount);
+  deskBindNavigation(mount,interfaceToken(v));
+  mount.querySelector?.(selector)?.focus?.({preventScroll:true});
+ };
+ for(const b of mount.querySelectorAll('[data-desk-map]'))b.onclick=()=>{
+  if(!safe())return;
+  state.list=b.dataset.deskMap==='list';redraw('[data-desk-map="'+b.dataset.deskMap+'"]');
+ };
+ const select=mount.querySelector?.('#deskLayer');
+ if(select)select.onchange=()=>{if(safe()&&Object.hasOwn(deskLayers,select.value)){state.layer=select.value;redraw('#deskLayer');}};
+}
+function deskMarketPulse(v,key){
+ const d=deskDistrict(v,key),segments={everyday:'Everyday',connected:'Connected',reserve:'Reserve'};
+ const scores=Object.entries(d.relation||{}).filter(([id,n])=>Object.hasOwn(segments,id)&&Number.isFinite(n)).sort((a,b)=>a[1]-b[1]);
+ const income=Number.isFinite(d.contribution)?'Latest contribution before shared costs <b>'+overviewDollars(d.contribution)+'</b>':'Contribution appears after settlement';
+ const quality=scores.map(([id,n])=>segments[id]+' '+Math.round(n)).join(' · ');
+ return '<div class="desk-pulse">'+income+'<p>'+(!d.count?'No active offices':(d.developing?d.developing+' building their customer base':'Established network')+' · '+(d.missing?employeeMonthsShort(d.missing)+' employee-months below full staffing':'Full planned staffing'))+'</p>'+
+ (scores.length?'<b>Relationship scores</b><p>'+esc(quality)+'</p>'+deskCommand('Review customer offers','banking','deposits',{objectId:'offers',mode:'relationships'}):'')+'</div>';
+}
+function deskBuildStrip(v,key,market,terms,rating){
+ const effect=E.regionalProjectPreview(v.me,key,market);
+ const quarters=Object.values(rating?.staffQuarters||{}).reduce((n,x)=>n+x,0);
+ return '<div class="desk-build-summary"><b>'+overviewDollars(terms.cost)+' upfront</b>'+
+ (Number.isFinite(effect?.expense)?' · '+(effect.expense>0?'+':'')+money(effect.expense)+'/month':'')+
+ (quarters?' · '+employeeMonths(quarters)+' staff-months at capacity':'')+'</div>';
+}
+function deskBuilding(v,key){
+ const d=deskDistrict(v,key);
+ if(!d.count)return '';
+ const floors=Math.min(5,1+(d.count-d.developing)*2+d.developing);
+ return '<svg class="desk-building" viewBox="0 0 40 44" aria-hidden="true"><path d="M2 38l16 -8 20 8 -16 6Z" fill="#193d5055"/><g transform="translate(0 '+(5-floors)*5+')"><path d="M6 9l16 -7 12 6 -16 7Z" fill="#ffc765"/><path d="M6 9l12 6v'+(floors*5)+'l-12 -6Z" fill="#285772"/><path d="M18 15l16 -7v'+(floors*5)+'l-16 7Z" fill="#197666"/>'+Array.from({length:floors},(_,i)=>'<path d="M8 '+(13+i*5)+'l8 4m5 -1l10 -4" stroke="#ffe6a2" stroke-width="2"/>').join('')+'</g></svg>';
+}
+
+function deskRoster(v,role){
+ if(!v.me.departmentFunctions)return '';
+ let q;
+ try{q=E.departmentFunctionsQuote(v,v.me,draft);}catch{return '<p>Coverage unavailable until the staffing plan is valid.</p>';}
+ const defs=E.DepartmentFunctions.FUNCTIONS,rows=departmentCoverageRows(q).filter(row=>defs[row.id].roles.includes(role)&&row.work);
+ if(!rows.length)return '';
+ const cost=E.hireCost(v.me,E.planHires(draft)+1)-E.hireCost(v.me,E.planHires(draft));
+ return '<div class="desk-coverage"><b>Work shared by this role · current plan</b><p>'+employeeMonths(q.remainingPools[role])+' staff-months left for new assignments.</p>'+rows.map(r=>
+ '<div><span>'+esc(r.name)+' · '+employeeMonths(r.served)+' / '+employeeMonths(r.work)+' staff-months</span>'+
+ (r.gap>0?ipsRouteButton(employeeMonthsShort(r.gap)+' short · fix coverage','people','coverage',{functionId:r.id}):'<b>Covered</b>')+'</div>').join('')+
+ (rows.some(r=>r.gap>0)?'<p>Reassign free time now at no added cost, request vendor time this month from '+overviewDollars(Math.min(...rows.filter(r=>r.gap>0).map(r=>defs[r.id].vendorRate)))+' per 0.25 staff-month, or recruit for next month'+(E.planHires(draft)<E.hireLimit(v.me)?' from '+overviewDollars(cost)+' upfront':'')+'. Vendor supply and hiring limits apply.</p>':'')+'</div>';
+}
+function deskCandidates(v,role,form){
+ const assigned=draft.allocation[role],staff=v.me.workforce?.departments[role]?.count||0;
+ const active=v.me.departmentOffice.leaders[role],order=String(form.value.orders[role]);
+ const option=(id,label,disabled=false)=>'<button type="button" class="btn" data-ips-choice="orders.'+role+'" data-ips-value="'+id+'" aria-pressed="'+(order===id)+'" '+(disabled?'disabled':'')+'>'+label+'</button>';
+ const steps=!staff?ipsRouteButton('Recruit a specialist','people','recruitment',{role}):!assigned?ipsRouteButton('Assign staff','people','staff',{role}):'';
+ const people=Object.entries(E.DEPARTMENT_LEADERS).map(([id,d])=>{
+  const candidate=executiveInternal(role,id);
+  return option(id,executivePortrait(candidate.portrait)+'<b>'+esc(candidate.name)+'</b><span>'+esc(d.name)+'</span><strong>'+overviewDollars(d.salary)+'/month</strong><small>'+(active?.profile===id?'Current leader':overviewDollars(d.appointment)+' appointment')+'</small><small>Base training limit · +'+d.gains[role]+'</small><p>'+esc(d.description)+'</p>',!staff||!assigned);
+ }).join('');
+ return '<section class="desk-candidates"><h3>Monthly leader instruction</h3>'+
+ (steps?'<div class="desk-qualify">You need an existing specialist and an assigned employee in this role. '+steps+'</div>':'')+
+ '<div class="desk-people" role="group" aria-label="Compare candidates">'+people+'</div>'+
+ option('null',active?'Keep current leader':'Leave vacant')+(active?option('none','Remove current leader'):'')+'</section>';
+}
+// A family is a directed tree. For the capstone, either path qualifies.
+// Compare remaining investments, including any prior partial payments.
+function deskResearchPath(v,goal,monthly=v.researchTreeRules.cap){
+ const rules=v.researchTreeRules,book=v.me.researchTree.nodes;
+ const cost=k=>Math.max(0,rules.nodes[k].cost-book[k].funded);
+ const sum=keys=>keys.reduce((n,k)=>n+cost(k),0);
+ function paths(k){
+  if(E.ResearchTree.has(v.me,k))return [];
+  const r=rules.nodes[k].requires;
+  const alternatives=r.any.map(paths).sort((a,b)=>sum(a)-sum(b));
+  return [...new Set([...r.all.flatMap(paths),...(alternatives[0]||[]),k])];
+ }
+ const keys=paths(goal);
+ return {keys,total:sum(keys),months:keys.reduce((n,k)=>n+Math.ceil(cost(k)/monthly),0)};
+}
+function deskGoal(v,goal,path,monthly){
+ const rules=v.researchTreeRules;
+ return '<div class="desk-goal"><label>Research goal <select id="deskTarget"><option value="">Choose an outcome</option>'+
+ Object.entries(rules.families).map(([f,d])=>'<optgroup label="'+esc(d.name)+'">'+Object.entries(rules.nodes).filter(([,n])=>n.family===f).map(([k,n])=>
+ '<option value="'+esc(k)+'" '+(k===goal?'selected':'')+'>'+esc(n.name+' · '+n.text)+'</option>').join('')+'</optgroup>').join('')+'</select></label>'+
+ (path?.keys.length?'<label>Monthly estimate <select id="deskPace">'+[rules.cap,rules.cap/2,rules.cap/4].map(n=>'<option value="'+n+'" '+(monthly===n?'selected':'')+'>'+overviewDollars(n)+'/month</option>').join('')+'</select></label>':'')+
+ (path?'<div role="status">'+(path.keys.length?'<b>'+overviewDollars(path.total)+' remaining · '+path.months+' funding months</b><p>'+path.keys.map(k=>esc(rules.nodes[k].name)).join(' → ')+'</p><small>Lowest remaining cost route. This estimate assumes available cash and excludes unsubmitted orders. Benefits start in the following month.</small>':'Already learned.')+'</div>':'')+'</div>';
+}
+$$('[data-workspace-tab]').forEach(b=>b.addEventListener('click',()=>{const tab=b.dataset.workspaceTab;setWorkspaceTab(tab);requestAnimationFrame(()=>{const target=tab==='strategy'?$('.game-layout'):$(`[data-workspace="${tab}"].active`);if(target){target.style.scrollMarginTop=(window.innerWidth>900?$('.workspace-nav').offsetHeight+20:12)+'px';target.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}})}));$$('.mode').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));$$('select[id$="Scenario"]').forEach(select=>{renderEconomyHint(select);select.addEventListener('change',()=>renderEconomyHint(select))});$('#startAi').addEventListener('click',()=>startLocal('ai'));$('#startHotseat').addEventListener('click',()=>startLocal('hotseat'));$('#createLan').addEventListener('click',createLanRoom);$('#joinLan').addEventListener('click',joinLanRoom);$('#continueBtn').addEventListener('click',continueSave);$('#importBtn').addEventListener('click',()=>$('#importFile').click());$('#importFile').addEventListener('change',e=>{const file=e.target.files[0];e.target.value='';if(file)importSave(file)});$('#replaceConfirmGo').addEventListener('click',()=>closeReplaceConfirm(true));$('#replaceConfirmCancel').addEventListener('click',()=>closeReplaceConfirm(false));$('#replaceConfirmExport').addEventListener('click',exportReplacedSave);$('#replaceConfirmDialog').addEventListener('cancel',e=>{e.preventDefault();closeReplaceConfirm(false)});$('#ghCreate').addEventListener('click',ghCreateRoom);$('#ghJoin').addEventListener('click',ghJoinRoom);$('#ghForget').addEventListener('click',ghForget);$('#ghResume').addEventListener('click',ghResume);$('#makeOffer').addEventListener('click',()=>createOffer(false));$('#makeAnswer').addEventListener('click',()=>{const again=relinking;relinking=false;createAnswer(again)});$('#relinkBtn').addEventListener('click',()=>{if(online.active){onlineRelink();return}if(gh.active){ghRetry();return}if(p2pRole==='host')createOffer(true);else startRejoin()});$('#rejoinBtn').addEventListener('click',startRejoin);$('#applyAnswer').addEventListener('click',applyAnswer);$('#copyCode').addEventListener('click',copyCode);$('#cancelConnect').addEventListener('click',()=>{if(game||view){relinking=false;show('#gameScreen');render()}else leaveGame()});$('#readyBtn').addEventListener('click',submitPlan);$('#recallBtn').addEventListener('click',recallPlan);$('#exportBtn').addEventListener('click',exportSave);$('#exportConfirmGo').addEventListener('click',()=>exportSave(true));$('#exportConfirmCancel').addEventListener('click',closeExportConfirm);$('#exportConfirmDialog').addEventListener('cancel',event=>{event.preventDefault();closeExportConfirm();});$('#exitBtn').addEventListener('click',requestExit);$('#closeGameBtn').addEventListener('click',leaveGame);$('#exitConfirmCancel').addEventListener('click',()=>closeExitConfirm(false));$('#exitConfirmLeave').addEventListener('click',()=>closeExitConfirm(true));$('#exitConfirmDialog').addEventListener('cancel',e=>{e.preventDefault();closeExitConfirm(false)});$('#saveWarningExport').addEventListener('click',exportSave);$('#savedProblemDownload').addEventListener('click',downloadSavedData);$('#rematchBtn').addEventListener('click',confirmRematch);$('#rematchConfirmYes').addEventListener('click',()=>{$('#rematchConfirm').classList.add('hidden');requestRematch()});$('#rematchConfirmNo').addEventListener('click',closeRematchConfirm);$('#finalExportBtn').addEventListener('click',exportSave);$('#finalReportsBtn').addEventListener('click',toggleFinalReports);$('#finalReviewBtn').addEventListener('click',()=>{const v=currentView();if(v?.gameOver&&v.resolution?.length)showResolution(v)});$('#resolutionContinue').addEventListener('click',()=>{closeGameOverlay('#resolutionScreen');const v=currentView();if(v&&v.gameOver)renderFinal(v)});$('#privacyContinue').addEventListener('click',()=>{if(privacyNext){const fn=privacyNext;privacyNext=null;fn()}});window.addEventListener('beforeunload',e=>{ghCheckpoint();onlineUnload();if(localSaveEligible())saveLocal();if(exitLosses().length){e.preventDefault();e.returnValue=''}});window.addEventListener('pagehide',onlineUnload);window.addEventListener('pageshow',onlinePageShow);initializeOnlinePlay();loadLanIp();ghRestore();paintSavedCampaign(updateContinue());setMode(onlineSavedResume()?'online':'ai');onlinePaintResume(true);initializeBankIdentityControls();initializeDesktop();
 document.addEventListener('keydown',gameOverlayKey);for(const type of ['mouseenter','mouseleave','focusin','focusout'])$('#toast').addEventListener(type,holdToast);$('#toastClose').addEventListener('click',hideToast);document.addEventListener('click',restoreRebuiltControlFocus,true);
 
 renderCoreMultiplayerSetup();
