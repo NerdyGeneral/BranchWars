@@ -21,6 +21,7 @@ function startLocal(which) {
   });
 }
 function resumeLocalCampaign(restored) {
+  if(restored.coreMultiplayerVersion===1){resumeCoreMultiplayer(restored);return;}
   if (['lan', 'p2p'].includes(restored.mode)) restored.mode = 'hotseat';
   resetLink(); view = null; p2pRole = '';
   game = restored; mode = game.mode; seat = 0; draft = null; draftOwner = ''; lastCycle = 0; lastResolutionId = game.resolutionId || 0;
@@ -99,7 +100,7 @@ function exportSave(confirmed){if(p2pRole==='guest'){toast('Only the multiplayer
 function enterGame(suppressReplay=false){
  show('#gameScreen');const v=currentView();if(suppressReplay&&v)lastResolutionId=v.resolutionId||0;render();
  if(suppressReplay&&v){
-  setWorkspaceTab('overview');
+  if(v?.coreMultiplayerVersion!==1)setWorkspaceTab('overview');
   const campaign=game||view,owner=v.me.id;
   const resetScroll=()=>{if((game||view)===campaign&&currentView()?.me.id===owner&&workspaceTab==='overview')globalThis.window?.scrollTo?.({top:0,left:0,behavior:'auto'});};
   if(typeof requestAnimationFrame==='function')requestAnimationFrame(resetScroll);else resetScroll();
@@ -123,4 +124,4 @@ function requestExit(){
  const dialog=$('#exitConfirmDialog');dialog.classList.remove('hidden');if(dialog.showModal&&!dialog.open)dialog.showModal();$('#exitConfirmCancel').focus?.();
 }
 function closeExitConfirm(leave){const dialog=$('#exitConfirmDialog');if(dialog.close&&dialog.open)dialog.close();dialog.classList.add('hidden');if(leave)leaveGame();else $('#exitBtn').focus?.()}
-function leaveGame(){resetLink();clearLobbyResume();clearTimeout(gh.retryTimer);gh=emptyGh();lan.active=false;clearTimeout(lan.retryTimer);lan=emptyLan();game=null;view=null;p2pRole='';draft=null;draftOwner='';lastCycle=0;lastResolutionId=0;setStartMessage('');show('#startScreen');paintSavedCampaign(updateContinue());onlineBrowseSync()}
+function leaveGame(){if(typeof coreMultiplayerDisconnect==='function')coreMultiplayerDisconnect();resetLink();clearLobbyResume();clearTimeout(gh.retryTimer);gh=emptyGh();lan.active=false;clearTimeout(lan.retryTimer);lan=emptyLan();game=null;view=null;p2pRole='';draft=null;draftOwner='';lastCycle=0;lastResolutionId=0;setStartMessage('');show('#startScreen');paintSavedCampaign(updateContinue());onlineBrowseSync()}

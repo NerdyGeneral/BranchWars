@@ -2,6 +2,13 @@
 
 ## Desktop quick start
 
+In the four-bank draft, open **Core multiplayer** for a single roster and map
+setup. Select two to four banks, choose a 12 or 24 market map, and assign
+human or AI seats. Changing the count preserves names and connection fields.
+Choose **Start on this computer** or enter a compatible game server address to
+create or join a room. **Return to standard setup** restores the two-bank
+editions and their connection options.
+
 - Choose **Solo**, **Pass & Play** or **Online Game**. **More connections** contains Intranet, Repository Link and Direct P2P. With a valid local campaign you can continue from the menu. Use **Settings** for compact spacing, reduced motion and the Expanded advisor. These preferences stay in this browser.
 - For the two-bank online game, browse **Open games** or enter a room code. Hosts can list a game or choose **Unlisted** and share the code privately. Room age describes the listing. Joining still requires the host to respond.
 - In **Expanded**, start with **This month**. Choose the required decision, compare the immediate effects and add your answer to the plan. **Review month** takes you to any remaining blockers. You can edit the plan until you press **Ready**.

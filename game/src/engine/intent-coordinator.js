@@ -30,7 +30,7 @@ function planningMemoized(kind,args,compute){
   if(memo.entries.size>PLANNING_MEMO_LIMIT)memo.entries.delete(memo.entries.keys().next().value);
   return result;
 }
-function chooseOpenBot(g,index){return withCorporateForecast(g,()=>withPlanningMemo(g,()=>{
+function chooseOpenBot(g,index){if(coreMultiplayer(g))return withRandom(g,'aiState',()=>chooseCoreMultiplayerBot(g,index));return withCorporateForecast(g,()=>withPlanningMemo(g,()=>{
  let plan=chooseOpenBotCore(g,index);
  plan=planCommercialAccounts(g,index,plan);
  plan=planFacilityExtensions(g,index,plan);

@@ -33,7 +33,8 @@
 <style>/* @style-25 */</style>
 <style>/* @style-26 */</style>
 <style id="online-play-ui">/* @style-27 */</style>
-<style id="desktop-ui">/* @style-28 */</style>
+<style id="core-multiplayer-ui">/* @style-28 */</style>
+<style id="desktop-ui">/* @style-29 */</style>
 </head>
 <body>
 <div class="shell">
@@ -48,6 +49,7 @@
     <h1 id="startTitle" class="kicker">Open a campaign</h1>
     <section id="resumeStrip" class="notice resume-strip" aria-labelledby="resumeTitle"><div class="resume-text"><h2 id="resumeTitle" class="resume-title">Have a save file?</h2><p id="continueInfo" class="small">Import save opens a campaign file made with Export save.</p></div><div class="row"><button id="continueBtn" type="button" class="btn primary hidden">Continue saved campaign</button><button id="importBtn" type="button" class="btn">Import save</button><input id="importFile" type="file" accept="application/json,.json" class="hidden" aria-label="Save file to import"></div></section>
     <div id="savedProblem" class="notice hidden" role="status"><b>A saved campaign was found but cannot be opened.</b> <span id="savedProblemText"></span><div class="row" style="margin-top:7px"><button id="savedProblemDownload" type="button" class="btn">Download saved data</button></div></div>
+    <section id="coreMultiplayerSetup" aria-label="Core multiplayer campaign setup"></section>
     <h2 class="setup-step"><span class="setup-step-no" aria-hidden="true">1</span>How do you want to play?</h2>
     <div class="mode-groups" id="playModes"><div class="mode-group" role="group" aria-labelledby="modeGroupLocal"><h3 id="modeGroupLocal" class="mode-group-title">On this computer</h3><div class="mode-grid"><button type="button" class="mode active" data-mode="ai" aria-pressed="true"><strong>Solo vs Corporate AI</strong><span>Your bank against a computer rival.</span></button><button type="button" class="mode" data-mode="hotseat" aria-pressed="false"><strong>Pass &amp; Play</strong><span>Two players take turns here. Plans stay hidden.</span></button></div></div><div class="mode-group mode-group-linked" role="group" aria-labelledby="modeGroupLinked"><h3 id="modeGroupLinked" class="mode-group-title">With someone on another computer</h3><div class="mode-grid"><button type="button" class="mode mode-online" data-mode="online" aria-pressed="false"><strong>Online Game <em class="mode-tag">Recommended</em></strong><span>Over the internet. No setup.</span></button></div></div><button type="button" class="btn" id="moreLinks" aria-expanded="false" aria-controls="extraModes">More connections</button></div>
     <div class="mode-grid" id="extraModes" hidden><button type="button" class="mode" data-mode="lan" aria-pressed="false"><strong>Intranet Room</strong><span>Same office network. The host runs OPEN_LAN_GAME.bat.</span></button><button type="button" class="mode" data-mode="gh" aria-pressed="false"><strong>Repository Link</strong><span>Between offices. Each player needs a GitHub token.</span></button><button type="button" class="mode" data-mode="p2p" aria-pressed="false"><strong>Direct P2P</strong><span>No server: swap two codes. Usually same network.</span></button></div>
@@ -141,6 +143,7 @@
   </section>
 
   <main id="gameScreen" class="hidden"><h1 id="coreWorkspaceTitle" class="sr-only">Overview</h1>
+<section id="coreMultiplayerGame" hidden aria-label="Core multiplayer bank management"></section>
 <section id="expandedInterface" hidden aria-label="Expanded bank management"><header id="interfaceHeader"></header><div id="interfaceSession"></div><div class="interface-body"><nav id="interfaceNavigation" aria-label="Bank workspaces"></nav><div class="interface-main" id="deskMain"><nav id="interfaceLocation" aria-label="Current location" tabindex="-1"></nav><div id="interfaceReturnBar"></div><section id="interfaceMonth" hidden></section><section id="interfaceMarkets" hidden></section><section id="interfaceBanking" hidden></section><section id="interfacePeople" hidden></section><section id="interfaceStrategy" hidden></section><section id="interfaceGroup" hidden></section><section id="interfaceReports" hidden></section><section id="interfaceReview" hidden></section><section id="interfaceUtilities" hidden></section></div></div></section>
     <section class="panel command-bar" aria-label="Campaign status and headline figures">
       <div class="command-bar-row">

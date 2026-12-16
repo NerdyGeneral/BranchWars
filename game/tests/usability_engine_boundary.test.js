@@ -425,6 +425,19 @@ const engine=html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
 // This digest records reviewed scope, not a long-run strategy balance guarantee.
 // Follow-up: preserve the legacy/Expanded relationship threshold and actual
 // income rows; focused Core, Expanded, forecast and research AI checks pass.
+// Authorized Core 10.1, October 3: 24 fictional markets and two to four banks,
+// explicitly approved by the user. coreMultiplayerVersion 1 gates the new map,
+// settlement, competition, AI, reporting and strict save contract; old campaigns
+// retain their rules. The engine digest below was independently replayed before
+// review: CI run 37137165154 shards 1-4 passed on 2f9c0c3 (including the immutable
+// 20-campaign/790-turn behavior golden, runtime stages, integrated recovery,
+// Expanded compatibility, Core balance and forecast checks). The matching local
+// engine also passed integrated staffing/frozen Group7-8 replays, determinism,
+// research AI, campaign lifecycle, save integrity and the V3.1 boundary. The full
+// source engine suite passed its 48 long campaigns. No golden, preserved save or
+// reference build was changed. The subsequent HTTP recovery and UI polling
+// repairs leave these exact simulation bytes unchanged. This reviewed boundary
+// does not claim complete release-gate or human balance acceptance.
 // Display-only spending-limit explanation. spendingLimitBreakdown reads the
 // inputs of pilotSpendingLimit for the Spending & commitments report and is
 // exported on the engine API; no simulation path calls it, so no state, random
@@ -436,6 +449,10 @@ const engine=html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
 // unchanged fixed-campaign, resumed and half-ready replay fixtures.
 // Preserve the original validation order for missing creation options.
 // The lifecycle comparisons pin the published errors and random consumption.
-const expected="0cd835f7eb7d363352147847c3e5aebfdce9c690f74099fabe86cbb8b7a12da3";
+// Integration of the two-to-four-bank Core rules with the review fixes.
+// The size limit and rollback also cover the final multiplayer submission.
+// Replayed the unchanged 20 campaigns / 790 turns and three half-ready saves,
+// plus 120 multiplayer months and an interrupted final submission with AI.
+const expected="0ed8d341937f94a5a928f88e776f3d3d9bf515c1f62e866b65f3c312a230d097";
 assert.equal(createHash('sha256').update(engine).digest('hex'),expected,'The reviewed integration engine changed; repeat scoped compatibility and repair checks before updating its fingerprint');
 console.log(JSON.stringify({suite:'usability-engine-boundary',engineSha256:expected,scope:'Exact assembled simulation byte preservation; not UI, runtime or release acceptance.'}));
