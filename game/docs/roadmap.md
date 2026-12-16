@@ -4,6 +4,11 @@ This document defines **scope, order and retained decisions**. Use the [implemen
 
 ## Current bounded milestone
 
+The desktop interface groups setup by play mode, keeps Expanded navigation and
+month review accessible, and links existing financial, staffing, market and
+research calculations to their controls. The larger Core map remains a separate
+draft. See the [desktop quick start](player-guide.md#desktop-quick-start).
+
 The [planning repair follow-up](archive/planning-repairs-2026-09-28.md) simplifies
 Core and Expanded controls while preserving existing campaign rules. Construction
 starts with one branch choice and groups upgrades and specialist offices; a new

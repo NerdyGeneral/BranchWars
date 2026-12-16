@@ -70,7 +70,7 @@ function resolutionLineMarkup(v,text,index){
 const resolutionBefore={};
 // Own-bank headline figures for the month just resolved, from the same records
 // as This month and the scoreboard: values with this month's change, the tier's
-// restriction when below Well capitalized, and the executive call's outcome.
+// restriction when below Well capitalized, and the executive decision's outcome.
 function resolutionSummaryMarkup(v){
  const me=v?.me;if(!me?.id)return '';
  const cycle=v.gameOver?v.cycle:v.cycle-1,before=resolutionBefore[me.id]?.cycle===cycle?resolutionBefore[me.id]:null;
@@ -87,7 +87,7 @@ function resolutionSummaryMarkup(v){
  if(Number.isFinite(me.score))rows.push(figure('Your enterprise value',me.score.toFixed(1),Number.isFinite(meChange)?signed(meChange):''));
  if(Number.isFinite(v.rival?.score))rows.push(figure('Rival enterprise value',v.rival.score.toFixed(1),Number.isFinite(rivalChange)?signed(rivalChange):''));
  const report=me.operatingReport;
- if(me.stats)rows.push(figure('Operating profit',report?.cycle===cycle&&Number.isFinite(report.profit)?overviewDollars(report.profit):'Unavailable','','after all monthly costs, before executive calls'));
+ if(me.stats)rows.push(figure('Operating profit',report?.cycle===cycle&&Number.isFinite(report.profit)?overviewDollars(report.profit):'Unavailable','','after all monthly costs, before executive decisions'));
  if(Number.isFinite(me.stats?.cash))rows.push(figure('Cash',overviewDollars(me.stats.cash),before&&Number.isFinite(before.cash)?signedDollars(me.stats.cash-before.cash):''));
  if(Number.isFinite(me.stats?.deposits))rows.push(figure('Deposits',money(me.stats.deposits),balanceChange(me.stats.deposits,'deposits','meDeposits')));
  if(Number.isFinite(me.stats?.loans))rows.push(figure('Loans',money(me.stats.loans),balanceChange(me.stats.loans,'loans','meLoans')));
@@ -103,20 +103,20 @@ function resolutionSummaryMarkup(v){
    d.earnings&&d.earnings!==d.cash?'retained earnings '+signedDollars(d.earnings):'',
    ...Object.entries(names).filter(([key])=>d[key]).map(([key,label])=>label+' '+(d[key]>0?'+':'−')+Math.abs(d[key]))].filter(Boolean);
   const label=event&&choice&&event[choice]?`${esc(title(event.name))}: <b>${esc(event[choice])}</b>`:'Your response';
-  lines.push(`<p class="resolution-call">Executive call · ${label}${call?' · '+esc(effects.join(' · ')):''}${d.cash?'. Executive-call cash is charged to retained earnings, not operating profit.':''}</p>`);
+  lines.push(`<p class="resolution-call">Executive decision · ${label}${call?' · '+esc(effects.join(' · ')):''}${d.cash?'. This cash adjustment goes directly to retained earnings.':''}</p>`);
  }
  if(!rows.length&&!lines.length)return '';
- return `<span class="kicker">YOUR MONTH</span><dl class="resolution-figures">${rows.join('')}</dl>${lines.join('')}`;
+ return `<span class="kicker">YOUR MONTH</span>${typeof deskResults==="function"?deskResults(v,cycle):""}<dl class="resolution-figures">${rows.join('')}</dl>${lines.join('')}`;
 }
 // Lines grouped by who they concern: the bank a line starts with, else the bank
 // it names (outside competitors winning back your deposits). Announcements and
 // your bank stay open; one group needs no headings.
 function resolutionListMarkup(v,lines){
  const mine=test=>!!v.me&&(test(v.me.name)||test('Your ')),theirs=test=>!!v.rival&&test(v.rival.name);
- const groups=[['Announcements',true,[]],['Your bank',true,[]],[v.rival?.name||'Rival bank',false,[]],['Market & economy',false,[]]];
+ const groups=[['Announcements',true,[]],['Your bank',true,[]],[v.rival?.name||'Rival bank',false,[]],['Market & economy',false,[]],['Deposit transfers by market',false,[]]];
  lines.forEach((text,index)=>{
   const markup=resolutionLineMarkup(v,text,index),announcement=markup!==esc(resolutionReadable(text));
-  const group=announcement?0:mine(text.startsWith.bind(text))?1:theirs(text.startsWith.bind(text))?2:mine(text.includes.bind(text))?1:theirs(text.includes.bind(text))?2:3;
+  const group=announcement?0:/ won \$[\d,]+ of existing deposits from /.test(text)?4:mine(text.startsWith.bind(text))?1:theirs(text.startsWith.bind(text))?2:mine(text.includes.bind(text))?1:theirs(text.includes.bind(text))?2:3;
   groups[group][2].push(`<li>${markup}</li>`);
  });
  const used=groups.filter(g=>g[2].length);

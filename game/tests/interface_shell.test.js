@@ -199,3 +199,41 @@ test('Spending and commitments retains the Reports directory',()=>{
  assert.match(h.elements.get('.ips-inspector').innerHTML,/Planned commitments/);
  assert.equal(h.run('JSON.stringify([game,draft])'),before);
 });
+
+test('desktop research routes use paid progress, respect alternative prerequisites and never change orders',()=>{
+ const h=fresh();
+ h.run(`game=E.createGame({...E.previewCampaignEdition({},'expanded',{currentReporting:true,currentEconomics:true,currentResearch:true,currentRivalry:true,currentLending:true,currentMonetaryPolicy:true,currentBusiness:true,currentDigitalCommercial:true,currentPartnerCards:true,currentCardEconomics:true,currentBankCards:true,currentResearchTree:true}).options,mode:'hotseat',seed:'desktop',created:1});newDraft(currentView());const deskView=currentView();`);
+ const before=h.run('JSON.stringify([draft,game])');
+ const goal=value(h,"deskResearchPath(deskView,'standardOfficeRollout')");
+ assert.equal(goal.total,420000);assert.equal(goal.months,5);assert.equal(goal.keys.length,3);
+ assert.equal(h.run("deskResearchPath(deskView,'standardOfficeRollout',50000).months"),9);
+ h.run(`const researchCap=E.ResearchTree.bySlot('network','X'), researchShort=E.ResearchTree.bySlot('network','B2');deskView.me.researchTree.nodes[researchShort].completed=true;`);
+ assert.deepEqual(value(h,'deskResearchPath(deskView,researchCap).keys'),[h.run('researchCap')]);
+ h.run('deskView.me.researchTree.nodes[researchCap].funded=100000;');
+ assert.equal(h.run('deskResearchPath(deskView,researchCap).total'),h.run('deskView.researchTreeRules.nodes[researchCap].cost-100000'));
+ assert.equal(h.run('JSON.stringify([draft,game])'),before);
+});
+test('district and staffing comparisons preserve the plan and distinguish unavailable figures from zero',()=>{
+ const h=fresh(),before=h.run('JSON.stringify([draft,game])');
+ h.run('const desktopDistricts=currentView();interfaceMarketsState.layer="earnings";');
+ assert.equal(h.run('deskMarketMetric(desktopDistricts,"downtown")'),'No report');
+ h.run('desktopDistricts.me.marketReport={rows:{downtown:{contribution:-40},northside:{contribution:0}}};');
+ assert.deepEqual(value(h,'deskMarkets(desktopDistricts,{layer:"earnings",list:true}).slice(0,2).map(([k])=>k)'),['northside','downtown']);
+ assert.match(h.run('deskRoster(desktopDistricts,"service")'),/staff-months/);
+ assert.equal(h.run('JSON.stringify([draft,game])'),before);
+});
+test('leader cards require assigned specialists and quote the exact recurring salary',()=>{
+ const h=fresh();
+ const panel=h.run(`const leadersView=currentView();leadersView.me.workforce.departments.service.count=0;deskCandidates(leadersView,'service',{value:{orders:{service:null}}})`);
+ assert.equal((panel.match(/<svg/g)||[]).length,3);
+ assert.equal((panel.match(/ disabled/g)||[]).length,3);
+ assert.match(panel,/Recruit a specialist/);assert.match(panel,/\$4,500\/month/);
+ assert.match(panel,/Alex Green/);assert.match(panel,/Ida Moore/);assert.match(panel,/Luca Hart/);
+ assert.doesNotMatch(h.run(`leadersView.me.workforce.departments.service.count=1;draft.allocation.service=1;deskCandidates(leadersView,'service',{value:{orders:{service:'mentor'}}})`),/ disabled/);
+});
+test('earnings comparisons use adjacent owner reports only and treat rising costs as losses',()=>{
+ const h=fresh(),v={me:{incomeHistory:{records:[{cycle:3,profit:9000,expense:23000,otherIncome:2000}]}}};
+ const read=cycle=>h.run('deskProfitChange('+JSON.stringify(v)+',{cycle:'+cycle+',profit:5000,expense:28000,otherIncome:3000})');
+ assert.match(read(4),/fell \$4,000.*Operating expenses reduced profit by \$5,000.*Other income added \$1,000/);
+ assert.equal(read(5),'');
+});

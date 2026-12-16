@@ -53,8 +53,11 @@ function renderResearchTree(v,route,mount){
 function researchTreeFamily(v,route,mount,family,wanted){
  const T=E.ResearchTree,rules=v.researchTreeRules,f=rules.families[family],keys=T.SLOTS.map(s=>T.bySlot(family,s)),token=ipsToken(v);
  const node=keys.includes(wanted)?wanted:rtStaged(v,family)||keys.find(k=>!T.has(v.me,k)&&!T.issue(v.me,k))||keys.find(k=>!T.has(v.me,k))||keys[0];
+ const goal=Object.hasOwn(rules.nodes,route.context?.goal)&&rules.nodes[route.context.goal].family===family?route.context.goal:null;
+ const pace=[rules.cap/2,rules.cap/4].includes(route.context?.pace)?route.context.pace:rules.cap;
+ const pathToGoal=goal?deskResearchPath(v,goal,pace):null;
  const d=rules.nodes[node],q=T.quote(v,v.me,draft,node),level=T.level(v.me,family),learned=T.learned(v.me,family),staged=rtStaged(v,family);
- const button=key=>{const n=rules.nodes[key],s=rtNodeState(v,key);return '<button type="button" class="rt-node rt-'+s.state+(key===node?' selected':'')+'" data-rt-node="'+esc(key)+'" aria-pressed="'+(key===node)+'"'+(s.why?' title="'+esc(s.why)+'"':'')+'><small>'+esc(RT_SLOT_LABEL[n.slot])+'</small><b>'+esc(n.name)+'</b><span>'+esc(interfaceTerms(n.text))+'</span><em>'+esc(s.label)+'</em></button>';};
+ const button=key=>{const n=rules.nodes[key],s=rtNodeState(v,key);return '<button type="button" class="rt-node rt-'+s.state+(pathToGoal?.keys.includes(key)?' desk-on-path':'')+(key===node?' selected':'')+'" data-rt-node="'+esc(key)+'" aria-pressed="'+(key===node)+'"'+(s.why?' title="'+esc(s.why)+'"':'')+'><small>'+esc(RT_SLOT_LABEL[n.slot])+'</small><b>'+esc(n.name)+'</b><span>'+esc(interfaceTerms(n.text))+'</span><em>'+esc(s.label)+'</em></button>';};
  const path=(p,a,b)=>'<div class="rt-path"><h4>Path '+p+' · '+esc(f.paths[p])+'</h4>'+button(T.bySlot(family,a))+'<span class="rt-link" aria-hidden="true"></span>'+button(T.bySlot(family,b))+'</div>';
  const tree='<div class="rt-tree" role="group" aria-label="'+esc(f.name)+' research tree">'+button(keys[0])+'<span class="rt-link" aria-hidden="true"></span><div class="rt-paths">'+path('A','A1','A2')+path('B','B1','B2')+'</div><span class="rt-link" aria-hidden="true"></span>'+button(T.bySlot(family,'X'))+'<p class="micro">The capstone needs the second node of either path.</p></div>';
  const nextLevel=q.completed?level:d.slot==='X'?4:Math.min(3,learned+1),combos=Object.values(rules.combinations).filter(c=>c.requires.includes(node));
@@ -67,7 +70,7 @@ function researchTreeFamily(v,route,mount,family,wanted){
   '<p><b>Needs:</b> '+esc(rtRequires(v,node))+'.</p>'+(learnedNode?'':'<p>Learning it '+(nextLevel>level?'raises '+esc(f.name)+' to level '+nextLevel+'.':'keeps '+esc(f.name)+' at level '+level+' (level 3 is the most without the capstone).')+'</p>')+
   (combos.length?'<p><b>Part of:</b> '+combos.map(c=>esc(c.name)).join(', ')+'.</p>':'')+status+
   (learnedNode||locked?'':ipsField(form,'amount','Funding this month ($)',{max:rules.cap,help:'At most '+ipsMoney(rules.cap)+' a month, at least $1,000 (or the final remainder). Zero removes it. One node per family each month.'})+'<div class="ips-actions"><button type="button" class="btn" id="rtStageMax">Stage '+ipsMoney(q.maximum)+'</button></div>')+'</section>';
- const body='<span class="interface-eyebrow">Research family</span><h2>'+esc(f.name)+'</h2><p>'+esc(interfaceTerms(f.promise))+'</p>'+
+ const body=deskGoal(v,goal,pathToGoal,pace)+'<span class="interface-eyebrow">Research family</span><h2>'+esc(f.name)+'</h2><p>'+esc(interfaceTerms(f.promise))+'</p>'+
   ipsFacts([['Family level',level+' of 4'],['Nodes learned',learned+' of 6'],['Paid research',ipsMoney(T.spent(v.me,family))],['Staged this month',staged?ipsMoney(draft.nodeFunding[staged]):'None']])+
   '<div class="rt-layout">'+tree+detail+'</div>'+
   '<h3>What each level gives</h3><p>'+esc(interfaceTerms(rules.levels[family]))+'</p>'+
@@ -78,6 +81,21 @@ function researchTreeFamily(v,route,mount,family,wanted){
  if(learnedNode||locked){inspector=mount.querySelector?.('.ips-inspector')||mount;inspector.innerHTML=body;}
  else inspector=ipsEditor(v,route,mount,'tree-'+node,form,body,(now,values)=>candidate(now,ipsNumber(values.amount,'Research funding',{max:rules.cap})),(now,next)=>'<p>'+ipsMoney(next.nodeFunding?.[node]||0)+' for '+esc(d.name)+' is paid when the month resolves. No benefit until the node is fully paid.</p>',{planned:(draft.nodeFunding?.[node]||0)>0});
  for(const b of inspector.querySelectorAll?.('[data-rt-node]')||[])b.addEventListener('click',()=>{if(!ipsCurrent(token,false))return;const key=b.dataset.rtNode;openInterfaceWorkspace('strategy','research',{...route.context,research:'family:'+family,node:key});$('[data-rt-node="'+key+'"]')?.focus?.({preventScroll:true});});
+ const target=inspector.querySelector?.('#deskTarget');
+ if(target)target.onchange=()=>{
+  if(!ipsCurrent(token,false))return;
+  const key=target.value;
+  if(!Object.hasOwn(rules.nodes,key)){openInterfaceWorkspace('strategy','research',{node});return;}
+  const next=deskResearchPath(v,key).keys[0]||key;
+  openInterfaceWorkspace('strategy','research',{node:next,goal:key,pace});
+  $('#deskTarget')?.focus?.();
+ };
+ const rate=inspector.querySelector?.('#deskPace');
+ if(rate)rate.onchange=()=>{
+  if(!ipsCurrent(token,false))return;
+  openInterfaceWorkspace('strategy','research',{...route.context,pace:Number(rate.value)});
+  $('#deskPace')?.focus?.();
+ };
  const max=inspector.querySelector?.('#rtStageMax');
  if(max){max.disabled=q.maximum<=0||!ipsCurrent(token);max.title=q.reason||'Stage the most that fits this month';
   max.addEventListener('click',()=>{if(!ipsCurrent(token))return;try{const now=currentView(),live=E.ResearchTree.quote(now,now.me,draft,node);if(live.maximum<=0)throw Error(live.reason||'No funding fits the current protected budget.');draft=candidate(now,live.maximum);ipsQuoteBudget(now,draft);delete ipsScope(now).forms['tree-'+node];renderReady(now);$('#rtStageMax')?.focus?.({preventScroll:true});}catch(e){form.notice=e.message;const n=$('#ipsNotice');if(n)n.textContent=e.message;}});}

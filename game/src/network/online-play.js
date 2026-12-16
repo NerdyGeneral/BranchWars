@@ -89,7 +89,7 @@ function onlinePaintList(){
   return {id:game.id,age:onlineAge(game.ageSeconds),joinable,
    head:'<li class="online-game'+(joinable?'':' blocked')+'"><div class="online-game-main"><b>'+bank+'</b>'+(game.name?'<span class="online-game-host">hosted by '+esc(game.name)+'</span>':'')+
     '<span class="online-game-facts">'+facts+'</span><span class="online-game-age" data-online-age="'+id+'">',
-   tail:'</span></div>'+(joinable?'<button type="button" class="btn primary" data-online-join="'+id+'" aria-label="Join '+bank+(game.fingerprint?' (ID '+esc(game.fingerprint)+')':'')+'">Join</button>':'<span class="online-game-reason">'+esc(blocked||game.reason||'Cannot be joined.')+'</span>')+'</li>'};
+   tail:'</span>'+(joinable?'<span class="desk-seat">1 open seat</span>':'')+'</div>'+(joinable?'<button type="button" class="btn primary" data-online-join="'+id+'" aria-label="Join '+bank+(game.fingerprint?' (ID '+esc(game.fingerprint)+')':'')+'">Join</button>':'<span class="online-game-reason">'+esc(blocked||game.reason||'Cannot be joined.')+'</span>')+'</li>'};
  }):[];
  const empty=!onlineBrowse?'':state&&state.unreachable&&!state.connected?'Open games appear here once a relay server can be reached. The game keeps trying.':state&&state.loaded?'No open games right now. Host one and it appears here for other players, or join a friend with their room code.':'Looking for open games...';
  const shape=!onlineBrowse?'':rows.length?rows.map(row=>row.head+row.tail).join(''):'<li class="online-empty">'+esc(empty)+'</li>';
