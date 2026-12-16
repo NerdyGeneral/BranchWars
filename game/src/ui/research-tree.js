@@ -70,11 +70,11 @@ function researchTreeFamily(v,route,mount,family,wanted){
   '<p><b>Needs:</b> '+esc(rtRequires(v,node))+'.</p>'+(learnedNode?'':'<p>Learning it '+(nextLevel>level?'raises '+esc(f.name)+' to level '+nextLevel+'.':'keeps '+esc(f.name)+' at level '+level+' (level 3 is the most without the capstone).')+'</p>')+
   (combos.length?'<p><b>Part of:</b> '+combos.map(c=>esc(c.name)).join(', ')+'.</p>':'')+status+
   (learnedNode||locked?'':ipsField(form,'amount','Funding this month ($)',{max:rules.cap,help:'At most '+ipsMoney(rules.cap)+' a month, at least $1,000 (or the final remainder). Zero removes it. One node per family each month.'})+'<div class="ips-actions"><button type="button" class="btn" id="rtStageMax">Stage '+ipsMoney(q.maximum)+'</button></div>')+'</section>';
- const body=deskGoal(v,goal,pathToGoal,pace)+'<span class="interface-eyebrow">Research family</span><h2>'+esc(f.name)+'</h2><p>'+esc(interfaceTerms(f.promise))+'</p>'+
+ const body=deskGoal(v,goal,pathToGoal,pace)+executiveGoalActions(v,goal,pace)+'<span class="interface-eyebrow">Research family</span><h2>'+esc(f.name)+'</h2><p>'+esc(interfaceTerms(f.promise))+'</p>'+
   ipsFacts([['Family level',level+' of 4'],['Nodes learned',learned+' of 6'],['Paid research',ipsMoney(T.spent(v.me,family))],['Staged this month',staged?ipsMoney(draft.nodeFunding[staged]):'None']])+
   '<div class="rt-layout">'+tree+detail+'</div>'+
   '<h3>What each level gives</h3><p>'+esc(interfaceTerms(rules.levels[family]))+'</p>'+
-  '<h3>Operating model</h3><p>'+(model?'Adopted: <b>'+esc(models[model]?.name||model)+'</b>. Models are permanent.':planned?'Planned: <b>'+esc(models[planned]?.name||planned)+'</b>. It becomes permanent when the month resolves'+(level<1?', once the foundation is learned':'')+'.':'Not chosen. Choose one of three once the foundation is learned.')+'</p>'+ipsRouteButton(model?'View operating models':'Compare operating models','strategy','models',{branch:family})+
+  (!rules.models[family]?'':'<h3>Operating model</h3><p>'+(model?'Adopted: <b>'+esc(models[model]?.name||model)+'</b>. Models are permanent.':planned?'Planned: <b>'+esc(models[planned]?.name||planned)+'</b>. It becomes permanent when the month resolves'+(level<1?', once the foundation is learned':'')+'.':'Not chosen. Choose one of three once the foundation is learned.')+'</p>'+ipsRouteButton(model?'View operating models':'Compare operating models','strategy','models',{branch:family}))+
   '<p class="micro">Research is paid when the month resolves and applies from the following month. Effects of the same kind multiply, so everything learned stacks.</p>';
  const candidate=(now,amount)=>{const next=ipsCopy(draft);next.nodeFunding={...(next.nodeFunding||{})};if(amount)next.nodeFunding[node]=amount;else delete next.nodeFunding[node];E.ResearchTree.validatePlan(now.me,next);const live=E.ResearchTree.quote(now,now.me,next,node);if(amount>live.maximum)throw Error('Protected cash, the monthly cap and the remaining cost allow at most '+ipsMoney(live.maximum)+'.');return next;};
  let inspector;
@@ -96,6 +96,7 @@ function researchTreeFamily(v,route,mount,family,wanted){
   openInterfaceWorkspace('strategy','research',{...route.context,pace:Number(rate.value)});
   $('#deskPace')?.focus?.();
  };
+ executiveBindGoal(v,inspector,token,goal,pace);
  const max=inspector.querySelector?.('#rtStageMax');
  if(max){max.disabled=q.maximum<=0||!ipsCurrent(token);max.title=q.reason||'Stage the most that fits this month';
   max.addEventListener('click',()=>{if(!ipsCurrent(token))return;try{const now=currentView(),live=E.ResearchTree.quote(now,now.me,draft,node);if(live.maximum<=0)throw Error(live.reason||'No funding fits the current protected budget.');draft=candidate(now,live.maximum);ipsQuoteBudget(now,draft);delete ipsScope(now).forms['tree-'+node];renderReady(now);$('#rtStageMax')?.focus?.({preventScroll:true});}catch(e){form.notice=e.message;const n=$('#ipsNotice');if(n)n.textContent=e.message;}});}

@@ -28,7 +28,7 @@ async function main(){
   await show('#startAi');await click('#deskPreferences');await click('#deskStatic');await page.keyboard.press('Escape');
   assert(await page.locator('body.desk-static').count());await click('#moreLinks');await show('[data-mode=lan]');await click('#moreLinks');
   await click('[data-mode=online]');await show('#onlineCode');await show('#onlineHostBtn');await click('#onlineUnlisted');
-  await click('[data-mode=ai]');await click('[data-feature-mode=expanded]');await click('#featureSelectionConfirm');await click('#startAi');
+  await click('[data-mode=ai]');await click('[data-feature-mode=expanded]');if(await page.locator('#featureSelectionConfirm').isVisible())throw Error('Local edition selection should be immediate.');await click('#startAi');
   await page.locator('.desk-brief').waitFor();await fixed();
   await click('.desk-rival [data-desk-go]');await click('#interfaceBack');
   await click('[data-interface-workspace=markets]');

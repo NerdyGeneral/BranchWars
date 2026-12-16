@@ -2,12 +2,13 @@
 
 ## Desktop quick start
 
-In the four-bank draft, open **Core multiplayer** for a single roster and map
-setup. Select two to four banks, choose a 12 or 24 market map, and assign
-human or AI seats. Changing the count preserves names and connection fields.
-Choose **Start on this computer** or enter a compatible game server address to
-create or join a room. **Return to standard setup** restores the two-bank
-editions and their connection options.
+Choose a play mode, then the number of banks. Three or four banks open the
+Core roster. For two banks, choose **24 markets & private servers** to open
+that same roster. **This computer** supports human and AI seats. **Host room**
+uses a compatible server. **Join room** needs your bank name, server and code.
+**Reconnect** restores a remembered seat or a private key. Choose **Return to
+standard setup** for the two-bank editions. Selecting an edition takes effect
+immediately for a new local game. Replacing a save still asks for confirmation.
 
 - Choose **Solo**, **Pass & Play** or **Online Game**. **More connections** contains Intranet, Repository Link and Direct P2P. With a valid local campaign you can continue from the menu. Use **Settings** for compact spacing, reduced motion and the Expanded advisor. These preferences stay in this browser.
 - For the two-bank online game, browse **Open games** or enter a room code. Hosts can list a game or choose **Unlisted** and share the code privately. Room age describes the listing. Joining still requires the host to respond.
@@ -18,11 +19,48 @@ editions and their connection options.
 - At settlement, compare enterprise value, operating profit and cash. Repayment of principal increases cash without adding profit. With two consecutive income records, the report identifies the largest changes in income and expenses. Expand the full report for individual market transfers.
 
 
+## Executive campaigns and monthly planning
+
+For **9.42**, choose **Solo vs Corporate AI → Expanded edition → Executive
+rules v1** before starting. Leave the box clear to keep standard 9.41 rules.
+This choice stays with the campaign, including rematches.
+
+**People** opens the department table. Shared work can appear under several
+roles. The overall gap counts each task once. Choose a shortage to review
+available time, a vendor quote or a new hire who arrives next month. Staff
+assigned to offices also draw on this time. Open **Markets** to review a
+district's shortfall. **Financials** shows office upkeep and capacity alongside
+the whole market's contribution before shared expenses.
+
+In Executive campaigns a new leader starts at 75 loyalty. Each paid class
+adds 6 and an idle month costs 5. Wage arrears cost 22 instead. At 40 or below
+a rival makes an offer. Select the current leader and add the match to your
+plan to increase salary by 10% of the original pay and reset loyalty to 85
+before monthly changes. Three raises secure the leader. An unmatched leader
+leaves after the paid month. A preferred successor creates a reminder. Hiring
+a successor still requires your approval and an eligible employee.
+
+**Strategy → Research** adds Marketing & Analytics and Wealth Management in
+Executive campaigns. Together the eight families have 48 projects. In solo
+research-tree campaigns you can queue up to five goals. Choose **Auto-draft**
+to prepare the first eligible step of the first goal from next month. Every
+order stays editable. The pace, available cash, protected capital, research
+budget, prerequisites and existing orders limit the amount. If another order
+uses that family, the queue skips the month. Pausing keeps the current order.
+Queue and successor preferences stay in the browser. Reopening a save pauses
+recurring drafts. Exported campaigns carry settled research and contracts.
+
+**Review month** distinguishes recurring rate costs from upfront commitments.
+Rate previews use current balances. Results show actual billed costs where
+recorded. A Submitted label means the outcome could not be independently
+confirmed. Reopen the last report in **This month**. Comparisons captured in
+the current session may be unavailable after reloading a save.
+
 For new Expanded 9.37, see the [research-to-customer walkthrough and one-month outside funding terms](digital-commercial-milestone.md#player-walkthrough). Custom research funding, Add $50k and Stage max all use the shared Review draft. Existing saves keep their original rules.
 
 Executive Command · Expanded interface working candidate · September 27, 2026
 
-New games use **Core 8.20** or **Expanded 9.40**. Recent Expanded updates add
+Standard two-bank games use **Core 8.20** or **Expanded 9.41**. Recent Expanded updates add
 campaigns, sponsorships, shared digital delivery, holding-company share
 transactions, Federal Funds and credit cards. Existing saves and rematches keep
 their saved rules. The current Expanded navigation below supersedes older UI
@@ -392,7 +430,7 @@ for new loans. Changes affect the draft; existing loan terms stay unchanged.
 
 New Expanded campaigns now include investment advice, brokerage, external/owned
 custody choices, client cash arrangements and fixed-term notes. Choose Expanded
-and confirm the package summary before starting. In a multiplayer lobby, the host
+and review the package summary before starting. In a multiplayer lobby, the host
 must apply settings and both players reconfirm readiness; both files must support
 the complete selection. Core remains the default.
 
@@ -500,8 +538,7 @@ The local-orders list shows all queued destinations. Cash, protected reserves,
 capital limits and execution capacity remain shared. One initiative per type
 per month and one office job per market still apply. An old campaign using
 focus-based construction is preserved; use a new Expanded campaign for the
-independent-location rules. Expanded setup confirms five package benefits,
-not the internal prerequisite list.
+independent-location rules. Expanded setup summarizes the five package benefits.
 
 ### Investment services development checkpoint
 

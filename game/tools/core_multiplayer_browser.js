@@ -9,7 +9,7 @@ const assembled=assemble().html,html=assembled.replace('const E=window.BWEngine'
 const receipt={htmlSha256:createHash('sha256').update(assembled).digest('hex'),scope:'Actual source browser controls, local private handoffs, current engine quotes, real HTTP room server, separate browser contexts, mobile layout and closed-tab seat recovery.',checks:[],screens:[],errors:[]};
 let browser,server;
 const read=(page,expression)=>page.evaluate(expression=>{const value=window.__coreMultiRead();return Function('s','return ('+expression+')')(value);},expression);
-async function open(context,base){const page=await context.newPage();page.on('pageerror',error=>receipt.errors.push(error.message));await page.route(base+'/',route=>route.fulfill({status:200,contentType:'text/html',body:html}));await page.goto(base+'/');if(!await page.locator('#cmStartLocal').isVisible())await page.locator('.cm-setup summary').click();await page.locator('#cmStartLocal').waitFor({state:'visible'});return page;}
+async function open(context,base){const page=await context.newPage();page.on('pageerror',error=>receipt.errors.push(error.message));await page.route(base+'/',route=>route.fulfill({status:200,contentType:'text/html',body:html}));await page.goto(base+'/');if(!await page.locator('#exRoomTabs').isVisible())await page.selectOption('#exCount','4');await page.locator('#exRoomTabs').waitFor({state:'visible'});return page;}
 async function tab(page,key){await page.locator('[data-cm-tab="'+key+'"]').click();}
 async function decision(page){await tab(page,'month');await page.locator('[data-cm-decision="b"]').click();}
 async function screen(page,name){const file=path.join(out,name+'.png');await page.screenshot({path:file,fullPage:true});receipt.screens.push(file);}
@@ -27,19 +27,19 @@ async function loseReplyAndRetry(page,routeUrl,button){
   assert((await local.locator('#cmScenarioChoice option').allTextContents()).every(Boolean));
   assert(!await local.locator('#startAi').isVisible());
   await local.locator('#cmBankName3').fill('Fourth Harbor Bank');
-  await local.locator('#cmRoomCode').fill('TESTROOM');
+  await local.locator('[data-ex-room=join]').click();await local.locator('#cmRoomCode').fill('TESTROOM');
   await local.locator('#cmRememberSeat').uncheck();
-  await local.locator('#cmBankCount').selectOption('2');
+  await local.locator('[data-ex-room=local]').click();await local.locator('#cmBankCount').selectOption('2');
   assert.equal(await local.locator('[data-cm-seat]:visible').count(),2);
   await local.locator('#cmBankCount').selectOption('4');
   assert.equal(await local.locator('#cmBankName3').inputValue(),'Fourth Harbor Bank');
   assert.equal(await local.locator('#cmRoomCode').inputValue(),'TESTROOM');
   assert.equal(await local.locator('#cmRememberSeat').isChecked(),false);
   assert.match(await local.locator('#cmEligibility').textContent(),/4 banks.*1 human.*3 AI/);
-  await local.locator('#cmRoomCode').fill('');
+  await local.locator('[data-ex-room=join]').click();await local.locator('#cmRoomCode').fill('');await local.locator('[data-ex-room=local]').click();
   await screen(local,'roster-and-map');
   await local.locator('.cm-setup summary').click();await local.locator('#startAi').waitFor({state:'visible'});
-  await local.locator('.cm-setup summary').click();
+  await local.selectOption('#exCount','4');
   assert.equal(await local.locator('#cmBankName3').inputValue(),'Fourth Harbor Bank');
   await local.locator('#cmBankType1').selectOption('human');await local.locator('#cmBankName0').fill('Local Harbor Bank');await local.locator('#cmBankName1').fill('Local Valley Bank');await local.locator('#cmStartLocal').click();await local.locator('#privacyContinue').click();
   assert.equal(await read(local,'s.game.players.length'),4);assert.equal(await read(local,'Object.keys(s.game.territories).length'),24);assert.equal(await read(local,'s.game.version'),'10.1');
@@ -50,9 +50,9 @@ async function loseReplyAndRetry(page,routeUrl,button){
   await tab(local,'bank');assert(await local.getByRole('heading',{name:'Private financial books',exact:true}).isVisible());await screen(local,'bank-finances-desktop');await local.setViewportSize({width:390,height:844});assert.equal(await local.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);await screen(local,'bank-finances-mobile');await tab(local,'markets');assert.equal(await local.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);await screen(local,'continental-map-mobile');await localContext.close();
   const hostContext=await browser.newContext({viewport:{width:1360,height:950}}),guestContext=await browser.newContext({viewport:{width:1360,height:950}}),thirdContext=await browser.newContext({viewport:{width:1360,height:950}}),fourthContext=await browser.newContext({viewport:{width:1360,height:950}});
   const host=await open(hostContext,base),guest=await open(guestContext,base),third=await open(thirdContext,base),fourth=await open(fourthContext,base);
-  for(const slot of [1,2,3])await host.locator('#cmBankType'+slot).selectOption('human');await host.locator('#cmBankName0').fill('Online Harbor Bank');await loseReplyAndRetry(host,base+'/api/multiplayer/rooms','#cmCreateRoom');const room=await read(host,'s.room');
+  await host.locator('[data-ex-room=create]').click();for(const slot of [1,2,3])await host.locator('#cmBankType'+slot).selectOption('human');await host.locator('#cmBankName0').fill('Online Harbor Bank');await loseReplyAndRetry(host,base+'/api/multiplayer/rooms','#cmCreateRoom');const room=await read(host,'s.room');
   assert.equal(fs.readdirSync(path.join(out,'private-test-rooms')).filter(name=>name.endsWith('.json')).length,1,'retry must not create a second room');
-  for(const [page,name]of [[guest,'Online Valley Bank'],[third,'Online Peak Bank'],[fourth,'Online Cedar Bank']]){await page.locator('#cmBankName0').fill(name);await page.locator('#cmRoomCode').fill(room);if(page===guest)await loseReplyAndRetry(page,base+'/api/multiplayer/rooms/'+room+'/join','#cmJoinRoom');else{await page.locator('#cmJoinRoom').click();await page.locator('#cmLobbyReady').waitFor({state:'visible'});}}
+  for(const [page,name]of [[guest,'Online Valley Bank'],[third,'Online Peak Bank'],[fourth,'Online Cedar Bank']]){await page.locator('[data-ex-room=join]').click();await page.locator('#cmBankName0').fill(name);await page.locator('#cmRoomCode').fill(room);if(page===guest)await loseReplyAndRetry(page,base+'/api/multiplayer/rooms/'+room+'/join','#cmJoinRoom');else{await page.locator('#cmJoinRoom').click();await page.locator('#cmLobbyReady').waitFor({state:'visible'});}}
   assert.equal(await read(host,'s.lobby.players[0].name'),'Online Harbor Bank');assert.equal(await read(guest,'s.lobby.players[1].name'),'Online Valley Bank');
   receipt.checks.push('Initial create and join replies dropped after actual server mutation: browser reload and Retry connection recover the original room/seat without duplicate rooms or stranded banks.');
   for(const page of [guest,third,fourth]){await page.locator('#cmLobbyRefresh').click();await page.locator('#cmLobbyReady').click();}

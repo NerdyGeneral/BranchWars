@@ -63,9 +63,10 @@ function departmentLeadershipQuote(p, plan) {
     const old=p.departmentOffice.leaders[role],order=orders[role];
     const changing=order!==null && (order==='none'?!!old:old?.profile!==order);
     const next=changing?(order==='none'?null:order):old?.profile || null;
-    return {role,profile:next,salary:next?DEPARTMENT_LEADERS[next].salary:0,
+    const raises=p.contracts?.[role]?.raises||0;
+    return {role,profile:next,salary:next?contractSalary(next,changing?0:raises+Number(retentionOffer(p,role,order))):0,
       appointment:changing&&next?DEPARTMENT_LEADERS[next].appointment:0,
-      severance:changing&&old?DEPARTMENT_LEADERS[old.profile].salary:0,
+      severance:changing&&old?contractSalary(old.profile,raises):0,
       arrears:p.departmentOffice.arrears[role]};
   });
   const salary=rows.reduce((n,r)=>n+r.salary,0),appointments=rows.reduce((n,r)=>n+r.appointment,0),severance=rows.reduce((n,r)=>n+r.severance,0);
@@ -90,7 +91,7 @@ function normalizeDepartmentPlan(p, plan,g=null) {
   const planned=planBudget(p,plan,g),otherCommitments=Math.max(0,planned.total-(planned.departmentLeadership||0));
   // Existing compensation obligations survive budget cuts. A new appointment
   // requires protected cash/capital; demotion may accrue its explicit severance.
-  if(quote.appointments && (quote.total>policy.envelopes.leadership ||
+  if((quote.appointments||departmentRoles().some(role=>retentionOffer(p,role,plan.leaderOrders[role]))) && (quote.total>policy.envelopes.leadership ||
       quote.total+otherCommitments>Math.max(0,Math.min(p.stats.cash-policy.reserve,pilotSpendingLimit(p)))))
     throw Error('Leadership appointment exceeds its envelope or protected bank funds.');
   const research=(Object.values(plan.investments||{}).reduce((n,x)=>n+x,0)+DigitalCommercial.spend(plan));
@@ -115,18 +116,26 @@ function departmentSettlePlayer(p, plan, cycle, supplier) {
   // appointment may be deferred; existing wages and instructed severance remain
   // contractual claims and are never waived or financed by manager borrowing.
   const proposed=departmentLeadershipQuote(p,plan);
-  if(proposed.appointments){
+  if(proposed.appointments||departmentRoles().some(role=>retentionOffer(p,role,plan.leaderOrders[role]))){
     const appointmentFunded=proposed.total<=policy.envelopes.leadership&&
       proposed.total<=Math.max(0,Math.min(p.stats.cash-policy.reserve,pilotSpendingLimit(p)));
     const orders={...plan.leaderOrders};
     for(const role of departmentRoles())if(orders[role]!==null&&orders[role]!=='none'&&orders[role]!==office.leaders[role]?.profile&&
         (!appointmentFunded||!p.workforce.departments[role].count||(plan.allocation||p.allocation)[role]<1))orders[role]=null;
+    if(!appointmentFunded)for(const role of departmentRoles())if(retentionOffer(p,role,orders[role]))orders[role]=null;
     plan={...plan,leaderOrders:orders};
   }
   const quote=departmentLeadershipQuote(p,plan),rows=[];
   for(const row of quote.rows) {
     const old=office.leaders[row.role],order=plan.leaderOrders[row.role];
     const change=order!==null && (order==='none'?!!old:old?.profile!==order);
+    if(p.contracts){
+      if(change)p.contracts[row.role]=row.profile?{loyalty:75,raises:0}:null;
+      else if(retentionOffer(p,row.role,order)){
+        p.contracts[row.role].raises++;
+        p.contracts[row.role].loyalty=85;
+      }
+    }
     if(change) {
       if(old)departmentHistory(p,{cycle,role:row.role,id:old.id,profile:old.profile,experience:old.experience,event:'demoted'});
       office.leaders[row.role]=row.profile?{id:p.id+':leader:'+ ++office.sequence,profile:row.profile,
@@ -253,6 +262,7 @@ function settleDepartmentExperience(g, p) {
       p.allocation[role]>=1&&spend>0&&gain>0;
     row.trainingGain=gain;row.trainingSpend=spend;
     if(leader&&row.teaching){leader.experience=Math.min(1000,leader.experience+gain);leader.classes++;}
+    if(p.contracts)closeLeaderMonth(p,row,g.cycle);
   }
   office.lastCycle=g.cycle;delete p._departmentTeaching;delete p._departmentTraining;
 }
@@ -361,7 +371,7 @@ function validateDepartmentPlayer(p,month) {
   for(const h of d.history)if(!departmentExact(h,['cycle','role','id','profile','experience','event'])||
       !departmentWhole(h.cycle)||h.cycle<1||h.cycle>month||!departmentRoles().includes(h.role)||
       typeof h.id!=='string'||!h.id.startsWith(p.id+':leader:')||!Object.hasOwn(DEPARTMENT_LEADERS,h.profile)||
-      !departmentWhole(h.experience)||h.experience>1000||!['appointed','demoted'].includes(h.event))throw Error('Invalid department leadership history.');
+      !departmentWhole(h.experience)||h.experience>1000||!['appointed','demoted',...(p.executiveRulesVersion===1?['departed']:[])].includes(h.event))throw Error('Invalid department leadership history.');
   if(month===0){if(d.report!==null)throw Error('Unexpected opening department report.');}
   else {
     const r=d.report;
@@ -413,4 +423,39 @@ function validateDepartmentView(view) {
   if(view.departmentEconomy!==undefined||view.rival.departmentOffice!==undefined||view.rival._departmentTeaching!==undefined||view.rival._departmentTraining!==undefined||
       view.lastPlans?.[view.rival.id]?.departmentPolicy!==undefined||view.lastPlans?.[view.rival.id]?.leaderOrders!==undefined)
     throw Error('Private department instructions or counterparties exposed.');
+}
+
+// Executive rules v1. A matching profile on an open offer is the player's
+// explicit counteroffer. A null instruction never increases compensation.
+function validateExecutiveContracts(source,p){
+  if(p.executiveRulesVersion!==source.executiveRulesVersion||
+     (!source.executiveRulesVersion&&p.contracts!==undefined))throw Error('Unversioned leadership contracts.');
+  if(!source.executiveRulesVersion)return;
+  if(!departmentExact(p.contracts,departmentRoles()))throw Error('Invalid leadership contracts.');
+  for(const role of departmentRoles()){
+    const c=p.contracts[role],leader=p.departmentOffice?.leaders?.[role];
+    if(!leader&&c===null)continue;
+    if(!leader||!departmentExact(c,['loyalty','raises'])||!departmentWhole(c.loyalty)||c.loyalty>100||
+       !departmentWhole(c.raises)||c.raises>3)throw Error('Invalid leader contract.');
+  }
+}
+function retentionOffer(p,role,order){
+  const c=p.contracts?.[role];
+  return !!c&&c.loyalty<=40&&c.raises<3&&order===p.departmentOffice.leaders[role]?.profile;
+}
+function contractSalary(profile,raises){
+  return Math.round(DEPARTMENT_LEADERS[profile].salary*(10+raises)/10);
+}
+function closeLeaderMonth(p,row,cycle){
+  const office=p.departmentOffice,role=row.role,c=p.contracts[role];
+  if(!c)return;
+  // An open offer lasts one planning month. The leader worked and was paid
+  // for this month. A departure creates no severance or additional headcount.
+  if(c.loyalty<=40&&c.raises<3){
+    const leader=office.leaders[role];
+    departmentHistory(p,{cycle,role,id:leader.id,profile:leader.profile,experience:leader.experience,event:'departed'});
+    office.leaders[role]=null;p.contracts[role]=null;
+    return;
+  }
+  c.loyalty=Math.max(0,Math.min(100,c.loyalty+(office.arrears[role]?-22:row.teaching?6:-5)));
 }

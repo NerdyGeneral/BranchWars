@@ -73,7 +73,8 @@ const resolutionBefore={};
 // restriction when below Well capitalized, and the executive decision's outcome.
 function resolutionSummaryMarkup(v){
  const me=v?.me;if(!me?.id)return '';
- const cycle=v.gameOver?v.cycle:v.cycle-1,before=resolutionBefore[me.id]?.cycle===cycle?resolutionBefore[me.id]:null;
+ const cycle=v.gameOver?v.cycle:v.cycle-1,before=typeof executiveMonth==='function'&&expandedInterfaceEnabled(v)?executiveMonth(v).previous:
+  resolutionBefore[me.id]?.cycle===cycle?resolutionBefore[me.id]:null;
  // One money format: the game's minus sign, exact dollars for cash and profit, compact for balances.
  const signedWith=format=>n=>(n>0?'+':'')+format(n),signedDollars=signedWith(overviewDollars),signedMoney=signedWith(money),signed=n=>(n>0?'+':n<0?'−':'±')+Math.abs(n).toFixed(1);
  const title=s=>String(s||'').charAt(0)+String(s||'').slice(1).toLowerCase();
@@ -106,7 +107,7 @@ function resolutionSummaryMarkup(v){
   lines.push(`<p class="resolution-call">Executive decision · ${label}${call?' · '+esc(effects.join(' · ')):''}${d.cash?'. This cash adjustment goes directly to retained earnings.':''}</p>`);
  }
  if(!rows.length&&!lines.length)return '';
- return `<span class="kicker">YOUR MONTH</span>${typeof deskResults==="function"?deskResults(v,cycle):""}<dl class="resolution-figures">${rows.join('')}</dl>${lines.join('')}`;
+ return `<span class="kicker">YOUR MONTH</span>${typeof deskResults==="function"?deskResults(v,cycle):""}<dl class="resolution-figures">${rows.join('')}</dl>${lines.join('')}${typeof executiveOutcomes==='function'?executiveOutcomes(v,cycle):''}`;
 }
 // Lines grouped by who they concern: the bank a line starts with, else the bank
 // it names (outside competitors winning back your deposits). Announcements and
@@ -148,12 +149,17 @@ function closeGameOverlay(id) {
 }
 function gameOverlayKey(event) {
  const privacy=!$('#privacyScreen').classList.contains('hidden'),button=privacy?$('#privacyContinue'):!$('#resolutionScreen').classList.contains('hidden')?$('#resolutionContinue'):null;
- if(button&&event.key==='Tab'){event.preventDefault();button.focus()}
+ if(button&&event.key==='Tab'){
+  event.preventDefault();
+  const inspect=!privacy&&$('#exInspect');
+  if(inspect&&!inspect.hidden&&document.activeElement===button)inspect.focus();else button.focus();
+ }
  // Escape dismisses month results like Continue. The privacy screen hands the
  // seat to the next player, so it still needs its explicit button.
  if(button&&!privacy&&event.key==='Escape'){event.preventDefault();button.click()}
 }
 function maybeResolution(v){
+ if(typeof executiveTrack==='function')executiveTrack(v);
  if(v.resolutionId>lastResolutionId&&v.resolution.length){lastResolutionId=v.resolutionId;showResolution(v)}
  if(v.me?.id&&!v.gameOver)resolutionBefore[v.me.id]={cycle:v.cycle,score:v.me.score,rivalScore:v.rival?.score,cash:v.me.stats?.cash,deposits:v.me.stats?.deposits,loans:v.me.stats?.loans,ratio:v.me.capitalRatio,tier:v.me.capitalTier,event:v.event};
 }
@@ -163,6 +169,7 @@ function showResolution(v){
  const summary=$('#resolutionSummary');if(summary)summary.innerHTML=resolutionSummaryMarkup(v);
  $('#resolutionList').innerHTML=resolutionListMarkup(v,resolutionDisplayLines(v));
  $('#resolutionContinue').textContent=v.gameOver?'See final standings':`Continue to month ${v.cycle}`;
+ if(typeof executiveInspect==='function')executiveInspect(v);
  openGameOverlay('#resolutionScreen','#resolutionTitle');
 }
 function showPrivacy(nextSeat,title,text){privacyNext=()=>{seat=nextSeat;draft=null;draftOwner='';lastCycle=0;closeGameOverlay('#privacyScreen');render()};$('#privacyTitle').textContent=title;$('#privacyText').textContent=text;openGameOverlay('#privacyScreen','#privacyContinue')}
@@ -180,7 +187,7 @@ function validateFacilitySubmission(v,plan){
  const lifecycle=E.lifecycleInstructionQuote(v,v.me,plan);
  if(!lifecycle.status.eligible)throw Error(lifecycle.status.reason);
 }
-async function submitPlan(){try{let preparedSave;const v=currentView();requireDepartmentPeer(v);validateFacilitySubmission(v,draft);if(!planReady(v))throw Error('Complete the focus, decision, and staff allocation first.');const plan=JSON.parse(JSON.stringify(draft)),oldCycle=v.cycle;if(p2pRole==='guest'){if(gh.active){const session=gh,sourceView=view;if(await ghCommitPlan(plan)===false||gh!==session||!session.active||view!==sourceView||view.cycle!==oldCycle)return}else send(turnMessage('plan',{plan}));view.me.submitted=true;render();$('#submitMsg').textContent=gh.active?'SEALED COMMITMENT SENT // PLAN REVEALS AFTER RIVAL LOCKS':'PLAN SENT // WAITING FOR HOST CONFIRMATION';clearTimeout(planAckTimer);const ackMs=gh.active||online.active?30000:lan.active?18000:10000;planAckTimer=setTimeout(()=>{planAckTimer=null;if(view&&view.me&&view.me.submitted){if(lan.active){
+async function submitPlan(){try{let preparedSave;const v=currentView();requireDepartmentPeer(v);validateFacilitySubmission(v,draft);if(!planReady(v))throw Error('Complete the focus, decision, and staff allocation first.');const plan=JSON.parse(JSON.stringify(draft)),oldCycle=v.cycle;if(typeof executiveRecord==='function')executiveRecord(v);if(p2pRole==='guest'){if(gh.active){const session=gh,sourceView=view;if(await ghCommitPlan(plan)===false||gh!==session||!session.active||view!==sourceView||view.cycle!==oldCycle)return}else send(turnMessage('plan',{plan}));view.me.submitted=true;render();$('#submitMsg').textContent=gh.active?'SEALED COMMITMENT SENT // PLAN REVEALS AFTER RIVAL LOCKS':'PLAN SENT // WAITING FOR HOST CONFIRMATION';clearTimeout(planAckTimer);const ackMs=gh.active||online.active?30000:lan.active?18000:10000;planAckTimer=setTimeout(()=>{planAckTimer=null;if(view&&view.me&&view.me.submitted){if(lan.active){
  const pending=lan.outbox.some(item=>item.msg.type==='plan'&&item.msg.cycle===oldCycle);
  $('#submitMsg').textContent=pending?'Plan queued. Keep this tab open while delivery retries.':'Waiting for the host to confirm your plan. Keep this tab open.';
  setConnection('LAN · Awaiting confirmation','warn');

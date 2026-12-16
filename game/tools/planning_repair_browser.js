@@ -8,7 +8,7 @@ const output=process.env.BRANCH_WARS_REPAIR_OUTPUT||'/tmp/branchwars-planning-re
 async function start(page,expanded=false){
  await page.evaluate(()=>{for(const key of ['localStorage','sessionStorage']){const data=new Map();Object.defineProperty(window,key,{configurable:true,value:{getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,String(v)),removeItem:k=>data.delete(k),clear:()=>data.clear()}});}});
  await page.setContent(html,{waitUntil:'load'});
- if(expanded){await page.getByRole('button',{name:'Expanded edition',exact:true}).click();await page.locator('#featureSelectionConfirm').click();}
+ if(expanded){await page.getByRole('button',{name:'Expanded edition',exact:true}).click();if(await page.locator('#featureSelectionConfirm').isVisible())throw Error('Local edition selection should be immediate.');}
  await page.locator('#startAi').click();
 }
 async function run(){

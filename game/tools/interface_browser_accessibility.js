@@ -16,7 +16,7 @@ async function main(){
   const context=await browser.newContext({viewport:{width:1366,height:768},reducedMotion:'reduce'});await context.route('**/*',route=>route.abort());
   const page=await context.newPage();page.on('pageerror',error=>receipt.errors.push(error.message));
   await page.evaluate(()=>{for(const key of ['localStorage','sessionStorage']){const store=new Map();Object.defineProperty(window,key,{configurable:true,value:{getItem:k=>store.get(String(k))??null,setItem:(k,v)=>store.set(String(k),String(v)),removeItem:k=>store.delete(String(k)),clear:()=>store.clear(),key:i=>[...store.keys()][i]??null,get length(){return store.size;}}});}});
-  await page.setContent(html,{waitUntil:'load'});await activate(page,page.getByRole('button',{name:'Expanded edition',exact:true}));await activate(page,page.locator('#featureSelectionConfirm'));
+  await page.setContent(html,{waitUntil:'load'});await activate(page,page.getByRole('button',{name:'Expanded edition',exact:true}));if(await page.locator('#featureSelectionConfirm').isVisible())throw Error('Local edition selection should be immediate.');
   await page.locator('#aiName').fill('The Long International Community Banking Group');await activate(page,page.locator('#startAi'));
   async function visibleFocus(label){
    await settle(page);const state=await page.evaluate(()=>{
