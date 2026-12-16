@@ -219,6 +219,7 @@
       "ui/partner-cards.js",
       "ui/brand-campaigns.js",
       "ui/holding-capital.js",
+      "ui/desktop.js",
       "ui/bootstrap.js"
     ]
   },
@@ -250,6 +251,7 @@
     "styles/interface-banking-group.css",
     "styles/interface-people-strategy.css",
     "styles/brand-campaigns.css",
-    "styles/online-play.css"
+    "styles/online-play.css",
+    "styles/desktop.css"
   ]
 }

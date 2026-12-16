@@ -25,7 +25,7 @@ function paintSavedCampaign(saved){
  const notice=$('#savedProblem');if(!notice)return null;
  const resumable=!$('#continueBtn').classList.contains('hidden'),s=resumable?{status:'ok',game:saved||savedGame()}:savedGameStatus(),problem=['damaged','unsupported'].includes(s.status);
  notice.classList.toggle('hidden',!problem);$('#savedProblemText').textContent=s.status==='unsupported'?`It was made by a newer version of Branch Wars (save version ${s.version}). Open it in that version, or download it here first: starting or importing a campaign replaces it.`:s.status==='damaged'?'The stored data is damaged or incomplete. Download it first if you want to keep it: starting or importing a campaign replaces it.':'';
- const g=resumable&&s.game;$('#resumeTitle').textContent=g?'Your saved campaign':'Have a save file?';
+ const g=resumable&&s.game;if(typeof deskSkyline==='function')deskSkyline(g);$('#resumeTitle').textContent=g?'Your saved campaign':'Have a save file?';
  $('#continueInfo').textContent=g?describeSavedCampaign(g)+'. This browser keeps one saved campaign; the game asks before a new or imported campaign replaces it.':'Import save opens a campaign file made with Export save.';
  return s;
 }

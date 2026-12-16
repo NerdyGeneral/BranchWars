@@ -1,5 +1,16 @@
 # Branch Wars — Player Guide
 
+## Desktop quick start
+
+- Choose **Solo**, **Pass & Play** or **Online Game**. **More connections** contains Intranet, Repository Link and Direct P2P. With a valid local campaign you can continue from the menu. Use **Settings** for compact spacing, reduced motion and the Expanded advisor. These preferences stay in this browser.
+- For the two-bank online game, browse **Open games** or enter a room code. Hosts can list a game or choose **Unlisted** and share the code privately. Room age describes the listing. Joining still requires the host to respond.
+- In **Expanded**, start with **This month**. Choose the required decision, compare the immediate effects and add your answer to the plan. **Review month** takes you to any remaining blockers. You can edit the plan until you press **Ready**.
+- In **Markets**, switch between **Map** and **List**. Choose influence, customer count, contribution before shared costs or staffing gaps. The list shows the highest values first. Inspecting a market leaves your monthly focus unchanged. Scroll the right pane for full costs and staffing details.
+- Under **People → Leadership**, choose a department. A leader needs an existing specialist and staff assigned to that department. Compare salaries, appointments and training limits. Select a candidate and add the change to your plan. Training still needs time and funding.
+- In **Strategy → Research**, choose a goal and an estimated monthly amount. The highlighted path accounts for research already paid for. The estimate leaves your orders untouched. Add funding for the next eligible step separately. Older campaigns keep the controls available under their rules.
+- At settlement, compare enterprise value, operating profit and cash. Repayment of principal increases cash without adding profit. With two consecutive income records, the report identifies the largest changes in income and expenses. Expand the full report for individual market transfers.
+
+
 For new Expanded 9.37, see the [research-to-customer walkthrough and one-month outside funding terms](digital-commercial-milestone.md#player-walkthrough). Custom research funding, Add $50k and Stage max all use the shared Review draft. Existing saves keep their original rules.
 
 Executive Command · Expanded interface working candidate · September 27, 2026

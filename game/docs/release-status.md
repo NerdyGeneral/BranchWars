@@ -1,5 +1,14 @@
 # Release status and known issues
 
+## Desktop interface candidate
+
+This presentation update retains existing campaign, save and simulation rules.
+The [desktop quick start](player-guide.md#desktop-quick-start) covers the new
+setup and Expanded workflow. Run `node tools/desktop_browser.js` from `game/`
+with Playwright and Chromium for the desktop regression checks. The test blocks
+external traffic. It cannot establish public relay availability. The larger
+Core map and server-hosted multiplayer draft are separate from this candidate.
+
 ## September 28 — Planning repairs on PR #33
 
 Core and Expanded planning repairs are implemented and scoped-tested; see the
