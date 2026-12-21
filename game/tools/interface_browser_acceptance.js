@@ -9,7 +9,7 @@ const html=fs.readFileSync(path.join(root,'BRANCH_WARS.html'),'utf8');
 async function start(page,edition='expanded'){
  await page.evaluate(()=>{for(const key of ['localStorage','sessionStorage']){const store=new Map();Object.defineProperty(window,key,{configurable:true,value:{getItem:k=>store.get(String(k))??null,setItem:(k,v)=>store.set(String(k),String(v)),removeItem:k=>store.delete(String(k)),clear:()=>store.clear(),key:i=>[...store.keys()][i]??null,get length(){return store.size;}}});}});
  await page.setContent(html,{waitUntil:'load'});
- if(edition==='expanded'){await page.getByRole('button',{name:'Expanded edition',exact:true}).click();await page.locator('#featureSelectionConfirm').click();}
+ if(edition==='expanded'){await page.getByRole('button',{name:'Expanded edition',exact:true}).click();if(await page.locator('#featureSelectionConfirm').isVisible())throw Error('Local edition selection should be immediate.');}
  await page.locator('#aiName').fill('A Very Long International Bank Name');await page.locator('#startAi').click();
 }
 async function open(page,key){await page.locator('[data-interface-workspace="'+key+'"]').click();}

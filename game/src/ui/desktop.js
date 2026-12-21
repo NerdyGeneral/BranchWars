@@ -39,12 +39,13 @@ function executiveInternal(role,key){
 }
 
 // Preferences are local presentation only. Never persist a campaign, role or plan here.
-const deskPreferences={advice:true,static:false,dense:false};
+const deskPreferences={advice:true,static:false,dense:false,sound:false};
 function deskApplyPreferences(){
  document.body?.classList?.toggle('desk-compact',deskPreferences.dense);
  document.body?.classList?.toggle('desk-static',deskPreferences.static);
 }
 function deskSetMode(mode){
+ if($('#exCount')?.onmode)$('#exCount').onmode(mode);
  const extra=$('#extraModes'),more=$('#moreLinks'),advanced=['lan','gh','p2p'].includes(mode);
  if(!extra||!more)return;
  extra.hidden=!advanced;
@@ -54,6 +55,7 @@ function deskSetMode(mode){
 function initializeDesktop(){
  const settings=$('#deskSettings'),open=$('#deskPreferences'),more=$('#moreLinks');
  if(!settings||!open||!more)return;
+ document.addEventListener?.('click',executiveEnableSound);
  const toggle=on=>{
   settings.hidden=!on;open.setAttribute('aria-expanded',String(on));
   (on?$('#deskAdvice'):open)?.focus?.();
@@ -64,6 +66,7 @@ function initializeDesktop(){
  for(const key of Object.keys(deskPreferences)){
   const field=$('#desk'+key[0].toUpperCase()+key.slice(1));
   try{const value=localStorage.getItem('branchWars.display.'+key);if(value==='true'||value==='false')deskPreferences[key]=value==='true';}catch{}
+  if(!field)continue;
   field.checked=deskPreferences[key];
   field.onchange=()=>{
    deskPreferences[key]=field.checked;deskApplyPreferences();
@@ -91,7 +94,7 @@ function deskSkyline(saved){
 function deskDecision(v,key,labels){
  try{
   const q=E.decisionQuote(v.me,v.event,key);
-  return '<b class="desk-cost">'+(q.cashChange===0?'No cash change':overviewDollars(q.cashChange)+' cash')+'</b><span>'+esc(Object.entries(labels).filter(([k])=>q.changes[k]).map(([k,l])=>l+' '+(q.changes[k]>0?'+':'')+q.changes[k]).join(' · ')||'No immediate staff or reputation effects')+'</span>';
+  return '<b class="desk-cost">'+(q.cashChange===0?'No cash change':executiveDifference(q.cashChange)+' cash')+'</b><span>'+esc(Object.entries(labels).filter(([k])=>q.changes[k]).map(([k,l])=>l+' '+(q.changes[k]>0?'+':'')+q.changes[k]).join(' · ')||'No immediate staff or reputation effects')+'</span>';
  }catch{return '<span>Choose to inspect funding requirements</span>';}
 }
 function deskLead(v){
@@ -100,7 +103,7 @@ function deskLead(v){
 }
 function deskMilestones(v){
  const earned=Array.isArray(v.me.achievements)?v.me.achievements:[];
- return earned.map(id=>E.MILESTONES?.[id]?.name).filter(Boolean).map(name=>'<span class="desk-medal">'+esc(name)+'</span>').join('');
+ return earned.map(id=>id==='firstMarket'?'Market Leader · First market secured':E.MILESTONES?.[id]?.name).filter(Boolean).map(name=>'<span class="desk-medal">'+esc(name)+'</span>').join('');
 }
 // Restrict comparisons to adjacent, settled reports owned by this player.
 function deskProfitChange(v,report){
@@ -109,7 +112,7 @@ function deskProfitChange(v,report){
  const previous=history.find(x=>x.cycle===report.cycle-1);
  if(!previous||!Number.isFinite(previous.profit))return '';
  const delta=Math.round(report.profit-previous.profit);
- const changes=[['loanIncome','Loan income'],['commercialIncome','Commercial income'],['depositIncome','Deposit income'],['otherIncome','Other income'],['fundingCost','Funding cost',-1],['expense','Operating expenses',-1],['chargeoff','Credit losses',-1],['eventAdjustment','Event adjustments']]
+ const changes=[['loanIncome','Loan income'],['commercialIncome','Commercial income'],['depositIncome','Deposit income'],['otherIncome','Other income'],['fundingCost','Funding cost',-1],['expense','Operating expenses',-1],['chargeoff','Credit losses',-1],['eventAdjustment','Event adjustments'],['corporateInvoiceLoss','Invoice losses',-1]]
   .map(([key,label,sign=1])=>[label,Math.round((report[key]-previous[key])*sign)])
   .filter(([,n])=>Number.isFinite(n)&&n).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
  const main=changes.slice(0,2).map(([label,n])=>label+' '+(n>0?'added ':'reduced profit by ')+overviewDollars(Math.abs(n)));
@@ -119,7 +122,12 @@ function deskResults(v,cycle){
  const r=v.me.operatingReport;
  if(r?.cycle!==cycle||!Number.isFinite(r.profit))return '';
  const upkeep=r.facilityMaintenance||0,change=deskProfitChange(v,r);
- return '<div class="desk-results"><b>'+deskLead(v)+'</b> '+deskMilestones(v)+(change?'<p><strong>'+esc(change)+'</strong></p>':'')+
+ const expanded=typeof expandedInterfaceEnabled==='function'&&expandedInterfaceEnabled(v);
+ const awards=expanded?executiveNewAwards(v):[];
+ const headline=deskLead(v)+' · '+(r.profit<0?'Operating loss ':'Operating profit ')+overviewDollars(Math.abs(r.profit));
+ const medals=awards.length?awards.map(k=>'<span class="desk-medal bw-award">Newly earned · '+esc(E.MILESTONES[k].name)+(k==='firstMarket'?' · First market secured':'')+'</span>').join(''):deskMilestones(v);
+ const actions=expanded&&!v.gameOver?'<div class="bw-report-actions"><button type="button" class="btn" data-bw-report="statements">Review income &amp; costs</button><button type="button" class="btn" data-bw-report="position">Check cash &amp; capital</button></div>':'';
+ return '<div class="desk-results"><b class="bw-headline">'+(expanded?headline:deskLead(v))+'</b> '+medals+(expanded?executiveStory(v,r):'')+actions+(change?'<p><strong>'+esc(change)+'</strong></p>':'')+
   '<p>'+(upkeep?'Operations before office maintenance '+overviewDollars(r.profit+upkeep)+' · maintenance '+overviewDollars(-upkeep)+' · ':'')+'Operating '+(r.profit<0?'loss ':'profit ')+overviewDollars(Math.abs(r.profit))+'.</p>'+
   (r.principalRepaid>0?'<p>Borrowers returned '+overviewDollars(r.principalRepaid)+' of principal to cash. This repays loans without increasing profit.</p>':'')+
   (r.depositRunoff>0?'<p>Deposit runoff was '+overviewDollars(r.depositRunoff)+'. Review rates and customer retention in Banking.</p>':'')+'</div>';
@@ -132,19 +140,18 @@ function deskBrief(v,review){
  const r=v.rival,profile=r.doctrineProfile||{},strategy=r.doctrine?.key||Object.keys(profile).sort((a,b)=>profile[b]-profile[a])[0];
  const styles={community:'Community banking',commercial:'Commercial growth',digital:'Digital banking',efficiency:'Operating efficiency',people:'Staff development'};
  const diff=r.stats?.deposits-v.me.stats.deposits;
+ const director=['Mae Park','Eli Ross','Tara Cole','Marc Chen','Jo Lewis'][Object.keys(styles).indexOf(strategy)];
+ const rivalLabel=v.mode==='ai'&&director?director+' · '+r.name:r.name;
  const rival=Number.isFinite(diff)&&diff!==0?(diff>0?'Rival ahead by ':'You lead by ')+money(Math.abs(diff))+' in deposits.':'Deposits are level.';
  const regular=v.me.operatingReport;
  const report=regular?.cycle===v.cycle-1?regular:null;
  const focus=v.territories[draft.focus];
  const mission=report?.profit<0?['Inspect operating costs','reports','statements']:report?.depositRunoff>0?['Review deposit pricing','banking','deposits']:['Compare office sites','markets','overview'];
  const intro=v.cycle===1?'Choose a response, explore a market and review your plan. Only required choices block Ready.':report?.profit<0?'Inspect your operating loss before expanding.':report?.depositRunoff>0?'Review why deposits left before changing your rates.':'Check the network for markets where your rival has an advantage.';
- const event=review.blockers.length?deskIssueTitle(review.blockers[0]):'Required decisions complete';
- return '<div class="desk-brief"><div><span class="desk-label">Month '+v.cycle+' · '+review.blockers.length+' required</span><h2>'+esc(event)+'</h2>'+
- (review.blockers.length?'<button type="button" class="btn primary" data-interface-issue="blockers:0">'+esc(!draft.decision&&review.blockers[0].id==='decision'?'Choose a response':'Resolve now')+'</button>':'<button type="button" class="btn primary" data-month-review>Review and submit</button>')+
- '<span class="desk-focus">Focus · '+esc(focus?.name||'Choose market')+'</span></div>'+
- '<div class="desk-rival">'+executivePortrait(14+Math.max(0,Object.keys(styles).indexOf(strategy)))+'<span class="desk-label">Rival · '+esc(styles[strategy]||'Banking strategy')+'</span><h2>'+deskLead(v)+'</h2><p>'+esc(rival)+' '+esc(r.doctrine?.desc||'')+'</p>'+deskCommand('Rival intelligence','reports','intelligence')+'</div>'+
+ return '<div class="desk-brief"><div><span class="desk-label">Market focus</span><h2>'+esc(focus?.name||'Select a market')+'</h2><p>Compare local influence, customer demand and the cost of an office.</p>'+deskCommand('Explore markets','markets','overview',{market:draft.focus})+'</div>'+
+ '<div class="desk-rival">'+executivePortrait(14+Math.max(0,Object.keys(styles).indexOf(strategy)))+'<span class="desk-label">'+esc(rivalLabel)+' · '+esc(styles[strategy]||'Banking strategy')+'</span><h2>'+deskLead(v)+'</h2><p>'+esc(rival)+' '+esc(r.doctrine?.desc||'')+'</p>'+executiveTrend(interfaceScoreHistory(v).map(t=>({cycle:t.cycle,value:t.rivalScore})),'Rival enterprise value',n=>n.toFixed(1))+deskCommand('Rival intelligence','reports','intelligence')+'</div>'+
  (deskPreferences.advice?'<div><span class="desk-label">Executive advisor</span><p>'+esc(deskProfitChange(v,report)||intro)+'</p>'+deskCommand(...mission)+'</div>':'')+'</div>'+
- '<div class="desk-wire"><b>Market news</b> '+esc(v.economy.name)+' · '+Number(v.economy.rate).toFixed(2)+'% benchmark'+(report?' · '+money(report.depositGrowth||0)+' deposit growth · '+money(report.loanGrowth||0)+' loan growth':' · '+esc(v.event.name))+' '+deskMilestones(v)+'</div>';
+ deskMilestones(v);
 }
 function deskBindNavigation(root,token){
  for(const button of root.querySelectorAll?.('[data-desk-go]')||[])button.onclick=()=>{
@@ -157,18 +164,21 @@ function deskBindNavigation(root,token){
 function deskDistrict(v,key){
  const p=v.me,offices=(p.facilityNetwork?.offices||[]).filter(o=>o.market===key&&o.closedCycle===null);
  const maturity=E.FacilityLifecycle?.RULES?.rampMonths||4;
- let missing=0,developing=0;
+ let missing=0,developing=0,shortOffice=null,scale=0,building=false;
  for(const office of offices){
-  const record=p.facilityLifecycle?.records[office.id];
+  const before=missing,record=p.facilityLifecycle?.records[office.id];
   if(record?.rampMonths<maturity)developing++;
+  scale=Math.max(scale,({atm:1,digital:2,retail:2,commercial:3,wealth:3,financialCenter:4,regionalHub:5})[office.model]||2);
+  if(record?.renovation||office.conversion)building=true;
   const required=p.facilityExtensions?E.facilityExtensionStaffReference(p,office):E.FacilityLifecycle?.CATALOG[office.model]?.staffQuarters;
   const assigned=draft.facilityLifecyclePolicy?.offices?.[office.id]?.staffQuarters||record?.staffQuarters;
   if(required&&assigned)for(const [role,n] of Object.entries(required))missing+=Math.max(0,n-(assigned[role]||0));
+  if(!shortOffice&&missing>before)shortOffice=office.id;
  }
  const contribution=p.marketReport?.rows?.[key]?.contribution;
  const relation=p.customerRelationships?.markets?.[key];
  const clients=p.marketBook?.markets?.[key]?.customers;
- return {count:offices.length,developing,missing,relation,clients,contribution};
+ return {count:offices.length,developing,missing,shortOffice,relation,clients,contribution,building,floors:Math.min(5,scale+Math.max(0,offices.length-1)+Number(offices.length>developing))};
 }
 const deskLayers={influence:'Influence',earnings:'Contribution',staff:'Staffing gaps',customers:'Customers'};
 function deskMarketMetric(v,key){
@@ -190,7 +200,7 @@ function deskMarkets(v,state){
  return scored.sort((a,b)=>b.score-a.score).map(({key,t})=>[key,t]);
 }
 function deskMapBar(v,state){
- const notes={influence:'Share of local influence',earnings:'Latest contribution before shared costs',staff:'Planned time below full capacity, in employee-months',customers:'Household customers on your books'};
+ const notes={influence:'Share of local influence',earnings:'Latest contribution before shared costs',staff:'Planned time below full capacity, in staff-months',customers:'Household customers on your books'};
  return '<div class="desk-map-tools"><button class="btn" type="button" data-desk-map="map" aria-pressed="'+!state.list+'">Map</button><button type="button" class="btn" data-desk-map="list" aria-pressed="'+!!state.list+'">List</button><select id="deskLayer" aria-label="Market measure">'+
  Object.entries(deskLayers).map(([k,label])=>'<option value="'+k+'" '+(k===state.layer?'selected':'')+'>'+label+'</option>').join('')+'</select></div><p class="desk-sub">'+notes[state.layer||'influence']+(state.list?' · Highest first':'')+' · Focus <b>'+esc(v.territories[draft.focus]?.name||'—')+'</b></p>';
 }
@@ -212,7 +222,8 @@ function deskMarketPulse(v,key){
  const scores=Object.entries(d.relation||{}).filter(([id,n])=>Object.hasOwn(segments,id)&&Number.isFinite(n)).sort((a,b)=>a[1]-b[1]);
  const income=Number.isFinite(d.contribution)?'Latest contribution before shared costs <b>'+overviewDollars(d.contribution)+'</b>':'Contribution appears after settlement';
  const quality=scores.map(([id,n])=>segments[id]+' '+Math.round(n)).join(' · ');
- return '<div class="desk-pulse">'+income+'<p>'+(!d.count?'No active offices':(d.developing?d.developing+' building their customer base':'Established network')+' · '+(d.missing?employeeMonthsShort(d.missing)+' employee-months below full staffing':'Full planned staffing'))+'</p>'+
+ return executiveConstruction(v,key)+(d.shortOffice?interfaceMarketsLink('Review '+v.territories[key].name+' staffing','staff',{market:key,office:d.shortOffice},employeeMonthsShort(d.missing)+' staff-months short at local offices · separate from shared work'):'')+
+ '<div class="desk-pulse">'+income+'<p>'+(!d.count?'No active offices':(d.developing?d.developing+' building their customer base':'Established network')+' · '+(d.missing?employeeMonthsShort(d.missing)+' staff-months below full staffing':'Full planned staffing'))+'</p>'+
  (scores.length?'<b>Relationship scores</b><p>'+esc(quality)+'</p>'+deskCommand('Review customer offers','banking','deposits',{objectId:'offers',mode:'relationships'}):'')+'</div>';
 }
 function deskBuildStrip(v,key,market,terms,rating){
@@ -225,7 +236,7 @@ function deskBuildStrip(v,key,market,terms,rating){
 function deskBuilding(v,key){
  const d=deskDistrict(v,key);
  if(!d.count)return '';
- const floors=Math.min(5,1+(d.count-d.developing)*2+d.developing);
+ const floors=d.floors;
  return '<svg class="desk-building" viewBox="0 0 40 44" aria-hidden="true"><path d="M2 38l16 -8 20 8 -16 6Z" fill="#193d5055"/><g transform="translate(0 '+(5-floors)*5+')"><path d="M6 9l16 -7 12 6 -16 7Z" fill="#ffc765"/><path d="M6 9l12 6v'+(floors*5)+'l-12 -6Z" fill="#285772"/><path d="M18 15l16 -7v'+(floors*5)+'l-16 7Z" fill="#197666"/>'+Array.from({length:floors},(_,i)=>'<path d="M8 '+(13+i*5)+'l8 4m5 -1l10 -4" stroke="#ffe6a2" stroke-width="2"/>').join('')+'</g></svg>';
 }
 
@@ -239,7 +250,7 @@ function deskRoster(v,role){
  return '<div class="desk-coverage"><b>Work shared by this role · current plan</b><p>'+employeeMonths(q.remainingPools[role])+' staff-months left for new assignments.</p>'+rows.map(r=>
  '<div><span>'+esc(r.name)+' · '+employeeMonths(r.served)+' / '+employeeMonths(r.work)+' staff-months</span>'+
  (r.gap>0?ipsRouteButton(employeeMonthsShort(r.gap)+' short · fix coverage','people','coverage',{functionId:r.id}):'<b>Covered</b>')+'</div>').join('')+
- (rows.some(r=>r.gap>0)?'<p>Reassign free time now at no added cost, request vendor time this month from '+overviewDollars(Math.min(...rows.filter(r=>r.gap>0).map(r=>defs[r.id].vendorRate)))+' per 0.25 staff-month, or recruit for next month'+(E.planHires(draft)<E.hireLimit(v.me)?' from '+overviewDollars(cost)+' upfront':'')+'. Vendor supply and hiring limits apply.</p>':'')+'</div>';
+ executiveResourceOptions(v,role,rows,cost)+'</div>';
 }
 function deskCandidates(v,role,form){
  const assigned=draft.allocation[role],staff=v.me.workforce?.departments[role]?.count||0;
@@ -247,13 +258,17 @@ function deskCandidates(v,role,form){
  const option=(id,label,disabled=false)=>'<button type="button" class="btn" data-ips-choice="orders.'+role+'" data-ips-value="'+id+'" aria-pressed="'+(order===id)+'" '+(disabled?'disabled':'')+'>'+label+'</button>';
  const steps=!staff?ipsRouteButton('Recruit a specialist','people','recruitment',{role}):!assigned?ipsRouteButton('Assign staff','people','staff',{role}):'';
  const people=Object.entries(E.DEPARTMENT_LEADERS).map(([id,d])=>{
-  const candidate=executiveInternal(role,id);
-  return option(id,executivePortrait(candidate.portrait)+'<b>'+esc(candidate.name)+'</b><span>'+esc(d.name)+'</span><strong>'+overviewDollars(d.salary)+'/month</strong><small>'+(active?.profile===id?'Current leader':overviewDollars(d.appointment)+' appointment')+'</small><small>Base training limit · +'+d.gains[role]+'</small><p>'+esc(d.description)+'</p>',!staff||!assigned);
+  const candidate=executiveInternal(role,id),c=v.me.contracts?.[role];
+  const renew=active?.profile===id&&c?.loyalty<=40&&c.raises<3;
+  const preferred=executiveDesk(v)?.successors[role]===id;
+  const advantage=id==='mentor'?'Fastest training':id==='delivery'?'Lowest salary':'Strong credit and risk training';
+  const caution=id==='mentor'?'Highest salary and fee':id==='delivery'?'Slower credit and risk training':'Slower service and business training';
+  return option(id,executivePortrait(candidate.portrait)+'<b>'+esc(candidate.name)+'</b><span>'+esc(d.name)+'</span><strong>'+overviewDollars(executiveSalary(v,role,id,true))+'/month</strong><small>'+(renew?'Match rival offer':active?.profile===id?'Current leader':(preferred?'Preferred · ':'')+overviewDollars(d.appointment)+' appointment')+'</small><small>Training limit +'+d.gains[role]+'</small><span class="bw-pro">+ '+advantage+'</span><span class="bw-con">− '+caution+'</span>',(!staff||!assigned)&&!renew);
  }).join('');
- return '<section class="desk-candidates"><h3>Monthly leader instruction</h3>'+
+ return '<section class="desk-candidates" aria-label="Compare candidates">'+
  (steps?'<div class="desk-qualify">You need an existing specialist and an assigned employee in this role. '+steps+'</div>':'')+
  '<div class="desk-people" role="group" aria-label="Compare candidates">'+people+'</div>'+
- option('null',active?'Keep current leader':'Leave vacant')+(active?option('none','Remove current leader'):'')+'</section>';
+ option('null',active?(v.me.contracts?.[role]?.loyalty<=40&&v.me.contracts[role].raises<3?'Decline · leave at month end':'Keep current leader'):'Leave vacant')+(active?option('none','Remove current leader'):'')+'</section>';
 }
 // A family is a directed tree. For the capstone, either path qualifies.
 // Compare remaining investments, including any prior partial payments.
@@ -275,6 +290,6 @@ function deskGoal(v,goal,path,monthly){
  return '<div class="desk-goal"><label>Research goal <select id="deskTarget"><option value="">Choose an outcome</option>'+
  Object.entries(rules.families).map(([f,d])=>'<optgroup label="'+esc(d.name)+'">'+Object.entries(rules.nodes).filter(([,n])=>n.family===f).map(([k,n])=>
  '<option value="'+esc(k)+'" '+(k===goal?'selected':'')+'>'+esc(n.name+' · '+n.text)+'</option>').join('')+'</optgroup>').join('')+'</select></label>'+
- (path?.keys.length?'<label>Monthly estimate <select id="deskPace">'+[rules.cap,rules.cap/2,rules.cap/4].map(n=>'<option value="'+n+'" '+(monthly===n?'selected':'')+'>'+overviewDollars(n)+'/month</option>').join('')+'</select></label>':'')+
- (path?'<div role="status">'+(path.keys.length?'<b>'+overviewDollars(path.total)+' remaining · '+path.months+' funding months</b><p>'+path.keys.map(k=>esc(rules.nodes[k].name)).join(' → ')+'</p><small>Lowest remaining cost route. This estimate assumes available cash and excludes unsubmitted orders. Benefits start in the following month.</small>':'Already learned.')+'</div>':'')+'</div>';
+ (path?.keys.length?'<label>Funding pace <select id="deskPace">'+[rules.cap,rules.cap/2,rules.cap/4].map(n=>'<option value="'+n+'" '+(monthly===n?'selected':'')+'>'+overviewDollars(n)+'/month</option>').join('')+'</select></label>':'')+
+ (path?'<div role="status">'+(path.keys.length?'<b>'+overviewDollars(path.total)+' remaining · '+path.months+' funding months</b><p>'+path.keys.map((k,i)=>'<span class="bw-step">'+(i+1)+' · '+esc(rules.nodes[k].name)+' ('+overviewDollars(Math.max(0,rules.nodes[k].cost-v.me.researchTree.nodes[k].funded))+')</span>').join(' → ')+'</p><small>Lowest remaining cost route. This estimate assumes available cash and excludes unsubmitted orders. Benefits start in the following month.</small>':'Already learned.')+'</div>':'')+'</div>';
 }

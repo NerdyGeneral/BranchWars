@@ -8,7 +8,7 @@ function startLocal(which) {
     const names = which === 'ai' ? [validName('#aiName'), 'Synergy Holdings AI'] : [validName('#hotName1'), validName('#hotName2')];
     if (names[0].toLowerCase() === names[1].toLowerCase()) throw Error('Give the two banks different names.');
     if (lobbyColorsClash(options.color1, options.color2)) throw Error('The two bank colors are too similar. Open “Change crest, color or logo” and choose a more distinct color.');
-    created = which === 'ai' ? E.createGame({ ...options, ...(options.researchTreeVersion===1?{aiOfficeVersion:1}:{}), mode: 'ai', name1: validName('#aiName'), name2: 'Synergy Holdings AI', identity1:setupBankIdentity(1,validName('#aiName')), identity2:setupBankIdentity(2,'Synergy Holdings AI'),
+    created = which === 'ai' ? E.createGame({ ...options, ...(options.researchTreeVersion===1?{aiOfficeVersion:1,...($('#exRulesOpt')?.checked?{executiveRulesVersion:1}:{})}:{}), mode: 'ai', name1: validName('#aiName'), name2: 'Synergy Holdings AI', identity1:setupBankIdentity(1,validName('#aiName')), identity2:setupBankIdentity(2,'Synergy Holdings AI'),
       scope: $('#aiScope').value, scenario: $('#aiScenario').value, difficulty: $('#aiDifficulty').value }) :
       E.createGame({ ...options, mode: 'hotseat', name1: validName('#hotName1'), name2: validName('#hotName2'), identity1:setupBankIdentity(1,validName('#hotName1')), identity2:setupBankIdentity(2,validName('#hotName2')),
         scope: $('#hotScope').value, scenario: $('#hotScenario').value, difficulty: 'vp' });

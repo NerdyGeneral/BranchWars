@@ -182,6 +182,8 @@ for(const name of ['expanded_business','brand_campaigns','brand_campaigns_ui','h
 if(!args.includes('--full'))commands.push(...['announcements','bank_logos','bank_logo_uploads','banking_navigation','market_office_context'].map(name=>['tests/'+name+'.test.js','--portable']));
 commands.push(...['core_map','core_multiplayer','core_multiplayer_save','core_multiplayer_ui','core_multiplayer_reports','multiplayer_server'].map(name=>['tests/'+name+'.test.js']));
 commands.push(['tests/gate_shards.test.js']);
+// Append new commands so the measured shard assignments stay stable.
+if (!args.includes('--full')) commands.push(['tests/executive_month.test.js','--source'],['tests/executive_month.test.js','--portable']);
 const from=fromArgs[0]?.slice('--from='.length),start=from===undefined?0:commands.findIndex(command=>command[0]===from);
 if(start<0)throw Error('Unknown resume point: '+from);
 // Preserve the existing round-robin shard membership. A heavy shard may be

@@ -1,0 +1,243 @@
+/* The planning pane owns vertical scrolling. Editors keep their actions at its edge. */
+#expandedInterface{--ex-rule:#c7dbd4;--ex-soft:#f0f7f3;--ex-gold:#855006}
+#expandedInterface .ex-line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#expandedInterface .ex-line h2{margin:0}
+#expandedInterface .ex-brief{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(245px,1fr);gap:15px;align-items:stretch}
+#expandedInterface .ex-brief .interface-card{margin:0;border:1px solid var(--ex-rule)}
+#expandedInterface .ex-brief>section{background:linear-gradient(120deg,#edf8f1,white)}
+#expandedInterface .ex-brief .interface-options{margin:10px 0 0;gap:10px}
+#expandedInterface .ex-brief .interface-choice{padding:12px;background:white;min-height:0}
+#expandedInterface .interface-choice.selected{background:#def4e5;border-color:#07604c;box-shadow:inset 0 0 0 1px #07604c}
+#expandedInterface .interface-choice.selected strong:after{content:'  ✓ Selected';color:#086451;font-size:13px}
+#expandedInterface .ex-brief aside{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+#expandedInterface .ex-brief aside .btn{white-space:normal;text-align:left;background:#fff7e8;border-color:#efd7ac;color:#664211}
+#expandedInterface .ex-brief aside p{margin:0}
+#expandedInterface .ex-brief .interface-quote{padding:10px;margin:7px 0}
+#expandedInterface .ex-brief .interface-quote h3{font-size:14px;margin:0}
+#expandedInterface .ex-brief .interface-actions{padding:6px 0;background:inherit;box-shadow:none;margin-top:6px}
+#expandedInterface .ex-trends{padding:10px 0;margin:10px 0}
+#expandedInterface .ex-trends article{padding:6px 15px;border-left:2px solid #a5cebf}
+#expandedInterface #exLastMonth{margin-bottom:14px}
+#expandedInterface .interface-review-button{white-space:nowrap;font-size:13px}
+#expandedInterface .interface-issue-list details .btn{display:block;margin:6px 0}
+#expandedInterface #exReviewNotice{color:#075a42;font-weight:600}
+body.game-interface-active #toast{bottom:auto;top:10px;right:50%;transform:translateX(50%);box-shadow:0 3px 15px #04292833}
+#expandedInterface .finance-form-actions,#expandedInterface .ex-dock{position:sticky;bottom:0;background:var(--ex-soft);border:1px solid #b4d4c7;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border-radius:9px;box-shadow:0 -6px 12px #1735440a;z-index:4;margin-top:12px}
+#exCost,#exIpsCost{font-size:14px;font-weight:600;color:#194f44;flex:1;min-width:115px;max-height:80px;overflow:auto}
+#exCost:empty{display:none}
+#expandedInterface .ips-quote{margin-top:12px;padding:14px}
+#expandedInterface .ips-quote h3{font-size:16px;margin:0}
+#expandedInterface .ips-facts{margin:10px 0}
+#expandedInterface .ex-guide{margin:10px 0 12px}
+#expandedInterface summary{cursor:pointer;color:#125e53;font-weight:600}
+#expandedInterface .ex-team{border:1px solid var(--ex-rule);border-radius:10px;padding:16px;overflow:auto}
+.ex-team table{width:100%;font-size:14px;text-align:left;border-collapse:collapse;margin:10px 0}
+.ex-team td,.ex-team th{padding:10px 7px;border-bottom:1px solid #dce9e4}
+.ex-team thead th{color:#425d62;background:#f0f6f4}
+.ex-team .ex-face{width:34px;vertical-align:middle;border-radius:8px}
+#expandedInterface .ex-team td .btn{font-size:13px;min-height:32px;padding:6px 9px;margin:2px}
+#expandedInterface .ex-team p{font-size:13px;color:#435c62}
+#expandedInterface .ips-coverage-grid{margin:13px 0}
+#expandedInterface .ips-coverage-card{padding:13px}
+#expandedInterface .ips-coverage-card:has(.warn){border-color:#e3c891;background:#fffaf1}
+#expandedInterface .ips-coverage-card .btn{font-size:13px;white-space:normal}
+#expandedInterface .finance-quote:has(.finance-facts){padding:10px;margin:6px 0}
+#expandedInterface #financeFormStatus{margin-top:7px}
+#expandedInterface .finance-form{overflow:visible}
+#expandedInterface .finance-form-actions .btn,#expandedInterface .ex-dock .btn{font-size:13px;white-space:normal}
+#expandedInterface .interface-workspace-heading p{font-size:13px}
+@media(min-width:1024px) and (max-height:850px){
+ #expandedInterface .interface-workspace-heading p{display:none}
+ #expandedInterface .interface-workspace-heading{margin-bottom:7px}
+ #expandedInterface .interface-view-tabs{padding-bottom:6px;margin-bottom:8px}
+ #expandedInterface .ex-brief .interface-card{padding:13px}
+ #expandedInterface .finance-facts{margin:7px 0}
+ #expandedInterface .ips-inspector{padding:15px}
+}
+@media(max-width:1000px){#expandedInterface .ex-brief{grid-template-columns:1fr}}
+
+.shell:not(:has(#startScreen:not(.hidden))) #exHelp,#startScreen #exSetup[hidden],#startScreen #exMap[hidden],#startScreen .cm-setup:not([open]){display:none!important}
+#exSetup,#exRoomTabs{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+#exSetup label,#exSetup select{display:inline-block;margin:0 6px 0 0;font:bold 14px system-ui;color:#204859}
+#exSetup select,#exSetup button,#exRoomTabs button{border:1px solid #aec9c1;background:#f5faf7;color:#075748;border-radius:7px;padding:6px 12px}
+#exRules{font-size:14px;color:#435969}
+#exSetup button{margin-left:auto}
+#exGuide{max-width:570px;border:0;border-radius:15px;padding:28px;color:#153844;line-height:1.5}
+#exGuide::backdrop{background:#09262fcc}
+#exRoomTabs button[aria-pressed=true]{background:#075748;color:white}
+#startScreen .cm-setup[data-room=local] .cm-online-setup,
+#startScreen .cm-setup:not([data-room=local]) .cm-local-choice,
+#startScreen .cm-setup:not([data-room=create]) :is(#cmPickSave,#cmCreateRoom,.cm-note:last-child),
+#startScreen .cm-setup:not([data-room=join]) :is(#cmJoinRoom,label[for=cmRoomCode]),
+#startScreen .cm-setup:not([data-room=recover]) :is(#cmReconnectRoom,#cmPickKey),
+#startScreen .cm-setup:is([data-room=recover],[data-room=join]) :is(.cm-setup-fields,#cmEligibility,.cm-online-setup>p:first-of-type),
+#startScreen .cm-setup[data-room=recover] :is(.cm-setup-roster,label[for=cmServerUrl],.cm-check),
+#startScreen .cm-setup[data-room=join] :is(fieldset:not([data-cm-seat="0"]),fieldset label:not(:first-of-type)),
+#startScreen .cm-setup[data-room=create] :is(label[for=cmDifficultyChoice],fieldset label:last-child,fieldset:not([data-cm-seat="0"]) label:first-of-type){display:none!important}
+#startScreen .cm-setup[data-room=join] .cm-setup-roster{max-width:490px}
+#startScreen .cm-setup[data-room=create] .cm-setup-roster fieldset label:nth-last-child(2){width:100%}
+#startScreen .cm-setup .cm-actions{flex-wrap:wrap}
+
+
+#startScreen #exRulesLabel[hidden],#resolutionScreen #exInspect[hidden]{display:none!important}
+#exRulesLabel{padding:8px 12px;border:1px solid #bfd4cc;border-radius:8px;background:#ebf6f1;color:#125144;cursor:pointer;font-size:14px}
+#exHelp{background:transparent;color:white;border-color:#a7bcb7;margin-right:9px}
+.ex-contract,.ex-fund,.ex-queue,.ex-succession{padding:12px 16px;margin:10px 0;border-radius:10px;font-size:14px;line-height:1.45;background:#edf6f3;color:#194438;border:1px solid #c4ddd4}
+.ex-fund .btn,.ex-queue .btn{margin:6px 6px 0 0}
+.ex-queue{background:#f5f7fb;color:#1b3c54;border-color:#cdd8e5}
+.ex-queue small,.ex-succession small{display:block;font-size:13px;margin-top:6px}
+.ex-queue p:empty{display:none}
+.ex-succession select{background:white;color:#153844;padding:7px;border:1px solid #88aaa2;border-radius:5px;font:inherit}
+.ex-contract progress{accent-color:#087758}
+.ex-result{background:#fff;border:1px solid #c5ddd6;border-radius:12px;padding:14px;margin:12px 0}
+.ex-result h3{font-size:15px;margin:6px 0}
+.ex-result ul{list-style:none;padding:0}
+.ex-result li{display:flex;gap:12px;padding:7px 0;border-bottom:1px solid #ddebe5;color:#2f4754;line-height:1.45}
+.ex-result li>b{min-width:85px;color:#185449}
+.ex-shifts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.ex-shifts span{background:#eef3f5;padding:9px 11px;border-radius:7px;font-size:13px}
+.ex-shifts b{display:block;margin-top:4px;font-size:16px}
+.ex-shifts .gain{color:#105d4b;background:#ddf3e9}
+.ex-shifts .loss{color:#883a24;background:#fbe9dd}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.desk-static) .ex-hook{animation:exCrane 3s ease-in-out infinite alternate}
+ body:not(.desk-static) .ex-shifts span{animation:exEnter .35s ease-out}
+}
+@keyframes exCrane{to{transform:translateY(-12px)}}
+@keyframes exEnter{from{opacity:.2;transform:translateY(6px)}}
+@media(max-width:1050px){
+ #expandedInterface .ex-team table,#expandedInterface .ex-team tbody{display:block}
+ #expandedInterface .ex-team tr{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #c7dbd4}
+ #expandedInterface .ex-team tbody th{width:100%}
+ #expandedInterface .ex-team td{border:0;padding:2px}
+ #expandedInterface .ex-team thead{position:absolute;clip-path:inset(100%);width:1px}
+ .ex-team td:nth-child(3):before{content:'Pool (staff-months) · '}
+ #expandedInterface .ex-brief{grid-template-columns:1fr}
+}
+
+
+.ex-price-group{font-size:13px;color:#425d62;letter-spacing:.03em;margin:12px 10px 5px}
+#expandedInterface{grid-template-columns:minmax(0,1fr);container-type:inline-size}
+@container(max-width:1290px){
+ #interfaceHeader{grid-template-columns:minmax(160px,1fr) auto}
+ #interfaceHeader .interface-money{grid-row:2;grid-column:1/-1;grid-template-columns:1.3fr repeat(5,minmax(0,1fr))}
+ #interfaceHeader .interface-review-button{grid-row:1;grid-column:2}
+ #interfaceHeader .interface-bank>div:last-child{flex-direction:row;align-items:center;gap:8px}
+ #interfaceHeader .interface-bank .interface-eyebrow{display:none}
+}
+
+
+.ex-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:7px;margin-block:10px}
+#expandedInterface .ex-options .btn,#expandedInterface .ex-options .im-row{display:block;width:100%;padding:10px;text-align:left;white-space:normal;background:#f3f9f5;color:#164840;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+#expandedInterface .ex-options .im-row small{display:block;line-height:1.4}
+#expandedInterface .ex-options button:hover{border-color:#107058;background:#e2f2e8}
+
+/* Guided play keeps the monthly draft and secondary controls in one workspace. */
+#startScreen .mode[aria-pressed=true] strong:after{content:"  ✓";color:#075b49}
+#startScreen:has(#aiSetup.hidden) #exRulesLabel,#startScreen:has(.cm-setup[open]) #exRulesLabel{display:none!important}
+#startScreen #exRulesLabel{margin:5px 0 0;max-width:100%;width:fit-content}
+#expandedInterface :is(button,select,summary,input):focus-visible,#resolutionScreen button:focus-visible{outline:3px solid #3073ca;outline-offset:2px;box-shadow:0 0 0 2px white}
+#expandedInterface .interface-text-button{min-height:26px}
+#expandedInterface :is(.small,.micro,.desk-label,.interface-eyebrow,.ips-item small,.rt-node small,.interface-plan-list small){font-size:13px;color:#455f72}
+#expandedInterface #interfaceHeader .interface-eyebrow{color:#cde4e8}
+#expandedInterface #interfaceLocation{padding-bottom:3px}
+#expandedInterface .interface-workspace-heading:has(+.interface-view-tabs){margin-bottom:8px}
+#expandedInterface .bw-guide{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:8px 12px;border-left:4px solid #3170b3;background:#eef5fc;color:#1f4365;font-size:14px;line-height:1.4}
+#expandedInterface .bw-guide span{flex:1}
+#expandedInterface .bw-guide b,#expandedInterface .bw-guide button{flex:none}
+#expandedInterface .bw-guide button{min-height:30px;font-size:13px;padding:5px 9px}
+#expandedInterface .bw-guide.compact{margin:8px 0 0;flex-direction:column;align-items:stretch;padding:10px;gap:5px}
+#expandedInterface .bw-guide.compact .btn{color:#134a72;background:white;border:1px solid #c5dce7;white-space:normal}
+#expandedInterface .bw-guide.compact .interface-text-button{padding:4px 1px}
+#expandedInterface .ex-brief aside{gap:8px}
+#expandedInterface .ex-brief aside small{font-size:13px;line-height:1.35;color:#435968}
+#expandedInterface :is(.bw-required,.bw-recommend,.bw-opportunity){font-size:12px;font-weight:750;letter-spacing:.07em;text-transform:uppercase;display:block;color:#992f27}
+#expandedInterface .bw-recommend{color:#824808}
+#expandedInterface .bw-opportunity{color:#214f87;border-top:1px solid #d7e3ee;margin-top:6px;padding-top:12px}
+#expandedInterface .ex-brief aside .bw-opportunity~.btn{color:#194979;background:#eef5fd;border-color:#c6daef}
+#expandedInterface .ex-brief .interface-card:has(.bw-required){border-top:3px solid #ad4632;background:linear-gradient(120deg,#fff8ef,#fff)}
+#expandedInterface .interface-choice[aria-pressed=true]{border-color:#05634e}
+#expandedInterface .ex-brief .interface-actions{position:sticky;bottom:0;background:white;border-top:1px solid #d1e1dd;padding:9px 0;z-index:2}
+#expandedInterface .ex-brief .interface-quote dl{margin:4px 0}
+#expandedInterface .ex-brief .interface-quote p{margin:5px 0}
+#expandedInterface .ex-brief .interface-choice span{font-size:14px}
+.bw-trend{display:block;width:min(180px,100%);height:36px;color:#0a745f;margin:5px 0}
+.bw-press{padding:18px 22px;background:#faf6eb;color:#28373a;border:1px solid #dfd7c4;border-top:3px double #827253;border-radius:4px}
+.bw-press>div{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;border-bottom:1px solid #cec3aa;padding-bottom:8px;font-size:13px}
+.bw-press>div b{font:700 19px Georgia,serif}
+#expandedInterface .bw-press h2{font:700 25px Georgia,serif;margin:13px 0}
+#expandedInterface .bw-press p{font:16px/1.45 Georgia,serif}
+#expandedInterface .bw-jobs{padding:14px 18px;border:1px solid #c8dbd6;border-radius:10px;margin-bottom:14px}
+#expandedInterface .bw-jobs p{margin:7px 0 11px;font-size:14px;color:#425a69}
+.bw-job{display:grid;grid-template-columns:1.3fr 1fr auto;gap:12px;align-items:center;border-top:1px solid #dce6e3;padding:8px 0;font-size:14px}
+.bw-job small{display:block;color:#465e70;font-size:13px;margin-top:2px}
+.bw-jobs .ex-line:last-child{margin-top:8px;padding:9px 12px;background:#eef7f2;border-radius:7px;font-size:14px;color:#155545}
+.bw-advanced{margin:12px 0;padding:12px;border:1px solid #d6e3df;border-radius:8px}
+#expandedInterface .desk-people{margin:5px 0 10px}
+#expandedInterface .desk-people .btn{display:grid;grid-template-columns:70px 1fr;gap:4px 10px;padding:10px 12px;align-items:start;line-height:1.3}
+#expandedInterface .desk-people .ex-face{grid-row:1/3;width:70px;border-radius:11px}
+#expandedInterface .desk-people .btn :is(strong,small,.bw-pro,.bw-con){margin:0;grid-column:1/-1;font-size:13px}
+#expandedInterface .desk-people .btn strong{font-size:15px;margin-top:3px}
+#expandedInterface .desk-people .btn .bw-pro{color:#055640;font-weight:700}
+#expandedInterface .desk-people .btn .bw-con{color:#89391c;font-weight:500}
+#expandedInterface .desk-people .btn[aria-pressed=true]{background:#e6f5ed;color:#074735;box-shadow:inset 0 0 0 2px #0a7756}
+#expandedInterface .desk-qualify{padding:5px 0;font-size:14px}
+#expandedInterface .desk-goal{margin:7px 0;padding:9px 12px}
+#expandedInterface .desk-goal>div{flex:1.6}
+#expandedInterface .desk-goal p{margin:4px 0}
+#expandedInterface .desk-goal select{width:100%}
+#expandedInterface .bw-step{font-size:13px;color:#17504a}
+#expandedInterface .rt-node.rt-locked{opacity:1}
+#expandedInterface .rt-node.desk-on-path{border-color:#0a775b;background:#edf8f2}
+#expandedInterface .rt-node{gap:2px;padding:8px 10px}
+#expandedInterface .rt-node span{display:none}
+#expandedInterface .rt-node em,#expandedInterface .rt-path h4{font-size:12px;color:#39526b}
+#expandedInterface .rt-link{height:12px;background:#4e897f}
+#expandedInterface .rt-paths{position:relative;gap:8px}
+#expandedInterface .rt-path{border:1px solid #bbd1ce;background:#f4f8f8}
+#expandedInterface .rt-detail{position:static;padding:12px}
+#expandedInterface .rt-detail p{margin:7px 0}
+.bw-paid,.bw-build progress{width:100%;accent-color:#07725b;margin-top:7px}
+.bw-build{display:grid;gap:8px;align-items:center;grid-template-columns:1fr 1fr auto;background:#fff7e9;margin-bottom:8px;padding:10px;font-size:14px}
+.bw-build progress{margin:0}
+#interfaceMarkets .im-map-point .bw-shift{position:absolute;bottom:94%;right:-8px;padding:3px 5px;background:#075d47;color:white;font:700 12px Arial,sans-serif;border-radius:5px;border:1px solid white;box-shadow:0 2px 4px #24475b26}
+#interfaceMarkets .im-map-point .bw-shift.down{background:#963617}
+#resolutionScreen .bw-headline{display:block;font:700 21px/1.24 Georgia,serif;margin:4px 0 10px}
+.bw-report-actions{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+#resolutionScreen .bw-award{display:inline-block;padding:7px 11px;background:#ffe7a6;color:#6f4004;font-weight:700}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.desk-static) .bw-shift{animation:exEnter .45s ease-out}
+ body:not(.desk-static) .bw-award{animation:bwAward .65s ease-out}
+}
+@keyframes bwAward{0%{opacity:0;transform:scale(.85)}65%{transform:scale(1.05)}100%{opacity:1;transform:scale(1)}}
+@media(min-width:1024px){
+ body.game-interface-active #toast{top:auto;bottom:12px;left:12px;right:auto;transform:none;max-width:min(380px,36vw)}
+ #expandedInterface #interfaceNavigation{padding:13px 10px}
+ #expandedInterface #interfaceNavigation .interface-nav-secondary{margin-top:7px;padding-top:8px}
+ #expandedInterface #interfaceNavigation>button{min-height:39px;padding:8px;gap:6px;font-size:13px}
+ #expandedInterface .ips-directory{scrollbar-gutter:stable}
+}
+@media(max-width:1200px){
+ #expandedInterface .desk-people .btn{grid-template-columns:56px 1fr}
+ #expandedInterface .desk-people .ex-face{width:56px}
+}
+/* Research selection remains alongside the funding controls on desktop. */
+.bw-tree,.bw-funding{min-width:0}
+#expandedInterface .bw-effects{display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;font-size:13px;color:#304f65;margin-bottom:8px}
+#expandedInterface .bw-tree:has(#bwEffects:checked) .rt-node span{display:block}
+#expandedInterface .bw-funding .desk-goal{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:0}
+#expandedInterface .bw-funding .desk-goal label{min-width:0}
+.bw-funding .desk-goal label:only-child,.bw-funding .desk-goal>div{grid-column:1/-1}
+#expandedInterface .bw-funding .desk-goal>div{min-width:0}
+#expandedInterface .bw-funding .btn{white-space:normal;text-align:left}
+#expandedInterface .bw-funding :is(.ex-queue,.ex-fund){padding:10px 12px}
+#expandedInterface .bw-funding .ex-queue small{line-height:1.4}
+#expandedInterface .bw-clear{color:#075747;background:#e9f6ef;padding:12px}
+#expandedInterface .ips-inspector:has(.rt-layout) .ex-dock{position:static}
+@media(min-width:1101px){
+ #expandedInterface .rt-layout{grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:14px;margin-top:12px}
+ #expandedInterface .bw-tree:not(:has(#bwEffects:checked)){position:sticky;top:6px}
+ #expandedInterface .ips-split:has(.rt-layout){grid-template-columns:minmax(180px,20%) minmax(0,1fr);gap:16px}
+ #expandedInterface .bw-tree .rt-node{line-height:1.2}
+ #expandedInterface .ips-split:has(.rt-layout) .ips-directory{position:sticky;top:6px;max-height:calc(100dvh - 200px);overflow:auto}
+}

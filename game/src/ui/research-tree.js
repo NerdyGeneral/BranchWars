@@ -66,28 +66,34 @@ function researchTreeFamily(v,route,mount,family,wanted){
  const learnedNode=!!q.completed,locked=!learnedNode&&!!T.issue(v.me,node);
  const form=ipsForm(v,'tree-'+node,{amount:draft.nodeFunding?.[node]||0});
  const detail='<section class="rt-detail" aria-label="Selected research"><span class="interface-eyebrow">'+esc(RT_SLOT_LABEL[d.slot])+'</span><h3>'+esc(d.name)+'</h3><p>'+esc(interfaceTerms(d.text))+'</p>'+
+  (!learnedNode&&node!==goal?ipsRouteButton('Plan a route to this project','strategy','research',{goal:node,node:deskResearchPath(v,node,pace).keys[0]||node,pace,effects:route.context?.effects}):'')+
+  '<progress class="bw-paid" aria-label="Research paid" value="'+q.funded+'" max="'+d.cost+'"></progress>'+
   '<dl class="rt-facts">'+[['Cost',ipsMoney(d.cost)],['Paid',ipsMoney(q.funded)],['Remaining',ipsMoney(d.cost-q.funded)],['Months at the cap',learnedNode?'Done':String(q.minimumMonths)]].map(([k,x])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(x)+'</dd></div>').join('')+'</dl>'+
   '<p><b>Needs:</b> '+esc(rtRequires(v,node))+'.</p>'+(learnedNode?'':'<p>Learning it '+(nextLevel>level?'raises '+esc(f.name)+' to level '+nextLevel+'.':'keeps '+esc(f.name)+' at level '+level+' (level 3 is the most without the capstone).')+'</p>')+
   (combos.length?'<p><b>Part of:</b> '+combos.map(c=>esc(c.name)).join(', ')+'.</p>':'')+status+
   (learnedNode||locked?'':ipsField(form,'amount','Funding this month ($)',{max:rules.cap,help:'At most '+ipsMoney(rules.cap)+' a month, at least $1,000 (or the final remainder). Zero removes it. One node per family each month.'})+'<div class="ips-actions"><button type="button" class="btn" id="rtStageMax">Stage '+ipsMoney(q.maximum)+'</button></div>')+'</section>';
- const body=deskGoal(v,goal,pathToGoal,pace)+'<span class="interface-eyebrow">Research family</span><h2>'+esc(f.name)+'</h2><p>'+esc(interfaceTerms(f.promise))+'</p>'+
+ const body='<div class="ex-line"><h2>'+esc(f.name)+'</h2><strong>Level '+level+' of 4 · '+learned+' of 6 learned</strong></div>'+
+  '<div class="rt-layout"><div class="bw-tree"><label class="bw-effects"><input type="checkbox" id="bwEffects" '+(route.context?.effects?'checked':'')+'> Show all project benefits</label>'+tree+'</div><div class="bw-funding">'+
+  deskGoal(v,goal,pathToGoal,pace)+executiveGoalActions(v,goal,pace)+detail+'</div></div>'+
+  '<details class="bw-advanced"><summary>Family benefits, investments and operating model</summary><p>'+esc(interfaceTerms(f.promise))+'</p>'+
   ipsFacts([['Family level',level+' of 4'],['Nodes learned',learned+' of 6'],['Paid research',ipsMoney(T.spent(v.me,family))],['Staged this month',staged?ipsMoney(draft.nodeFunding[staged]):'None']])+
-  '<div class="rt-layout">'+tree+detail+'</div>'+
   '<h3>What each level gives</h3><p>'+esc(interfaceTerms(rules.levels[family]))+'</p>'+
-  '<h3>Operating model</h3><p>'+(model?'Adopted: <b>'+esc(models[model]?.name||model)+'</b>. Models are permanent.':planned?'Planned: <b>'+esc(models[planned]?.name||planned)+'</b>. It becomes permanent when the month resolves'+(level<1?', once the foundation is learned':'')+'.':'Not chosen. Choose one of three once the foundation is learned.')+'</p>'+ipsRouteButton(model?'View operating models':'Compare operating models','strategy','models',{branch:family})+
-  '<p class="micro">Research is paid when the month resolves and applies from the following month. Effects of the same kind multiply, so everything learned stacks.</p>';
+  (!rules.models[family]?'':'<h3>Operating model</h3><p>'+(model?'Adopted: <b>'+esc(models[model]?.name||model)+'</b>. Models are permanent.':planned?'Planned: <b>'+esc(models[planned]?.name||planned)+'</b>. It becomes permanent when the month resolves'+(level<1?', once the foundation is learned':'')+'.':'Not chosen. Choose one of three once the foundation is learned.')+'</p>'+ipsRouteButton(model?'View operating models':'Compare operating models','strategy','models',{branch:family}))+
+  '<p class="micro">Research is paid when the month resolves and applies from the following month. Effects of the same kind multiply, so everything learned stacks.</p></details>';
  const candidate=(now,amount)=>{const next=ipsCopy(draft);next.nodeFunding={...(next.nodeFunding||{})};if(amount)next.nodeFunding[node]=amount;else delete next.nodeFunding[node];E.ResearchTree.validatePlan(now.me,next);const live=E.ResearchTree.quote(now,now.me,next,node);if(amount>live.maximum)throw Error('Protected cash, the monthly cap and the remaining cost allow at most '+ipsMoney(live.maximum)+'.');return next;};
  let inspector;
  if(learnedNode||locked){inspector=mount.querySelector?.('.ips-inspector')||mount;inspector.innerHTML=body;}
  else inspector=ipsEditor(v,route,mount,'tree-'+node,form,body,(now,values)=>candidate(now,ipsNumber(values.amount,'Research funding',{max:rules.cap})),(now,next)=>'<p>'+ipsMoney(next.nodeFunding?.[node]||0)+' for '+esc(d.name)+' is paid when the month resolves. No benefit until the node is fully paid.</p>',{planned:(draft.nodeFunding?.[node]||0)>0});
- for(const b of inspector.querySelectorAll?.('[data-rt-node]')||[])b.addEventListener('click',()=>{if(!ipsCurrent(token,false))return;const key=b.dataset.rtNode;openInterfaceWorkspace('strategy','research',{...route.context,research:'family:'+family,node:key});$('[data-rt-node="'+key+'"]')?.focus?.({preventScroll:true});});
+ for(const b of inspector.querySelectorAll?.('[data-rt-node]')||[])b.addEventListener('click',()=>{if(!ipsCurrent(token,false))return;const key=b.dataset.rtNode;openInterfaceWorkspace('strategy','research',{...route.context,research:'family:'+family,node:key});$('[data-rt-node="'+key+'"]')?.focus?.({preventScroll:true});$('.rt-detail')?.scrollIntoView?.({block:'nearest'});});
+ const benefits=inspector.querySelector?.('#bwEffects');
+ if(benefits)benefits.onchange=()=>{if(ipsCurrent(token,false))route.context.effects=benefits.checked;};
  const target=inspector.querySelector?.('#deskTarget');
  if(target)target.onchange=()=>{
   if(!ipsCurrent(token,false))return;
   const key=target.value;
   if(!Object.hasOwn(rules.nodes,key)){openInterfaceWorkspace('strategy','research',{node});return;}
   const next=deskResearchPath(v,key).keys[0]||key;
-  openInterfaceWorkspace('strategy','research',{node:next,goal:key,pace});
+  openInterfaceWorkspace('strategy','research',{node:next,goal:key,pace,effects:!!benefits?.checked});
   $('#deskTarget')?.focus?.();
  };
  const rate=inspector.querySelector?.('#deskPace');
@@ -96,6 +102,7 @@ function researchTreeFamily(v,route,mount,family,wanted){
   openInterfaceWorkspace('strategy','research',{...route.context,pace:Number(rate.value)});
   $('#deskPace')?.focus?.();
  };
+ executiveBindGoal(v,inspector,token,goal,pace);
  const max=inspector.querySelector?.('#rtStageMax');
  if(max){max.disabled=q.maximum<=0||!ipsCurrent(token);max.title=q.reason||'Stage the most that fits this month';
   max.addEventListener('click',()=>{if(!ipsCurrent(token))return;try{const now=currentView(),live=E.ResearchTree.quote(now,now.me,draft,node);if(live.maximum<=0)throw Error(live.reason||'No funding fits the current protected budget.');draft=candidate(now,live.maximum);ipsQuoteBudget(now,draft);delete ipsScope(now).forms['tree-'+node];renderReady(now);$('#rtStageMax')?.focus?.({preventScroll:true});}catch(e){form.notice=e.message;const n=$('#ipsNotice');if(n)n.textContent=e.message;}});}

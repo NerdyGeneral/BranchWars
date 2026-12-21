@@ -6,12 +6,17 @@ const strategy=process.argv.includes('--strategy'),consolidation=strategy||proce
 const configure=pair=>pair.host.run("Object.assign(p2pConfig,({...E.previewCampaignEdition({},'expanded').options,companyCreditVersion:0}),{sharedPremisesVersion:0,companyControlVersion:1,companyConsolidationVersion:"+(consolidation?1:0)+",companyControlStrategyVersion:"+(strategy?1:0)+"})");
 (async()=>{for(const transport of ['gh','lan','p2p']){
  const old=peers(transport,10);configure(old);old.guest.run(`const capsBefore=E.campaignCapabilities;E.campaignCapabilities=()=>{const c=capsBefore();delete c[\"${strategy?'companyControlStrategySupported':consolidation?'companyConsolidationSupported':'companyControlSupported'}\"];return c;};send(makeFeatureHello())`);await old.drain();assert.equal(old.host.state().game,null);assert(old.frames.some(([,f])=>f.type==='error'&&(strategy?/Competitive company strategy/:consolidation?/Controlled company reporting/:/Reviewed company control/).test(f.message)));
- const pair=peers(transport,10);configure(pair);await lobby(pair);await start(pair);
+ const pair=peers(transport,10);configure(pair);await lobby(pair);
+ // Replay the same market and bot draws for each transport.
+ pair.host.run(`const createControlFixture=E.createGame;E.createGame=options=>createControlFixture({...options,seed:'company-control-network',created:1});`);
+ await start(pair);
  // Explicit mature-parent shareholder fixture; this is transport/accounting
  // evidence, not ordinary-start acquisition affordability or AI balance.
  pair.host.run(`for(const p of game.players)p.financialGroup.parent=E.GroupAccounting.post(p.financialGroup.parent,'fixture.shareholder','external-test-shareholder',{cash:3000000,equity:3000000});syncPeers();`);await pair.drain();
  for(let month=1;month<=3;month++){
-  const plans=copy(pair.host.run(`game.players.map((p,i)=>{const plan=E.chooseBot(game,i);plan.companyShareOrders=[];plan.companyControlPolicy=E.defaultCompanyControlPlan(p);plan.investmentPolicy=E.defaultInvestmentPlan(p);plan.groupPolicy.bankDividend=0;plan.groupPolicy.bankSupport=0;return plan;})`));
+  // The fixture replaces the bot's investment and parent orders. Keep unrelated
+  // conversions out of this acquisition scenario so they cannot reserve capacity.
+  const plans=copy(pair.host.run(`game.players.map((p,i)=>{const plan=E.chooseBot(game,i);plan.facilityPolicy=E.defaultFacilityPolicy();plan.companyShareOrders=[];plan.companyControlPolicy=E.defaultCompanyControlPlan(p);plan.investmentPolicy=E.defaultInvestmentPlan(p);plan.groupPolicy.bankDividend=0;plan.groupPolicy.bankSupport=0;return plan;})`));
   if(month===1)plans[0].companyControlPolicy.diligence='company:0';
   if(month===2)plans[0].companyControlPolicy.offer={issuer:'company:0',shares:50001,priceCents:pair.host.run("Math.ceil(E.companyControlCompany(game,'company:0').referenceCents*1.5)"),borrow:0};
   pair.host.c.plan=plans[0];pair.guest.c.plan=plans[1];pair.host.run('E.submit(game,0,plan);syncPeers()');await pair.drain();
