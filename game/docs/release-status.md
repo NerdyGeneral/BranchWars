@@ -7,6 +7,12 @@ New leader contracts and twelve research projects apply only to this version.
 The 2–4 bank server continues to use Core 10.1. Two-bank public listings and
 private Core server rooms remain separate services.
 
+The guided desktop candidate keeps the existing simulation and save versions.
+It adds optional solo onboarding, shared staffing recommendations, a side-by-side
+research planner and links from the monthly report to costs, cash and markets.
+Run `node game/tools/executive_browser.js` with Playwright and Chromium for the
+three-month desktop workflow.
+
 Desktop acceptance includes the pricing-to-settlement workflow, keyboard
 focus, independent market panes and a four-seat loopback server. Local checks
 cover the behavior fixtures, historical saves, determinism and the opt-in rules.

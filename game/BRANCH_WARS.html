@@ -1456,7 +1456,7 @@ body.game-interface-active #toast{bottom:auto;top:10px;right:50%;transform:trans
  #expandedInterface .ex-team tbody th{width:100%}
  #expandedInterface .ex-team td{border:0;padding:2px}
  #expandedInterface .ex-team thead{position:absolute;clip-path:inset(100%);width:1px}
- .ex-team td:nth-child(3):before{content:'Free time · '}
+ .ex-team td:nth-child(3):before{content:'Pool (staff-months) · '}
  #expandedInterface .ex-brief{grid-template-columns:1fr}
 }
 
@@ -1476,6 +1476,116 @@ body.game-interface-active #toast{bottom:auto;top:10px;right:50%;transform:trans
 #expandedInterface .ex-options .btn,#expandedInterface .ex-options .im-row{display:block;width:100%;padding:10px;text-align:left;white-space:normal;background:#f3f9f5;color:#164840;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
 #expandedInterface .ex-options .im-row small{display:block;line-height:1.4}
 #expandedInterface .ex-options button:hover{border-color:#107058;background:#e2f2e8}
+
+/* Guided play keeps the monthly draft and secondary controls in one workspace. */
+#startScreen .mode[aria-pressed=true] strong:after{content:"  ✓";color:#075b49}
+#startScreen:has(#aiSetup.hidden) #exRulesLabel,#startScreen:has(.cm-setup[open]) #exRulesLabel{display:none!important}
+#startScreen #exRulesLabel{margin:5px 0 0;max-width:100%;width:fit-content}
+#expandedInterface :is(button,select,summary,input):focus-visible,#resolutionScreen button:focus-visible{outline:3px solid #3073ca;outline-offset:2px;box-shadow:0 0 0 2px white}
+#expandedInterface .interface-text-button{min-height:26px}
+#expandedInterface :is(.small,.micro,.desk-label,.interface-eyebrow,.ips-item small,.rt-node small,.interface-plan-list small){font-size:13px;color:#455f72}
+#expandedInterface #interfaceHeader .interface-eyebrow{color:#cde4e8}
+#expandedInterface #interfaceLocation{padding-bottom:3px}
+#expandedInterface .interface-workspace-heading:has(+.interface-view-tabs){margin-bottom:8px}
+#expandedInterface .bw-guide{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:8px 12px;border-left:4px solid #3170b3;background:#eef5fc;color:#1f4365;font-size:14px;line-height:1.4}
+#expandedInterface .bw-guide span{flex:1}
+#expandedInterface .bw-guide b,#expandedInterface .bw-guide button{flex:none}
+#expandedInterface .bw-guide button{min-height:30px;font-size:13px;padding:5px 9px}
+#expandedInterface .bw-guide.compact{margin:8px 0 0;flex-direction:column;align-items:stretch;padding:10px;gap:5px}
+#expandedInterface .bw-guide.compact .btn{color:#134a72;background:white;border:1px solid #c5dce7;white-space:normal}
+#expandedInterface .bw-guide.compact .interface-text-button{padding:4px 1px}
+#expandedInterface .ex-brief aside{gap:8px}
+#expandedInterface .ex-brief aside small{font-size:13px;line-height:1.35;color:#435968}
+#expandedInterface :is(.bw-required,.bw-recommend,.bw-opportunity){font-size:12px;font-weight:750;letter-spacing:.07em;text-transform:uppercase;display:block;color:#992f27}
+#expandedInterface .bw-recommend{color:#824808}
+#expandedInterface .bw-opportunity{color:#214f87;border-top:1px solid #d7e3ee;margin-top:6px;padding-top:12px}
+#expandedInterface .ex-brief aside .bw-opportunity~.btn{color:#194979;background:#eef5fd;border-color:#c6daef}
+#expandedInterface .ex-brief .interface-card:has(.bw-required){border-top:3px solid #ad4632;background:linear-gradient(120deg,#fff8ef,#fff)}
+#expandedInterface .interface-choice[aria-pressed=true]{border-color:#05634e}
+#expandedInterface .ex-brief .interface-actions{position:sticky;bottom:0;background:white;border-top:1px solid #d1e1dd;padding:9px 0;z-index:2}
+#expandedInterface .ex-brief .interface-quote dl{margin:4px 0}
+#expandedInterface .ex-brief .interface-quote p{margin:5px 0}
+#expandedInterface .ex-brief .interface-choice span{font-size:14px}
+.bw-trend{display:block;width:min(180px,100%);height:36px;color:#0a745f;margin:5px 0}
+.bw-press{padding:18px 22px;background:#faf6eb;color:#28373a;border:1px solid #dfd7c4;border-top:3px double #827253;border-radius:4px}
+.bw-press>div{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;border-bottom:1px solid #cec3aa;padding-bottom:8px;font-size:13px}
+.bw-press>div b{font:700 19px Georgia,serif}
+#expandedInterface .bw-press h2{font:700 25px Georgia,serif;margin:13px 0}
+#expandedInterface .bw-press p{font:16px/1.45 Georgia,serif}
+#expandedInterface .bw-jobs{padding:14px 18px;border:1px solid #c8dbd6;border-radius:10px;margin-bottom:14px}
+#expandedInterface .bw-jobs p{margin:7px 0 11px;font-size:14px;color:#425a69}
+.bw-job{display:grid;grid-template-columns:1.3fr 1fr auto;gap:12px;align-items:center;border-top:1px solid #dce6e3;padding:8px 0;font-size:14px}
+.bw-job small{display:block;color:#465e70;font-size:13px;margin-top:2px}
+.bw-jobs .ex-line:last-child{margin-top:8px;padding:9px 12px;background:#eef7f2;border-radius:7px;font-size:14px;color:#155545}
+.bw-advanced{margin:12px 0;padding:12px;border:1px solid #d6e3df;border-radius:8px}
+#expandedInterface .desk-people{margin:5px 0 10px}
+#expandedInterface .desk-people .btn{display:grid;grid-template-columns:70px 1fr;gap:4px 10px;padding:10px 12px;align-items:start;line-height:1.3}
+#expandedInterface .desk-people .ex-face{grid-row:1/3;width:70px;border-radius:11px}
+#expandedInterface .desk-people .btn :is(strong,small,.bw-pro,.bw-con){margin:0;grid-column:1/-1;font-size:13px}
+#expandedInterface .desk-people .btn strong{font-size:15px;margin-top:3px}
+#expandedInterface .desk-people .btn .bw-pro{color:#055640;font-weight:700}
+#expandedInterface .desk-people .btn .bw-con{color:#89391c;font-weight:500}
+#expandedInterface .desk-people .btn[aria-pressed=true]{background:#e6f5ed;color:#074735;box-shadow:inset 0 0 0 2px #0a7756}
+#expandedInterface .desk-qualify{padding:5px 0;font-size:14px}
+#expandedInterface .desk-goal{margin:7px 0;padding:9px 12px}
+#expandedInterface .desk-goal>div{flex:1.6}
+#expandedInterface .desk-goal p{margin:4px 0}
+#expandedInterface .desk-goal select{width:100%}
+#expandedInterface .bw-step{font-size:13px;color:#17504a}
+#expandedInterface .rt-node.rt-locked{opacity:1}
+#expandedInterface .rt-node.desk-on-path{border-color:#0a775b;background:#edf8f2}
+#expandedInterface .rt-node{gap:2px;padding:8px 10px}
+#expandedInterface .rt-node span{display:none}
+#expandedInterface .rt-node em,#expandedInterface .rt-path h4{font-size:12px;color:#39526b}
+#expandedInterface .rt-link{height:12px;background:#4e897f}
+#expandedInterface .rt-paths{position:relative;gap:8px}
+#expandedInterface .rt-path{border:1px solid #bbd1ce;background:#f4f8f8}
+#expandedInterface .rt-detail{position:static;padding:12px}
+#expandedInterface .rt-detail p{margin:7px 0}
+.bw-paid,.bw-build progress{width:100%;accent-color:#07725b;margin-top:7px}
+.bw-build{display:grid;gap:8px;align-items:center;grid-template-columns:1fr 1fr auto;background:#fff7e9;margin-bottom:8px;padding:10px;font-size:14px}
+.bw-build progress{margin:0}
+#interfaceMarkets .im-map-point .bw-shift{position:absolute;bottom:94%;right:-8px;padding:3px 5px;background:#075d47;color:white;font:700 12px Arial,sans-serif;border-radius:5px;border:1px solid white;box-shadow:0 2px 4px #24475b26}
+#interfaceMarkets .im-map-point .bw-shift.down{background:#963617}
+#resolutionScreen .bw-headline{display:block;font:700 21px/1.24 Georgia,serif;margin:4px 0 10px}
+.bw-report-actions{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+#resolutionScreen .bw-award{display:inline-block;padding:7px 11px;background:#ffe7a6;color:#6f4004;font-weight:700}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.desk-static) .bw-shift{animation:exEnter .45s ease-out}
+ body:not(.desk-static) .bw-award{animation:bwAward .65s ease-out}
+}
+@keyframes bwAward{0%{opacity:0;transform:scale(.85)}65%{transform:scale(1.05)}100%{opacity:1;transform:scale(1)}}
+@media(min-width:1024px){
+ body.game-interface-active #toast{top:auto;bottom:12px;left:12px;right:auto;transform:none;max-width:min(380px,36vw)}
+ #expandedInterface #interfaceNavigation{padding:13px 10px}
+ #expandedInterface #interfaceNavigation .interface-nav-secondary{margin-top:7px;padding-top:8px}
+ #expandedInterface #interfaceNavigation>button{min-height:39px;padding:8px;gap:6px;font-size:13px}
+ #expandedInterface .ips-directory{scrollbar-gutter:stable}
+}
+@media(max-width:1200px){
+ #expandedInterface .desk-people .btn{grid-template-columns:56px 1fr}
+ #expandedInterface .desk-people .ex-face{width:56px}
+}
+/* Research selection remains alongside the funding controls on desktop. */
+.bw-tree,.bw-funding{min-width:0}
+#expandedInterface .bw-effects{display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;font-size:13px;color:#304f65;margin-bottom:8px}
+#expandedInterface .bw-tree:has(#bwEffects:checked) .rt-node span{display:block}
+#expandedInterface .bw-funding .desk-goal{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:0}
+#expandedInterface .bw-funding .desk-goal label{min-width:0}
+.bw-funding .desk-goal label:only-child,.bw-funding .desk-goal>div{grid-column:1/-1}
+#expandedInterface .bw-funding .desk-goal>div{min-width:0}
+#expandedInterface .bw-funding .btn{white-space:normal;text-align:left}
+#expandedInterface .bw-funding :is(.ex-queue,.ex-fund){padding:10px 12px}
+#expandedInterface .bw-funding .ex-queue small{line-height:1.4}
+#expandedInterface .bw-clear{color:#075747;background:#e9f6ef;padding:12px}
+#expandedInterface .ips-inspector:has(.rt-layout) .ex-dock{position:static}
+@media(min-width:1101px){
+ #expandedInterface .rt-layout{grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:14px;margin-top:12px}
+ #expandedInterface .bw-tree:not(:has(#bwEffects:checked)){position:sticky;top:6px}
+ #expandedInterface .ips-split:has(.rt-layout){grid-template-columns:minmax(180px,20%) minmax(0,1fr);gap:16px}
+ #expandedInterface .bw-tree .rt-node{line-height:1.2}
+ #expandedInterface .ips-split:has(.rt-layout) .ips-directory{position:sticky;top:6px;max-height:calc(100dvh - 200px);overflow:auto}
+}
 </style>
 </head>
 <body>
@@ -1485,6 +1595,7 @@ body.game-interface-active #toast{bottom:auto;top:10px;right:50%;transform:trans
   <section id="startScreen" class="panel" role="main" aria-labelledby="startTitle">
     <section id="deskSettings" hidden aria-label="Display settings"><strong>Display settings</strong>
       <label><input type="checkbox" id="deskAdvice" checked> Monthly advisor</label>
+      <label><input type="checkbox" id="deskSound"> Milestone sounds</label>
       <label><input type="checkbox" id="deskStatic"> Reduce motion</label>
       <label><input type="checkbox" id="deskDense"> Compact spacing</label>
       <button type="button" id="deskClose" class="btn">Done</button></section>
@@ -1495,7 +1606,7 @@ body.game-interface-active #toast{bottom:auto;top:10px;right:50%;transform:trans
     <h2 class="setup-step"><span class="setup-step-no" aria-hidden="true">1</span>How do you want to play?</h2>
     <div class="mode-groups" id="playModes"><div class="mode-group" role="group" aria-labelledby="modeGroupLocal"><h3 id="modeGroupLocal" class="mode-group-title">On this computer</h3><div class="mode-grid"><button type="button" class="mode active" data-mode="ai" aria-pressed="true"><strong>Solo vs Corporate AI</strong><span>Your bank against a computer rival.</span></button><button type="button" class="mode" data-mode="hotseat" aria-pressed="false"><strong>Pass &amp; Play</strong><span>Share this computer. Plans stay hidden.</span></button></div></div><div class="mode-group mode-group-linked" role="group" aria-labelledby="modeGroupLinked"><h3 id="modeGroupLinked" class="mode-group-title">With someone on another computer</h3><div class="mode-grid"><button type="button" class="mode mode-online" data-mode="online" aria-pressed="false"><strong>Online Game <em class="mode-tag">Recommended</em></strong><span>Browse open games or use an invite.</span></button></div></div><button type="button" class="btn" id="moreLinks" aria-expanded="false" aria-controls="extraModes">More connections</button></div>
     <div class="mode-grid" id="extraModes" hidden><button type="button" class="mode" data-mode="lan" aria-pressed="false"><strong>Intranet Room</strong><span>Same office network. The host runs OPEN_LAN_GAME.bat.</span></button><button type="button" class="mode" data-mode="gh" aria-pressed="false"><strong>Repository Link</strong><span>Between offices. Each player needs a GitHub token.</span></button><button type="button" class="mode" data-mode="p2p" aria-pressed="false"><strong>Direct P2P</strong><span>No server: swap two codes. Usually same network.</span></button></div>
-    <div id="exSetup"><label>Banks <select id="exCount"><option value="2">2 banks</option><option value="3">3 banks</option><option value="4">4 banks</option></select></label><span id="exRules" role="status">Core · 4–24 markets. Expanded · 6 markets, two banks.</span><button id="exMap" class="btn" type="button">24 markets &amp; private servers</button></div>
+    <div id="exSetup"><label>Banks <select id="exCount"><option value="2">2 banks</option><option value="3">3 banks</option><option value="4">4 banks</option></select></label><span id="exRules" role="status">Core · 4–12 markets here, 24 in advanced setup. Expanded · 6 markets, two banks.</span><button id="exMap" class="btn" type="button">24 markets &amp; private servers</button></div>
     <section id="coreMultiplayerSetup" aria-label="Core multiplayer campaign setup"></section>
     <h2 id="editionStepTitle" class="setup-step"><span class="setup-step-no" aria-hidden="true">2</span>Choose the edition</h2>
     <div id="setupFeatureOptions" class="notice" role="group" aria-labelledby="editionStepTitle">
@@ -1514,6 +1625,7 @@ body.game-interface-active #toast{bottom:auto;top:10px;right:50%;transform:trans
       <input id="relationshipOffersPreview" type="checkbox" hidden aria-label="relationshipOffersPreview">
       <input id="onboardingPreview" type="checkbox" hidden aria-label="onboardingPreview">
     </div>
+    <label id="exRulesLabel" hidden><input type="checkbox" id="exRulesOpt"> Executive rules v1 · 12 extra research projects and leader contracts</label>
     <h2 class="setup-step"><span class="setup-step-no" aria-hidden="true">3</span><span id="setupStepTitle">Name your bank and start</span></h2>
     <div id="onlineSetup" class="setup online-setup hidden">
       <div class="online-intro"><p><b>Play a friend over the internet.</b> Host a game and it appears under Open games for everyone using this same game file. Your friend picks it and clicks Join. No accounts, no port forwarding, nothing to install.</p>
@@ -1549,7 +1661,7 @@ body.game-interface-active #toast{bottom:auto;top:10px;right:50%;transform:trans
         <div class="online-relay-actions"><button id="onlineRelaySave" class="btn" type="button">Save relay list</button><button id="onlineRelayReset" class="btn" type="button">Use the default list</button><span id="onlineRelayMsg" class="small muted" role="status"></span></div>
       </details>
     </div>
-    <div id="aiSetup" class="setup"><div class="form-grid"><div><label for="aiName">YOUR BANK NAME</label><input id="aiName" class="field" maxlength="36" value="Steenburgen National Bank"></div><div><label for="aiDifficulty">COMPUTER DIFFICULTY</label><select id="aiDifficulty" class="field"><option value="analyst">Easy · Junior Analysts</option><option value="vp" selected>Normal · Regional VPs</option><option value="chairman">Hard · Chairman's Office</option></select></div><div><label for="aiScope">MAP SIZE</label><select id="aiScope" class="field" aria-describedby="aiScopeNote"><option value="town">Town · 4 markets</option><option value="regional">Region · 6 markets</option><option value="state">State · 8 markets</option><option value="national" selected>National · 12 markets</option></select><span id="aiScopeNote" class="micro muted scope-note" hidden>Expanded always plays 6 markets in 2 regions.</span></div><div><label for="aiScenario">ECONOMY</label><select id="aiScenario" class="field" aria-describedby="aiScenarioHint"><option value="balanced">Balanced Economy</option><option value="rate">Rate Shock</option><option value="regulatory">Regulatory Siege</option><option value="growth">Growth Frenzy</option></select><span id="aiScenarioHint" class="micro muted economy-hint"></span></div></div><div class="row" style="margin-top:11px"><button id="startAi" class="btn primary">Start solo game</button><label id="exRulesLabel" hidden><input type="checkbox" id="exRulesOpt"> Executive rules v1 · 12 extra research projects and leader contracts</label></div></div>
+    <div id="aiSetup" class="setup"><div class="form-grid"><div><label for="aiName">YOUR BANK NAME</label><input id="aiName" class="field" maxlength="36" value="Steenburgen National Bank"></div><div><label for="aiDifficulty">COMPUTER DIFFICULTY</label><select id="aiDifficulty" class="field"><option value="analyst">Easy · Junior Analysts</option><option value="vp" selected>Normal · Regional VPs</option><option value="chairman">Hard · Chairman's Office</option></select></div><div><label for="aiScope">MAP SIZE</label><select id="aiScope" class="field" aria-describedby="aiScopeNote"><option value="town">Town · 4 markets</option><option value="regional">Region · 6 markets</option><option value="state">State · 8 markets</option><option value="national" selected>National · 12 markets</option></select><span id="aiScopeNote" class="micro muted scope-note" hidden>Expanded always plays 6 markets in 2 regions.</span></div><div><label for="aiScenario">ECONOMY</label><select id="aiScenario" class="field" aria-describedby="aiScenarioHint"><option value="balanced">Balanced Economy</option><option value="rate">Rate Shock</option><option value="regulatory">Regulatory Siege</option><option value="growth">Growth Frenzy</option></select><span id="aiScenarioHint" class="micro muted economy-hint"></span></div></div><div class="row" style="margin-top:11px"><button id="startAi" class="btn primary">Start solo game</button></div></div>
     <div id="hotseatSetup" class="setup hidden"><div class="form-grid"><div><label for="hotName1">PLAYER 1 BANK NAME</label><input id="hotName1" class="field" maxlength="36" value="Steenburgen National Bank"></div><div><label for="hotName2">PLAYER 2 BANK NAME</label><input id="hotName2" class="field" maxlength="36" value="Monica Financial Group"></div><div><label for="hotScope">MAP SIZE</label><select id="hotScope" class="field" aria-describedby="hotScopeNote"><option value="town">Town · 4 markets</option><option value="regional">Region · 6 markets</option><option value="state">State · 8 markets</option><option value="national" selected>National · 12 markets</option></select><span id="hotScopeNote" class="micro muted scope-note" hidden>Expanded always plays 6 markets in 2 regions.</span></div><div><label for="hotScenario">ECONOMY</label><select id="hotScenario" class="field" aria-describedby="hotScenarioHint"><option value="balanced">Balanced Economy</option><option value="rate">Rate Shock</option><option value="regulatory">Regulatory Siege</option><option value="growth">Growth Frenzy</option></select><span id="hotScenarioHint" class="micro muted economy-hint"></span></div></div><button id="startHotseat" class="btn primary" style="margin-top:11px">Start Pass &amp; Play</button></div>
     <div id="lanSetup" class="setup hidden"><div class="notice"><b>INTRANET ROOM.</b><br><span class="small">The host starts <b>OPEN_LAN_GAME.bat</b>. Friends on the same intranet open the displayed address, then join with the six-character room code. No internet or account is used.</span></div><div id="lanFileNotice" class="warning" role="note" hidden><b>Opened as a file.</b> <span class="small">This window cannot reach an Intranet Room. Host: run <b>OPEN_LAN_GAME.bat</b>; it opens the game at an http:// address. Friends: type the http:// address shown in the host's server window into the browser, then join with the room code.</span></div><div class="form-grid"><div><div class="kicker">CREATE ROOM</div><label for="lanHostName">YOUR BANK NAME</label><input id="lanHostName" class="field" maxlength="36" value="Steenburgen National Bank"><label for="lanScope" style="margin-top:7px">MAP SIZE</label><select id="lanScope" class="field" aria-describedby="lanScopeNote"><option value="town">Town · 4 markets</option><option value="regional">Region · 6 markets</option><option value="state">State · 8 markets</option><option value="national" selected>National · 12 markets</option></select><span id="lanScopeNote" class="micro muted scope-note" hidden>Expanded always plays 6 markets in 2 regions.</span><label for="lanScenario" style="margin-top:7px">ECONOMY</label><select id="lanScenario" class="field" aria-describedby="lanScenarioHint"><option value="balanced">Balanced Economy</option><option value="rate">Rate Shock</option><option value="regulatory">Regulatory Siege</option><option value="growth">Growth Frenzy</option></select><span id="lanScenarioHint" class="micro muted economy-hint"></span><button id="createLan" class="btn primary" style="margin-top:9px">Create room</button></div><div><div class="kicker">JOIN ROOM</div><label for="lanGuestName">YOUR BANK NAME</label><input id="lanGuestName" class="field" maxlength="36" value="Rival Financial Group"><label for="lanRoom" style="margin-top:7px">ROOM CODE</label><input id="lanRoom" class="field" maxlength="6" autocomplete="off" placeholder="ABC123"><button id="joinLan" class="btn primary" style="margin-top:9px">Join room</button></div></div></div>
     <div id="ghSetup" class="setup hidden"><div id="ghResumeBox" class="notice"><button id="ghResume" class="btn">Resume repository session</button><p class="micro">After a reload, resume from this same browser tab and address. Enter your own token below if needed. Keep one tab per player. For an older build, the host should use Export save before updating; old builds did not retain connection recovery data.</p></div><div class="notice"><b>REPOSITORY LINK.</b><br><span class="small">Game updates travel through a private GitHub repository over normal web traffic, so the two computers never connect to each other: it works between separate office networks, with no IP address or open port. Each player needs their own fine-grained access token with Contents read/write permission for only that repository. Tokens stay on their owner's computer and are kept only for the current browser session. First time? Follow <b>First-time GitHub setup</b> below the form.</span></div><div class="form-grid"><div><div class="kicker">OPEN A ROOM</div><label for="ghRepo">REPOSITORY</label><input id="ghRepo" class="field" maxlength="120" placeholder="owner/repository"><label for="ghToken" style="margin-top:7px">YOUR ACCESS TOKEN</label><input id="ghToken" class="field" type="password" maxlength="255" autocomplete="off" placeholder="fine-grained token, contents read and write"><label for="ghApi" style="margin-top:7px">API ADDRESS <span class="micro muted">(only for GitHub Enterprise)</span></label><input id="ghApi" class="field" maxlength="200" placeholder="https://api.github.com"><label for="ghHostName" style="margin-top:7px">YOUR BANK NAME</label><input id="ghHostName" class="field" maxlength="36" value="Steenburgen National Bank"><label for="ghScope" style="margin-top:7px">MAP SIZE</label><select id="ghScope" class="field" aria-describedby="ghScopeNote"><option value="town">Town · 4 markets</option><option value="regional">Region · 6 markets</option><option value="state">State · 8 markets</option><option value="national" selected>National · 12 markets</option></select><span id="ghScopeNote" class="micro muted scope-note" hidden>Expanded always plays 6 markets in 2 regions.</span><label for="ghScenario" style="margin-top:7px">ECONOMY</label><select id="ghScenario" class="field" aria-describedby="ghScenarioHint"><option value="balanced">Balanced Economy</option><option value="rate">Rate Shock</option><option value="regulatory">Regulatory Siege</option><option value="growth">Growth Frenzy</option></select><span id="ghScenarioHint" class="micro muted economy-hint"></span><button id="ghCreate" class="btn primary" style="margin-top:9px">Open room</button></div><div><div class="kicker">JOIN A ROOM</div><label for="ghJoinCode">JOIN CODE</label><textarea id="ghJoinCode" class="field codebox" placeholder="BW7-ROOM-..."></textarea><label for="ghGuestToken" style="margin-top:7px">YOUR ACCESS TOKEN</label><input id="ghGuestToken" class="field" type="password" maxlength="255" autocomplete="off" placeholder="your own token, not the host's"><label for="ghGuestApi" style="margin-top:7px">API ADDRESS <span class="micro muted">(only for GitHub Enterprise)</span></label><input id="ghGuestApi" class="field" maxlength="200" placeholder="https://api.github.com"><label for="ghGuestName" style="margin-top:7px">YOUR BANK NAME</label><input id="ghGuestName" class="field" maxlength="36" value="Rival Financial Group"><button id="ghJoin" class="btn primary" style="margin-top:9px">Join room</button><button id="ghForget" class="btn" style="margin-top:9px">Forget session token</button></div></div></div><div id="ghGuide" class="setup hidden">
@@ -30454,8 +30566,10 @@ function gameOverlayKey(event) {
  const privacy=!$('#privacyScreen').classList.contains('hidden'),button=privacy?$('#privacyContinue'):!$('#resolutionScreen').classList.contains('hidden')?$('#resolutionContinue'):null;
  if(button&&event.key==='Tab'){
   event.preventDefault();
-  const inspect=!privacy&&$('#exInspect');
-  if(inspect&&!inspect.hidden&&document.activeElement===button)inspect.focus();else button.focus();
+  const controls=privacy?[button]:Array.from($('#resolutionScreen').querySelectorAll?.('button')||[]).filter(el=>!el.hidden&&!el.disabled);
+  const index=controls.indexOf(document.activeElement);
+  const next=index<0?(event.shiftKey?controls.length-1:0):(index+(event.shiftKey?-1:1)+controls.length)%controls.length;
+  (controls[next]||button).focus();
  }
  // Escape dismisses month results like Continue. The privacy screen hands the
  // seat to the next player, so it still needs its explicit button.
@@ -30752,7 +30866,7 @@ function interfaceRecurringMarkup(v,quote){
 }
 // Expanded's presentation layer. The engine, save format and one monthly draft
 // remain authoritative. Routes and unfinished forms never leave this owner.
-const INTERFACE_WORKSPACES=[['month','This month','01'],['markets','Markets','02'],['banking','Banking','03'],['people','People','04'],['strategy','Strategy','05'],['group','Financial Group','06']];
+const INTERFACE_WORKSPACES=[['month','Executive Office','01'],['markets','Markets','02'],['banking','Banking','03'],['people','People','04'],['strategy','Strategy','05'],['group','Financial Group','06'],['reports','Reports','07']];
 let interfaceState={token:null,route:{workspace:'month',view:'summary',context:{}},trail:[],decision:null,message:'',rendering:false};
 const interfacePanelHomes=new Map();
 let interfaceHeaderObserver=null;
@@ -30888,7 +31002,9 @@ function renderExpandedInterface(v,review){
   $('#interfaceHeader').innerHTML='<div class="interface-bank"><div class="interface-bank-mark">'+bankIdentityMarkup(v.me,{size:'small',showName:false})+'</div><div><span class="interface-eyebrow">Your institution</span><strong>'+esc(v.me.name)+'</strong><span>Month '+v.cycle+' · '+esc(E.SCOPES[v.scope]?.name||v.scope)+'</span></div></div><div class="interface-money"><div class="interface-spend"><span>Available to spend</span><strong class="'+(f.room<0?'bad':'')+'">'+overviewDollars(f.room)+'</strong><button type="button" class="interface-text-button" data-interface-budget>How this is calculated</button></div>'+[['Deposits',v.me.stats?.deposits,'Customer balances'],['Loans',v.me.stats?.loans,'Outstanding book']].map(([label,n,note])=>'<div><span>'+label+'</span><strong'+(Number.isFinite(n)?' title="'+overviewDollars(n)+'">'+money(n):'>Unavailable')+'</strong><small>'+note+'</small></div>').join('')+'<div><span>Planned commitments</span><strong>'+overviewDollars(committed)+'</strong><small>Bank instructions</small></div><div><span>Bank cash</span><strong>'+overviewDollars(f.cash)+'</strong><small>'+(decisionCash?'Executive decision '+overviewDollars(decisionCash):'Current balance')+'</small></div><div><span>Capital ratio</span><strong>'+ (Number.isFinite(v.me.capitalRatio)?v.me.capitalRatio.toFixed(1)+'%':'Unavailable')+'</strong><small>'+esc(v.me.capitalTier?.short||'')+'</small></div></div><button type="button" class="btn primary interface-review-button" data-interface-review>Review month <span>'+(rows.length+' planned'+(review.blockers.length?' · '+review.blockers.length+' required':''))+'</span></button>';
   $('#interfaceSession').innerHTML='<div class="interface-session-bank">'+bankIdentityMarkup(v.rival,{seat:1,size:'small',showName:false})+'<span><b>'+esc(v.rival.name)+'</b><small>Rival · '+(v.rival.submitted?'Ready':'Planning')+'</small></span></div><span class="interface-owner-status">'+(v.me.submitted?'Your plan is ready':v.gameOver?'Campaign ended':'Your plan is editable')+'</span><div id="interfaceLinkMount"></div>';
   interfaceMountPanel('linkState','interfaceLinkMount');interfaceMountPanel('relinkBtn','interfaceLinkMount');interfaceMountPanel('saveWarning','interfaceLinkMount');
-  $('#interfaceNavigation').innerHTML=INTERFACE_WORKSPACES.map(([key,label,no])=>'<button type="button" data-interface-workspace="'+key+'" aria-current="'+(route.workspace===key?'page':'false')+'"><span aria-hidden="true">'+no+'</span>'+label+'</button>').join('')+'<div class="interface-nav-secondary"><button type="button" data-interface-workspace="reports" aria-current="'+(route.workspace==='reports'?'page':'false')+'">Reports</button><button type="button" data-interface-workspace="utilities" aria-current="'+(route.workspace==='utilities'?'page':'false')+'">Save &amp; help</button><button type="button" id="interfaceHelpButton" aria-haspopup="dialog">Help &amp; find controls</button></div>';
+  $('#interfaceNavigation').innerHTML=INTERFACE_WORKSPACES.map(([key,label,no])=>'<button type="button" data-interface-workspace="'+key+'" aria-current="'+(route.workspace===key?'page':'false')+'"><span aria-hidden="true">'+no+'</span>'+label+'</button>').join('')+'<div class="interface-nav-secondary"><button type="button" data-interface-workspace="utilities" aria-current="'+(route.workspace==='utilities'?'page':'false')+'">Save &amp; help</button><button type="button" id="interfaceHelpButton" aria-haspopup="dialog">Help &amp; find controls</button></div>';
+  const guide=executiveLesson(v,route);
+  if(guide&&route.workspace!=='month')$('#interfaceNavigation').insertAdjacentHTML('beforeend',guide);
   const frame=interfaceState.trail.at(-1);$('#interfaceReturnBar').innerHTML=frame&&interfaceCurrent(frame.token,false)?'<button type="button" class="interface-text-button" id="interfaceBack">← Return to '+esc(frame.label)+'</button>':'';
   const title=INTERFACE_WORKSPACES.find(x=>x[0]===route.workspace)?.[1]||({reports:'Reports',review:'Review month',utilities:'Save & help'})[route.workspace];interfaceSetLocation([title]);
   for(const key of ['month','markets','banking','people','strategy','group','reports','review','utilities']){
@@ -30908,6 +31024,10 @@ function renderExpandedInterface(v,review){
   $('#interfaceHeader').onclick=event=>{if(!interfaceCurrent(token,false))return;if(event.target.closest('[data-interface-review]'))openInterfaceWorkspace('review');if(event.target.closest('[data-interface-budget]'))interfaceNavigate({workspace:'reports',view:'commitments'});};
   $('#interfaceNavigation').onclick=event=>{if(event.target.closest('#interfaceHelpButton')){openGameHelp(null,event.target.closest('#interfaceHelpButton'));return;}const button=event.target.closest('[data-interface-workspace]');if(button&&interfaceCurrent(token,false)){interfaceState.trail=[];openInterfaceWorkspace(button.dataset.interfaceWorkspace);$('#interfaceLocation')?.focus?.({preventScroll:true});}};
   $('#interfaceBack')?.addEventListener('click',interfaceReturn);
+  if(guide&&route.workspace==='month')$('#interfaceMonthBody')?.insertAdjacentHTML?.('afterbegin',guide);
+  const hide=root.querySelector?.('[data-lesson-hide]');
+  if(hide)hide.onclick=()=>{if(interfaceCurrent(token,false)){interfaceState.lessonHidden=true;renderExpandedInterface(currentView());$('#interfaceLocation')?.focus?.();}};
+  deskBindNavigation($('#interfaceNavigation'),token);
   deskBindNavigation(mount,token);
   interfaceHeaderSpacing();
  }finally{interfaceState.rendering=false;}
@@ -30930,12 +31050,12 @@ function interfaceDecisionMarkup(v){
  const state=interfaceDecisionForm(v),selected=state.value,locked=v.me.submitted||v.gameOver;
  let q=null,error='';try{if(selected)q=E.decisionQuote(v.me,v.event,selected);}catch(e){error=e.message;}
  const labels={staff:'Bankers',reputation:'Reputation',morale:'Morale',compliance:'Compliance risk',attention:'Corporate attention',influence:'Influence',momentum:'Momentum'};
- return '<section class="interface-card"><span class="interface-eyebrow">Required decision</span><h2>'+esc(v.event.name)+'</h2><p>'+esc(v.event.text)+'</p><div class="interface-options">'+['a','b'].map(key=>'<button type="button" class="interface-choice '+(selected===key?'selected':'')+'" data-interface-decision="'+key+'" aria-pressed="'+(selected===key)+'" '+(locked?'disabled':'')+'><strong>'+esc(v.event[key])+'</strong><span>'+esc(v.event[key+'d'])+'</span>'+deskDecision(v,key,labels)+'</button>').join('')+'</div>'+(q?'<div class="interface-quote"><h3>Consequences of this response</h3><dl><div><dt>Cash paid now</dt><dd>'+overviewDollars(q.paid)+'</dd></div><div><dt>Cash received</dt><dd>'+overviewDollars(q.received)+'</dd></div><div><dt>Cash balance change</dt><dd>'+overviewDollars(q.cashChange)+'</dd></div><div><dt>'+(q.accounting?'Equity':'Capital')+' change</dt><dd>'+overviewDollars(q.equityChange)+'</dd></div></dl><p>'+esc(Object.entries(labels).filter(([key])=>q.changes[key]).map(([key,label])=>label+' '+(q.changes[key]>0?'+':'')+q.changes[key]).join(' · '))+'</p>'+(q.securitiesSold||q.loansSold||q.borrowed?'<p class="warn">Funding: securities sold '+overviewDollars(q.securitiesSold)+' · loans sold '+overviewDollars(q.loansSold)+' · emergency debt '+overviewDollars(q.borrowed)+' · funding loss '+overviewDollars(q.fundingLoss)+'</p>':'')+'<p class="small">Immediate estimate before other monthly orders. This call is outside planned commitments; later operations and rival actions may change results.</p></div>':error?'<p class="bad">'+esc(error)+'</p>':'<p class="small">Executive decisions are paid outside your spending room. Choose one to inspect the full estimate.</p>')+'<div class="interface-actions"><button type="button" class="btn primary" id="interfaceDecisionAdd" '+(locked||!q?'disabled':'')+'>'+(draft.decision?'Update planned action':interfaceState.trail.at(-1)?.route.workspace==='review'?'Add and return to review':'Add to monthly plan')+'</button><button type="button" class="btn" id="interfaceDecisionDiscard" '+(locked||!state.dirty?'disabled':'')+'>Discard edits</button><span class="small">'+(state.dirty?'Unstaged changes':draft.decision?'Response '+draft.decision.toUpperCase()+' is in your plan':'No response planned')+'</span></div></section>';
+ return '<section class="interface-card"><span class="interface-eyebrow bw-required">Required decision · Choose one response</span><h2>'+esc(v.event.name)+'</h2><p>'+esc(v.event.text)+'</p><div class="interface-options">'+['a','b'].map(key=>'<button type="button" class="interface-choice '+(selected===key?'selected':'')+'" data-interface-decision="'+key+'" aria-pressed="'+(selected===key)+'" '+(locked?'disabled':'')+'><strong>'+esc(v.event[key])+'</strong><span>'+esc(v.event[key+'d'])+'</span>'+deskDecision(v,key,labels)+'</button>').join('')+'</div>'+(q?'<div class="interface-quote"><h3>Consequences of this response</h3><dl><div><dt>Cash paid now</dt><dd>'+overviewDollars(q.paid)+'</dd></div><div><dt>Cash received</dt><dd>'+overviewDollars(q.received)+'</dd></div><div><dt>Cash balance change</dt><dd>'+overviewDollars(q.cashChange)+'</dd></div><div><dt>'+(q.accounting?'Equity':'Capital')+' change</dt><dd>'+overviewDollars(q.equityChange)+'</dd></div></dl><p>'+esc(Object.entries(labels).filter(([key])=>q.changes[key]).map(([key,label])=>label+' '+(q.changes[key]>0?'+':'')+q.changes[key]).join(' · '))+'</p>'+(q.securitiesSold||q.loansSold||q.borrowed?'<p class="warn">Funding: securities sold '+overviewDollars(q.securitiesSold)+' · loans sold '+overviewDollars(q.loansSold)+' · emergency debt '+overviewDollars(q.borrowed)+' · funding loss '+overviewDollars(q.fundingLoss)+'</p>':'')+'<p class="small">Immediate estimate before other monthly orders. This call is outside planned commitments; later operations and rival actions may change results.</p></div>':error?'<p class="bad">'+esc(error)+'</p>':'<p class="small">Executive decisions are paid outside your spending room. Choose one to inspect the full estimate.</p>')+'<div class="interface-actions"><button type="button" class="btn primary" id="interfaceDecisionAdd" '+(locked||!q?'disabled':'')+'>'+(draft.decision?'Update planned action':interfaceState.trail.at(-1)?.route.workspace==='review'?'Add and return to review':'Add to monthly plan')+'</button><button type="button" class="btn" id="interfaceDecisionDiscard" '+(locked||!state.dirty?'disabled':'')+'>Discard edits</button><span class="small">'+(state.dirty?'Unstaged changes':draft.decision?'Response '+draft.decision.toUpperCase()+' is in your plan':'No response planned')+'</span></div></section>';
 }
 function bindInterfaceDecision(v){
  const token=interfaceToken(v),state=interfaceDecisionForm(v),route=interfaceState.route,fresh=()=>interfaceCurrent(token)&&interfaceState.route===route&&interfaceState.decision===state;
  $$('[data-interface-decision]').forEach(button=>button.onclick=()=>{if(!fresh())return;state.value=button.dataset.interfaceDecision;state.dirty=state.value!==draft.decision;renderExpandedInterface(currentView());$('[data-interface-decision="'+state.value+'"]')?.focus?.({preventScroll:true});});
- $('#interfaceDecisionAdd')?.addEventListener('click',()=>{if(!fresh()||!['a','b'].includes(state.value))return;draft.decision=state.value;state.dirty=false;state.stamp=JSON.stringify(draft.decision);renderReady(currentView());if(interfaceState.trail.at(-1)?.route.workspace==='review'){interfaceReturn();const msg=$('#exReviewNotice');if(msg)msg.textContent='Executive decision added to your plan.';return;}const added=$('#interfaceDecisionAdd')||$('.ex-resolved button');added?.focus?.({preventScroll:true});});
+ $('#interfaceDecisionAdd')?.addEventListener('click',()=>{if(!fresh()||!['a','b'].includes(state.value))return;draft.decision=state.value;state.dirty=false;state.stamp=JSON.stringify(draft.decision);renderReady(currentView());if(interfaceState.trail.at(-1)?.route.workspace==='review'){interfaceReturn();const msg=$('#exReviewNotice');if(msg)msg.textContent='Executive decision added to your plan.';return;}if(route.view==='decision'&&v.mode==='ai'&&deskPreferences.advice&&v.cycle<=3&&!interfaceState.lessonHidden)openInterfaceWorkspace('month','summary');const added=$('#interfaceDecisionAdd')||$('.ex-resolved button');added?.focus?.({preventScroll:true});});
  $('#interfaceDecisionDiscard')?.addEventListener('click',()=>{if(!fresh())return;interfaceState.decision=null;renderExpandedInterface(currentView());$('#interfaceDecisionAdd')?.focus?.({preventScroll:true});});
 }
 function interfaceIssueList(items,kind){return items.length?'<ul class="interface-issue-list">'+items.map((item,index)=>'<li><div>'+(executiveWarning(item)||'<b>'+esc(deskIssueTitle(item))+'</b><p>'+esc(item.text)+'</p>')+(item.links?.length?'<p class="interface-issue-links">'+item.links.map((link,j)=>'<button type="button" class="interface-text-button" data-interface-issue="'+kind+':'+index+':'+j+'">'+esc(link.label)+' →</button>').join('')+'</p>':'')+'</div><button type="button" class="btn" data-interface-issue="'+kind+':'+index+'" aria-label="Open: '+esc(deskIssueTitle(item))+'">'+(item.id==='decision'?'Choose response':item.id==='focus'?'Pick market':item.id==='allocation'?'Assign staff':'View details')+'</button></li>').join('')+'</ul>':'<p class="small">'+(kind==='blockers'?'Required decisions complete.':'No listed warnings.')+'</p>';}
@@ -30983,8 +31103,8 @@ function interfaceRankingsMarkup(v){
 }
 function renderInterfaceMonth(v,route,mount,review,f){
  const views=[['summary','Summary'],['decision','Executive decision'],['announcements','Announcement'],['events','Events']],key=views.some(x=>x[0]===route.view)?route.view:'summary',rows=interfacePlanRows(v),token=interfaceToken(v);
- interfaceSetLocation(['This month',views.find(x=>x[0]===key)[1]]);
- mount.innerHTML='<header class="interface-workspace-heading"><div><span class="interface-eyebrow">Month '+v.cycle+'</span><h1>This month</h1><p>Understand the result. Choose your next moves.</p></div></header><nav class="interface-view-tabs" aria-label="This month views">'+views.map(([id,label])=>'<button type="button" class="btn" data-interface-month="'+id+'" aria-pressed="'+(key===id)+'">'+label+'</button>').join('')+'</nav><div id="interfaceMonthBody"></div>';
+ interfaceSetLocation(['Executive Office',views.find(x=>x[0]===key)[1]]);
+ mount.innerHTML='<header class="interface-workspace-heading"><div><span class="interface-eyebrow">Month '+v.cycle+'</span><h1>Executive Office</h1><p>Understand the result. Choose your next moves.</p></div></header><nav class="interface-view-tabs" aria-label="Executive Office views">'+views.map(([id,label])=>'<button type="button" class="btn" data-interface-month="'+id+'" aria-pressed="'+(key===id)+'">'+label+'</button>').join('')+'</nav><div id="interfaceMonthBody"></div>';
  const body=$('#interfaceMonthBody');
  if(key==='decision'){body.innerHTML=interfaceDecisionMarkup(v);bindInterfaceDecision(v);}
  else if(key==='announcements'){interfaceMountPanel('bankAnnouncements',body);renderBankAnnouncements(v);}
@@ -30993,7 +31113,7 @@ function renderInterfaceMonth(v,route,mount,review,f){
   const listed=bankAttentionItems(v,review,f).filter(item=>!review.blockers.some(x=>x.id===item.id)),urgent=listed.filter(item=>item.urgent),attention=listed.filter(item=>!item.urgent).slice(0,8);
   body.innerHTML=executiveBrief(v,review,urgent,attention)+executiveHighlights(v)+deskBrief(v,review)+
    (v.resolutionId?'<button class="btn" id="exLastMonth">Reopen month '+(v.cycle-1)+' results</button>':'')+
-   '<section class="interface-month-columns"><div class="interface-card"><h2>Risk & operations</h2>'+interfaceIssueList(urgent,'urgent')+interfaceIssueList(attention,'attention')+'</div><div class="interface-card"><h2>'+esc(v.economy.name)+'</h2><p>'+esc(v.economy.text)+'</p><button type="button" class="btn" data-month-treasury>Open Treasury →</button></div></section>';
+   '<section class="interface-month-columns"><div class="interface-card"><h2>Risk & operations</h2>'+(urgent.length?interfaceIssueList(urgent,'urgent'):'')+(attention.length||!urgent.length?interfaceIssueList(attention,'attention'):'')+'</div>'+executivePress(v)+'</section>';
   bindInterfaceDecision(v);
   $('#exLastMonth')?.addEventListener('click',()=>{if(interfaceCurrent(token,false))showResolution(currentView());});
   body.onclick=event=>{if(!interfaceCurrent(token,false))return;const button=event.target.closest('[data-interface-issue]');if(button){const item=interfaceIssueRoute({blockers:review.blockers,attention,urgent},button.dataset.interfaceIssue);if(item)interfaceNavigate(item);}if(event.target.closest('[data-month-review]'))openInterfaceWorkspace('review');if(event.target.closest('[data-month-treasury]'))interfaceNavigate({workspace:'banking',view:'treasury'});};
@@ -31072,7 +31192,7 @@ function interfaceChangeTitle(v,row){
 function renderInterfaceReview(v,route,mount,review,f){
  const rows=interfacePlanRows(v),token=interfaceToken(v),stamp=JSON.stringify(draft),locked=v.me.submitted||v.gameOver,q=f.quote,decision=interfaceDecisionCash(v);
  interfaceSetLocation([route.workspace==='reports'?'Reports':'Review month',route.workspace==='reports'?'Spending commitments':'Your monthly plan']);
- mount.innerHTML='<header class="interface-workspace-heading"><div><span class="interface-eyebrow">Month '+v.cycle+'</span><h1>'+ (route.workspace==='reports'?'Spending commitments':'Review month')+'</h1><p>One shared plan. Nothing executes until the month resolves.</p></div></header><section class="interface-card"><h2>Spending position</h2><div class="interface-result-strip"><article><span>Available to spend</span><strong>'+overviewDollars(f.room)+'</strong></article><article><span>Planned commitments</span><strong>'+overviewDollars(q?.total)+'</strong></article><article><span>Bank cash</span><strong>'+overviewDollars(f.cash)+'</strong></article>'+(decision?'<article><span>Executive decision · outside this budget</span><strong>'+overviewDollars(decision)+'</strong><small>Cash change from your staged response</small></article>':'')+'</div><p class="small">Available to spend is what remains of this month’s spending limit after the current plan and required obligations. It is not total cash, projected income, subsidiary money or client assets. The executive decision is paid separately and is not part of this budget.</p>'+(!q||f.quoteError?'<p class="bad">Quote unavailable. '+esc(f.quoteError||'Resolve the quoted instruction errors below.')+'</p>':'<dl class="interface-budget-lines">'+[['Optional commitments',q.discretionaryCommitments],['Required recurring obligations',q.mandatoryObligations],['Capital spending limit',q.capitalBudget],['Protected cash reserve',f.protection?.reserve],['Competitive action',q.action],['Research',q.research],['Recruiting',q.recruiting],['New initiatives',q.projects],['Office conversion',q.facilityConversion],['Office maintenance and renovation',q.facilityLifecycle],['Commercial suite construction',q.facilityExtensions],['Shared premises construction',q.sharedPremises],['Department leadership',q.departmentLeadership],['Department purchased work',q.departmentFunctions],['Training',q.training],['Advertising and sponsorship',q.advertising],['Digital platform vendor',q.digitalPlatform],['Relationship offers',q.relationshipOffers],['Application processing',q.onboarding],['Product retirement',q.productRetirement],['Execution capacity',q.capacity]].filter(([label,n])=>Number.isFinite(n)&&(n!==0||['Optional commitments','Capital spending limit','Protected cash reserve','Execution capacity'].includes(label))).map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+(label==='Execution capacity'?value+' work units':overviewDollars(value))+'</dd></div>').join('')+'</dl>')+'</section><div class="interface-review-grid"><section class="interface-card"><h2>Planned actions <span class="interface-count">'+rows.length+'</span></h2><p class="small">Changes from the opening draft, including delegated defaults. Removing a change restores its opening value. Active commitments continue unless explicitly changed.</p>'+(rows.length?'<ol class="interface-plan-list">'+rows.map((row,index)=>'<li><div><b>'+esc(interfaceChangeTitle(v,row))+'</b><p>'+esc(executiveOrder(v,row))+'</p><small>'+esc(monthlyChangeTiming(row.path))+'</small></div><div class="interface-row-actions"><button type="button" class="btn" data-interface-edit="'+index+'" aria-label="Edit '+esc(interfaceChangeTitle(v,row))+'">Edit</button><button type="button" class="interface-text-button" data-interface-remove="'+index+'" aria-label="Remove '+esc(interfaceChangeTitle(v,row))+'" '+(locked?'disabled':'')+'>Remove</button></div></li>').join('')+'</ol>':'<p>No changes to the opening draft.</p><p class="small">Existing commitments already count toward the spending limit.</p>')+'<p class="small" role="status">'+esc(interfaceState.message||'')+'</p></section><aside><section class="interface-card"><h2>Submission blockers</h2>'+interfaceIssueList(review.blockers,'blockers')+'</section><section class="interface-card"><h2>Warnings</h2>'+interfaceIssueList(review.warnings,'warnings')+'</section></aside></div><section class="interface-card"><h2>Ongoing commitments</h2>'+interfaceRecurringMarkup(v,q)+'<div class="interface-actions"><button type="button" class="btn" data-interface-recurring="operations">Operating forecast</button><button type="button" class="btn" data-interface-recurring="group">Group statements</button></div></section><section class="interface-card interface-submit-card"><div><h2>'+ (locked?'Your plan is locked':'Ready for the month?')+'</h2><p>Both institutions must be ready before resolution. Recall is available only while the other bank has not submitted.</p><div id="interfaceSubmitMessage"></div><div id="exReviewNotice" role="status"></div></div><div class="interface-actions" id="interfaceSubmitActions"></div></section>';
+ mount.innerHTML='<header class="interface-workspace-heading"><div><span class="interface-eyebrow">Month '+v.cycle+'</span><h1>'+ (route.workspace==='reports'?'Spending commitments':'Review month')+'</h1><p>One shared plan. Nothing executes until the month resolves.</p></div></header><section class="interface-card"><h2>Spending position</h2><div class="interface-result-strip"><article><span>Available to spend</span><strong>'+overviewDollars(f.room)+'</strong></article><article><span>Planned commitments</span><strong>'+overviewDollars(q?.total)+'</strong></article><article><span>Bank cash</span><strong>'+overviewDollars(f.cash)+'</strong></article>'+(decision?'<article><span>Executive decision · outside this budget</span><strong>'+overviewDollars(decision)+'</strong><small>Cash change from your staged response</small></article>':'')+'</div><p class="small">Available to spend is what remains of this month’s spending limit after the current plan and required obligations. It is not total cash, projected income, subsidiary money or client assets. The executive decision is paid separately and is not part of this budget.</p>'+(!q||f.quoteError?'<p class="bad">Quote unavailable. '+esc(f.quoteError||'Resolve the quoted instruction errors below.')+'</p>':'<dl class="interface-budget-lines">'+[['Optional commitments',q.discretionaryCommitments],['Required recurring obligations',q.mandatoryObligations],['Capital spending limit',q.capitalBudget],['Protected cash reserve',f.protection?.reserve],['Competitive action',q.action],['Research',q.research],['Recruiting',q.recruiting],['New initiatives',q.projects],['Office conversion',q.facilityConversion],['Office maintenance and renovation',q.facilityLifecycle],['Commercial suite construction',q.facilityExtensions],['Shared premises construction',q.sharedPremises],['Department leadership',q.departmentLeadership],['Department purchased work',q.departmentFunctions],['Training',q.training],['Advertising and sponsorship',q.advertising],['Digital platform vendor',q.digitalPlatform],['Relationship offers',q.relationshipOffers],['Application processing',q.onboarding],['Product retirement',q.productRetirement],['Execution capacity',q.capacity]].filter(([label,n])=>Number.isFinite(n)&&(n!==0||['Optional commitments','Capital spending limit','Protected cash reserve','Execution capacity'].includes(label))).map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+(label==='Execution capacity'?value+' work units':overviewDollars(value))+'</dd></div>').join('')+'</dl>')+'</section><div class="interface-review-grid"><section class="interface-card"><h2>Planned actions <span class="interface-count">'+rows.length+'</span></h2><p class="small">Changes from the opening draft, including delegated defaults. Removing a change restores its opening value. Active commitments continue unless explicitly changed.</p>'+(rows.length?'<ol class="interface-plan-list">'+rows.map((row,index)=>'<li><div><b>'+esc(interfaceChangeTitle(v,row))+'</b><p>'+esc(executiveOrder(v,row))+'</p><small>'+esc(monthlyChangeTiming(row.path))+'</small></div><div class="interface-row-actions"><button type="button" class="btn" data-interface-edit="'+index+'" aria-label="Edit '+esc(interfaceChangeTitle(v,row))+'">Edit</button><button type="button" class="interface-text-button" data-interface-remove="'+index+'" aria-label="Remove '+esc(interfaceChangeTitle(v,row))+'" '+(locked?'disabled':'')+'>Remove</button></div></li>').join('')+'</ol>':'<p>No changes to the opening draft.</p><p class="small">Existing commitments already count toward the spending limit.</p>')+'<p class="small" role="status">'+esc(interfaceState.message||'')+'</p></section><aside><section class="interface-card"><h2>Submission blockers</h2>'+interfaceIssueList(review.blockers,'blockers')+'</section><section class="interface-card"><h2>Warnings</h2>'+interfaceIssueList(review.warnings,'warnings')+'</section></aside></div><section class="interface-card"><h2>Ongoing commitments</h2>'+interfaceRecurringMarkup(v,q)+'<div class="interface-actions"><button type="button" class="btn" data-interface-recurring="operations">Operating forecast</button><button type="button" class="btn" data-interface-recurring="group">Group statements</button></div></section><section class="interface-card interface-submit-card"><div><h2>'+ (locked?'Your plan is locked':'Ready for the month?')+'</h2><p>Both institutions must be ready before resolution. Recall is available only while the other bank has not submitted.</p><div id="interfaceSubmitMessage"></div>'+(review.warnings.length?'<small>'+review.warnings.length+' optional warning'+(review.warnings.length===1?'':'s')+' · You can proceed after resolving required items.</small>':'')+'<div id="exReviewNotice" role="status"></div></div><div class="interface-actions" id="interfaceSubmitActions"></div></section>';
  if(route.workspace==='reports'){
   mount.querySelector('.interface-review-grid')?.remove();mount.querySelector('.interface-submit-card')?.remove();
   mount.insertAdjacentHTML('beforeend','<button type="button" class="btn" id="interfaceManagePlan">Manage monthly plan →</button>');
@@ -31085,7 +31205,7 @@ function renderInterfaceReview(v,route,mount,review,f){
  $('#readyBtn').textContent='Ready for month '+v.cycle;$('#readyBtn').disabled=locked||review.blockers.length>0||typeof rivalIsPlanning==='function'&&rivalIsPlanning();$('#recallBtn').textContent='Recall plan';$('#recallBtn').classList.toggle('hidden',!v.me.submitted||v.rival.submitted||v.gameOver||repositoryPlanLocked());
  // Working edits that were never added are lost at Ready. They do not block
  // Ready, but marking Ready with them asks first, in the page.
- if(!locked&&review.blockers.length)$('#interfaceSubmitActions').insertAdjacentHTML('afterbegin','<button type="button" class="btn primary" data-interface-issue="blockers:0">'+esc(deskIssueTitle(review.blockers[0]))+'</button>');
+ if(!locked&&review.blockers.length)$('#interfaceSubmitActions').insertAdjacentHTML('afterbegin','<button type="button" class="btn primary" data-interface-issue="blockers:0">'+esc(review.blockers[0].id==='decision'?'Choose response':deskIssueTitle(review.blockers[0]))+'</button>');
  const pending=locked?[]:interfacePendingEdits(v),confirming=pending.length>0&&!!interfaceState.readyConfirm&&interfaceCurrent(interfaceState.readyConfirm,false),count=pending.length+' unsaved edit'+(pending.length===1?'':'s');
  $('#readyBtn').classList.toggle('hidden',pending.length>0);
  if(pending.length){
@@ -31185,7 +31305,7 @@ function interfaceMarketsStage(token,proposal,formKey){
 }
 function interfaceMarketsBudget(v,plan){
  try{const b=E.planBudget(v.me,plan,v),protectedCash=E.facilityLifecycleProtectedBudget(v.me,plan,b,v);
-  return '<div class="im-quote-facts"><div><span>Whole-plan commitments</span><b>'+lifecycleMoney(b.total)+'</b></div><div><span>Available after protected commitments</span><b>'+lifecycleMoney(protectedCash.remaining)+'</b></div><div><span>Shared execution remaining</span><b>'+Number(b.freeCapacity).toFixed(2)+'</b></div></div>';
+  return '<div class="im-quote-facts"><div><span>Change in commitments</span><b>'+executiveDifference(b.total-E.planBudget(v.me,draft,v).total)+'</b></div><div><span>Whole-plan commitments</span><b>'+lifecycleMoney(b.total)+'</b></div><div><span>Available after protected commitments</span><b>'+lifecycleMoney(protectedCash.remaining)+'</b></div><div><span>Shared execution remaining</span><b>'+Number(b.freeCapacity).toFixed(2)+'</b></div></div>';
  }catch(error){return '<p class="im-status bad">'+esc(error.message)+'</p>';}
 }
 function interfaceMarketsStatus(result,fits='Fits the current monthly plan.'){return '<p class="im-status '+(result.eligible&&!result.warning?'':'warn')+'" role="status">'+esc(result.warning||(result.eligible?fits:result.reason||'Unavailable in this campaign.'))+'</p>';}
@@ -31208,8 +31328,10 @@ function interfaceMarketsMap(v,market){
  const nodes=entries.map(([key,t])=>{
   const [x,y]=mapPosition(key,t),[label,owner]=ownerLabel(t.shares[0]),withdrawn=!!t.exited?.[0],streak=t.exitStreak?.[0]||0;
   const status=!t.unlocked?'Opens month '+t.unlock:withdrawn?'Withdrawn':streak?'At risk':label;
-  const description=t.name+', '+deskMarketMetric(v,key)+', '+status+', your influence '+t.shares[0].toFixed(1)+' percent, rival influence '+t.shares[1].toFixed(1)+' percent, facilities '+t.branches[0]+' to '+t.branches[1];
-  return '<button type="button" class="im-map-point '+owner+(key===market?' selected':'')+(!t.unlocked?' locked':'')+(withdrawn?' withdrawn':streak?' at-risk':'')+'" style="--x:'+x+'%;--y:'+Math.min(91,y+7)+'%" data-im-market="'+esc(key)+'" aria-label="'+esc(description)+'" title="'+esc(description)+'" aria-pressed="'+(key===market)+'">'+deskBuilding(v,key)+'<span>'+(draft.focus===key?'★ ':'')+esc(t.name)+'</span><small>'+(!t.unlocked?'Opens '+t.unlock:withdrawn?'Withdrawn':deskMarketMetric(v,key))+'</small><small>Offices: You '+t.branches[0]+' · Rival '+t.branches[1]+'</small></button>';
+  const delta=executiveShift(v,key);
+  const marker=delta&&t.unlocked&&!withdrawn&&(!interfaceMarketsState.layer||interfaceMarketsState.layer==='influence')?'<em class="bw-shift '+(delta.startsWith('-')?'down':'')+'">'+esc(delta.replace(' last month',''))+'</em>':'';
+  const description=t.name+', '+deskMarketMetric(v,key)+', '+delta+', '+status+', your influence '+t.shares[0].toFixed(1)+' percent, rival influence '+t.shares[1].toFixed(1)+' percent, facilities '+t.branches[0]+' to '+t.branches[1];
+  return '<button type="button" class="im-map-point '+owner+(key===market?' selected':'')+(!t.unlocked?' locked':'')+(withdrawn?' withdrawn':streak?' at-risk':'')+'" style="--x:'+x+'%;--y:'+Math.min(91,y+7)+'%" data-im-market="'+esc(key)+'" aria-label="'+esc(description)+'" title="'+esc(description)+'" aria-pressed="'+(key===market)+'">'+deskBuilding(v,key)+marker+'<span>'+(draft.focus===key?'★ ':'')+esc(t.name)+'</span><small>'+(!t.unlocked?'Opens '+t.unlock:withdrawn?'Withdrawn':deskMarketMetric(v,key))+'</small><small>Offices: You '+t.branches[0]+' · Rival '+t.branches[1]+'</small></button>';
  }).join('');
  return '<section class="im-map" aria-label="City map · select a market to inspect"><div class="im-city-board"><svg class="im-city-art" viewBox="0 0 1000 650" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path class="city-water" d="M690,0 H1000 V650 H820 C875,535 760,446 806,342 846,251 752,151 690,0Z"/><polygon class="city-ground" points="55,275 330,46 825,116 950,408 710,620 190,572"/><polygon class="city-block" points="120,286 336,86 525,113 320,305"/><polygon class="city-block" points="339,322 548,126 768,157 565,350"/><polygon class="city-block" points="594,364 786,182 900,405 715,574"/><polygon class="city-block" points="148,324 310,340 538,555 207,531"/>'+roads+districts+'<ellipse cx="505" cy="362" rx="230" ry="118" fill="none" stroke="#91b7aa" stroke-width="2" stroke-dasharray="7 8" opacity=".65"/></svg>'+nodes+'</div></section><div class="im-map-legend"><span><i class="me"></i>Your influence</span><span><i class="rival"></i>Rival influence</span><span><i class="contested"></i>Contested</span><span>★ Focus · Gold towers = your offices</span></div><p class="im-caption">Select a district to inspect it. Influence is not deposit ownership. Monthly focus stays <b>'+esc(v.territories[draft.focus]?.name||draft.focus)+'</b>.</p>';
 }
@@ -31637,7 +31759,7 @@ function financeEdit(v,mount,config){
  // config.summary(values) gives live line(s) shown whether or not the values quote;
  // with it, the last valid forecast stays visible (marked) while values are invalid.
  let lastQuote='';const lead=()=>config.summary?[].concat(config.summary(form.value)).map(line=>financeNote(line)).join(''):'';
- const quote=()=>{try{const result=prepare(),same=!config.reviewAction&&JSON.stringify(result.candidate)===JSON.stringify(draft);$('#financeQuote').innerHTML=lead()+financeFacts(result.facts||financeBudgetFacts(currentView(),result.candidate,result.budget))+(result.notes||[]).map(n=>financeNote(n)).join('')+(same?financeNote(config.inPlan||'No changes to add: these values already match your monthly plan.'):'');if(config.summary){const facts=result.facts||financeBudgetFacts(currentView(),result.candidate,result.budget);lastQuote=facts.length?financeFacts(facts):'';}$('#financeStage').disabled=locked||result.blocked===true||same;if($('#exCost'))$('#exCost').textContent=result.facts?.[0]?.[0]==='Monthly cost change'?(same?(config.inPlan||'Current'):'Draft')+' · '+result.facts[0][1]+' cost at current balances':result.budget&&Number.isFinite(result.budget.remaining)?overviewDollars(result.budget.remaining)+' left':'';if(result.stageLabel)$('#financeStage').textContent=result.stageLabel;return result;}catch(error){if($('#exCost'))$('#exCost').textContent='Check input';$('#financeQuote').innerHTML=lead()+financeNote('Unavailable: '+error.message,'bad')+(lastQuote?'<div class="finance-stale"><p class="small">Forecast for the last valid values:</p>'+lastQuote+'</div>':'');$('#financeStage').disabled=true;return null;}};
+ const quote=()=>{try{const result=prepare(),same=!config.reviewAction&&JSON.stringify(result.candidate)===JSON.stringify(draft);$('#financeQuote').innerHTML=lead()+financeFacts(result.facts||financeBudgetFacts(currentView(),result.candidate,result.budget))+(result.notes||[]).map(n=>financeNote(n)).join('')+(same?financeNote(config.inPlan||'No changes to add: these values already match your monthly plan.'):'');if(config.summary){const facts=result.facts||financeBudgetFacts(currentView(),result.candidate,result.budget);lastQuote=facts.length?financeFacts(facts):'';}$('#financeStage').disabled=locked||result.blocked===true||same;if($('#exCost'))$('#exCost').textContent=result.facts?.[0]?.[0]==='Monthly cost change'?(same?(config.inPlan||'Current'):'Draft')+' · '+result.facts[0][1]+' cost at current balances':result.budget&&Number.isFinite(result.budget.remaining)?executiveDifference(result.budget.total-E.planBudget(currentView().me,draft,currentView()).total)+' change · '+overviewDollars(result.budget.discretionaryRemaining??result.budget.remaining)+' left':'';if(result.stageLabel)$('#financeStage').textContent=result.stageLabel;return result;}catch(error){if($('#exCost'))$('#exCost').textContent='Check input';$('#financeQuote').innerHTML=lead()+financeNote('Unavailable: '+error.message,'bad')+(lastQuote?'<div class="finance-stale"><p class="small">Forecast for the last valid values:</p>'+lastQuote+'</div>':'');$('#financeStage').disabled=true;return null;}};
  const changed=(field,value)=>{if(!guard())return;financeSet(form.value,field.path,value);form.dirty=true;form.route=financeCopy(interfaceCurrentRoute());form.title=$('#financeInspectorTitle')?.textContent||field.label;form.editRoutes={...(form.editRoutes||{}),[field.path]:{route:form.route,title:form.title}};if(config.shared)form.dirtyPaths[field.path]=true;form.notice='Working changes have not been added to the monthly plan.';$('#financeFormStatus').textContent=form.notice;quote();};
  config.fields.forEach((field,index)=>{const id='financeField'+index;if(field.choices)field.choices.forEach((choice,i)=>$('#'+id+'Choice'+i)?.addEventListener('click',()=>{changed(field,choice[0]);field.choices.forEach((_,j)=>$('#'+id+'Choice'+j)?.setAttribute('aria-pressed',String(i===j)));}));else $('#'+id)?.addEventListener('input',e=>changed(field,e.target.value));});
  $('#financeStage')?.addEventListener('click',()=>{if(!guard())return;try{const result=prepare();if(result.blocked)return;if(config.reviewAction){config.reviewAction(currentView());return;}const before=financeCopy(draft);if(JSON.stringify(result.candidate)===JSON.stringify(before))return;draft=result.candidate;interfaceFinanceState.accepted.add(config.key);finish();if(config.accepted)config.accepted(before,draft);renderReady(currentView());toast('Added to your monthly plan.');}catch(error){$('#financeFormStatus').textContent=error.message;quote();}});
@@ -31701,7 +31823,7 @@ function renderFinanceDeposits(v,route,mount){
    if(mode==='comparison')return financePriceComparison(v,editor);
    if(row.bp===null||!row.editable){editor.innerHTML=financeNote(row.bp===null?'This savings product uses its automatic guarantee quote. Existing guarantees keep their terms.':'Develop or license this product before changing its terms. Existing accounts retain their stamped promises.');return;}
    const original=executiveBaseline(v).productProgramPolicy.pricingBp[id],planned=draft.productProgramPolicy.pricingBp[id]!==original;
-   financeEdit(v,editor,{key:'deposit-price:'+id,planned,inPlan:planned?'In plan · '+product.name:'',removeLabel:'Undo pricing',remove:planned?((now,next)=>{next.productProgramPolicy.pricingBp[id]=original;financeValidate(now,next);return next;}):null,initial:{bp:draft.productProgramPolicy.pricingBp[id]},fields:[{path:'bp',label:'Annual adjustment to base pricing',choices:[[-25,'−0.25 percentage points'],[0,'Base tariff'],[25,'+0.25 percentage points']]}],build:(now,f,candidate)=>{candidate.productProgramPolicy.pricingBp[id]=f.bp;const checked=financeValidate(now,candidate),price=executivePrice(now,candidate,id),q=price.after;return {...checked,facts:[['Monthly cost change',executiveDifference(price.delta)+'/mo'],['Annual rate · current → proposed',executiveRate(price.before.rate)+' → '+executiveRate(q.rate)],['Monthly interest',financeMoney(q.interest)],['Service/platform',financeMoney(q.service)],['Customer fees',financeMoney(q.fees)],['Direct funding cost',financeMoney(q.directCost)]],notes:['Estimate at current balances. Customer response can change the final cost. Guaranteed rates stay locked.']};}});return;
+   financeEdit(v,editor,{key:'deposit-price:'+id,planned,inPlan:planned?'In plan · '+product.name:'',removeLabel:'Undo pricing',remove:planned?((now,next)=>{next.productProgramPolicy.pricingBp[id]=original;financeValidate(now,next);return next;}):null,initial:{bp:draft.productProgramPolicy.pricingBp[id]},fields:[{path:'bp',label:'Annual adjustment to base pricing',choices:[[-25,'−0.25 percentage points'],[0,'Base tariff'],[25,'+0.25 percentage points']]}],build:(now,f,candidate)=>{candidate.productProgramPolicy.pricingBp[id]=f.bp;const checked=financeValidate(now,candidate),price=executivePrice(now,candidate,id),q=price.after;return {...checked,facts:[['Monthly cost change',executiveDifference(price.delta)+'/mo'],['Annual rate · current → proposed',executiveRate(price.before.rate)+' → '+executiveRate(q.rate)],['Monthly interest',financeMoney(q.interest)],['Service/platform',financeMoney(q.service)],['Customer fees',financeMoney(q.fees)],['Direct funding cost',financeMoney(q.directCost)]],notes:[(price.points>0?'A higher rate can attract deposits. ':price.points<0?'A lower rate can save interest at the risk of losing customers. ':'')+'Estimate at current balances. Customer response can change the final cost. Guaranteed rates stay locked.']};}});return;
   }
   const editor=financeInspector(detail,v,{title:record.name,subtitle:record.detail});
   if(id==='base')return financeEdit(v,editor,{key:'deposit-base',initial:{policy:draft.depositPolicy},fields:[{path:'policy',label:'Deposit mandate',choices:financeChoices(v.depositPolicies)}],build:(now,f,candidate)=>{candidate.depositPolicy=f.policy;return financeValidate(now,candidate);}});
@@ -32297,7 +32419,7 @@ function ipsPeopleLeadership(v,route,mount){
   body='<h2>Shared spending & delegation limits</h2><p>These ceilings share existing bank cash; they are not prepaid funds. A lower limit does not erase obligations or silently rewrite another order.</p><div class="ips-field-grid">'+field('reserve','Common cash reserve ($)',E.DEPARTMENT_POLICY_LIMITS.reserve)+['vendors','research','leadership'].map(k=>field('envelopes.'+k,k+' ceiling ($/month)',E.DEPARTMENT_POLICY_LIMITS[k])).join('')+'</div><h3>Bounded manager</h3>'+ipsField(form,'policy.mandate.mode','Delivery proposal',{choices:[['manual','Manual'],['maintain-service','Maintain service']]})+'<div class="ips-field-grid">'+[['staffLimit','Maximum delivery employees','staff'],['vendorLimit','Maximum vendor units','vendorPoints'],['salesFloor','Minimum commercial sales employees','staff'],['trainingTarget','Training skill target','trainingTarget']].map(([k,label,max])=>field('mandate.'+k,label,E.DEPARTMENT_POLICY_LIMITS[max]||100)).join('')+'</div>'+ipsField(form,'policy.mandate.training','Propose training within ceilings',{choices:[['false','Off'],['true','On']]})+ipsRouteButton('Review bounded proposal','people','leadership',{role:'proposal'});
  }else{
   const leader=v.me.departmentOffice.leaders[selected],profile=leader&&E.DEPARTMENT_LEADERS[leader.profile];
-  body='<h2>'+esc(v.roles[selected].name)+' leadership</h2>'+ipsFacts([['Current leader',profile?executiveInternal(selected,leader.profile).name:'None appointed'],['Eligible specialist employees',v.me.workforce?.departments[selected]?.count||0],['Unpaid compensation',ipsMoney(v.me.departmentOffice.arrears[selected])],['Existing employee appointed',leader?'Yes':'No']])+executiveLeader(v,selected)+deskCandidates(v,selected,form)+ipsField(form,'policy.envelopes.training.'+selected,'Department training ceiling ($/month)',{max:E.DEPARTMENT_POLICY_LIMITS.training})+'<p>Promotes an existing assigned specialist; it creates no employee. Replacing a profile resets that leader’s experience and can incur severance. Teaching reserves existing time and needs paid compensation and funded classes.</p>'+ipsRouteButton('Set actual training','people','training',{role:selected})+ipsRouteButton('Shared limits','people','leadership',{role:'limits'});
+  body='<h2>'+esc(v.roles[selected].name)+' leadership</h2>'+deskCandidates(v,selected,form)+executiveLeader(v,selected)+'<details class="bw-advanced"><summary>Training limits and appointment terms</summary>'+ipsFacts([['Current leader',profile?executiveInternal(selected,leader.profile).name:'None appointed'],['Eligible specialist employees',v.me.workforce?.departments[selected]?.count||0],['Unpaid compensation',ipsMoney(v.me.departmentOffice.arrears[selected])],['Existing employee appointed',leader?'Yes':'No']])+ipsField(form,'policy.envelopes.training.'+selected,'Department training ceiling ($/month)',{max:E.DEPARTMENT_POLICY_LIMITS.training})+'<p>Promotes an existing assigned specialist; it creates no employee. Replacing a profile resets that leader’s experience and can incur severance. Teaching reserves existing time and needs paid compensation and funded classes.</p>'+ipsRouteButton('Set actual training','people','training',{role:selected})+ipsRouteButton('Shared limits','people','leadership',{role:'limits'})+'</details>';
  }
  const editor=ipsEditor(v,route,mount,'bank-leadership',form,body,(now,values)=>{const next=ipsCopy(draft),p=ipsCopy(values.policy),m=p.mandate;p.reserve=ipsNumber(p.reserve,'Common reserve');for(const k of ['vendors','research','leadership'])p.envelopes[k]=ipsNumber(p.envelopes[k],k+' ceiling');for(const k of roles)p.envelopes.training[k]=ipsNumber(p.envelopes.training[k],k+' training ceiling');for(const k of ['staffLimit','vendorLimit','salesFloor','trainingTarget'])m[k]=ipsNumber(m[k],k);m.training=String(m.training)==='true';next.departmentPolicy=p;next.leaderOrders=Object.fromEntries(roles.map(k=>[k,String(values.orders[k])==='null'?null:values.orders[k]]));E.normalizeDepartmentPlan(now.me,next,now);E.departmentBudgetQuote(now.me,next,now);return next;},(now,next)=>departmentQuoteMarkup(E.departmentBudgetQuote(now.me,next,now)));
  const successor=editor.querySelector?.('#exSuccessor'),token=ipsToken(v);
@@ -32537,7 +32659,7 @@ function renderInterfacePeopleStrategy(v,route,mount){
    else if(!employers.some(x=>x.key===employer))ipsUnavailable(mount,'That employer is not owned or enabled in this campaign.');
    else if(typeof renderInterfaceEmployerPeople==='function')renderInterfaceEmployerPeople(v,route,mount.querySelector('.ips-body'));
    else ipsUnavailable(mount,'Employer workforce controls are unavailable.');
-  }else if(workspace==='people'&&selected==='departments'){const body=mount.querySelector('.ips-body')||mount;body.innerHTML=executiveTeam(v);for(const b of body.querySelectorAll?.('tr button')||[])b.setAttribute('aria-label',b.innerText+' · '+b.closest('tr').querySelector('th').textContent);}
+  }else if(workspace==='people'&&selected==='departments'){const body=mount.querySelector('.ips-body')||mount;const preview={};body.innerHTML=executiveTeam(v,preview);executiveBindStaff(body,token,preview);for(const b of body.querySelectorAll?.('tr button')||[])b.setAttribute('aria-label',b.innerText+' · '+b.closest('tr').querySelector('th').textContent);}
   else if(workspace==='people')({staff:ipsPeopleStaff,recruitment:ipsPeopleRecruitment,training:ipsPeopleTraining,coverage:ipsPeopleCoverage,leadership:ipsPeopleLeadership})[selected](v,route,mount);
   else ({research:ipsStrategyResearch,models:ipsStrategyModels,campaigns:ipsStrategyCampaigns,initiatives:ipsStrategyInitiatives,mandates:ipsStrategyMandates})[selected](v,route,mount);
  }catch(error){ipsUnavailable(mount,error.message);}
@@ -32634,28 +32756,34 @@ function researchTreeFamily(v,route,mount,family,wanted){
  const learnedNode=!!q.completed,locked=!learnedNode&&!!T.issue(v.me,node);
  const form=ipsForm(v,'tree-'+node,{amount:draft.nodeFunding?.[node]||0});
  const detail='<section class="rt-detail" aria-label="Selected research"><span class="interface-eyebrow">'+esc(RT_SLOT_LABEL[d.slot])+'</span><h3>'+esc(d.name)+'</h3><p>'+esc(interfaceTerms(d.text))+'</p>'+
+  (!learnedNode&&node!==goal?ipsRouteButton('Plan a route to this project','strategy','research',{goal:node,node:deskResearchPath(v,node,pace).keys[0]||node,pace,effects:route.context?.effects}):'')+
+  '<progress class="bw-paid" aria-label="Research paid" value="'+q.funded+'" max="'+d.cost+'"></progress>'+
   '<dl class="rt-facts">'+[['Cost',ipsMoney(d.cost)],['Paid',ipsMoney(q.funded)],['Remaining',ipsMoney(d.cost-q.funded)],['Months at the cap',learnedNode?'Done':String(q.minimumMonths)]].map(([k,x])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(x)+'</dd></div>').join('')+'</dl>'+
   '<p><b>Needs:</b> '+esc(rtRequires(v,node))+'.</p>'+(learnedNode?'':'<p>Learning it '+(nextLevel>level?'raises '+esc(f.name)+' to level '+nextLevel+'.':'keeps '+esc(f.name)+' at level '+level+' (level 3 is the most without the capstone).')+'</p>')+
   (combos.length?'<p><b>Part of:</b> '+combos.map(c=>esc(c.name)).join(', ')+'.</p>':'')+status+
   (learnedNode||locked?'':ipsField(form,'amount','Funding this month ($)',{max:rules.cap,help:'At most '+ipsMoney(rules.cap)+' a month, at least $1,000 (or the final remainder). Zero removes it. One node per family each month.'})+'<div class="ips-actions"><button type="button" class="btn" id="rtStageMax">Stage '+ipsMoney(q.maximum)+'</button></div>')+'</section>';
- const body=deskGoal(v,goal,pathToGoal,pace)+executiveGoalActions(v,goal,pace)+'<span class="interface-eyebrow">Research family</span><h2>'+esc(f.name)+'</h2><p>'+esc(interfaceTerms(f.promise))+'</p>'+
+ const body='<div class="ex-line"><h2>'+esc(f.name)+'</h2><strong>Level '+level+' of 4 · '+learned+' of 6 learned</strong></div>'+
+  '<div class="rt-layout"><div class="bw-tree"><label class="bw-effects"><input type="checkbox" id="bwEffects" '+(route.context?.effects?'checked':'')+'> Show all project benefits</label>'+tree+'</div><div class="bw-funding">'+
+  deskGoal(v,goal,pathToGoal,pace)+executiveGoalActions(v,goal,pace)+detail+'</div></div>'+
+  '<details class="bw-advanced"><summary>Family benefits, investments and operating model</summary><p>'+esc(interfaceTerms(f.promise))+'</p>'+
   ipsFacts([['Family level',level+' of 4'],['Nodes learned',learned+' of 6'],['Paid research',ipsMoney(T.spent(v.me,family))],['Staged this month',staged?ipsMoney(draft.nodeFunding[staged]):'None']])+
-  '<div class="rt-layout">'+tree+detail+'</div>'+
   '<h3>What each level gives</h3><p>'+esc(interfaceTerms(rules.levels[family]))+'</p>'+
   (!rules.models[family]?'':'<h3>Operating model</h3><p>'+(model?'Adopted: <b>'+esc(models[model]?.name||model)+'</b>. Models are permanent.':planned?'Planned: <b>'+esc(models[planned]?.name||planned)+'</b>. It becomes permanent when the month resolves'+(level<1?', once the foundation is learned':'')+'.':'Not chosen. Choose one of three once the foundation is learned.')+'</p>'+ipsRouteButton(model?'View operating models':'Compare operating models','strategy','models',{branch:family}))+
-  '<p class="micro">Research is paid when the month resolves and applies from the following month. Effects of the same kind multiply, so everything learned stacks.</p>';
+  '<p class="micro">Research is paid when the month resolves and applies from the following month. Effects of the same kind multiply, so everything learned stacks.</p></details>';
  const candidate=(now,amount)=>{const next=ipsCopy(draft);next.nodeFunding={...(next.nodeFunding||{})};if(amount)next.nodeFunding[node]=amount;else delete next.nodeFunding[node];E.ResearchTree.validatePlan(now.me,next);const live=E.ResearchTree.quote(now,now.me,next,node);if(amount>live.maximum)throw Error('Protected cash, the monthly cap and the remaining cost allow at most '+ipsMoney(live.maximum)+'.');return next;};
  let inspector;
  if(learnedNode||locked){inspector=mount.querySelector?.('.ips-inspector')||mount;inspector.innerHTML=body;}
  else inspector=ipsEditor(v,route,mount,'tree-'+node,form,body,(now,values)=>candidate(now,ipsNumber(values.amount,'Research funding',{max:rules.cap})),(now,next)=>'<p>'+ipsMoney(next.nodeFunding?.[node]||0)+' for '+esc(d.name)+' is paid when the month resolves. No benefit until the node is fully paid.</p>',{planned:(draft.nodeFunding?.[node]||0)>0});
- for(const b of inspector.querySelectorAll?.('[data-rt-node]')||[])b.addEventListener('click',()=>{if(!ipsCurrent(token,false))return;const key=b.dataset.rtNode;openInterfaceWorkspace('strategy','research',{...route.context,research:'family:'+family,node:key});$('[data-rt-node="'+key+'"]')?.focus?.({preventScroll:true});});
+ for(const b of inspector.querySelectorAll?.('[data-rt-node]')||[])b.addEventListener('click',()=>{if(!ipsCurrent(token,false))return;const key=b.dataset.rtNode;openInterfaceWorkspace('strategy','research',{...route.context,research:'family:'+family,node:key});$('[data-rt-node="'+key+'"]')?.focus?.({preventScroll:true});$('.rt-detail')?.scrollIntoView?.({block:'nearest'});});
+ const benefits=inspector.querySelector?.('#bwEffects');
+ if(benefits)benefits.onchange=()=>{if(ipsCurrent(token,false))route.context.effects=benefits.checked;};
  const target=inspector.querySelector?.('#deskTarget');
  if(target)target.onchange=()=>{
   if(!ipsCurrent(token,false))return;
   const key=target.value;
   if(!Object.hasOwn(rules.nodes,key)){openInterfaceWorkspace('strategy','research',{node});return;}
   const next=deskResearchPath(v,key).keys[0]||key;
-  openInterfaceWorkspace('strategy','research',{node:next,goal:key,pace});
+  openInterfaceWorkspace('strategy','research',{node:next,goal:key,pace,effects:!!benefits?.checked});
   $('#deskTarget')?.focus?.();
  };
  const rate=inspector.querySelector?.('#deskPace');
@@ -33171,7 +33299,7 @@ function executiveInternal(role,key){
 }
 
 // Preferences are local presentation only. Never persist a campaign, role or plan here.
-const deskPreferences={advice:true,static:false,dense:false};
+const deskPreferences={advice:true,static:false,dense:false,sound:false};
 function deskApplyPreferences(){
  document.body?.classList?.toggle('desk-compact',deskPreferences.dense);
  document.body?.classList?.toggle('desk-static',deskPreferences.static);
@@ -33187,6 +33315,7 @@ function deskSetMode(mode){
 function initializeDesktop(){
  const settings=$('#deskSettings'),open=$('#deskPreferences'),more=$('#moreLinks');
  if(!settings||!open||!more)return;
+ document.addEventListener?.('click',executiveEnableSound);
  const toggle=on=>{
   settings.hidden=!on;open.setAttribute('aria-expanded',String(on));
   (on?$('#deskAdvice'):open)?.focus?.();
@@ -33197,6 +33326,7 @@ function initializeDesktop(){
  for(const key of Object.keys(deskPreferences)){
   const field=$('#desk'+key[0].toUpperCase()+key.slice(1));
   try{const value=localStorage.getItem('branchWars.display.'+key);if(value==='true'||value==='false')deskPreferences[key]=value==='true';}catch{}
+  if(!field)continue;
   field.checked=deskPreferences[key];
   field.onchange=()=>{
    deskPreferences[key]=field.checked;deskApplyPreferences();
@@ -33224,7 +33354,7 @@ function deskSkyline(saved){
 function deskDecision(v,key,labels){
  try{
   const q=E.decisionQuote(v.me,v.event,key);
-  return '<b class="desk-cost">'+(q.cashChange===0?'No cash change':overviewDollars(q.cashChange)+' cash')+'</b><span>'+esc(Object.entries(labels).filter(([k])=>q.changes[k]).map(([k,l])=>l+' '+(q.changes[k]>0?'+':'')+q.changes[k]).join(' · ')||'No immediate staff or reputation effects')+'</span>';
+  return '<b class="desk-cost">'+(q.cashChange===0?'No cash change':executiveDifference(q.cashChange)+' cash')+'</b><span>'+esc(Object.entries(labels).filter(([k])=>q.changes[k]).map(([k,l])=>l+' '+(q.changes[k]>0?'+':'')+q.changes[k]).join(' · ')||'No immediate staff or reputation effects')+'</span>';
  }catch{return '<span>Choose to inspect funding requirements</span>';}
 }
 function deskLead(v){
@@ -33233,7 +33363,7 @@ function deskLead(v){
 }
 function deskMilestones(v){
  const earned=Array.isArray(v.me.achievements)?v.me.achievements:[];
- return earned.map(id=>E.MILESTONES?.[id]?.name).filter(Boolean).map(name=>'<span class="desk-medal">'+esc(name)+'</span>').join('');
+ return earned.map(id=>id==='firstMarket'?'Market Leader · First market secured':E.MILESTONES?.[id]?.name).filter(Boolean).map(name=>'<span class="desk-medal">'+esc(name)+'</span>').join('');
 }
 // Restrict comparisons to adjacent, settled reports owned by this player.
 function deskProfitChange(v,report){
@@ -33242,7 +33372,7 @@ function deskProfitChange(v,report){
  const previous=history.find(x=>x.cycle===report.cycle-1);
  if(!previous||!Number.isFinite(previous.profit))return '';
  const delta=Math.round(report.profit-previous.profit);
- const changes=[['loanIncome','Loan income'],['commercialIncome','Commercial income'],['depositIncome','Deposit income'],['otherIncome','Other income'],['fundingCost','Funding cost',-1],['expense','Operating expenses',-1],['chargeoff','Credit losses',-1],['eventAdjustment','Event adjustments']]
+ const changes=[['loanIncome','Loan income'],['commercialIncome','Commercial income'],['depositIncome','Deposit income'],['otherIncome','Other income'],['fundingCost','Funding cost',-1],['expense','Operating expenses',-1],['chargeoff','Credit losses',-1],['eventAdjustment','Event adjustments'],['corporateInvoiceLoss','Invoice losses',-1]]
   .map(([key,label,sign=1])=>[label,Math.round((report[key]-previous[key])*sign)])
   .filter(([,n])=>Number.isFinite(n)&&n).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
  const main=changes.slice(0,2).map(([label,n])=>label+' '+(n>0?'added ':'reduced profit by ')+overviewDollars(Math.abs(n)));
@@ -33252,7 +33382,12 @@ function deskResults(v,cycle){
  const r=v.me.operatingReport;
  if(r?.cycle!==cycle||!Number.isFinite(r.profit))return '';
  const upkeep=r.facilityMaintenance||0,change=deskProfitChange(v,r);
- return '<div class="desk-results"><b>'+deskLead(v)+'</b> '+deskMilestones(v)+(change?'<p><strong>'+esc(change)+'</strong></p>':'')+
+ const expanded=typeof expandedInterfaceEnabled==='function'&&expandedInterfaceEnabled(v);
+ const awards=expanded?executiveNewAwards(v):[];
+ const headline=deskLead(v)+' · '+(r.profit<0?'Operating loss ':'Operating profit ')+overviewDollars(Math.abs(r.profit));
+ const medals=awards.length?awards.map(k=>'<span class="desk-medal bw-award">Newly earned · '+esc(E.MILESTONES[k].name)+(k==='firstMarket'?' · First market secured':'')+'</span>').join(''):deskMilestones(v);
+ const actions=expanded&&!v.gameOver?'<div class="bw-report-actions"><button type="button" class="btn" data-bw-report="statements">Review income &amp; costs</button><button type="button" class="btn" data-bw-report="position">Check cash &amp; capital</button></div>':'';
+ return '<div class="desk-results"><b class="bw-headline">'+(expanded?headline:deskLead(v))+'</b> '+medals+(expanded?executiveStory(v,r):'')+actions+(change?'<p><strong>'+esc(change)+'</strong></p>':'')+
   '<p>'+(upkeep?'Operations before office maintenance '+overviewDollars(r.profit+upkeep)+' · maintenance '+overviewDollars(-upkeep)+' · ':'')+'Operating '+(r.profit<0?'loss ':'profit ')+overviewDollars(Math.abs(r.profit))+'.</p>'+
   (r.principalRepaid>0?'<p>Borrowers returned '+overviewDollars(r.principalRepaid)+' of principal to cash. This repays loans without increasing profit.</p>':'')+
   (r.depositRunoff>0?'<p>Deposit runoff was '+overviewDollars(r.depositRunoff)+'. Review rates and customer retention in Banking.</p>':'')+'</div>';
@@ -33265,16 +33400,18 @@ function deskBrief(v,review){
  const r=v.rival,profile=r.doctrineProfile||{},strategy=r.doctrine?.key||Object.keys(profile).sort((a,b)=>profile[b]-profile[a])[0];
  const styles={community:'Community banking',commercial:'Commercial growth',digital:'Digital banking',efficiency:'Operating efficiency',people:'Staff development'};
  const diff=r.stats?.deposits-v.me.stats.deposits;
+ const director=['Mae Park','Eli Ross','Tara Cole','Marc Chen','Jo Lewis'][Object.keys(styles).indexOf(strategy)];
+ const rivalLabel=v.mode==='ai'&&director?director+' · '+r.name:r.name;
  const rival=Number.isFinite(diff)&&diff!==0?(diff>0?'Rival ahead by ':'You lead by ')+money(Math.abs(diff))+' in deposits.':'Deposits are level.';
  const regular=v.me.operatingReport;
  const report=regular?.cycle===v.cycle-1?regular:null;
  const focus=v.territories[draft.focus];
  const mission=report?.profit<0?['Inspect operating costs','reports','statements']:report?.depositRunoff>0?['Review deposit pricing','banking','deposits']:['Compare office sites','markets','overview'];
  const intro=v.cycle===1?'Choose a response, explore a market and review your plan. Only required choices block Ready.':report?.profit<0?'Inspect your operating loss before expanding.':report?.depositRunoff>0?'Review why deposits left before changing your rates.':'Check the network for markets where your rival has an advantage.';
- return '<div class="desk-brief"><div><span class="desk-label">Growth opportunities</span><h2>'+esc(focus?.name||'Select a market')+'</h2><p>Compare local influence, customer demand and the cost of an office.</p>'+deskCommand('Explore markets','markets','overview',{market:draft.focus})+'</div>'+
- '<div class="desk-rival">'+executivePortrait(14+Math.max(0,Object.keys(styles).indexOf(strategy)))+'<span class="desk-label">Rival · '+esc(styles[strategy]||'Banking strategy')+'</span><h2>'+deskLead(v)+'</h2><p>'+esc(rival)+' '+esc(r.doctrine?.desc||'')+'</p>'+deskCommand('Rival intelligence','reports','intelligence')+'</div>'+
+ return '<div class="desk-brief"><div><span class="desk-label">Market focus</span><h2>'+esc(focus?.name||'Select a market')+'</h2><p>Compare local influence, customer demand and the cost of an office.</p>'+deskCommand('Explore markets','markets','overview',{market:draft.focus})+'</div>'+
+ '<div class="desk-rival">'+executivePortrait(14+Math.max(0,Object.keys(styles).indexOf(strategy)))+'<span class="desk-label">'+esc(rivalLabel)+' · '+esc(styles[strategy]||'Banking strategy')+'</span><h2>'+deskLead(v)+'</h2><p>'+esc(rival)+' '+esc(r.doctrine?.desc||'')+'</p>'+executiveTrend(interfaceScoreHistory(v).map(t=>({cycle:t.cycle,value:t.rivalScore})),'Rival enterprise value',n=>n.toFixed(1))+deskCommand('Rival intelligence','reports','intelligence')+'</div>'+
  (deskPreferences.advice?'<div><span class="desk-label">Executive advisor</span><p>'+esc(deskProfitChange(v,report)||intro)+'</p>'+deskCommand(...mission)+'</div>':'')+'</div>'+
- '<div class="desk-wire"><b>Market news</b> '+esc(v.economy.name)+' · '+Number(v.economy.rate).toFixed(2)+'% benchmark'+(report?' · '+money(report.depositGrowth||0)+' deposit growth · '+money(report.loanGrowth||0)+' loan growth':' · '+esc(v.event.name))+' '+deskMilestones(v)+'</div>';
+ deskMilestones(v);
 }
 function deskBindNavigation(root,token){
  for(const button of root.querySelectorAll?.('[data-desk-go]')||[])button.onclick=()=>{
@@ -33287,10 +33424,12 @@ function deskBindNavigation(root,token){
 function deskDistrict(v,key){
  const p=v.me,offices=(p.facilityNetwork?.offices||[]).filter(o=>o.market===key&&o.closedCycle===null);
  const maturity=E.FacilityLifecycle?.RULES?.rampMonths||4;
- let missing=0,developing=0,shortOffice=null;
+ let missing=0,developing=0,shortOffice=null,scale=0,building=false;
  for(const office of offices){
   const before=missing,record=p.facilityLifecycle?.records[office.id];
   if(record?.rampMonths<maturity)developing++;
+  scale=Math.max(scale,({atm:1,digital:2,retail:2,commercial:3,wealth:3,financialCenter:4,regionalHub:5})[office.model]||2);
+  if(record?.renovation||office.conversion)building=true;
   const required=p.facilityExtensions?E.facilityExtensionStaffReference(p,office):E.FacilityLifecycle?.CATALOG[office.model]?.staffQuarters;
   const assigned=draft.facilityLifecyclePolicy?.offices?.[office.id]?.staffQuarters||record?.staffQuarters;
   if(required&&assigned)for(const [role,n] of Object.entries(required))missing+=Math.max(0,n-(assigned[role]||0));
@@ -33299,7 +33438,7 @@ function deskDistrict(v,key){
  const contribution=p.marketReport?.rows?.[key]?.contribution;
  const relation=p.customerRelationships?.markets?.[key];
  const clients=p.marketBook?.markets?.[key]?.customers;
- return {count:offices.length,developing,missing,shortOffice,relation,clients,contribution};
+ return {count:offices.length,developing,missing,shortOffice,relation,clients,contribution,building,floors:Math.min(5,scale+Math.max(0,offices.length-1)+Number(offices.length>developing))};
 }
 const deskLayers={influence:'Influence',earnings:'Contribution',staff:'Staffing gaps',customers:'Customers'};
 function deskMarketMetric(v,key){
@@ -33321,7 +33460,7 @@ function deskMarkets(v,state){
  return scored.sort((a,b)=>b.score-a.score).map(({key,t})=>[key,t]);
 }
 function deskMapBar(v,state){
- const notes={influence:'Share of local influence',earnings:'Latest contribution before shared costs',staff:'Planned time below full capacity, in employee-months',customers:'Household customers on your books'};
+ const notes={influence:'Share of local influence',earnings:'Latest contribution before shared costs',staff:'Planned time below full capacity, in staff-months',customers:'Household customers on your books'};
  return '<div class="desk-map-tools"><button class="btn" type="button" data-desk-map="map" aria-pressed="'+!state.list+'">Map</button><button type="button" class="btn" data-desk-map="list" aria-pressed="'+!!state.list+'">List</button><select id="deskLayer" aria-label="Market measure">'+
  Object.entries(deskLayers).map(([k,label])=>'<option value="'+k+'" '+(k===state.layer?'selected':'')+'>'+label+'</option>').join('')+'</select></div><p class="desk-sub">'+notes[state.layer||'influence']+(state.list?' · Highest first':'')+' · Focus <b>'+esc(v.territories[draft.focus]?.name||'—')+'</b></p>';
 }
@@ -33343,8 +33482,8 @@ function deskMarketPulse(v,key){
  const scores=Object.entries(d.relation||{}).filter(([id,n])=>Object.hasOwn(segments,id)&&Number.isFinite(n)).sort((a,b)=>a[1]-b[1]);
  const income=Number.isFinite(d.contribution)?'Latest contribution before shared costs <b>'+overviewDollars(d.contribution)+'</b>':'Contribution appears after settlement';
  const quality=scores.map(([id,n])=>segments[id]+' '+Math.round(n)).join(' · ');
- return (d.shortOffice?interfaceMarketsLink('Review '+v.territories[key].name+' staffing','staff',{market:key,office:d.shortOffice},employeeMonthsShort(d.missing)+' staff-months short across this market'):'')+
- '<div class="desk-pulse">'+income+'<p>'+(!d.count?'No active offices':(d.developing?d.developing+' building their customer base':'Established network')+' · '+(d.missing?employeeMonthsShort(d.missing)+' employee-months below full staffing':'Full planned staffing'))+'</p>'+
+ return executiveConstruction(v,key)+(d.shortOffice?interfaceMarketsLink('Review '+v.territories[key].name+' staffing','staff',{market:key,office:d.shortOffice},employeeMonthsShort(d.missing)+' staff-months short at local offices · separate from shared work'):'')+
+ '<div class="desk-pulse">'+income+'<p>'+(!d.count?'No active offices':(d.developing?d.developing+' building their customer base':'Established network')+' · '+(d.missing?employeeMonthsShort(d.missing)+' staff-months below full staffing':'Full planned staffing'))+'</p>'+
  (scores.length?'<b>Relationship scores</b><p>'+esc(quality)+'</p>'+deskCommand('Review customer offers','banking','deposits',{objectId:'offers',mode:'relationships'}):'')+'</div>';
 }
 function deskBuildStrip(v,key,market,terms,rating){
@@ -33357,7 +33496,7 @@ function deskBuildStrip(v,key,market,terms,rating){
 function deskBuilding(v,key){
  const d=deskDistrict(v,key);
  if(!d.count)return '';
- const floors=Math.min(5,1+(d.count-d.developing)*2+d.developing);
+ const floors=d.floors;
  return '<svg class="desk-building" viewBox="0 0 40 44" aria-hidden="true"><path d="M2 38l16 -8 20 8 -16 6Z" fill="#193d5055"/><g transform="translate(0 '+(5-floors)*5+')"><path d="M6 9l16 -7 12 6 -16 7Z" fill="#ffc765"/><path d="M6 9l12 6v'+(floors*5)+'l-12 -6Z" fill="#285772"/><path d="M18 15l16 -7v'+(floors*5)+'l-16 7Z" fill="#197666"/>'+Array.from({length:floors},(_,i)=>'<path d="M8 '+(13+i*5)+'l8 4m5 -1l10 -4" stroke="#ffe6a2" stroke-width="2"/>').join('')+'</g></svg>';
 }
 
@@ -33382,9 +33521,11 @@ function deskCandidates(v,role,form){
   const candidate=executiveInternal(role,id),c=v.me.contracts?.[role];
   const renew=active?.profile===id&&c?.loyalty<=40&&c.raises<3;
   const preferred=executiveDesk(v)?.successors[role]===id;
-  return option(id,executivePortrait(candidate.portrait)+'<b>'+esc(candidate.name)+'</b><span>'+esc(d.name)+'</span><strong>'+overviewDollars(executiveSalary(v,role,id,true))+'/month</strong><small>'+(renew?'Match rival offer':active?.profile===id?'Current leader':(preferred?'Preferred · ':'')+overviewDollars(d.appointment)+' appointment')+'</small><small>Base training limit · +'+d.gains[role]+'</small><p>'+esc(d.description)+'</p>',(!staff||!assigned)&&!renew);
+  const advantage=id==='mentor'?'Fastest training':id==='delivery'?'Lowest salary':'Strong credit and risk training';
+  const caution=id==='mentor'?'Highest salary and fee':id==='delivery'?'Slower credit and risk training':'Slower service and business training';
+  return option(id,executivePortrait(candidate.portrait)+'<b>'+esc(candidate.name)+'</b><span>'+esc(d.name)+'</span><strong>'+overviewDollars(executiveSalary(v,role,id,true))+'/month</strong><small>'+(renew?'Match rival offer':active?.profile===id?'Current leader':(preferred?'Preferred · ':'')+overviewDollars(d.appointment)+' appointment')+'</small><small>Training limit +'+d.gains[role]+'</small><span class="bw-pro">+ '+advantage+'</span><span class="bw-con">− '+caution+'</span>',(!staff||!assigned)&&!renew);
  }).join('');
- return '<section class="desk-candidates"><h3>Monthly leader instruction</h3>'+
+ return '<section class="desk-candidates" aria-label="Compare candidates">'+
  (steps?'<div class="desk-qualify">You need an existing specialist and an assigned employee in this role. '+steps+'</div>':'')+
  '<div class="desk-people" role="group" aria-label="Compare candidates">'+people+'</div>'+
  option('null',active?(v.me.contracts?.[role]?.loyalty<=40&&v.me.contracts[role].raises<3?'Decline · leave at month end':'Keep current leader'):'Leave vacant')+(active?option('none','Remove current leader'):'')+'</section>';
@@ -33409,8 +33550,8 @@ function deskGoal(v,goal,path,monthly){
  return '<div class="desk-goal"><label>Research goal <select id="deskTarget"><option value="">Choose an outcome</option>'+
  Object.entries(rules.families).map(([f,d])=>'<optgroup label="'+esc(d.name)+'">'+Object.entries(rules.nodes).filter(([,n])=>n.family===f).map(([k,n])=>
  '<option value="'+esc(k)+'" '+(k===goal?'selected':'')+'>'+esc(n.name+' · '+n.text)+'</option>').join('')+'</optgroup>').join('')+'</select></label>'+
- (path?.keys.length?'<label>Monthly estimate <select id="deskPace">'+[rules.cap,rules.cap/2,rules.cap/4].map(n=>'<option value="'+n+'" '+(monthly===n?'selected':'')+'>'+overviewDollars(n)+'/month</option>').join('')+'</select></label>':'')+
- (path?'<div role="status">'+(path.keys.length?'<b>'+overviewDollars(path.total)+' remaining · '+path.months+' funding months</b><p>'+path.keys.map(k=>esc(rules.nodes[k].name)).join(' → ')+'</p><small>Lowest remaining cost route. This estimate assumes available cash and excludes unsubmitted orders. Benefits start in the following month.</small>':'Already learned.')+'</div>':'')+'</div>';
+ (path?.keys.length?'<label>Funding pace <select id="deskPace">'+[rules.cap,rules.cap/2,rules.cap/4].map(n=>'<option value="'+n+'" '+(monthly===n?'selected':'')+'>'+overviewDollars(n)+'/month</option>').join('')+'</select></label>':'')+
+ (path?'<div role="status">'+(path.keys.length?'<b>'+overviewDollars(path.total)+' remaining · '+path.months+' funding months</b><p>'+path.keys.map((k,i)=>'<span class="bw-step">'+(i+1)+' · '+esc(rules.nodes[k].name)+' ('+overviewDollars(Math.max(0,rules.nodes[k].cost-v.me.researchTree.nodes[k].funded))+')</span>').join(' → ')+'</p><small>Lowest remaining cost route. This estimate assumes available cash and excludes unsubmitted orders. Benefits start in the following month.</small>':'Already learned.')+'</div>':'')+'</div>';
 }
 // Desktop decision summaries use the current owner's plan and the same quotes as settlement.
 function executiveBaseline(v){
@@ -33450,40 +33591,45 @@ function executiveWarning(item){
  if(!c?.gaps.length)return null;
  return '<b>'+esc(c.summary)+'</b><details><summary>Review gaps</summary>'+c.gaps.map(r=>deskCommand(r.name+' · '+employeeMonthsShort(r.gap)+' short','people','coverage',{functionId:r.id})).join('')+'</details>';
 }
-function executiveTeam(v){
+function executiveTeam(v,preview={}){
  const c=executiveCoverage(v);if(!c)return '';
  const p=v.me;
  const action=(label,view,role)=>ipsRouteButton(label,'people',view,{role}).replace('<button ','<button aria-label="'+esc(label+' · '+v.roles[role].name)+'" ');
- return '<section class="ex-team"><div class="ex-line"><h2>Departments</h2>'+ipsRouteButton(c.summary,'people','coverage',{functionId:'overview'})+'</div>'+
- '<table><thead><tr><th>Department</th><th>Assigned</th><th>Free time</th><th>Shared work</th><th>Leader</th><th>Manage</th></tr></thead><tbody>'+
+ return executiveStaffPanel(v,c,preview)+'<section class="ex-team"><div class="ex-line"><h2>Departments</h2>'+ipsRouteButton('Review all work','people','coverage',{functionId:'overview'})+'</div>'+
+ '<table><thead><tr><th>Department</th><th>Assigned</th><th>Pool (staff-months)</th><th>Leader</th><th>Manage</th></tr></thead><tbody>'+
  Object.entries(v.roles).map(([role,d])=>{
-  const head=p.departmentOffice?.leaders[role],gaps=c.gaps.filter(r=>E.DepartmentFunctions.FUNCTIONS[r.id].roles.includes(role));
+  const head=p.departmentOffice?.leaders[role];
   const who=head?executiveInternal(role,head.profile):null;
-  return '<tr><th>'+esc(d.name)+'</th><td>'+draft.allocation[role]+' people</td><td>'+employeeMonths(c.quote.remainingPools[role]||0)+' mo</td><td>'+
-  (gaps.length?ipsRouteButton('Review '+gaps.length+' gap'+(gaps.length===1?'':'s'),'people','coverage',{functionId:gaps[0].id}):'Covered')+'</td><td>'+
+  return '<tr><th>'+esc(d.name)+'</th><td>'+draft.allocation[role]+(draft.allocation[role]===1?' person':' people')+'</td><td>'+employeeMonths(c.quote.remainingPools[role]||0)+'</td><td>'+
   (who?executivePortrait(who.portrait):'')+action(who?.name||'Vacant','leadership',role)+'</td><td>'+
   action('Assign','staff',role)+action('Hire','recruitment',role)+action('Train','training',role)+'</td></tr>';
- }).join('')+'</tbody></table><p>Free time is measured in staff-months. More than one role can cover the same gap. Count shared work only once.</p></section>';
+ }).join('')+'</tbody></table><p>Pool includes time shared with local offices and sales. Review all work for the full breakdown.</p></section>';
 }
 function executiveBrief(v,review,urgent,attention){
- const c=executiveCoverage(v),primary=review.blockers.findIndex(x=>x.id!=='decision');
- const required=primary>=0?'<button class="btn" data-interface-issue="blockers:'+primary+'">'+esc(deskIssueTitle(review.blockers[primary]))+'</button>':'';
+ const c=executiveCoverage(v);
  const pending=interfaceDecisionForm(v).dirty;
  const decision=!draft.decision||pending?interfaceDecisionMarkup(v):
  '<section class="interface-card ex-resolved"><span class="desk-label">In plan · executive decision</span><h2>'+esc(v.event.name)+'</h2><p>'+esc(v.event[draft.decision])+'</p>'+deskCommand('Edit response','month','decision')+' <button class="btn primary" data-month-review>Review plan</button></section>';
  const issue=urgent[0]||attention[0],watch=issue?'<button class="btn" data-interface-issue="'+(urgent.length?'urgent':'attention')+':0">'+esc(issue.title)+'</button>':'';
- const gap=c?.gaps.length?deskCommand(c.summary,'people','coverage',{functionId:'overview'}):'';
- return '<div class="ex-brief">'+decision+'<aside class="interface-card"><div class="ex-line"><h2>Needs attention</h2><span class="desk-label">'+review.blockers.length+' required</span></div>'+
- required+(urgent.length?watch:'')+executiveAlerts(v)+gap+executiveReminder(v)+(!urgent.length&&!gap?watch:'')+'<p class="small">Focus · '+esc(v.territories[draft.focus]?.name||'Choose a market')+'</p>'+
- '<button type="button" class="interface-text-button" data-month-review>All warnings & commitments →</button></aside></div>';
+ const gap=c?.gaps.length?deskCommand(c.summary,'people','departments'):'';
+ const pendingIssues=review.blockers.map((x,i)=>x.id==='decision'?'':'<button class="btn" data-interface-issue="blockers:'+i+'">'+esc(deskIssueTitle(x))+'</button>').join('');
+ const next=executiveMonth(v).shifts?.find(row=>row.value<0);
+ return '<div class="ex-brief">'+decision+'<aside class="interface-card">'+
+  (pendingIssues?'<div class="bw-required">Required before Ready</div>'+pendingIssues:'')+
+  '<div class="bw-recommend">Recommended · optional</div>'+
+  urgent.map((x,i)=>'<button class="btn" data-interface-issue="urgent:'+i+'">'+esc(x.title)+'</button>').join('')+executiveAlerts(v)+gap+(gap?'<small>Uncovered work can slow service. Review available staff first.</small>':!urgent.length?watch:'')+
+  (!gap&&!issue?'<small>No urgent staffing or risk warnings.</small>':'')+
+  '<div class="bw-opportunity">Opportunities</div>'+executiveReminder(v)+
+  deskCommand(next?'Investigate '+next.name+' · '+next.value+' pp':'Explore '+(v.territories[draft.focus]?.name||'markets'),'markets','overview',{market:next?.k||draft.focus})+
+  '<button type="button" class="interface-text-button" data-month-review>All warnings & commitments →</button></aside></div>';
 }
 function executiveHighlights(v){
  const r=v.me.operatingReport,done=r?.cycle===v.cycle-1,trend=k=>done&&Number.isFinite(r[k])?executiveDifference(r[k])+' last month':'Opening balance';
  return '<div class="interface-result-strip ex-trends">'+[
  ['Operating profit',done?overviewDollars(r.profit):'—',done?'Month '+r.cycle:'First month in progress'],
  ['Deposits',money(v.me.stats.deposits),trend('depositGrowth')],['Loans',money(v.me.stats.loans),trend('loanGrowth')],
- ['Capital',v.me.capitalRatio?.toFixed(1)+'%',v.me.capitalTier?.name||'Current tier']
- ].map(([name,amount,note])=>'<article><span>'+name+'</span><strong>'+esc(amount)+'</strong><small>'+esc(note)+'</small></article>').join('')+'</div>';
+ ['Enterprise value',v.me.score.toFixed(1),deskLead(v)]
+ ].map(([name,amount,note],i)=>'<article><span>'+name+'</span><strong>'+esc(amount)+'</strong><small>'+esc(note)+'</small>'+executiveTrend((v.trend||[]).map(t=>({cycle:t.cycle,value:t[['meProfit','meDeposits','meLoans','meScore'][i]]})),i===3?'Enterprise value':name,i===3?x=>x.toFixed(1):overviewDollars)+'</article>').join('')+'</div>';
 }
 
 // Standard rooms and Core servers use different protocols. Only the host edits a roster.
@@ -33501,7 +33647,7 @@ function executiveSetup(panel){
  $('#exHelp').onclick=()=>$('#exGuide').showModal();
  function sync(){
   count.value=panel.open?banks.value:'2';
-  $('#exRules').textContent=panel.open?'Core · 12 or 24 markets. Expanded supports two banks in standard setup.':'Core · 4–24 markets. Expanded · 6 markets, two banks.';
+  $('#exRules').textContent=panel.open?'Core · 12 or 24 markets. Expanded supports two banks in standard setup.':'Core · 4–12 markets here, 24 in advanced setup. Expanded · 6 markets, two banks.';
   map.hidden=panel.open;
  }
  panel.addEventListener('toggle',sync);
@@ -33580,10 +33726,10 @@ function executiveNewDraft(v){
 }
 function executiveQueue(v){
  const desk=executiveDesk(v);if(!desk||!desk.queue.length&&!desk.note)return '';
- return '<div class="ex-queue"><b>Research queue · '+(desk.auto?'draft next month':'reminders only')+'</b>'+
+ return '<div class="ex-queue"><b>Next month · '+(desk.auto?'automatic draft':'reminders only')+'</b>'+
  desk.queue.map(({goal,pace},i)=>'<div>'+ipsRouteButton((i+1)+' · '+v.researchTreeRules.nodes[goal].name+' · '+overviewDollars(pace),'strategy','research',{goal,pace,node:deskResearchPath(v,goal,pace).keys[0]||goal})+
  '<button type="button" class="btn" data-ex-remove="'+i+'" aria-label="Remove '+esc(v.researchTreeRules.nodes[goal].name)+' from queue">Remove</button></div>').join('')+
- (desk.queue.length?'<button class="btn" type="button" id="exAuto">'+(desk.auto?'Pause recurring drafts':'Auto-draft first goal from next month')+'</button><small> Up to the selected pace, one order per month. Review or remove before Ready. Pausing leaves this month unchanged. Saved on this device.</small>':'')+
+ (desk.queue.length?'<button class="btn" type="button" id="exAuto">'+(desk.auto?'Pause recurring drafts':'Draft up to '+overviewDollars(desk.queue[0].pace)+' next month')+'</button><small> Up to the selected pace, one order per month. Review or remove before Ready. Pausing leaves this month unchanged. Saved on this device.</small>':'')+
  '<p role="status">'+esc(desk.note)+'</p></div>';
 }
 function executiveGoalActions(v,goal,pace){
@@ -33591,9 +33737,9 @@ function executiveGoalActions(v,goal,pace){
  let action='';
  if(goal){
   const q=executiveFunding(v,goal,pace);
-  action='<div class="ex-fund"><b>'+esc(v.researchTreeRules.nodes[goal].name)+'</b> · '+esc(v.researchTreeRules.nodes[goal].text)+'<div>'+
-  (q.amount?'<button type="button" class="btn primary" id="exFund">Add '+overviewDollars(q.amount)+' to '+esc(q.name)+' this month</button>':esc(q.reason))+
-  (desk&&q.node?'<button type="button" class="btn" id="exQueue">'+(desk.queue.some(x=>x.goal===goal)?'Update pace':'Queue reminder')+'</button>':'')+'</div><span id="exFundingNotice" role="status"></span></div>';
+  action='<div class="ex-fund"><span class="desk-label">This month · Goal </span><b>'+esc(v.researchTreeRules.nodes[goal].name)+'</b> · '+esc(v.researchTreeRules.nodes[goal].text)+'<div>'+
+  (q.amount?'<button type="button" class="btn primary" id="exFund">Fund '+overviewDollars(q.amount)+' toward '+esc(q.name)+' this month</button>':esc(q.reason))+
+  (desk&&q.node?'<button type="button" class="btn" id="exQueue">'+(desk.queue.some(x=>x.goal===goal)?'Update pace':'Queue for next month')+'</button>':'')+'</div><span id="exFundingNotice" role="status"></span></div>';
  }
  return action+executiveQueue(v);
 }
@@ -33650,14 +33796,14 @@ function executiveLeader(v,role){
   html='<div class="ex-contract"><b>'+esc(executiveInternal(role,leader.profile).name)+' · '+overviewDollars(executiveSalary(v,role,leader.profile))+'/month</b>'+
    '<p>'+leader.classes+' classes · '+leader.experience+' teaching XP · +'+gain+' training limit'+(gain<8?' · '+(40-leader.experience%40)+' XP to next level':' · Maximum level')+'</p>'+
    (c?'<progress max="100" value="'+c.loyalty+'" aria-label="Loyalty"></progress> Loyalty '+c.loyalty+'/100 · '+c.raises+' of 3 raises'+
-   (c.raises===3?'<p>Long-term contract secured.</p>':c.loyalty<=40?'<p class="warn"><b>Rival offer</b> · Match at '+overviewDollars(executiveSalary(v,role,leader.profile,true))+'/month by selecting the current leader below and adding the order. Otherwise they leave after this month. A replacement costs appointment and severance.</p>':
+   (c.raises===3?'<p>Long-term contract secured.</p>':c.loyalty<=40?'<p class="warn"><b>Rival offer</b> · Match at '+overviewDollars(executiveSalary(v,role,leader.profile,true))+'/month by selecting the current leader above and adding the order. Otherwise they leave after this month. A replacement costs appointment and severance.</p>':
    '<p>At 40 or below a rival makes an offer. A paid class adds 6 loyalty, idle months cost 5 and unpaid wages cost 22.</p>'):'')+
    ipsRouteButton('Schedule training','people','training',{role})+ipsRouteButton('Delegation limits','people','leadership',{role:'limits'})+'</div>';
  }else if(prior?.event==='departed')html='<p class="notice">'+esc(executiveInternal(role,prior.profile).name)+' left for a rival after month '+prior.cycle+'.</p>';
  if(desk&&p.contracts){
   html+='<div class="ex-line ex-succession"><label>Preferred successor <select id="exSuccessor"><option value="">Choose when vacant</option>'+
    Object.keys(E.DEPARTMENT_LEADERS).map(k=>'<option value="'+k+'" '+(desk.successors[role]===k?'selected':'')+'>'+esc(executiveInternal(role,k).name)+' · '+overviewDollars(E.DEPARTMENT_LEADERS[k].appointment)+' upfront</option>').join('')+
-   '</select></label><small>Saved on this device. When vacant, use the candidate below to review and appoint.</small></div>';
+   '</select></label><small>Preference saved on this device. Choose a portrait above to plan an appointment.</small></div>';
  }
  return html;
 }
@@ -33688,9 +33834,10 @@ function executiveDistrict(v,key,t){
  }
  const landmark=key==='industrial'?'<path d="M-39 -23v-33m18 26v-40" stroke="#82452a" stroke-width="12"/>':
  key==='university'||key==='county_seat'?'<path d="M-40 -29L0 -67 40 -29Z" fill="'+ink+'"/><path d="M-26 -25v20m17 -20v20m18 -20v20m17 -20v20" stroke="#fff4d6" stroke-width="9"/>':'';
- const crane=v.me.projects.some(p=>p.target===key&&v.projects[p.key]?.kind==='branch')?'<g stroke="#9a5710" stroke-width="6" fill="none"><path d="M64 0v-83m-56 17h79L64 -82 8 -66"/><path class="ex-hook" d="M21 -66v24h6"/></g>':'';
+ const growth=d.floors;
+ const crane=d.building||v.me.projects.some(p=>p.target===key&&v.projects[p.key]?.kind==='branch')?'<g stroke="#9a5710" stroke-width="6" fill="none"><path d="M64 0v-83m-56 17h79L64 -82 8 -66"/><path class="ex-hook" d="M21 -66v24h6"/></g>':'';
  return '<g transform="translate('+x*10+' '+(y*6.5-25)+')" opacity="'+(t.unlocked?1:.5)+'"><path d="M-92 0L0 -41 92 0 0 43Z" fill="#799c87" stroke="#fbefcf" stroke-width="5"/>'+
-  tower(-41,-4,key==='downtown'?70:32,18,ink)+tower(35,-6,d.count?46:24,22,ink)+tower(0,1,landmark?26:key==='downtown'?85:34,28,ink)+landmark+
+  tower(-41,-4,key==='downtown'?70:32,18,ink)+tower(35,-6,d.count?34+growth*9:24,22,d.count?'#b37114':ink)+tower(0,1,landmark?26:key==='downtown'?85:34,28,ink)+landmark+
   [-67,65,-45].map((dx,i)=>'<g transform="translate('+dx+' '+(i*4)+')"><path d="M0 0v-18" stroke="#654537" stroke-width="4"/><circle r="11" cy="-19" fill="#1a684f"/><circle r="7" cy="-23" cx="-3" fill="#71ad73"/></g>').join('')+crane+'</g>';
 }
 function executiveOfficeFinance(v,o){
@@ -33734,7 +33881,7 @@ function executiveTrack(v){
    const from=s.previous.market[k];return Number.isFinite(from)?[{k,name:t.name,value:Math.round((t.shares[0]-from)*10)/10}]:[];
   }).sort((a,b)=>Math.abs(b.value)-Math.abs(a.value));
  }
- if(!v.gameOver&&s.opening?.cycle!==v.cycle)s.opening={cycle:v.cycle,market:Object.fromEntries(Object.entries(v.territories).map(([k,t])=>[k,t.shares[0]])),
+ if(!v.gameOver&&s.opening?.cycle!==v.cycle)s.opening={cycle:v.cycle,awards:[...(v.me.achievements||[])],market:Object.fromEntries(Object.entries(v.territories).map(([k,t])=>[k,t.shares[0]])),
   score:v.me.score,rivalScore:v.rival?.score,cash:v.me.stats.cash,deposits:v.me.stats.deposits,loans:v.me.stats.loans,ratio:v.me.capitalRatio,tier:v.me.capitalTier,event:v.event};
 }
 function executiveShift(v,key){
@@ -33776,12 +33923,22 @@ function executiveInspect(v){
  const button=$('#exInspect');if(!button)return;
  button.hidden=true;
  if(v.gameOver||!expandedInterfaceEnabled(v))return;
- const change=executiveMonth(v).shifts?.[0];if(!change)return;
- button.hidden=false;button.textContent='Inspect '+change.name;
- button.onclick=()=>{
-  $('#resolutionContinue').click();
-  openInterfaceWorkspace('markets','overview',{market:change.k});
- };
+ const s=executiveMonth(v);
+ const change=s.close===v.cycle-1?s.shifts.find(x=>x.value<0)||s.shifts[0]:null;
+ if(change){
+  button.hidden=false;button.textContent='Inspect '+change.name;
+  button.onclick=()=>{
+   $('#resolutionContinue').click();
+   openInterfaceWorkspace('markets','overview',{market:change.k});
+  };
+ }
+ executiveCelebrate(v);
+ for(const action of $('#resolutionSummary')?.querySelectorAll?.('[data-bw-report]')||[]){
+  action.onclick=()=>{
+   $('#resolutionContinue').click();
+   openInterfaceWorkspace('reports',action.dataset.bwReport);
+  };
+ }
 }
 
 function executiveCompareSites(v,market,catalog){
@@ -33804,6 +33961,168 @@ function executiveResourceOptions(v,role,rows,cost){
   ipsRouteButton('Vendor · '+overviewDollars(vendor)+' per 0.25 month','people','coverage',{functionId:short.id})+
   (E.planHires(draft)<E.hireLimit(v.me)?ipsRouteButton('Generalist · '+overviewDollars(cost)+' upfront · next month','people','recruitment',{role:'generalist'}):'<small>Hiring limit reached</small>')+
   '</div><small>Options for '+esc(short.name)+'. Vendor supply, payroll and staff availability apply.</small>';
+}
+
+// Optional lessons follow the live draft, so reversing a choice also resets its step.
+// The visit flags belong to the same owner and month as the interface forms.
+function executiveLesson(v,route){
+ if(v.gameOver||v.mode!=='ai'||v.cycle>3)return '';
+ const visited=interfaceState.visited??=new Set();
+ visited.add(route.workspace);
+ if(!deskPreferences.advice||interfaceState.lessonHidden)return '';
+ const decision=[!!draft.decision,'Choose a response','Compare the cash and risk on both cards. Add one response to your plan.','month','decision'];
+ const review=[false,'Review month','Check the plan, then choose Ready to settle the month. You can still remove changes.','review','plan'];
+ const lessons=[
+  [decision,[visited.has('banking'),'Try pricing','Test a deposit rate. Read the monthly cost, then add the change or discard the edit.','banking','deposits'],review],
+  [[visited.has('reports'),'Read earnings','Check last month’s income and costs. Principal repayments add cash without increasing profit.','reports','statements'],
+   [visited.has('people'),'Check staffing','Compare shared shortages and available time. You can review a suggestion without hiring.','people','departments'],decision,review],
+  [[visited.has('markets'),'Compare markets','Look for a contested market. Compare office costs before you commit.','markets','overview'],
+   [visited.has('strategy'),'Choose a research goal','Inspect an outcome and its prerequisites. You decide whether to spend this month.','strategy','research'],decision,review]
+ ];
+ const steps=lessons[v.cycle-1],i=steps.findIndex(step=>!step[0]),[,label,hint,workspace,view]=steps[i];
+ if(route.workspace==='review'||(route.workspace==='month'&&route.view!=='summary'))return '';
+ const home=route.workspace==='month';
+ return '<section class="bw-guide'+(home?'':' compact')+'" aria-label="Optional guide"><b>Guide · Month '+v.cycle+'/3</b>'+
+  (home?'<span>'+esc(hint)+'</span>':'')+deskCommand((home?'':'Next · ')+label,workspace,view,workspace==='banking'?{objectId:'essential'}:{})+
+  '<button type="button" class="interface-text-button" data-lesson-hide>Hide for month</button></section>';
+}
+function executiveTrend(rows,label,format){
+ const data=rows.filter(r=>Number.isFinite(r.value)&&Number.isInteger(r.cycle)).slice(-12);
+ if(data.length<2)return '';
+ const low=Math.min(...data.map(r=>r.value)),high=Math.max(...data.map(r=>r.value));
+ const points=data.map(({value},i)=>(4+172*i/(data.length-1))+','+(high===low?18:32-28*(value-low)/(high-low))).join(' ');
+ const description=data.map(r=>'Month '+r.cycle+' · '+format(r.value)).join(', ');
+ return '<svg viewBox="0 0 180 36" class="bw-trend" role="img" aria-label="'+esc(label+' · '+description)+'"><title>'+esc(description)+'</title><polyline fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" points="'+points+'"/></svg>';
+}
+function executivePress(v){
+ const report=v.me.operatingReport,prior=report?.cycle===v.cycle-1;
+ return '<section class="bw-press"><div><b>Regional Business Journal</b><span>Month '+v.cycle+' &nbsp; / &nbsp; Benchmark '+Number(v.economy.rate).toFixed(2)+'%</span></div><h2>'+esc(v.economy.name)+'</h2><p>'+esc(v.economy.text)+'</p>'+
+ (prior?'<p>Deposits '+executiveDifference(report.depositGrowth||0)+' · Loans '+executiveDifference(report.loanGrowth||0)+'</p>':'')+
+ '<button type="button" class="btn" data-month-treasury>Open Treasury →</button></section>';
+}
+
+// Reserve office assignments before offering any additional time. Re-quote the
+// complete draft on adoption, including office and sales constraints.
+function executiveStaffProposal(v,c){
+ const D=E.DepartmentFunctions,q=c.quote,mandate=E.defaultDepartmentFunctionsMandate(v.me);
+ if(!q.eligible)throw Error(q.reason||'Check current staffing first.');
+ if(draft.facilityLifecyclePolicy?.offices){
+  mandate.floorQuarters=Object.fromEntries(D.ROLES.map(k=>[k,0]));
+  for(const o of Object.values(draft.facilityLifecyclePolicy.offices)){
+   for(const [role,n] of Object.entries(o.staffQuarters||{})){
+    const pool=E.FacilityLifecycle.staffPoolRole(v.me,role);
+    if(D.ROLES.includes(pool))mandate.floorQuarters[pool]+=n;
+   }
+  }
+ }
+ mandate.maxAdditionalQuarters=D.RULES.maxQuarters;
+ mandate.maxVendorExpense=q.vendorExpense;
+ mandate.priorities.sort((a,b)=>D.FUNCTIONS[a].roles.length-D.FUNCTIONS[b].roles.length);
+ const proposed=D.propose(v.me,q.policy,q.context,mandate);
+ if(!proposed.eligible)throw Error(proposed.reasons[0]);
+ if(!proposed.changes.length)return null;
+ const {candidate}=departmentFunctionCandidate(v,draft,proposed.policy);
+ const budget=ipsQuoteBudget(v,candidate),after=executiveCoverage(v,candidate);
+ if(!after||!after.quote.eligible||after.quote.vendorExpense!==q.vendorExpense)throw Error('Check staffing and vendor limits.');
+ const block=monthlyPlanReview(v,candidate).blockers.find(x=>x.id!=='decision');
+ if(block)throw Error(block.title);
+ return {candidate,after,changes:proposed.changes,cost:budget.after.total-budget.before.total};
+}
+function executiveStaffPanel(v,c,preview){
+ if(!c.gaps.length)return '<p class="bw-clear" role="status">All shared work covered in the current plan.</p>';
+ let offer,reason='No spare compatible time. Review allocation or consider vendors.';
+ try{offer=executiveStaffProposal(v,c);}catch(error){reason=error.message;}
+ if(offer)preview.stamp=JSON.stringify(offer.candidate);
+ const rows=c.gaps.map(r=>{
+  const def=E.DepartmentFunctions.FUNCTIONS[r.id],left=offer?.after.rows.find(x=>x.id===r.id)?.gap??r.gap;
+  const assignments=offer?.changes.filter(x=>x.id===r.id).map(x=>v.roles[x.role].name+' +'+employeeMonths(x.quarters)).join(', ');
+  return '<div class="bw-job"><div><b>'+esc(r.name)+'</b><small>'+esc(def.roles.map(k=>v.roles[k].name).join(' or '))+'</small></div><div>'+
+    employeeMonthsShort(r.gap)+' short'+(offer?' → '+(left>.000001?employeeMonthsShort(left)+' short':'Covered'):'')+'<small>'+esc(assignments||'Vendor option · '+overviewDollars(def.vendorRate)+' per 0.25 month')+'</small></div>'+
+    ipsRouteButton('Adjust','people','coverage',{functionId:r.id})+'</div>';
+ }).join('');
+ const dirty=ipsScope(v).forms['bank-coverage']?.dirty||ipsScope(v).forms['coverage-proposal']?.dirty;
+ const note=dirty?'Finish or discard your work coverage edits first.':offer?'After · '+offer.after.summary+' · '+executiveDifference(offer.cost)+' change in commitments':reason;
+ return '<section class="bw-jobs"><div class="ex-line"><h2>Shared work · '+esc(c.summary)+'</h2>'+ipsRouteButton('Advanced allocation','people','coverage',{functionId:'suggest'})+'</div>'+
+ '<p>One staff-month is one person working all month. The preview uses spare time, protects office assignments and buys no new vendor work.</p>'+
+ rows+'<div class="ex-line"><strong id="bwStaffNote" role="status">'+esc(note)+'</strong>'+
+ (offer&&!dirty?'<button class="btn primary" type="button" id="bwStaffApply">Apply recommended staffing</button>':'')+'</div></section>';
+}
+function executiveBindStaff(body,token,preview){
+ const apply=body.querySelector?.('#bwStaffApply');
+ if(!apply)return;
+ apply.disabled=!ipsCurrent(token);
+ apply.onclick=()=>{
+  if(!ipsCurrent(token))return;
+  const now=currentView();
+  try{
+   const next=executiveStaffProposal(now,executiveCoverage(now));
+   if(!next||JSON.stringify(next.candidate)!==preview.stamp)throw Error('Plan changed. Reopen Departments for a fresh preview.');
+   draft=next.candidate;
+   renderReady(now);
+   const status=$('#bwStaffNote')||$('.bw-clear');
+   if(status)status.textContent='Staffing added to your plan. '+status.textContent;
+   if(status){status.setAttribute('tabindex','-1');status.focus();}
+  }catch(error){$('#bwStaffNote').textContent=error.message;}
+ };
+}
+
+// Compare only observations captured for this owner at the start of this month.
+// Cash and earnings have different books. Do not attribute all movement to an order.
+function executiveStory(v,r){
+ if(!expandedInterfaceEnabled(v))return '';
+ const s=executiveMonth(v),prior=s.previous;
+ const costs=[['Operating expenses',r.expense],['Funding costs',r.fundingCost],['Credit losses',r.chargeoff],['Invoice losses',r.corporateInvoiceLoss]]
+  .filter(([,n])=>Number.isFinite(n)&&n>0).sort((a,b)=>b[1]-a[1]);
+ const largest=costs[0];
+ const revenue=[r.depositIncome,r.loanIncome,r.commercialIncome,r.otherIncome];
+ const income=revenue.reduce((sum,n)=>sum+n,0);
+ const total=costs.reduce((sum,[,n])=>sum+n,0);
+ const adjustment=r.profit-income+total;
+ const breakdown=revenue.every(Number.isFinite)&&Number.isFinite(total)?'Income '+overviewDollars(income)+' · Costs and losses '+overviewDollars(total)+(adjustment?' · '+(Math.abs(adjustment)<=2?'Rounding ':'Net adjustments ')+executiveDifference(adjustment):'')+'. ':'';
+ let text=largest?'<p>'+breakdown+'Largest cost category · '+largest[0]+' '+overviewDollars(largest[1])+'</p>':'';
+ if(prior?.cycle!==r.cycle||s.close!==r.cycle)return text;
+ const cash=v.me.stats.cash-prior.cash,deposits=v.me.stats.deposits-prior.deposits;
+ if(Number.isFinite(cash))text+='<p><b>Cash '+executiveDifference(cash)+'.</b> '+(deposits?'Deposits '+executiveDifference(deposits)+'. ':'')+'Customer deposits and principal repayments move cash without generating profit.</p>';
+ const moves=s.shifts.filter(x=>x.value!==0);
+ const best=moves.find(x=>x.value>0),worst=moves.find(x=>x.value<0);
+ const highlights=[best,worst].filter(Boolean).map(x=>esc(x.name)+' '+(x.value>0?'+':'')+x.value+' pp');
+ if(highlights.length)text+='<p>Market influence · '+highlights.join(' &nbsp; / &nbsp; ')+'</p>';
+ return text;
+}
+function executiveNewAwards(v){
+ const s=executiveMonth(v);
+ if(!s.previous?.awards||s.close!==(v.gameOver?v.cycle:v.cycle-1))return [];
+ return (v.me.achievements||[]).filter(id=>!s.previous.awards.includes(id)&&E.MILESTONES?.[id]);
+}
+let executiveAudio;
+function executiveEnableSound(){
+ if(executiveAudio?.state==='running'||!deskPreferences.sound||typeof AudioContext==='undefined')return;
+ try{executiveAudio??=new AudioContext();executiveAudio.resume().catch(()=>{});}catch{}
+}
+function executiveCelebrate(v){
+ const state=executiveMonth(v);
+ if(!executiveNewAwards(v).length||state.celebrated===state.close)return;
+ state.celebrated=state.close;
+ if(!deskPreferences.sound||executiveAudio?.state!=='running')return;
+ try{
+  const audio=executiveAudio;
+  [523,659,784].forEach((frequency,i)=>{
+   const t=audio.currentTime+i*.105,tone=audio.createOscillator(),gain=audio.createGain();
+   tone.frequency.value=frequency;gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.045,t+.025);
+   gain.gain.exponentialRampToValueAtTime(.0001,t+.38);
+   tone.connect(gain);gain.connect(audio.destination);tone.start(t);tone.stop(t+.4);
+  });
+ }catch{}
+}
+function executiveConstruction(v,key){
+ const jobs=(v.me.projects||[]).filter(x=>x.target===key&&x.total>0);
+ for(const office of v.me.facilityNetwork?.offices||[]){
+  if(office.market!==key||office.closedCycle!==null)continue;
+  const renovation=v.me.facilityLifecycle?.records?.[office.id]?.renovation;
+  if(renovation)jobs.push({label:'Renovation · '+facilityUiModel(office.model),progress:renovation.work,total:E.FacilityLifecycle.RULES.renovationWork});
+  if(office.conversion)jobs.push({label:'Conversion to '+facilityUiModel(office.conversion.model),progress:office.conversion.work,total:E.FacilityNetwork.RULES.work});
+ }
+ return jobs.map(x=>'<div class="bw-build"><b>'+esc(x.label||v.projects?.[x.key]?.name||'Office project')+'</b><progress aria-label="Project progress" max="'+Number(x.total)+'" value="'+Number(x.progress)+'"></progress><span>'+Number(x.progress)+' / '+Number(x.total)+' work</span></div>').join('');
 }
 $$('[data-workspace-tab]').forEach(b=>b.addEventListener('click',()=>{const tab=b.dataset.workspaceTab;setWorkspaceTab(tab);requestAnimationFrame(()=>{const target=tab==='strategy'?$('.game-layout'):$(`[data-workspace="${tab}"].active`);if(target){target.style.scrollMarginTop=(window.innerWidth>900?$('.workspace-nav').offsetHeight+20:12)+'px';target.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}})}));$$('.mode').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));$$('select[id$="Scenario"]').forEach(select=>{renderEconomyHint(select);select.addEventListener('change',()=>renderEconomyHint(select))});$('#startAi').addEventListener('click',()=>startLocal('ai'));$('#startHotseat').addEventListener('click',()=>startLocal('hotseat'));$('#createLan').addEventListener('click',createLanRoom);$('#joinLan').addEventListener('click',joinLanRoom);$('#continueBtn').addEventListener('click',continueSave);$('#importBtn').addEventListener('click',()=>$('#importFile').click());$('#importFile').addEventListener('change',e=>{const file=e.target.files[0];e.target.value='';if(file)importSave(file)});$('#replaceConfirmGo').addEventListener('click',()=>closeReplaceConfirm(true));$('#replaceConfirmCancel').addEventListener('click',()=>closeReplaceConfirm(false));$('#replaceConfirmExport').addEventListener('click',exportReplacedSave);$('#replaceConfirmDialog').addEventListener('cancel',e=>{e.preventDefault();closeReplaceConfirm(false)});$('#ghCreate').addEventListener('click',ghCreateRoom);$('#ghJoin').addEventListener('click',ghJoinRoom);$('#ghForget').addEventListener('click',ghForget);$('#ghResume').addEventListener('click',ghResume);$('#makeOffer').addEventListener('click',()=>createOffer(false));$('#makeAnswer').addEventListener('click',()=>{const again=relinking;relinking=false;createAnswer(again)});$('#relinkBtn').addEventListener('click',()=>{if(online.active){onlineRelink();return}if(gh.active){ghRetry();return}if(p2pRole==='host')createOffer(true);else startRejoin()});$('#rejoinBtn').addEventListener('click',startRejoin);$('#applyAnswer').addEventListener('click',applyAnswer);$('#copyCode').addEventListener('click',copyCode);$('#cancelConnect').addEventListener('click',()=>{if(game||view){relinking=false;show('#gameScreen');render()}else leaveGame()});$('#readyBtn').addEventListener('click',submitPlan);$('#recallBtn').addEventListener('click',recallPlan);$('#exportBtn').addEventListener('click',exportSave);$('#exportConfirmGo').addEventListener('click',()=>exportSave(true));$('#exportConfirmCancel').addEventListener('click',closeExportConfirm);$('#exportConfirmDialog').addEventListener('cancel',event=>{event.preventDefault();closeExportConfirm();});$('#exitBtn').addEventListener('click',requestExit);$('#closeGameBtn').addEventListener('click',leaveGame);$('#exitConfirmCancel').addEventListener('click',()=>closeExitConfirm(false));$('#exitConfirmLeave').addEventListener('click',()=>closeExitConfirm(true));$('#exitConfirmDialog').addEventListener('cancel',e=>{e.preventDefault();closeExitConfirm(false)});$('#saveWarningExport').addEventListener('click',exportSave);$('#savedProblemDownload').addEventListener('click',downloadSavedData);$('#rematchBtn').addEventListener('click',confirmRematch);$('#rematchConfirmYes').addEventListener('click',()=>{$('#rematchConfirm').classList.add('hidden');requestRematch()});$('#rematchConfirmNo').addEventListener('click',closeRematchConfirm);$('#finalExportBtn').addEventListener('click',exportSave);$('#finalReportsBtn').addEventListener('click',toggleFinalReports);$('#finalReviewBtn').addEventListener('click',()=>{const v=currentView();if(v?.gameOver&&v.resolution?.length)showResolution(v)});$('#resolutionContinue').addEventListener('click',()=>{closeGameOverlay('#resolutionScreen');const v=currentView();if(v&&v.gameOver)renderFinal(v)});$('#privacyContinue').addEventListener('click',()=>{if(privacyNext){const fn=privacyNext;privacyNext=null;fn()}});window.addEventListener('beforeunload',e=>{ghCheckpoint();onlineUnload();if(localSaveEligible())saveLocal();if(exitLosses().length){e.preventDefault();e.returnValue=''}});window.addEventListener('pagehide',onlineUnload);window.addEventListener('pageshow',onlinePageShow);initializeOnlinePlay();loadLanIp();ghRestore();paintSavedCampaign(updateContinue());setMode(onlineSavedResume()?'online':'ai');onlinePaintResume(true);initializeBankIdentityControls();initializeDesktop();
 document.addEventListener('keydown',gameOverlayKey);for(const type of ['mouseenter','mouseleave','focusin','focusout'])$('#toast').addEventListener(type,holdToast);$('#toastClose').addEventListener('click',hideToast);document.addEventListener('click',restoreRebuiltControlFocus,true);

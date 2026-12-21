@@ -2,7 +2,12 @@
 
 ## Executive month candidate
 
-The desktop monthly flow now connects the decision, editable orders, review
+The Executive Office now separates blockers, warnings and opportunities.
+A three-month guide connects the common decisions to their existing controls.
+Next, observe new players completing a month and explaining how cash can rise
+while operations lose money.
+
+The desktop monthly flow connects the decision, editable orders, review
 and settlement. Expanded 9.42 adds optional solo contracts and two research
 families. The next balance pass should compare retention spending, specialist
 training, customer runoff and research choices over long campaigns. Public

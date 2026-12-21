@@ -27,8 +27,11 @@ async function main(){
   };
   await click('[data-feature-mode=expanded]');
   assert(!await page.locator('#featureSelectionConfirm').isVisible());
-  await click('#exRulesOpt');await click('#startAi');
+  await click('[data-mode=hotseat]');assert(!await page.locator('#exRulesLabel').isVisible());
+  await click('[data-mode=ai]');await click('#exRulesOpt');await click('#startAi');
   await page.locator('.desk-brief').waitFor();await fixed();
+  assert.match(await page.locator('.bw-guide').innerText(),/Month 1/);
+  assert.equal(await page.locator('.bw-required').count(),1);
   await click('[data-interface-workspace=people]');
   assert.equal(await page.locator('.ex-team tbody tr').count(),4);
   await click('[data-ips-view=leadership]');await click('[data-ips-item=service]');
@@ -62,10 +65,45 @@ async function main(){
   assert.match(await page.locator('.ex-brief').innerText(),/In plan.*50,000/);
   await click('#exLastMonth');
   assert.equal(await page.locator('#resolutionSummary').innerText(),report);
+  assert.match(report,/Largest cost category/);
+  await page.keyboard.press('Tab');
+  assert.equal(await page.locator(':focus').getAttribute('data-bw-report'),'statements');
+  await page.keyboard.press('Enter');
+  await page.locator('#interfaceReports .ips-inspector').waitFor();
+  await click('[data-interface-workspace=month]');
+  await click('#exLastMonth');
   await click('#exInspect');await page.locator('.im-inspector').waitFor();
   await click('[data-interface-workspace=strategy]');await click('#exAuto');
   await click('[data-interface-review]');await click('[data-interface-remove]');
   assert.match(await page.locator('[data-interface-review]').innerText(),/0 planned/);
+  await click('[data-interface-workspace=month]');
+  assert.match(await page.locator('.bw-guide').innerText(),/Month 2/);
+  await click('.bw-guide [data-desk-go]');
+  await page.locator('.ex-team').waitFor();
+  const jobs=page.locator('.bw-job b');
+  assert.equal(new Set(await jobs.allTextContents()).size,await jobs.count());
+  if(await page.locator('#bwStaffApply').count()){
+   const count=await jobs.count();
+   await click('#bwStaffApply');
+   assert(await jobs.count()<=count);
+   assert.doesNotMatch(await page.locator('[data-interface-review]').innerText(),/^Review month 0 planned/);
+  }
+  const finish=async()=>{
+   await click('[data-interface-workspace=month]');
+   await click('[data-interface-decision=b]');await click('#interfaceDecisionAdd');
+   await click('[data-interface-review]');await click('#readyBtn');
+   await page.locator('#resolutionContinue').waitFor({timeout:120000});await click('#resolutionContinue');await fixed();
+  };
+  await finish();
+  assert.match(await page.locator('.bw-guide').innerText(),/Month 3/);
+  await click('.bw-guide [data-desk-go]');
+  assert(await page.locator('.im-map .bw-shift').count());
+  await click('.bw-guide [data-desk-go]');
+  assert.equal(await page.locator('.rt-tree button').count(),6);
+  await click('.rt-detail [data-ips-route]');
+  await page.locator('#deskPace').waitFor();
+  await finish();assert.equal(await page.locator('.bw-guide').count(),0);
+  assert(await page.locator('.bw-trend').count());
   assert.deepEqual(errors,[]);
   console.log('Executive start, successor, staffing, pricing, research, settlement, editable automation and return passed.');
  }finally{await browser.close();}

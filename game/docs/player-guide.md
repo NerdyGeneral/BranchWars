@@ -10,9 +10,9 @@ uses a compatible server. **Join room** needs your bank name, server and code.
 standard setup** for the two-bank editions. Selecting an edition takes effect
 immediately for a new local game. Replacing a save still asks for confirmation.
 
-- Choose **Solo**, **Pass & Play** or **Online Game**. **More connections** contains Intranet, Repository Link and Direct P2P. With a valid local campaign you can continue from the menu. Use **Settings** for compact spacing, reduced motion and the Expanded advisor. These preferences stay in this browser.
+- Choose **Solo**, **Pass & Play** or **Online Game**. **More connections** contains Intranet, Repository Link and Direct P2P. With a valid local campaign you can continue from the menu. Use **Settings** for compact spacing, reduced motion, optional milestone sounds and the Expanded advisor. These preferences stay in this browser.
 - For the two-bank online game, browse **Open games** or enter a room code. Hosts can list a game or choose **Unlisted** and share the code privately. Room age describes the listing. Joining still requires the host to respond.
-- In **Expanded**, start with **This month**. Choose the required decision, compare the immediate effects and add your answer to the plan. **Review month** takes you to any remaining blockers. You can edit the plan until you press **Ready**.
+- In **Expanded**, start with **Executive Office**. Choose the required decision, compare the immediate effects and add your answer to the plan. **Review month** takes you to any remaining blockers. You can edit the plan until you press **Ready**.
 - In **Markets**, switch between **Map** and **List**. Choose influence, customer count, contribution before shared costs or staffing gaps. The list shows the highest values first. Inspecting a market leaves your monthly focus unchanged. Scroll the right pane for full costs and staffing details.
 - Under **People → Leadership**, choose a department. A leader needs an existing specialist and staff assigned to that department. Compare salaries, appointments and training limits. Select a candidate and add the change to your plan. Training still needs time and funding.
 - In **Strategy → Research**, choose a goal and an estimated monthly amount. The highlighted path accounts for research already paid for. The estimate leaves your orders untouched. Add funding for the next eligible step separately. Older campaigns keep the controls available under their rules.
@@ -25,10 +25,20 @@ For **9.42**, choose **Solo vs Corporate AI → Expanded edition → Executive
 rules v1** before starting. Leave the box clear to keep standard 9.41 rules.
 This choice stays with the campaign, including rematches.
 
-**People** opens the department table. Shared work can appear under several
-roles. The overall gap counts each task once. Choose a shortage to review
-available time, a vendor quote or a new hire who arrives next month. Staff
-assigned to offices also draw on this time. Open **Markets** to review a
+The optional solo guide follows your first three months. In the first month
+choose a response and try a deposit rate. In month two check earnings and
+staffing. In month three compare markets and select a research goal. The
+guide can be hidden for a month. Turning off the monthly advisor in Settings
+also turns off the guide. You can go straight to Review month at any time.
+
+**People → Departments** lists each shared staffing gap once. Check the
+before and after figures. **Apply recommended staffing** uses compatible
+time above the planned office assignments. It buys no vendor work, hires
+nobody and leaves your draft editable. A vendor price is an option for
+work that remains uncovered. Use **Adjust** for individual tasks or
+**Advanced allocation** to set priority, protected time and vendor limits.
+The department table below keeps hiring, training and leadership available.
+Staff assigned to offices also draw on this time. Open **Markets** to review a
 district's shortfall. **Financials** shows office upkeep and capacity alongside
 the whole market's contribution before shared expenses.
 
@@ -42,13 +52,23 @@ a successor still requires your approval and an eligible employee.
 
 **Strategy → Research** adds Marketing & Analytics and Wealth Management in
 Executive campaigns. Together the eight families have 48 projects. In solo
-research-tree campaigns you can queue up to five goals. Choose **Auto-draft**
+research-tree campaigns you can queue up to five goals. Choose **Draft up to … next month**
 to prepare the first eligible step of the first goal from next month. Every
 order stays editable. The pace, available cash, protected capital, research
 budget, prerequisites and existing orders limit the amount. If another order
 uses that family, the queue skips the month. Pausing keeps the current order.
 Queue and successor preferences stay in the browser. Reopening a save pauses
 recurring drafts. Exported campaigns carry settled research and contracts.
+
+The left side of the tree shows prerequisites. Select **Show all project
+benefits** to compare effects. Select a project to see terms, then **Plan a
+route to this project** to highlight the lowest remaining cost path. Funding
+this month and scheduling future drafts are separate choices.
+
+At month end, use **Review income & costs** or **Check cash & capital** to
+continue in Reports. The market shortcut prioritizes the largest influence
+decline. Map labels show changes in percentage points (pp) when an opening
+snapshot exists. Executive Office shows up to twelve observations per chart.
 
 **Review month** distinguishes recurring rate costs from upfront commitments.
 Rate previews use current balances. Results show actual billed costs where

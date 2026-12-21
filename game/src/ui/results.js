@@ -151,8 +151,10 @@ function gameOverlayKey(event) {
  const privacy=!$('#privacyScreen').classList.contains('hidden'),button=privacy?$('#privacyContinue'):!$('#resolutionScreen').classList.contains('hidden')?$('#resolutionContinue'):null;
  if(button&&event.key==='Tab'){
   event.preventDefault();
-  const inspect=!privacy&&$('#exInspect');
-  if(inspect&&!inspect.hidden&&document.activeElement===button)inspect.focus();else button.focus();
+  const controls=privacy?[button]:Array.from($('#resolutionScreen').querySelectorAll?.('button')||[]).filter(el=>!el.hidden&&!el.disabled);
+  const index=controls.indexOf(document.activeElement);
+  const next=index<0?(event.shiftKey?controls.length-1:0):(index+(event.shiftKey?-1:1)+controls.length)%controls.length;
+  (controls[next]||button).focus();
  }
  // Escape dismisses month results like Continue. The privacy screen hands the
  // seat to the next player, so it still needs its explicit button.

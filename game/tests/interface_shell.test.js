@@ -268,3 +268,36 @@ test('earnings comparisons use adjacent owner reports only and treat rising cost
  assert.match(read(4),/fell \$4,000.*Operating expenses reduced profit by \$5,000.*Other income added \$1,000/);
  assert.equal(read(5),'');
 });
+test('recommended staffing preserves office time, vendor orders and other plans, and can be rejected',()=>{
+ const h=fresh(true),before=h.run('JSON.stringify([game,draft])');
+ const proposal=value(h,`(()=>{
+  const v=currentView(),c=executiveCoverage(v),preview={},markup=executiveTeam(v,preview);
+  const offer=executiveStaffProposal(v,c),next=offer.candidate;
+  return {count:c.gaps.length,rows:markup.split('class="bw-job"').length-1,remaining:offer.after.gaps.length,
+   cost:offer.cost,same:preview.stamp===JSON.stringify(next),unchanged:JSON.stringify({...next,departmentFunctionsPolicy:draft.departmentFunctionsPolicy})===JSON.stringify(draft),
+   vendors:JSON.stringify(next.departmentFunctionsPolicy.vendors)===JSON.stringify(draft.departmentFunctionsPolicy.vendors),
+   staffOnly:offer.changes.every(row=>row.kind==='staff'),eligible:!monthlyPlanReview(v,next).blockers.length};
+ })()`);
+ assert.equal(proposal.count,proposal.rows);
+ assert(proposal.remaining<proposal.count);
+ assert.equal(proposal.cost,0);
+ for(const key of ['same','unchanged','vendors','staffOnly','eligible'])assert(proposal[key],key);
+ assert.equal(h.run('JSON.stringify([game,draft])'),before);
+ h.run(`const applyStaff={},staffBody={querySelector:()=>applyStaff},previewStaff={};
+ executiveTeam(currentView(),previewStaff);executiveBindStaff(staffBody,ipsToken(currentView()),previewStaff);
+ draft.decision='a';`);
+ const changed=h.run('JSON.stringify(draft)');
+ h.run('applyStaff.onclick()');
+ assert.equal(h.run('JSON.stringify(draft)'),changed,'A stale recommendation must not overwrite a revised draft');
+});
+test('guide and market comparisons stay scoped to the active bank and month',()=>{
+ const h=fresh(true);
+ assert.equal(h.run("executiveLesson(currentView(),{workspace:'month',view:'summary'})"),'');
+ h.run(`const first=currentView();executiveTrack(first);
+ const close=JSON.parse(JSON.stringify(first));close.cycle++;close.territories.downtown.shares[0]-=3;
+ executiveTrack(close);`);
+ assert.match(h.run("executiveShift(close,'downtown')"),/-3.0 pp/);
+ assert.equal(h.run("seat=1;executiveShift(currentView(),'downtown')"),'');
+ assert.equal(h.run("executiveTrend([{cycle:1,value:100}],'Cash',overviewDollars)"),'');
+ assert.match(h.run("executiveTrend([{cycle:1,value:100},{cycle:2,value:-300}],'Cash',overviewDollars)"),/Month 2 · −\$300/);
+});
