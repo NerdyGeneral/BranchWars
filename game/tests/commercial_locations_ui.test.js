@@ -3,16 +3,18 @@ if(!process.argv.includes('--portable'))process.argv.push('--source');
 const assert=require('node:assert/strict'),{test}=require('node:test'),{harness}=require('./github_resilience.test');
 const copy=x=>JSON.parse(JSON.stringify(x));
 function fresh(version=10){const h=harness();h.run(`game=E.createGame({...E.previewFeatureSelection({}, {field:'financialGroupVersion',value:${version}}).options,mode:'hotseat',seed:'local-orders',created:1});seat=0;gh.active=false;p2pRole='';newDraft(currentView());draft.decision='b';errors=[];toast=x=>errors.push(x);renderProjects=()=>{};renderReady=()=>{};renderMarkets=()=>{};`);return h;}
-test('Expanded edition confirmation explains the package, not its dependency graph',()=>{
+test('Local Expanded selection explains the package and switches immediately',()=>{
  const h=harness();
  h.run(`const input=document.querySelector('#financialGroupPreview');input._editionRequest='expanded';input.checked=true;document.querySelector('#setupFeatureOptions').listeners.change({target:input});`);
- assert(h.run('featureSelectionPending()'));assert.equal(h.run('readSetupFeatureOptions().financialGroupVersion'),0);
- assert.equal(h.elements.get('#featureSelectionTitle').textContent,'Choose Expanded edition?');
- const markup=h.elements.get('#featureSelectionAffected').innerHTML;assert.equal((markup.match(/<li>/g)||[]).length,5);assert.doesNotMatch(markup,/required dependency|funding covenants/i);
- h.run('cancelFeatureSelectionConfirmation()');assert.equal(h.run('readSetupFeatureOptions().financialGroupVersion'),0);
- h.run(`const input2=document.querySelector('#financialGroupPreview');input2._editionRequest='expanded';input2.checked=true;document.querySelector('#setupFeatureOptions').listeners.change({target:input2});`);
- assert(h.confirmFeatures());assert.equal(h.run('readSetupFeatureOptions().financialGroupVersion'),10);
- assert.match(h.elements.get('#setupFeatureOptions').innerHTML,/Expanded edition/);
+ assert.equal(h.run('featureSelectionPending()'),false);
+ assert.equal(h.run('readSetupFeatureOptions().financialGroupVersion'),10);
+ const markup=h.elements.get('#setupFeatureOptions').innerHTML.match(/<details class="feature-edition-more">([\s\S]*?)<\/details>/)[1];
+ assert.equal((markup.match(/<li>/g)||[]).length,5);
+ assert.match(markup,/Offices, shared service rooms/);
+ assert.doesNotMatch(markup,/required dependency|funding covenants/i);
+ h.run(`input._editionRequest='core';input.checked=false;document.querySelector('#setupFeatureOptions').listeners.change({target:input});`);
+ assert.equal(h.run('featureSelectionPending()'),false);
+ assert.equal(h.run('readSetupFeatureOptions().financialGroupVersion'),0);
 });
 test('Separate-market staging preserves earlier targets and the shared whole-plan limits',()=>{
  const h=fresh();

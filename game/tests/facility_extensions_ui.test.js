@@ -28,8 +28,9 @@ test('Core and historical offices keep their existing controls; latest Expanded 
  h.run(`document.querySelector('#facilityExtensionsPreview').dispatchEvent=function(event){event.target=this;document.querySelector('#setupFeatureOptions').listeners[event.type](event)}`);
  h.run(`const setup=document.querySelector('#setupFeatureOptions'),originalQuery=setup.querySelector;setup.querySelector=selector=>selector==='[data-feature-field="facilityExtensionsVersion"]'?document.querySelector('#facilityExtensionsPreview'):originalQuery(selector)`);
  h.run(`document.querySelector('#setupFeatureOptions').listeners.click({target:{dataset:{featureMode:'expanded'}}})`);
- assert(h.run('featureSelectionPending()'));assert.equal((h.elements.get('#featureSelectionAffected').innerHTML.match(/<li>/g)||[]).length,5);
- assert(h.confirmFeatures());assert.equal(h.run('readSetupFeatureOptions().facilityExtensionsVersion'),1);
+ assert.equal(h.run('featureSelectionPending()'),false);
+ assert.equal(h.run('readSetupFeatureOptions().facilityExtensionsVersion'),1);
+ assert.match(h.elements.get('#setupFeatureOptions').innerHTML,/data-feature-mode="expanded" aria-pressed="true"/);
  // This tests the current integrated selection, not the historical suite-only
  // campaign. Current Expanded includes reporting, persistent rivalry and
  // balance-sheet lending, Federal Funds and bank-wide business delivery (9.39) bank-issued cards (9.40) and the research tree (9.41);
