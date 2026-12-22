@@ -137,7 +137,7 @@ function restoreStrategyFocus(id){
 function strategyFundingStatus(v,branch){
  const tiers=v.capabilityTiers[branch],spent=E.capabilitySpend(v.me,branch),level=E.strategyLevel(v.me,branch),pledged=Math.max(0,Math.round(draft.investments?.[branch]||0));
  const done=level>=tiers.length,next=done?spent:tiers[level],remaining=Math.max(0,next-spent),maximum=done?pledged:E.fundingStep(v.me,draft,branch,v.capabilityCap,v);
- return {spent,level,pledged,done,next,remaining,maximum,toNext:Math.max(0,remaining-pledged),reason:v.me.submitted?'Your plan is locked.':done?'All milestones completed.':maximum<=pledged?'No additional funding fits this milestone, monthly limit and remaining cash / capital budget.':''};
+ return {spent,level,pledged,done,next,remaining,maximum,toNext:Math.max(0,remaining-pledged),reason:v.me.submitted?'Your plan is locked.':done?'All milestones completed.':maximum<=pledged?'No additional funding fits the monthly limit, remaining research cost and available budget.':''};
 }
 function stageStrategyFunding(v,branch,step){
  if(!strategyWriteAllowed(v)||!v.strategyBranches[branch]||!Number.isFinite(step))return false;
@@ -202,9 +202,8 @@ function renderReady(v){
  const planning=typeof rivalIsPlanning==='function'&&rivalIsPlanning();
  $('#readyBtn').disabled=planning||!!v.me.submitted||!!v.gameOver||review.blockers.length>0;
  $('#recallBtn').classList.toggle('hidden',!v.me.submitted||v.rival.submitted||v.gameOver||repositoryPlanLocked());
- const quote=review.quote,overBudget=quote&&(quote.discretionaryRemaining??quote.remaining)<0;
- $('#submitMsg').textContent=planning?rivalPlanningText():v.me.submitted?'PLAN LOCKED // WAITING FOR RIVAL':v.gameOver?'Campaign ended. Planning is read-only.':overBudget?
-  (quote.discretionaryRemaining!==undefined?`Optional commitments ${money(quote.discretionaryCommitments)} exceed available cash or capital room. Existing obligations ${money(quote.mandatoryObligations)} remain owed; reduce optional spending.`:`This plan commits ${money(quote.total)} but ${v.campaignRulesVersion===1?money(quote.capitalBudget)+' is available within capital limits':'only '+money(quote.cash)+' is available'}. Reduce funding, initiatives, hiring or the competitive action.`):
+ const budget=review.blockers.find(item=>item.id==='budget');
+ $('#submitMsg').textContent=planning?rivalPlanningText():v.me.submitted?'PLAN LOCKED // WAITING FOR RIVAL':v.gameOver?'Campaign ended. Planning is read-only.':budget?budget.summary:
   review.blockers.length?review.blockers[0].text:'Required decisions complete. Review optional warnings, then mark ready; the month waits for both institutions.';
  $('#submitMsg').className='small '+(review.blockers.length?'bad':'muted');
  renderMonthlyPlanReview(v,review);

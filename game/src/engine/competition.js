@@ -66,8 +66,59 @@ function settleFunding(g,p,outflow){
 }
 function specialtyPower(p,t){let n=0;for(const x of t.specialties){if(ROLES[x])n+=p.allocation[x]*1.2;if(x==='digital')n+=p.stats.digital/36+p.upgrades.technology*2;if(x==='people')n+=p.stats.morale/20;if(x==='corporate')n+=p.stats.influence/17}return n}
 function pushShare(t,amount){if(t.exited&&t.exited[0]){t.shares=[0,100];return}if(t.exited&&t.exited[1]){t.shares=[100,0];return}const next=Math.round(clamp(t.shares[0]+amount,5,95)*10)/10;t.shares[0]=next;t.shares[1]=Math.round((100-next)*10)/10}
-function simulateMarkets(g){if(coreMultiplayer(g))return coreSimulateMarkets(g);const L=[],territories=activeTerritories(g),pressure=campaignAct(g).pressure*competitionScale(g);for(const[k,t]of territories){if(!unlocked(g,t))continue;const strengths=g.players.map((p,i)=>{if(t.exited&&t.exited[i])return-100;const models=marketFacilities(p,k),facilityFit=models.reduce((sum,type)=>sum+(type==='retail'?(t.specialties.includes('service')?2.2:1):type==='commercial'?(t.specialties.some(x=>['business','merchant','wealth'].includes(x))?2.8:.7):(t.specialties.includes('digital')?2.5:1.1)),0);let x=(p.branches[k]||0)*(7.8+strategyLevel(p,'network')*.35)+facilityFit+(p.focus===k?6:0)+p.stats.reputation/16+specialtyPower(p,t)+(p.marketingTurns>0?4:0)+(p.policies.deposit==='aggressive'&&t.specialties.includes('service')?2:0)+(p.doctrine==='community'?2.1:p.doctrine==='commercial'?.5:p.doctrine==='efficiency'?1.1:p.doctrine==='people'?1:0)+(p.upgrades.analytics||0)*.6+strategyLevel(p,'acquisition')*.18-(tierRank(p)>=3?3:0);x*=(p.turnEffects.market||1);if(p.isBot&&g.difficulty==='chairman')x+=1.5;return x}),shift=clamp(((strengths[0]-strengths[1])*.27+(simulationRandom()*2-1))*pressure,-7,7);pushShare(t,shift);if(Math.abs(shift)>=2.5)L.push(`${g.players[shift>0?0:1].name} gained ${Math.abs(shift).toFixed(1)} points of share in ${t.name}.`)}return L}
-function resolveMarketExits(g){if(coreMultiplayer(g))return coreResolveMarketExits(g);const L=[];for(const[k,t]of activeTerritories(g)){if(!unlocked(g,t))continue;t.exitStreak=Array.isArray(t.exitStreak)?t.exitStreak:[0,0];t.exited=Array.isArray(t.exited)?t.exited:[false,false];for(let i=0;i<2;i++){if(t.exited[i])continue;t.exitStreak[i]=t.shares[i]<12?t.exitStreak[i]+1:0;if(t.exitStreak[i]>=3){const winner=1-i,loserBank=g.players[i],winnerBank=g.players[winner],closed=loserBank.facilityMarkets[k]||[];for(const type of closed)loserBank.facilities[type]=Math.max(0,(loserBank.facilities[type]||0)-1);loserBank.facilityMarkets[k]=[];t.exited[i]=true;t.shares[i]=0;t.shares[winner]=100;loserBank.branches[k]=0;if(!(winnerBank.branches[k]||0)){winnerBank.branches[k]=1;winnerBank.facilityMarkets[k]=['retail'];winnerBank.facilities.retail=(winnerBank.facilities.retail||0)+1}delta(loserBank,'reputation',-7);delta(winnerBank,'reputation',4);L.push(`${loserBank.name} closed every facility in ${t.name} after three cycles below 12% share. ${winnerBank.name} now owns the market.`)}}}return L}
+function simulateMarkets(g){
+ if(coreMultiplayer(g))return coreSimulateMarkets(g);
+ const L=[],territories=activeTerritories(g),pressure=campaignAct(g).pressure*competitionScale(g);
+ for(const [k,t] of territories){
+  if(!unlocked(g,t))continue;
+  const strengths=g.players.map((p,i)=>{
+   if(t.exited&&t.exited[i])return -100;
+   const models=marketFacilities(p,k),facilityFit=models.reduce((sum,type)=>sum+(type==='retail'?(t.specialties.includes('service')?2.2:1):type==='commercial'?(t.specialties.some(x=>['business','merchant','wealth'].includes(x))?2.8:.7):(t.specialties.includes('digital')?2.5:1.1)),0);
+   let x=(p.branches[k]||0)*(7.8+strategyLevel(p,'network')*.35)+facilityFit+(p.focus===k?6:0)+p.stats.reputation/16+specialtyPower(p,t)+(p.marketingTurns>0?4:0)+(p.policies.deposit==='aggressive'&&t.specialties.includes('service')?2:0)+(p.doctrine==='community'?2.1:p.doctrine==='commercial'?.5:p.doctrine==='efficiency'?1.1:p.doctrine==='people'?1:0)+(p.upgrades.analytics||0)*.6+strategyLevel(p,'acquisition')*.18-(tierRank(p)>=3?3:0);
+   x*=(p.turnEffects.market||1);
+   if(p.isBot&&g.difficulty==='chairman')x+=1.5;
+   return x;
+  });
+  const shift=clamp(((strengths[0]-strengths[1])*.27+(simulationRandom()*2-1))*pressure,-7,7);
+  const before=t.shares[0];
+  pushShare(t,shift);
+  // Preserve historical reports and draw order. Current Core reports the
+  // movement actually posted after rounding, share limits and prior exits.
+  const moved=researchProgramRules(g)?Math.round((t.shares[0]-before)*10)/10:shift;
+  if(Math.abs(moved)>=2.5)L.push(`${g.players[moved>0?0:1].name} gained ${Math.abs(moved).toFixed(1)} points of share in ${t.name}.`);
+ }
+ return L;
+}
+function resolveMarketExits(g){
+ if(coreMultiplayer(g))return coreResolveMarketExits(g);
+ const L=[];
+ for(const [k,t] of activeTerritories(g)){
+  if(!unlocked(g,t))continue;
+  t.exitStreak=Array.isArray(t.exitStreak)?t.exitStreak:[0,0];
+  t.exited=Array.isArray(t.exited)?t.exited:[false,false];
+  for(let i=0;i<2;i++){
+   if(t.exited[i])continue;
+   // Current two-bank Core grants four full months after opening. Older
+   // 8.20 saves can still contain a streak accrued inside that window.
+   t.exitStreak[i]=t.shares[i]<12?t.exitStreak[i]+1:0;
+   const until=t.reentryUntil?.[i];
+   if(researchProgramRules(g)&&Number.isSafeInteger(until)&&until>0)
+    t.exitStreak[i]=Math.min(t.exitStreak[i],Math.max(0,g.cycle-until));
+   if(t.exitStreak[i]<3)continue;
+   const winner=1-i,loserBank=g.players[i],winnerBank=g.players[winner],closed=loserBank.facilityMarkets[k]||[];
+   for(const type of closed)loserBank.facilities[type]=Math.max(0,(loserBank.facilities[type]||0)-1);
+   loserBank.facilityMarkets[k]=[];
+   t.exited[i]=true;t.shares[i]=0;t.shares[winner]=100;loserBank.branches[k]=0;
+   if(!(winnerBank.branches[k]||0)){
+    winnerBank.branches[k]=1;winnerBank.facilityMarkets[k]=['retail'];
+    winnerBank.facilities.retail=(winnerBank.facilities.retail||0)+1;
+   }
+   delta(loserBank,'reputation',-7);delta(winnerBank,'reputation',4);
+   L.push(`${loserBank.name} closed every facility in ${t.name} after three cycles below 12% share. ${winnerBank.name} now owns the market.`);
+  }
+ }
+ return L;
+}
 function franchiseDividends(g){if(coreMultiplayer(g))return [];const L=[],cash=[0,0],deposits=[0,0];for(const[,t]of activeTerritories(g)){if(!unlocked(g,t)||!t.exited)continue;for(let loser=0;loser<2;loser++)if(t.exited[loser]){const winner=1-loser;cash[winner]+=t.value*6000;deposits[winner]+=t.value*2500}}for(let i=0;i<2;i++)if(cash[i]){delta(g.players[i],'cash',cash[i]);delta(g.players[i],'deposits',deposits[i]);L.push(`${g.players[i].name} collected $${cash[i].toLocaleString()} from uncontested market franchises.`)}return L}
 function updateCampaignAct(g){
  const current=Number(g.act)||0,territories=activeTerritories(g),maxStrategy=Math.max(...g.players.map(strategyTotal)),anyControl=Math.max(...g.players.map((_,i)=>controlledCount(g,i))),exitCount=territories.filter(([,t])=>t.exited&&t.exited.some(Boolean)).length,anyCapstone=g.players.some(p=>!!strategyCapstone(p)),anyStress=g.players.some(p=>tierRank(p)>=2),allUnlocked=territories.every(([,t])=>unlocked(g,t));

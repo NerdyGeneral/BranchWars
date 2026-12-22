@@ -166,7 +166,8 @@ function completeProjectSettlement(g, p, project) {
       result = applyProjectEffects(g, p, project);
       if (reentry) {
         const territory = g.territories[project.target],
-          index = g.players.indexOf(p);
+          index = g.players.indexOf(p),
+          returning = territory.exited?.[index];
         territory.exitStreak[index] = 0;
         if (Array.isArray(territory.exited)) territory.exited[index] = false;
         territory.reentryUntil = territory.reentryUntil || [0, 0];
@@ -175,7 +176,10 @@ function completeProjectSettlement(g, p, project) {
           territory.shares[index] = 15;
           territory.shares[1 - index] = 85;
         }
-        result += coreMultiplayer(g)?' Four-cycle establishment window; market share must be earned.':' Re-entry secured 15% minimum launch share and four cycles to establish service.';
+        if (coreMultiplayer(g)) result += ' Four-cycle establishment window; market share must be earned.';
+        else if (researchProgramRules(g)) {
+          result += ` ${returning ? 'Re-entry' : 'New office'} secured at least 15% launch share. Protected through month ${territory.reentryUntil[index]}. Three consecutive months below 12% share after protection ends trigger an exit.`;
+        } else result += ' Re-entry secured 15% minimum launch share and four cycles to establish service.';
       }
     } finally {
       accountingSource = oldSource;

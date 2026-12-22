@@ -127,10 +127,12 @@ function deskResults(v,cycle){
  const headline=deskLead(v)+' · '+(r.profit<0?'Operating loss ':'Operating profit ')+overviewDollars(Math.abs(r.profit));
  const medals=awards.length?awards.map(k=>'<span class="desk-medal bw-award">Newly earned · '+esc(E.MILESTONES[k].name)+(k==='firstMarket'?' · First market secured':'')+'</span>').join(''):deskMilestones(v);
  const actions=expanded&&!v.gameOver?'<div class="bw-report-actions"><button type="button" class="btn" data-bw-report="statements">Review income &amp; costs</button><button type="button" class="btn" data-bw-report="position">Check cash &amp; capital</button></div>':'';
+ const depositDesk=expanded?'Banking → Deposits':v.me.productPrograms?'Products → Policies':'Operations → Monthly plan';
+ const reviewDeposits=v.gameOver?'':' <button type="button" class="btn" data-review-deposits>Review deposit pricing in '+depositDesk+'</button>';
  return '<div class="desk-results"><b class="bw-headline">'+(expanded?headline:deskLead(v))+'</b> '+medals+(expanded?executiveStory(v,r):'')+actions+(change?'<p><strong>'+esc(change)+'</strong></p>':'')+
   '<p>'+(upkeep?'Operations before office maintenance '+overviewDollars(r.profit+upkeep)+' · maintenance '+overviewDollars(-upkeep)+' · ':'')+'Operating '+(r.profit<0?'loss ':'profit ')+overviewDollars(Math.abs(r.profit))+'.</p>'+
   (r.principalRepaid>0?'<p>Borrowers returned '+overviewDollars(r.principalRepaid)+' of principal to cash. This repays loans without increasing profit.</p>':'')+
-  (r.depositRunoff>0?'<p>Deposit runoff was '+overviewDollars(r.depositRunoff)+'. Review rates and customer retention in Banking.</p>':'')+'</div>';
+  (r.depositRunoff>0?'<p>Deposit runoff was '+overviewDollars(r.depositRunoff)+'.'+reviewDeposits+'</p>':'')+'</div>';
 }
 function deskCommand(label,workspace,view,context={}){
  return '<button class="btn" type="button" data-desk-go="'+esc(JSON.stringify({workspace,view,context}))+'">'+esc(label)+'</button>';

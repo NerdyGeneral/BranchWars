@@ -1,5 +1,13 @@
 # Unified blueprint and expansion roadmap
 
+## Core desktop follow-up
+
+The 8.20 and 10.1 audit fixes cover save continuity, private handoffs,
+research funding, market exits, plan limits and end-of-game reporting.
+The next multiplayer check is a host and guests on separate computers,
+including rejoining after a disconnect and taking a room backup offline.
+See [release status](release-status.md) for changes affecting saved plans.
+
 ## Executive month candidate
 
 The Executive Office now separates blockers, warnings and opportunities.

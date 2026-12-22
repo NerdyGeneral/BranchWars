@@ -250,3 +250,10 @@ body.game-interface-active{background:#eef3f1}
 #expandedInterface .desk-rival :is(.desk-label,h2){padding-right:52px}
 #expandedInterface .desk-rival p{font-size:14px}
 #expandedInterface .desk-results strong{color:#173747}
+
+/* Keep reasons legible when a competitive action is out of reach. */
+@media (min-width: 901px){
+ .competitive-action:disabled:not(.selected){opacity:1;background:#f4f6f9;color:#53657b;border-style:dashed}
+ .competitive-action:disabled .action-meta:last-child{color:#384f69;font-size:.78rem}
+ .cm-projects.cm-initiatives{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

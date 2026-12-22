@@ -171,6 +171,12 @@ function showResolution(v){
  const summary=$('#resolutionSummary');if(summary)summary.innerHTML=resolutionSummaryMarkup(v);
  $('#resolutionList').innerHTML=resolutionListMarkup(v,resolutionDisplayLines(v));
  $('#resolutionContinue').textContent=v.gameOver?'See final standings':`Continue to month ${v.cycle}`;
+ const deposits=summary?.querySelector?.('[data-review-deposits]');
+ if(deposits&&!v.gameOver)deposits.onclick=()=>{
+  $('#resolutionContinue').click();
+  if(expandedInterfaceEnabled(v))openInterfaceWorkspace('banking','deposits',{objectId:'base'});
+  else navigateBankOverview({tab:'operations',desk:'funding',target:'#depositPricingTitle'});
+ };
  if(typeof executiveInspect==='function')executiveInspect(v);
  openGameOverlay('#resolutionScreen','#resolutionTitle');
 }

@@ -86,3 +86,47 @@ test('Combined-capability copy names the actual project and staffing effects',()
  assert.doesNotMatch(markup,/Acquired and new sites|without the servicing headcount|every banker covers/);
  assert.equal(h.run('JSON.stringify({game,draft})'),h.run('snapshot'));
 });
+
+test('Classic Core can stage a $367 finish or cross the milestone, then reduce back to the exact finish',()=>{
+ const h=fresh(),tree=()=>h.elements.get('#strategyTree').innerHTML;
+ h.run(`game.players[0].capability.acquisition=239633;newDraft(currentView());strategySelection(currentView());
+  strategyWorkspace.branch='acquisition';renderProjects=renderStrategy;renderReady=()=>{};renderStrategy(currentView());`);
+ const before=h.run('JSON.stringify(game)'),click=name=>h.elements.get('#fund-acquisition-'+name).listeners.click();
+ assert.match(tree(),/Stage to milestone · \$367/);
+ assert.match(tree(),/Stage monthly maximum · \$250,000/);
+ assert.match(tree(),/\$239,633/);
+ assert.doesNotMatch(tree(),/100 percent of current milestone paid/);
+ const staleMax=h.elements.get('#fund-acquisition-max').listeners.click;
+ click('milestone');
+ assert.equal(h.run('draft.investments.acquisition'),367);
+ staleMax();
+ assert.equal(h.run('draft.investments.acquisition'),367);
+ click('max');
+ assert.equal(h.run('draft.investments.acquisition'),250000);
+ assert.match(tree(),/\$249,633 of this draft goes toward the following milestone/);
+ click('milestone');
+ assert.equal(h.run('draft.investments.acquisition'),367);
+ click('less');
+ assert.equal(h.run('draft.investments.acquisition||0'),0);
+ assert.equal(h.run('JSON.stringify(game)'),before);
+});
+
+test('Classic Core can stage an odd-dollar VP order without rounding or accepting invalid payments',()=>{
+ const h=fresh();
+ h.run(`game.players[0].capability.network=202000;newDraft(currentView());
+  renderProjects=renderStrategy;renderReady=()=>{};renderStrategy(currentView());`);
+ const enter=value=>{
+  h.elements.get('#fund-network-amount').value=String(value);
+  h.elements.get('#fund-network-custom').listeners.click();
+ };
+ for(const invalid of ['',-1,367,1234.5,250001]){
+  enter(invalid);
+  assert.equal(h.run('draft.investments.network||0'),0);
+  assert.match(h.elements.get('#fund-network-hint').textContent,/whole dollars/);
+ }
+ enter(159794);
+ assert.equal(h.run('draft.investments.network'),159794);
+ assert.match(h.elements.get('#strategyTree').innerHTML,/\$81,794 of this draft goes toward the following milestone/);
+ enter(0);
+ assert.equal(h.run('draft.investments.network||0'),0);
+});

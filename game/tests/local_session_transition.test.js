@@ -69,6 +69,42 @@ const unreadable = imports(); unreadable.readers[0].onerror();
 assert.equal(unreadable.h.run('saved'), 0);
 assert.equal(unreadable.h.run('gh.active'), true);
 assert.match(unreadable.h.run('messages[0]'), /could not be read/);
+// An earlier file from this month can omit a sealed order. Cancel must
+// preserve the stored plan, and the warning must not disclose the choices.
+{
+  const h = harness('host', {realSaves:true}), readers = [];
+  h.c.FileReader = class { constructor() { readers.push(this); } readAsText() {} };
+  h.run(`
+    gh=emptyGh();p2pRole='';
+    const opts=E.previewCampaignEdition({},'core',{currentReporting:true,currentEconomics:true,currentRivalry:true,currentResearch:true}).options;
+    game=E.createGame({...opts,mode:'hotseat',seed:'sealed-import',created:41});
+    const beforeSeal=JSON.stringify(game);
+    seat=0;newDraft(currentView());draft.decision='b';draft.investments.network=200000;
+    E.submit(game,0,draft);saveLocal();
+  `);
+  const original = h.run('storedSaveRecord()');
+  assert.equal(h.run('savedGame().players[0].submitted.investments.network'), 200000);
+  const importEarlier = () => {
+    h.run('importSave({})');
+    readers.at(-1).result = h.run('beforeSeal');
+    readers.at(-1).onload();
+  };
+  importEarlier();
+  assert(h.run('!!replaceConfirm'));
+  const warning = h.elements.get('#replaceConfirmText').textContent;
+  assert.match(warning, /discard or change a sealed plan/);
+  assert.doesNotMatch(warning, /200,?000|investments/);
+  h.run('closeReplaceConfirm(false)');
+  assert.equal(h.run('storedSaveRecord()'), original);
+  h.run("let accepted=0;confirmReplaceSaved(savedGame(),'Identical',()=>accepted++)");
+  assert.equal(h.run('accepted'), 1);
+  h.run("const different=savedGame();different.players[0].submitted.decision='a';confirmReplaceSaved(different,'Changed',()=>accepted++)");
+  assert.equal(h.run('accepted'), 1);
+  h.run('closeReplaceConfirm(false)');
+  importEarlier();
+  h.run('closeReplaceConfirm(true)');
+  assert.equal(h.run('savedGame().players[0].submitted'), null);
+}
 // Saves: a failed autosave stays visible until a write succeeds, a successful
 // write does not decode the record again, unreadable records are explained,
 // Exit names what it would lose, and exports are named and never reveal a

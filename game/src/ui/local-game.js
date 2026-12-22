@@ -45,25 +45,31 @@ function importSave(file) {
     confirmReplaceSaved(restored, `Importing this file (${describeSavedCampaign(restored)})`, () => {
       if (!current()) return;
       const previous = storedSaveRecord();
-      try { resumeLocalCampaign(restored); toast('Campaign imported.'); }
+      try { resumeLocalCampaign(restored); if (!saveFailureText()) toast('Campaign imported.'); }
       catch (error) { restoreStoredSave(previous); leaveGame(); fail('This save could not be opened: ' + error.message); }
     });
   };
   reader.onerror = () => { if (current()) fail('The save file could not be read.'); };
   reader.readAsText(file);
 }
-// The browser keeps one saved campaign. Before a different campaign (or an earlier month of the
-// same one) replaces it, name what would be lost and offer to export it. With nothing saved, go on.
+// During simultaneous planning two files for the same month can hold different
+// sealed orders. Compare just those orders, without displaying their contents.
 let replaceConfirm = null;
 function confirmReplaceSaved(incoming, action, proceed) {
   const record = savedGameStatus(), saved = record.status === 'ok' ? record.game : null;
   const same = saved && incoming && incoming.created != null && incoming.created === saved.created;
-  if (record.status === 'none' || saved?.gameOver || (same && incoming.cycle >= saved.cycle)) { proceed(); return; }
+  const losesPlan = same && incoming.cycle === saved.cycle && saved.players.some((bank, i) =>
+    bank.submitted && (bank.id !== incoming.players[i]?.id ||
+      JSON.stringify(bank.submitted) !== JSON.stringify(incoming.players[i]?.submitted)));
+  if (record.status === 'none' || saved?.gameOver || (same && incoming.cycle >= saved.cycle && !losesPlan)) { proceed(); return; }
   replaceConfirm = { proceed, saved, raw: record.raw, back: document.activeElement };
   if (!saved) {
     const reason = record.status === 'unsupported' ? 'from another version' : 'damaged or incomplete';
-    $('#replaceConfirmText').textContent = `The browser save is ${reason}. ${action} replaces it. Export a copy first if you want to keep it. The file may contain private plans from both banks.`;
-  } else $('#replaceConfirmText').textContent = `This browser keeps one saved campaign: ${describeSavedCampaign(saved)}. ${action} replaces it${same ? ` with month ${incoming.cycle} of the same campaign` : ''}. Export it first if you may want to return to it. ${exportPrivacyWarning(saved)}`.trim();
+    $('#replaceConfirmText').textContent = `The browser save is ${reason}. ${action} replaces it. Export a copy first if you want to keep it. The file may contain private plans from every bank.`;
+  } else {
+    const warning = losesPlan ? 'Replacing this month will discard or change a sealed plan. ' : '';
+    $('#replaceConfirmText').textContent = `${warning}This browser keeps one saved campaign: ${describeSavedCampaign(saved)}. ${action} replaces it${same ? ` with month ${incoming.cycle} of the same campaign` : ''}. Export it first if you may want to return to it. ${exportPrivacyWarning(saved)}`.trim();
+  }
   $('#replaceConfirmStatus').textContent = '';
   const dialog = $('#replaceConfirmDialog'); dialog.classList.remove('hidden'); if (dialog.showModal && !dialog.open) dialog.showModal(); $('#replaceConfirmCancel').focus?.();
 }
@@ -84,7 +90,7 @@ function exportReplacedSave() {
 function exportPrivacyWarning(g){
  if(!g||g.mode!=='hotseat'||g.gameOver)return '';
  const sealed=(g.players||[]).filter(p=>p.submitted).map(p=>p.name),mandates=(g.players||[]).some(p=>p.mandate);
- const parts=[...sealed.map(name=>name+'\u2019s sealed plan for this month'),...(mandates?['both banks\u2019 confidential mandates']:[])];
+ const parts=[...sealed.map(name=>name+'\u2019s sealed plan for this month'),...(mandates?[g.players.length>2?'all banks’ confidential mandates':'both banks\u2019 confidential mandates']:[])];
  return parts.length?'This save file contains '+parts.join(' and ')+'. Anyone who opens the file can read them, so keep it away from the other player.':'';
 }
 function closeExportConfirm(){const dialog=$('#exportConfirmDialog'),back=exportReturnFocus;exportReturnFocus=null;if(dialog?.close&&dialog.open)dialog.close();dialog?.classList.add('hidden');if(back)(back.isConnected===false?$('#exportBtn'):back)?.focus?.();}

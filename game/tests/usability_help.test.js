@@ -32,6 +32,19 @@ test('catalog, markup and canonical feature filtering',()=>{
  }
  for(const version of [undefined,0,1,3]){const x=harness({...all,productPrograms:{version}});assert.equal(x.run("gameHelpAvailable(GAME_HELP_TOPICS.find(x=>x.id==='pricing'),gameHelpProfile(view))"),false)}
 });
+test('Core win searches explain the routes to victory and snapshot only public progress',()=>{
+ const h=harness({researchProgramVersion:1,distress:1});
+ h.c.view.territories={a:{unlocked:true,exited:[false,true]},b:{unlocked:false,exited:[false,false]}};
+ h.c.view.buyoutPressure=[1,0];
+ for(const words of ['win','how do I win','victory','winning']){
+  const topic=h.run("searchGameHelp('"+words+"',gameHelpProfile(view),'overview')[0].topic");
+  assert.equal(topic.id,'value');assert.match(topic.text,/receivership.*every market.*takeover.*two consecutive months in Act III/);
+  assert.match(topic.text,/below 2% for three/);assert.match(topic.text,/mandate.*final score only/);
+ }
+ h.run("openGameHelp('value')");
+ assert.match(h.$('#gameHelpResults').innerHTML,/1\/3 months.*Markets unlocked 1\/2.*Rival exits 1\/2.*takeover pressure 1\/2/);
+ assert.doesNotMatch(harness(all).run("searchGameHelp('win',gameHelpProfile(view),'overview')[0].topic.text"),/Act III/);
+});
 test('search is bounded, multiword, case insensitive and contextual',()=>{
  const h=harness(all);h.run('openGameHelp()');
  h.$('#gameHelpSearch').value='  STAFF  capacity ';h.event('#gameHelpSearch','input');assert.match(h.$('#gameHelpResults').innerHTML,/People: employees/);

@@ -3,7 +3,7 @@ if(!process.argv.includes('--portable'))process.argv.push('--source');
 const assert=require('node:assert/strict'),{test}=require('node:test');
 const {harness}=require('./github_resilience.test');
 function fresh(count=4){
- const h=harness(),query=h.c.document.querySelector;h.c.document.querySelector=selector=>{const element=query(selector);element.querySelectorAll=()=>[];element.contains=()=>false;return element;};
+ const h=harness('host',{realSaves:true}),query=h.c.document.querySelector;h.c.document.querySelector=selector=>{const element=query(selector);element.querySelectorAll=()=>[];element.contains=()=>false;return element;};
  h.c.document.body={classList:{add(){},remove(){}}};h.c.document.activeElement=null;h.c.localStorage.removeItem=key=>h.storage.delete(key);const sessions=new Map();h.c.sessionStorage={setItem:(key,value)=>sessions.set(key,value),getItem:key=>sessions.get(key)||null,removeItem:key=>sessions.delete(key)};
  h.run(`game=E.createGame({...E.previewCampaignEdition({},'core',{currentReporting:true,currentEconomics:true,currentResearch:true,currentLending:true,currentMonetaryPolicy:true}).options,coreMultiplayerVersion:1,coreMap:'continental',mode:'hotseat',seed:'core-ui',created:1,players:Array.from({length:${count}},(_,i)=>({name:'Bank '+(i+1),isBot:i>1,color:CORE_MULTI_COLORS[i]}))});seat=0;gh.active=false;p2pRole='';renderCoreMultiplayer(currentView());render=()=>renderCoreMultiplayer(currentView());`);return h;
 }
@@ -110,4 +110,179 @@ test('a confirmed remembered bank reconnects when the session store cannot be re
  h.c.fetch=async(url,options)=>{requests++;if(options.body)token=JSON.parse(options.body).seatKey;else assert.equal(options.headers.Authorization,'Bearer '+token);return {ok:true,json:async()=>({room:'ABCDEFGH',seat:0,token,lobby:{},state:null})};};
  await h.run('coreMultiConnect("create")');assert.equal(h.run('coreMultiSavedPending()'),null);assert.equal(h.run('coreMultiSavedSeat().token'),token);
  h.run('coreMultiplayerDisconnect();');await h.run('coreMultiReconnect()');assert.equal(requests,2);assert.equal(h.run('coreMultiOnline.token'),token);
+});
+
+test('offline room backups overwrite the approved local slot and continue at the next month',async()=>{
+ for(const prior of [false,true]){
+  const h=fresh(3);
+  if(prior)h.run('saveLocal()');
+  h.run(`backup=E.createGame({coreMultiplayerVersion:1,mode:'lan',seed:'room-backup',players:game.players.map((p,i)=>({name:p.name,isBot:i>0}))});
+   resumeLocalCampaign(openSaveRecord(backup))`);
+  assert.equal(h.run('game.mode'),'hotseat');
+  assert.equal(h.run('savedGame().mode'),'hotseat');
+  assert.equal(h.run('savedGame().players[1].isBot'),true);
+  assert.equal(h.run('backup.mode'),'lan','source backup stays online');
+  assert.equal(await h.run("draft.decision='b';submitCoreMultiplayer()"),true);
+  assert.equal(h.run('savedGame().cycle'),2);
+  h.run('game=null;continueSave()');
+  assert.equal(h.run('game.cycle'),2);
+  assert.equal(h.run('game.players.length'),3);
+ }
+});
+test('failed local writes stay visible on Core screens and clear after a successful retry',async()=>{
+ const h=fresh(3),write=h.c.localStorage.setItem,markup=()=>h.elements.get('#coreMultiplayerGame').innerHTML;
+ h.c.localStorage.setItem=()=>{throw Error('Storage full')};
+ h.run("game.players[1].isBot=true;game.mode='lan';resumeLocalCampaign(openSaveRecord(game))");
+ assert.match(markup(),/Autosave failed/);
+ assert.match(markup(),/id="cmSaveBackup"/);
+ h.run("coreMultiUi.tab='saves';render()");
+ assert.match(markup(),/Autosave failed/);
+ assert.doesNotMatch(markup(),/This browser saves the campaign/);
+ h.c.localStorage.setItem=write;
+ assert.equal(await h.run("draft.decision='b';submitCoreMultiplayer()"),true);
+ assert.equal(h.run('savedGame().cycle'),2);
+ assert.doesNotMatch(markup(),/Autosave failed/);
+ h.c.localStorage.setItem=()=>{throw Error('Storage full')};
+ assert.equal(await h.run("draft.decision='b';submitCoreMultiplayer()"),true);
+ assert.match(markup(),/still holds month 2/);
+ assert.equal(h.run('savedGame().cycle'),2);
+});
+test('last submitter enters receivership with zero, one or two active human banks remaining',async()=>{
+ for(const survivors of [0,1,2]){
+  const h=fresh(4);
+  h.c.survivors=survivors;
+  h.run(`game.players.forEach((bank,i)=>bank.isBot=i>survivors);
+   seat=survivors;
+   failing=game.players[seat];
+   failing.accounting=E.AccountingPrototype.transact(failing.accounting,'expense',failing.stats.cash);
+   Object.assign(failing.stats,{cash:failing.accounting.accounts.cash,capital:failing.accounting.accounts.equity,earnings:failing.accounting.retainedEarnings});
+   while(game.cycle<8&&failing.distress<2){
+    for(let i=0;i<=survivors;i++)E.submit(game,i,{...E.defaultCoreMultiplayerPlan(game,i),decision:'b'});
+   }
+   for(let i=0;i<survivors;i++)E.submit(game,i,{...E.defaultCoreMultiplayerPlan(game,i),decision:'b'});
+   draft=null;render();draft.decision='b';`);
+  assert.equal(h.run('failing.distress'),2);
+  assert.equal(await h.run('submitCoreMultiplayer()'),true);
+  assert.equal(h.run('failing.eliminated'),true);
+  assert.equal(h.run('game.gameOver'),false);
+  if(survivors){
+   assert.equal(h.elements.get('.shell').inert,true);
+   assert.equal(h.run('seat'),survivors,'no surviving human is revealed until uncovered');
+   assert.match(h.elements.get('#privacyText').textContent,/Pass to Bank 1/);
+   h.run('privacyNext()');
+   assert.equal(h.run('seat'),0);
+   assert.equal(h.run('draftOwner===game.players[0].id&&!currentView().me.eliminated'),true);
+   assert.equal(h.elements.get('.shell').inert,false);
+  }else{
+   assert.equal(h.run('privacyNext'),null);
+   const cycle=h.run('game.cycle');
+   await h.run('coreMultiAdvance()');
+   assert.equal(h.run('game.cycle'),cycle+1);
+  }
+ }
+});
+
+test('both bank-wide initiatives can be added, priced, removed and submitted from Research',async()=>{
+ for(const [key,cost] of [['marketing',260000],['remediation',170000]]){
+  const h=fresh(4);
+  h.run(`game.players[1].isBot=true;coreMultiUi.tab='research';draft.decision='b';render();`);
+  const focus=h.run('draft.focus');
+  const clickProject=()=>{
+   const html=h.elements.get('#coreMultiplayerGame').innerHTML;
+   const button=html.match(new RegExp('<button[^>]*data-cm-project="'+key+'"[^>]*>'))?.[0];
+   assert(button&&!button.includes('disabled'),key+' must be selectable in Research');
+   const input={dataset:{cmProject:key,cmProjectMarket:button.match(/data-cm-project-market="([^"]+)"/)[1]},
+    addEventListener(type,listener){this[type]=listener;}};
+   h.c.buttons={querySelectorAll:selector=>selector==='[data-cm-project]'?[input]:[]};
+   h.run('coreMultiBind(buttons,coreMultiToken())');
+   input.click();
+  };
+  clickProject();
+  assert.equal(h.run('draft.newProject'),key);
+  assert.equal(h.run('coreMultiReview(currentView()).budget.projects'),cost);
+  clickProject();
+  assert.equal(h.run('draft.newProjects.length'),0);
+  assert.equal(h.run('coreMultiReview(currentView()).budget.projects'),0);
+  clickProject();
+  assert.equal(h.run('draft.focus'),focus);
+  assert.equal(await h.run('submitCoreMultiplayer()'),true);
+  assert.equal(h.run('game.players[0].projects[0].key'),key);
+  assert.equal(h.run('game.players[0].projects[0].target'),null);
+ }
+});
+test('10.1 offers no buyout defense, while incoming legacy locks preserve other orders at no cost',()=>{
+ const h=fresh(3);
+ h.run("coreMultiUi.tab='plan';render()");
+ assert.doesNotMatch(h.elements.get('#coreMultiplayerGame').innerHTML,/Shareholder Defense|takeoverDefense/);
+ assert.equal(h.run("E.competitiveActionStatus(currentView().me,'takeoverDefense',currentView()).eligible"),false);
+ h.run("draft.decision='b';draft.investments.network=1000;draft.competitiveAction='takeoverDefense'");
+ assert.throws(()=>h.run('E.submit(game,0,draft)'),/no hostile buyouts/);
+ assert.equal(h.run('game.players[0].submitted'),null);
+ assert.match(h.run('coreMultiReview(currentView()).errors.join(" ")'),/no hostile buyouts/);
+ h.run(`legacy=coreMultiCopy(game);legacy.players[0].submitted=coreMultiCopy(draft);
+  restored=E.migrateCampaign(legacy);draft.competitiveAction='none';E.submit(game,0,draft);`);
+ assert.equal(h.run('legacy.players[0].submitted.competitiveAction'),'takeoverDefense');
+ assert.equal(h.run('restored.players[0].submitted.investments.network'),1000);
+ assert.equal(h.run('restored.players[0].submitted.competitiveAction'),'none');
+ h.run("for(const g of [restored,game])E.submit(g,1,{...E.defaultCoreMultiplayerPlan(g,1),decision:'b'})");
+ assert.equal(h.run('JSON.stringify(restored)===JSON.stringify(game)'),true);
+ h.run(`classic=E.createGame({...E.previewCampaignEdition({},'core',{currentReporting:true,currentEconomics:true,currentResearch:true}).options,mode:'hotseat',seed:'classic-defense'});
+  classicPlan={...E.defaultCoreMultiplayerPlan(classic,0),competitiveAction:'takeoverDefense',decision:'b'};
+  delete classicPlan.rivalId;E.submit(classic,0,classicPlan);`);
+ assert.equal(h.run('classic.version'),'8.20');
+ assert.equal(h.run('classic.players[0].submitted.competitiveAction'),'takeoverDefense');
+});
+test('final scores display the awarded mandate and survival result with no active planning controls',()=>{
+ for(const allFailed of [false,true]){
+  const h=fresh(4);
+  h.c.allFailed=allFailed;
+  h.run(`game.players[1].mandate='map';
+   game.players.forEach((p,i)=>{if(allFailed||i!==1)p.distress=E.RECEIVERSHIP_CYCLES;});
+   E.evaluateStrategicEnd(game);render();`);
+  const html=h.elements.get('#coreMultiplayerGame').innerHTML;
+  assert.match(html,/Campaign complete/);
+  assert.doesNotMatch(html,/last_bank|Planning|data-cm-tab|cmReady|Available after plan/);
+  assert.equal((html.match(/<td>Eliminated<\/td>/g)||[]).length,allFailed?4:3);
+  if(allFailed){
+   assert.match(html,/No winner/);
+   assert.doesNotMatch(html,/<td>Winner<\/td>/);
+  }else{
+   const score=h.run('currentView().final[game.winnerId]');
+   assert.equal(score.mandate.achieved,true);
+   assert.match(html,/Bank 2 wins as the last active bank/);
+   assert(html.includes('<td>Winner</td><td>'+score.base.toFixed(1)+'</td>'));
+   assert(html.includes('<td>+120</td><td><strong>'+score.total.toFixed(1)+'</strong>'));
+  }
+ }
+});
+
+test('Continental research input and plan review accept only the exact sub-$1,000 milestone remainder',()=>{
+ const h=fresh(2);
+ h.run(`game.players[0].capability.acquisition=239633;coreMultiUi.branch='acquisition';coreMultiUi.tab='research';
+  draft.decision='b';renderCoreMultiplayer(currentView());`);
+ assert.match(h.elements.get('#coreMultiplayerGame').innerHTML,/pay exactly \$367/);
+ const enter=value=>h.elements.get('#cmResearchAmount').listeners.change({target:{value:String(value),dataset:{cmResearch:'acquisition'}}});
+ for(const amount of [366,368]){
+  enter(amount);
+  assert.match(h.run('coreMultiUi.error'),/exact amount/);
+  assert.equal(h.run('draft.investments.acquisition||0'),0);
+  assert.match(h.run(`coreMultiReview(currentView(),{...draft,investments:{acquisition:${amount}}}).errors.join(" ")`),/exact amount/);
+ }
+ enter(367);
+ assert.equal(h.run('draft.investments.acquisition'),367);
+ assert.equal(h.run('coreMultiReview(currentView()).errors.join(" ")'),'');
+ assert.equal(h.run('game.players[0].capability.acquisition'),239633);
+});
+
+test('seeded AI projects are available to the human on the same map',()=>{
+ const h=fresh(4);
+ h.run(`game=E.createGame({coreMultiplayerVersion:1,mode:'hotseat',coreMap:'continental',scenario:'balanced',
+   seed:'continental',difficulty:'vp',players:game.players.map((p,i)=>({name:p.name,isBot:i>0}))});
+   draft=null;render();opening=currentView();draft.decision='b';
+   published=coreMultiMarkets(opening)+coreMultiResearch(opening);
+   simulated=coreMultiCopy(game);E.submit(simulated,0,draft);
+   botStarts=new Set(simulated.players.slice(1).flatMap(bank=>bank.projects.map(project=>project.key)));`);
+ assert.equal(h.run("botStarts.has('marketing')&&botStarts.has('remediation')"),true);
+ assert.equal(h.run(`[...botStarts].every(key=>published.includes('data-cm-project="'+key+'"')&&
+  E.projectPlanStatus(opening.me,{...draft,newProjects:[key],newProject:key},opening).eligible)`),true);
 });

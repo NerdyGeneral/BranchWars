@@ -121,6 +121,9 @@ function migrateCoreMultiplayerCampaign(source){
  validateLedger(g);
  validatePilot(g);
  for(let index=0;index<n;index++)if(g.players[index].submitted){
+  // Older 10.1 clients could seal an order against a buyout that cannot occur.
+  // Keep the lock and all other instructions, with no cost for the obsolete order.
+  if(g.players[index].submitted.competitiveAction==='takeoverDefense')g.players[index].submitted.competitiveAction='none';
   const check=JSON.parse(JSON.stringify(g)),plan=check.players[index].submitted;check.players[index].submitted=null;
   validateCoreMultiplayerPlan(check,index,plan);
  }

@@ -1342,6 +1342,13 @@ body.game-interface-active{background:#eef3f1}
 #expandedInterface .desk-rival :is(.desk-label,h2){padding-right:52px}
 #expandedInterface .desk-rival p{font-size:14px}
 #expandedInterface .desk-results strong{color:#173747}
+
+/* Keep reasons legible when a competitive action is out of reach. */
+@media (min-width: 901px){
+ .competitive-action:disabled:not(.selected){opacity:1;background:#f4f6f9;color:#53657b;border-style:dashed}
+ .competitive-action:disabled .action-meta:last-child{color:#384f69;font-size:.78rem}
+ .cm-projects.cm-initiatives{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 </style>
 <style id="executive-ui">/* The planning pane owns vertical scrolling. Editors keep their actions at its edge. */
 #expandedInterface{--ex-rule:#c7dbd4;--ex-soft:#f0f7f3;--ex-gold:#855006}
@@ -2424,6 +2431,9 @@ const PROJECTS={
  roadmapOperations:{legacy:true,capacity:2,name:'Operational Excellence Strategy',strategy:'operations',target:false},
  roadmapAcquisition:{legacy:true,capacity:2,name:'Acquisition Strategy',strategy:'acquisition',target:false}
 };
+// Capture just the current base projects before optional rules add their own catalogs.
+// Both Core multiplayer planners then apply the bank's actual budget and capacity.
+const CORE_MULTIPLAYER_PROJECTS=Object.freeze(Object.keys(PROJECTS).filter(key=>!PROJECTS[key].legacy));
 const OPPORTUNITY_TYPES={
  deposit:{name:'Large Deposit Household',dept:'service',base:900000,desc:'Rate-sensitive deposits and household relationships.'},
  business:{name:'Operating Company Relationship',dept:'business',base:750000,desc:'Operating deposits, treasury, and merchant services.'},
@@ -2625,8 +2635,17 @@ function strategyProgress(p,key){
  return next>floor?level+Math.max(0,Math.min(1,(spent-floor)/(next-floor))):level;
 }
 function capabilityNextCost(p,key){if(ResearchTree.enabled(p))return 0;const tiers=CAPABILITY_TIERS[key],spent=capabilitySpend(p,key);for(const t of tiers)if(spent<t)return t-spent;return 0}
+// For Core research, an odd-dollar contribution can leave less than $1,000
+// to a milestone. The exact remainder is legal, even in an existing save.
+// This helper only enforces the minimum. Callers also cap by budget and track.
+function capabilityPaymentWithin(p,key,limit){
+ if(limit>=1000)return limit;
+ if(!researchProgramRules(p)||!(limit>0))return 0;
+ const due=capabilityNextCost(p,key);
+ return due<=limit?due:0;
+}
 function capabilityBenefit(p,branch){if(researchProgramRules(p)){researchTierGrant(p,branch);return}const benefits={network:()=>{delta(p,'reputation',3);delta(p,'customers',40)},digital:()=>delta(p,'digital',8),commercial:()=>{delta(p,'business',4);delta(p,'merchant',4)},operations:()=>{delta(p,'compliance',-5);delta(p,'morale',2)},acquisition:()=>delta(p,'influence',3)};if(benefits[branch])benefits[branch]()}
-function applyInvestments(g,p,investments,specializations){const L=[];if(!investments)return L;const picks=specializations&&typeof specializations==='object'?specializations:{};for(const key of researchBranches(p)){const room=CAPABILITY_TIERS[key][CAPABILITY_TIERS[key].length-1]-capabilitySpend(p,key);const amount=Math.min(room,CAPABILITY_CAP_PER_CYCLE,Math.max(0,Math.round(Number(investments[key])||0)));if(amount<1000||p.stats.cash<amount||room<=0)continue;const before=strategyLevel(p,key);delta(p,'cash',-amount);p.capability[key]=capabilitySpend(p,key)+amount;const after=strategyLevel(p,key);for(let lvl=before+1;lvl<=after;lvl++){capabilityBenefit(p,key);const node=researchBranchTable(p)[key].nodes[lvl-1];L.push(`${p.name} reached ${node.name} in ${researchBranchTable(p)[key].name}.`)}if(strategyLevel(p,key)>=1&&!p.specializations[key]){const pick=picks[key],models=researchModelTable(p);if(pick&&models[key]&&models[key][pick]){p.specializations[key]=pick;L.push(`${p.name} adopted the ${models[key][pick].name} operating model in ${researchBranchTable(p)[key].name}.`)}}}return L}
+function applyInvestments(g,p,investments,specializations){const L=[];if(!investments)return L;const picks=specializations&&typeof specializations==='object'?specializations:{};for(const key of researchBranches(p)){const room=CAPABILITY_TIERS[key][CAPABILITY_TIERS[key].length-1]-capabilitySpend(p,key);const amount=Math.min(room,CAPABILITY_CAP_PER_CYCLE,Math.max(0,Math.round(Number(investments[key])||0)));if(!amount||capabilityPaymentWithin(p,key,amount)!==amount||p.stats.cash<amount||room<=0)continue;const before=strategyLevel(p,key);delta(p,'cash',-amount);p.capability[key]=capabilitySpend(p,key)+amount;const after=strategyLevel(p,key);for(let lvl=before+1;lvl<=after;lvl++){capabilityBenefit(p,key);const node=researchBranchTable(p)[key].nodes[lvl-1];L.push(`${p.name} reached ${node.name} in ${researchBranchTable(p)[key].name}.`)}if(strategyLevel(p,key)>=1&&!p.specializations[key]){const pick=picks[key],models=researchModelTable(p);if(pick&&models[key]&&models[key][pick]){p.specializations[key]=pick;L.push(`${p.name} adopted the ${models[key][pick].name} operating model in ${researchBranchTable(p)[key].name}.`)}}}return L}
 function hasSpecialization(p,branch,key){return p.specializations&&p.specializations[branch]===key}
 function productOption(p,line){if(line==='credit'&&p.creditPortfolio)return portfolioCreditOption(p);const group=PRODUCT_PORTFOLIOS[line],key=p.products&&group.options[p.products[line]]?p.products[line]:Object.keys(group.options)[0],option=group.options[key];if(line==='retail'&&(p.doctrine==='community'||hasSpecialization(p,'network','retailDensity'))){const community=p.doctrine==='community'?1.15:1,density=hasSpecialization(p,'network','retailDensity')?1.06:1;return{...option,customers:option.customers*community*density,deposits:option.deposits*community*density,funding:option.funding*(p.doctrine==='community'?.9:1),reputation:(option.reputation||0)+(density>1?.5:0)}}return option}
 function strategyTotal(p){return researchBranches(p).reduce((n,k)=>n+strategyLevel(p,k),0)}
@@ -2765,11 +2784,17 @@ function planBudgetBase(p,plan,g=null){
 }
 function fundingStep(p,plan,key,step,g=null){
  const spent=capabilitySpend(p,key),tiers=CAPABILITY_TIERS[key];if(!tiers)return 0;
- const next=tiers.find(x=>x>spent),limit=next?Math.min(CAPABILITY_CAP_PER_CYCLE,next-spent):0;
+ // In current Core, both planners can carry funding through a milestone.
+ // Older campaigns keep their single-milestone controls.
+ const room=researchProgramRules(p)?capabilityRemaining(p,key):(tiers.find(x=>x>spent)??spent)-spent;
+ const limit=Math.min(CAPABILITY_CAP_PER_CYCLE,room);
  const current=Math.max(0,Math.round(Number((plan.investments||{})[key])||0));
- if(step<0)return Math.max(0,current+step);
+ if(step<0){
+  const reduced=Math.max(0,current+step);
+  return researchProgramRules(p)?capabilityPaymentWithin(p,key,reduced):reduced;
+ }
  const amount=Math.max(0,Math.min(limit,current+step,current+Math.max(0,planBudget(p,plan,g).remaining)));
- return amount>0&&amount<1000?0:amount;
+ return capabilityPaymentWithin(p,key,amount);
 }
 function strategyCostMultiplier(){return 1}
 function projectCycles(p,def){if(def.strategy){const node=STRATEGY_BRANCHES[def.strategy].nodes[strategyLevel(p,def.strategy)];return node?node.cycles:1}let cycles=def.cycles;if(ResearchTree.enabled(p)&&def.kind==='branch')cycles-=(strategyLevel(p,'network')>=2?1:0)+(hasSpecialization(p,'network','regionalHub')?1:0);
@@ -2934,22 +2959,70 @@ function currentMandateRules(g){return researchProgramRules(g);}
 // Pre-programme campaigns keep the original thresholds so recorded results stand.
 const MANDATE_TARGETS={deposits:1150000000,earnings:95000000,business:320,merchant:280,
  morale:90,staff:40,operations:3,digitalLevel:4,lossRatio:.03};
-function mandateTarget(g,key,legacyValue){return currentMandateRules(g)?MANDATE_TARGETS[key]:legacyValue}
-function mandateStatus(g,index){const p=g.players[index],s=p.stats,m={...MANDATES[p.mandate]},total=activeTerritories(g).length;if(p.mandate==='network')m.desc=`Operate at least ${networkGoal(g)} total branch levels across the map.`;
- // A mandate must state the target it is actually judged against. Programme
- // thresholds differ from the historical ones, so describe them here rather than
- // editing MANDATES, which every earlier campaign still reads.
- if(currentMandateRules(g)){
-  const money=v=>v>=1e9?'$'+(v/1e9).toFixed(2)+'B':'$'+Math.round(v/1e6)+'M';
-  const t=MANDATE_TARGETS,say={
-   deposits:`Finish with at least ${money(t.deposits)} in deposits.`,
-   earnings:`Generate at least ${money(t.earnings)} in cumulative earnings.`,
-   commercial:`Finish with ${t.business} business relationships and ${t.merchant} merchant clients.`,
-   clean:`Finish with risk 18 or less, attention below 30, and lifetime credit losses under ${(t.lossRatio*100).toFixed(0)}% of the loan book.`,
-   people:`Finish with morale ${t.morale}+, staff ${t.staff}+, and Operational Excellence tier ${t.operations}+.`,
-   digital:`Finish with digital adoption 85+, Digital Platform tier ${t.digitalLevel}, and Straight-Through Processing running.`};
-  if(say[p.mandate])m.desc=say[p.mandate];
- }let achieved=false,progress='';switch(p.mandate){case'map':achieved=controlledCount(g,index)>total/2;progress=`${controlledCount(g,index)} / ${Math.floor(total/2)+1} markets`;break;case'deposits':achieved=s.deposits>=mandateTarget(g,'deposits',40000000);progress=`$${(s.deposits/1e6).toFixed(1)}M / $40M`;break;case'commercial':achieved=s.business>=mandateTarget(g,'business',105)&&s.merchant>=mandateTarget(g,'merchant',80);progress=`${s.business}/105 business // ${s.merchant}/80 merchant`;break;case'earnings':achieved=s.earnings>=mandateTarget(g,'earnings',2200000);progress=`$${(s.earnings/1e6).toFixed(2)}M / $2.2M`;break;case'clean':achieved=s.compliance<=18&&s.attention<30&&(!currentMandateRules(g)||s.loans<=0||s.chargeoffs/s.loans<=mandateTarget(g,'lossRatio',1));progress=currentMandateRules(g)?`risk ${s.compliance}/18 // heat ${s.attention}/30 // losses ${(s.loans>0?s.chargeoffs/s.loans*100:0).toFixed(1)}%/${(MANDATE_TARGETS.lossRatio*100).toFixed(0)}%`:`risk ${s.compliance}/18 // heat ${s.attention}/30`;break;case'people':achieved=s.morale>=mandateTarget(g,'morale',82)&&s.staff>=mandateTarget(g,'staff',10)&&(currentMandateRules(g)?strategyLevel(p,'operations'):p.upgrades.training)>=mandateTarget(g,'operations',2);progress=currentMandateRules(g)?`morale ${s.morale}/${mandateTarget(g,'morale',82)} // staff ${s.staff}/${mandateTarget(g,'staff',10)} // operations capability ${strategyLevel(p,'operations')}/${mandateTarget(g,'operations',2)}`:`morale ${s.morale}/82 // staff ${s.staff}/10 // training ${p.upgrades.training}/2`;break;case'digital':achieved=s.digital>=85&&(currentMandateRules(g)?strategyLevel(p,'digital'):p.upgrades.technology)>=mandateTarget(g,'digitalLevel',2)&&(!currentMandateRules(g)||researchCombination(p,'straightThrough'));progress=currentMandateRules(g)?`digital ${s.digital}/85 // digital capability ${strategyLevel(p,'digital')}/${mandateTarget(g,'digitalLevel',2)}`:`digital ${s.digital}/85 // technology ${p.upgrades.technology}/2`;break;case'network':achieved=branchLevels(p)>=networkGoal(g);progress=`${branchLevels(p)} / ${networkGoal(g)} branch levels`}return{key:p.mandate,...m,achieved,progress}}
+const LEGACY_MANDATE_TARGETS={deposits:40000000,earnings:2200000,business:105,merchant:80,
+ morale:82,staff:10,operations:2,digitalLevel:2};
+function mandateStatus(g,index){
+ const p=g.players[index],s=p.stats,m={...MANDATES[p.mandate]},current=currentMandateRules(g);
+ // The description, progress and eligibility all read the same saved rule set.
+ const t=current?MANDATE_TARGETS:LEGACY_MANDATE_TARGETS;
+ let achieved=false,progress='';
+ switch(p.mandate){
+  case'map':{
+   const count=controlledCount(g,index),needed=Math.floor(activeTerritories(g).length/2)+1;
+   achieved=count>=needed;
+   progress=`${count} / ${needed} markets`;
+   break;
+  }
+  case'deposits':
+  case'earnings':{
+   const deposits=p.mandate==='deposits',value=s[p.mandate],goal=t[p.mandate];
+   const target=goal>=1e9?'$'+goal/1e9+'B':'$'+goal/1e6+'M';
+   const millions=(value/1e6).toFixed(deposits?1:2);
+   achieved=value>=goal;
+   // Rounding must not tell the player a shortfall has already been covered.
+   const amount=current&&!achieved&&Number(millions)*1e6>=goal?'$'+value.toLocaleString('en-US'):'$'+millions+'M';
+   m.desc=deposits?`Finish with at least ${target} in deposits.`:`Generate at least ${target} in cumulative earnings.`;
+   progress=`${amount} / ${target}`;
+   break;
+  }
+  case'commercial':
+   m.desc=`Finish with ${t.business} business relationships and ${t.merchant} merchant clients.`;
+   achieved=s.business>=t.business&&s.merchant>=t.merchant;
+   progress=`${s.business}/${t.business} business // ${s.merchant}/${t.merchant} merchant`;
+   break;
+  case'clean':
+   achieved=s.compliance<=18&&s.attention<30&&(!current||s.loans<=0||s.chargeoffs/s.loans<=t.lossRatio);
+   progress=`risk ${s.compliance}/18 // heat ${s.attention}/30`;
+   if(current){
+    const limit=(t.lossRatio*100).toFixed(0);
+    m.desc=`Finish with risk 18 or less, attention below 30, and lifetime credit losses under ${limit}% of the loan book.`;
+    progress+=` // losses ${(s.loans>0?s.chargeoffs/s.loans*100:0).toFixed(1)}%/${limit}%`;
+   }
+   break;
+  case'people':{
+   const level=current?strategyLevel(p,'operations'):p.upgrades.training;
+   if(current)m.desc=`Finish with morale ${t.morale}+, staff ${t.staff}+, and Operational Excellence tier ${t.operations}+.`;
+   achieved=s.morale>=t.morale&&s.staff>=t.staff&&level>=t.operations;
+   progress=`morale ${s.morale}/${t.morale} // staff ${s.staff}/${t.staff} // ${current?'operations capability':'training'} ${level}/${t.operations}`;
+   break;
+  }
+  case'digital':{
+   const level=current?strategyLevel(p,'digital'):p.upgrades.technology;
+   if(current)m.desc=`Finish with digital adoption 85+, Digital Platform tier ${t.digitalLevel}, and Straight-Through Processing running.`;
+   achieved=s.digital>=85&&level>=t.digitalLevel&&(!current||researchCombination(p,'straightThrough'));
+   progress=`digital ${s.digital}/85 // ${current?'digital capability':'technology'} ${level}/${t.digitalLevel}`;
+   break;
+  }
+  case'network':{
+   const count=branchLevels(p),goal=networkGoal(g);
+   m.desc=`Operate at least ${goal} total branch levels across the map.`;
+   achieved=count>=goal;
+   progress=`${count} / ${goal} branch levels`;
+   break;
+  }
+ }
+ return {key:p.mandate,...m,achieved,progress};
+}
 function finalScore(g,index){const m=mandateStatus(g,index);return Math.round((baseScore(g,index)+(m.achieved?m.bonus:0))*10)/10}
 function captureTrend(g,cycle=0){g.trend=g.trend||[];const point={cycle,scores:g.players.map((_,i)=>baseScore(g,i)),deposits:g.players.map(p=>Math.round(p.stats.deposits)),loans:g.players.map(p=>Math.round(p.stats.loans)),cash:g.players.map(p=>Math.round(p.stats.cash)),profits:g.players.map(p=>Math.round(p.stats.lastProfit)),markets:g.players.map((_,i)=>controlledCount(g,i))};const prior=g.trend[g.trend.length-1];if(prior&&prior.cycle===cycle)g.trend[g.trend.length-1]=point;else g.trend.push(point);return point}
 function normalizeAllocation(p){reconcileSpecialistHeadcount(p);for(const k of Object.keys(ROLES))p.allocation[k]=Math.max(0,Math.round(Number(p.allocation[k])||0));let sum=Object.values(p.allocation).reduce((a,b)=>a+b,0);while(sum>p.stats.staff){const k=Object.keys(p.allocation).sort((a,b)=>p.allocation[b]-p.allocation[a])[0];if(!p.allocation[k])break;p.allocation[k]--;sum--}while(sum<p.stats.staff){p.allocation.service++;sum++}}
@@ -3128,7 +3201,9 @@ function applyHiring(g,p,count,specialists){if(count<=0)return'';if(p.workforce)
  }
  p.hiresTotal=(p.hiresTotal||0)+count;p.payrollSpend=(p.payrollSpend||0)+cost;if(count>1)delta(p,'morale',-(count-1));normalizeAllocation(p);return`${p.name} hired ${count} banker${count===1?'':'s'} for $${cost.toLocaleString()}; they report next cycle.`}
 function applyCapitalRequest(g,p,requested){if(!requested)return'';const status=capitalRequestStatus(p);if(!status.eligible)return'';const tierFactor=[.65,.85,1,1.1,1.15][tierRank(p)],fatigue=1/(1+(p.capitalRequests||0)*.45),award=Math.round((720000+p.stats.influence*7000)*tierFactor*fatigue);p.capitalRequests=(p.capitalRequests||0)+1;p.boardConcessions=(p.boardConcessions||0)+1;p.capitalRestriction=3;delta(p,'cash',award);delta(p,'capital',award);delta(p,'influence',-10);delta(p,'attention',12);return`${p.name} accepted $${award.toLocaleString()} in emergency board capital; expansion is suspended for three cycles and enterprise value takes a permanent concession.`}
-function competitiveActionStatus(p,key){const action=Object.hasOwn(COMPETITIVE_ACTIONS,key)?COMPETITIVE_ACTIONS[key]:null;if(!action)return{eligible:false,reason:'Unknown competitive action.'};if(p.bankRivalryVersion===1&&key==='takeoverDefense')return{eligible:false,reason:'This campaign has no automatic bank takeover. Company-control offers are handled in company ownership.'};if(p.stats.cash<action.cost)return{eligible:false,reason:`Requires $${action.cost.toLocaleString()} of available cash.`};if(action.minInfluence&&p.stats.influence<action.minInfluence)return{eligible:false,reason:`Requires ${action.minInfluence} executive influence.`};return{eligible:true,reason:action.desc}}
+function competitiveActionStatus(p,key,g=null){
+ if(coreMultiplayer(g)&&!Object.hasOwn(CORE_MULTIPLAYER_ACTIONS,key))return {eligible:false,reason:'Choose a valid multiplayer action. These campaigns have no hostile buyouts.'};
+ const action=Object.hasOwn(COMPETITIVE_ACTIONS,key)?COMPETITIVE_ACTIONS[key]:null;if(!action)return{eligible:false,reason:'Unknown competitive action.'};if(p.bankRivalryVersion===1&&key==='takeoverDefense')return{eligible:false,reason:'This campaign has no automatic bank takeover. Company-control offers are handled in company ownership.'};if(p.stats.cash<action.cost)return{eligible:false,reason:`Requires $${action.cost.toLocaleString()} of available cash.`};if(action.minInfluence&&p.stats.influence<action.minInfluence)return{eligible:false,reason:`Requires ${action.minInfluence} executive influence.`};return{eligible:true,reason:action.desc}}
 function resolveCompetitiveActions(g,plans){if(coreMultiplayer(g))return coreResolveCompetitiveActions(g,plans);
  const L=[],chosen=plans.map((plan,i)=>COMPETITIVE_ACTIONS[plan.competitiveAction]?[plan.competitiveAction,COMPETITIVE_ACTIONS[plan.competitiveAction],g.players[i]]:['none',COMPETITIVE_ACTIONS.none,g.players[i]]);
  for(const[key,action,p]of chosen){delta(p,'cash',-action.cost);p.lastCompetitiveAction=key;if(action.kind==='attack')delta(p,'attention',2);if(key==='liquidityDefense')p.turnEffects.depositDefense=2.4+strategyLevel(p,'operations')*.4+(p.doctrine==='community'?.6:0);if(key==='relationshipDefense')p.turnEffects.relationshipDefense=(p.doctrine==='community'?.18:.25)/(1+strategyLevel(p,'operations')*.08);if(key==='retentionDefense'){p.turnEffects.retentionDefense=30+strategyLevel(p,'operations')*4+(p.doctrine==='people'?10:0);delta(p,'morale',2)}if(key==='takeoverDefense'){delta(p,'influence',-4);delta(p,'attention',2)}}
@@ -3330,7 +3405,7 @@ let forecastLimitCapture=null;
 function captureForecastLimits(g,p,deposits){
  const loans={};loanProductionCapacity(g,p,loans);
  Object.assign(forecastLimitCapture,{deposits,loans,
-  relationships:researchProgramRules(p)?{held:(p.stats.business||0)+(p.stats.merchant||0),capacity:researchRelationshipCapacity(p)}:null});
+  relationships:researchProgramRules(p)?{held:(p.stats.business||0)+(p.stats.merchant||0),capacity:researchRelationshipCapacity(p),perLevel:researchRelationshipsPerLevel(p)}:null});
 }
 function forecastDriverRun(v,p,plan,captureLimits=false){
  const previous=forecastLimitCapture;forecastLimitCapture=captureLimits?{}:null;
@@ -3354,7 +3429,7 @@ function forecastGrowthLimits(v,p,plan){
  return {
   deposits:{...forecastDriverTerms([['demand','What your bankers and branches can gather',d.demand],['market','Deposits still available in your markets',d.market],['office','Deposit capacity of your offices',d.office]]),gain:Math.round(d.gain)},
   loans:{...forecastDriverTerms([['staff','What your lending bankers can originate',l.staff],['funding','Spare cash above your liquidity reserve',l.funding],['office','Loan capacity of your offices',l.office]]),deployment:Math.round(l.central||0)},
-  relationships:limits.relationships&&{...limits.relationships,saturated:limits.relationships.held>limits.relationships.capacity}
+  relationships:limits.relationships&&{...limits.relationships,saturated:limits.relationships.held>=limits.relationships.capacity}
  };
 }
 // Hold the current book, economy and draft policies fixed to compare where
@@ -3489,8 +3564,59 @@ function settleFunding(g,p,outflow){
 }
 function specialtyPower(p,t){let n=0;for(const x of t.specialties){if(ROLES[x])n+=p.allocation[x]*1.2;if(x==='digital')n+=p.stats.digital/36+p.upgrades.technology*2;if(x==='people')n+=p.stats.morale/20;if(x==='corporate')n+=p.stats.influence/17}return n}
 function pushShare(t,amount){if(t.exited&&t.exited[0]){t.shares=[0,100];return}if(t.exited&&t.exited[1]){t.shares=[100,0];return}const next=Math.round(clamp(t.shares[0]+amount,5,95)*10)/10;t.shares[0]=next;t.shares[1]=Math.round((100-next)*10)/10}
-function simulateMarkets(g){if(coreMultiplayer(g))return coreSimulateMarkets(g);const L=[],territories=activeTerritories(g),pressure=campaignAct(g).pressure*competitionScale(g);for(const[k,t]of territories){if(!unlocked(g,t))continue;const strengths=g.players.map((p,i)=>{if(t.exited&&t.exited[i])return-100;const models=marketFacilities(p,k),facilityFit=models.reduce((sum,type)=>sum+(type==='retail'?(t.specialties.includes('service')?2.2:1):type==='commercial'?(t.specialties.some(x=>['business','merchant','wealth'].includes(x))?2.8:.7):(t.specialties.includes('digital')?2.5:1.1)),0);let x=(p.branches[k]||0)*(7.8+strategyLevel(p,'network')*.35)+facilityFit+(p.focus===k?6:0)+p.stats.reputation/16+specialtyPower(p,t)+(p.marketingTurns>0?4:0)+(p.policies.deposit==='aggressive'&&t.specialties.includes('service')?2:0)+(p.doctrine==='community'?2.1:p.doctrine==='commercial'?.5:p.doctrine==='efficiency'?1.1:p.doctrine==='people'?1:0)+(p.upgrades.analytics||0)*.6+strategyLevel(p,'acquisition')*.18-(tierRank(p)>=3?3:0);x*=(p.turnEffects.market||1);if(p.isBot&&g.difficulty==='chairman')x+=1.5;return x}),shift=clamp(((strengths[0]-strengths[1])*.27+(simulationRandom()*2-1))*pressure,-7,7);pushShare(t,shift);if(Math.abs(shift)>=2.5)L.push(`${g.players[shift>0?0:1].name} gained ${Math.abs(shift).toFixed(1)} points of share in ${t.name}.`)}return L}
-function resolveMarketExits(g){if(coreMultiplayer(g))return coreResolveMarketExits(g);const L=[];for(const[k,t]of activeTerritories(g)){if(!unlocked(g,t))continue;t.exitStreak=Array.isArray(t.exitStreak)?t.exitStreak:[0,0];t.exited=Array.isArray(t.exited)?t.exited:[false,false];for(let i=0;i<2;i++){if(t.exited[i])continue;t.exitStreak[i]=t.shares[i]<12?t.exitStreak[i]+1:0;if(t.exitStreak[i]>=3){const winner=1-i,loserBank=g.players[i],winnerBank=g.players[winner],closed=loserBank.facilityMarkets[k]||[];for(const type of closed)loserBank.facilities[type]=Math.max(0,(loserBank.facilities[type]||0)-1);loserBank.facilityMarkets[k]=[];t.exited[i]=true;t.shares[i]=0;t.shares[winner]=100;loserBank.branches[k]=0;if(!(winnerBank.branches[k]||0)){winnerBank.branches[k]=1;winnerBank.facilityMarkets[k]=['retail'];winnerBank.facilities.retail=(winnerBank.facilities.retail||0)+1}delta(loserBank,'reputation',-7);delta(winnerBank,'reputation',4);L.push(`${loserBank.name} closed every facility in ${t.name} after three cycles below 12% share. ${winnerBank.name} now owns the market.`)}}}return L}
+function simulateMarkets(g){
+ if(coreMultiplayer(g))return coreSimulateMarkets(g);
+ const L=[],territories=activeTerritories(g),pressure=campaignAct(g).pressure*competitionScale(g);
+ for(const [k,t] of territories){
+  if(!unlocked(g,t))continue;
+  const strengths=g.players.map((p,i)=>{
+   if(t.exited&&t.exited[i])return -100;
+   const models=marketFacilities(p,k),facilityFit=models.reduce((sum,type)=>sum+(type==='retail'?(t.specialties.includes('service')?2.2:1):type==='commercial'?(t.specialties.some(x=>['business','merchant','wealth'].includes(x))?2.8:.7):(t.specialties.includes('digital')?2.5:1.1)),0);
+   let x=(p.branches[k]||0)*(7.8+strategyLevel(p,'network')*.35)+facilityFit+(p.focus===k?6:0)+p.stats.reputation/16+specialtyPower(p,t)+(p.marketingTurns>0?4:0)+(p.policies.deposit==='aggressive'&&t.specialties.includes('service')?2:0)+(p.doctrine==='community'?2.1:p.doctrine==='commercial'?.5:p.doctrine==='efficiency'?1.1:p.doctrine==='people'?1:0)+(p.upgrades.analytics||0)*.6+strategyLevel(p,'acquisition')*.18-(tierRank(p)>=3?3:0);
+   x*=(p.turnEffects.market||1);
+   if(p.isBot&&g.difficulty==='chairman')x+=1.5;
+   return x;
+  });
+  const shift=clamp(((strengths[0]-strengths[1])*.27+(simulationRandom()*2-1))*pressure,-7,7);
+  const before=t.shares[0];
+  pushShare(t,shift);
+  // Preserve historical reports and draw order. Current Core reports the
+  // movement actually posted after rounding, share limits and prior exits.
+  const moved=researchProgramRules(g)?Math.round((t.shares[0]-before)*10)/10:shift;
+  if(Math.abs(moved)>=2.5)L.push(`${g.players[moved>0?0:1].name} gained ${Math.abs(moved).toFixed(1)} points of share in ${t.name}.`);
+ }
+ return L;
+}
+function resolveMarketExits(g){
+ if(coreMultiplayer(g))return coreResolveMarketExits(g);
+ const L=[];
+ for(const [k,t] of activeTerritories(g)){
+  if(!unlocked(g,t))continue;
+  t.exitStreak=Array.isArray(t.exitStreak)?t.exitStreak:[0,0];
+  t.exited=Array.isArray(t.exited)?t.exited:[false,false];
+  for(let i=0;i<2;i++){
+   if(t.exited[i])continue;
+   // Current two-bank Core grants four full months after opening. Older
+   // 8.20 saves can still contain a streak accrued inside that window.
+   t.exitStreak[i]=t.shares[i]<12?t.exitStreak[i]+1:0;
+   const until=t.reentryUntil?.[i];
+   if(researchProgramRules(g)&&Number.isSafeInteger(until)&&until>0)
+    t.exitStreak[i]=Math.min(t.exitStreak[i],Math.max(0,g.cycle-until));
+   if(t.exitStreak[i]<3)continue;
+   const winner=1-i,loserBank=g.players[i],winnerBank=g.players[winner],closed=loserBank.facilityMarkets[k]||[];
+   for(const type of closed)loserBank.facilities[type]=Math.max(0,(loserBank.facilities[type]||0)-1);
+   loserBank.facilityMarkets[k]=[];
+   t.exited[i]=true;t.shares[i]=0;t.shares[winner]=100;loserBank.branches[k]=0;
+   if(!(winnerBank.branches[k]||0)){
+    winnerBank.branches[k]=1;winnerBank.facilityMarkets[k]=['retail'];
+    winnerBank.facilities.retail=(winnerBank.facilities.retail||0)+1;
+   }
+   delta(loserBank,'reputation',-7);delta(winnerBank,'reputation',4);
+   L.push(`${loserBank.name} closed every facility in ${t.name} after three cycles below 12% share. ${winnerBank.name} now owns the market.`);
+  }
+ }
+ return L;
+}
 function franchiseDividends(g){if(coreMultiplayer(g))return [];const L=[],cash=[0,0],deposits=[0,0];for(const[,t]of activeTerritories(g)){if(!unlocked(g,t)||!t.exited)continue;for(let loser=0;loser<2;loser++)if(t.exited[loser]){const winner=1-loser;cash[winner]+=t.value*6000;deposits[winner]+=t.value*2500}}for(let i=0;i<2;i++)if(cash[i]){delta(g.players[i],'cash',cash[i]);delta(g.players[i],'deposits',deposits[i]);L.push(`${g.players[i].name} collected $${cash[i].toLocaleString()} from uncontested market franchises.`)}return L}
 function updateCampaignAct(g){
  const current=Number(g.act)||0,territories=activeTerritories(g),maxStrategy=Math.max(...g.players.map(strategyTotal)),anyControl=Math.max(...g.players.map((_,i)=>controlledCount(g,i))),exitCount=territories.filter(([,t])=>t.exited&&t.exited.some(Boolean)).length,anyCapstone=g.players.some(p=>!!strategyCapstone(p)),anyStress=g.players.some(p=>tierRank(p)>=2),allUnlocked=territories.every(([,t])=>unlocked(g,t));
@@ -3707,13 +3833,16 @@ function planProject(g,p,focus=p.focus,allocation=p.allocation,taken=[],committe
  if(p.stats.compliance>42&&afford(recovery))want.push(recovery);
  if(ExpandedBusiness.enabled(p)&&!ExpandedBusiness.available(p)&&spare>900000&&p.stats.lastProfit>50000&&!taken.some(key=>PROJECTS[key]?.kind==='digitalPlatform')){const key=strategyLevel(p,'digital')>=1?'buildDigitalPlatform':'licenseDigitalPlatform';if(afford(key))want.push(key);}
 
- if(g.territories[focus]&&unlocked(g,g.territories[focus])&&(p.branches[focus]||0)<3&&simulationRandom()<.36){const specialties=g.territories[focus].specialties||[],facilityKey=p.doctrine==='commercial'&&specialties.some(x=>['business','merchant','wealth'].includes(x))?'branchCommercial':p.doctrine==='digital'||hasSpecialization(p,'digital','customerExperience')?'branchDigital':'branch';if(afford(facilityKey))want.push(facilityKey)}if(g.cycle>6&&g.territories[focus]&&unlocked(g,g.territories[focus])&&p.stats.cash>=projectCost(p,PROJECTS.acquisition)*1.3&&g.territories[focus].shares[g.players.indexOf(p)]<52&&simulationRandom()<.28)want.push('acquisition');const ready=want.filter(open);if(ready.length)return ready[0];const options=(ExpandedBusiness.enabled(p)?(p.stats.compliance>24||p.stats.attention>14?[recovery]:[]):['marketing','remediation']).filter(k=>afford(k)&&open(k));return options.length?pick(options):null
+ if(g.territories[focus]&&unlocked(g,g.territories[focus])&&(p.branches[focus]||0)<3&&simulationRandom()<.36){const specialties=g.territories[focus].specialties||[],facilityKey=p.doctrine==='commercial'&&specialties.some(x=>['business','merchant','wealth'].includes(x))?'branchCommercial':p.doctrine==='digital'||hasSpecialization(p,'digital','customerExperience')?'branchDigital':'branch';if(afford(facilityKey))want.push(facilityKey)}if(g.cycle>6&&g.territories[focus]&&unlocked(g,g.territories[focus])&&p.stats.cash>=projectCost(p,PROJECTS.acquisition)*1.3&&g.territories[focus].shares[g.players.indexOf(p)]<52&&simulationRandom()<.28)want.push('acquisition');const ready=want.filter(open);if(ready.length)return ready[0];
+ const general=coreMultiplayer(g)?CORE_MULTIPLAYER_PROJECTS.filter(key=>!PROJECTS[key].target):
+  ExpandedBusiness.enabled(p)?(p.stats.compliance>24||p.stats.attention>14?[recovery]:[]):['marketing','remediation'];
+ const options=general.filter(k=>afford(k)&&open(k));return options.length?pick(options):null
 }
 /* Fill the staffed execution capacity rather than stopping at one initiative. */
 function planPortfolio(g,p,focus,allocation,reservedCash=0){const taken=[],budget=executionCapacity(p,allocation);let committed=reservedCash;for(let i=0;i<5;i++){const key=planProject(g,p,focus,allocation,taken,committed);if(!key)break;if(usedCapacity(p,[...taken,key].map(x=>PROJECTS[x]))>budget+1e-9)break;taken.push(key);committed+=[9,10].includes(g.financialGroupVersion)?projectStartTerms(g,p,key,focus).cost:projectCost(p,PROJECTS[key])}return taken}
 /* Hiring is now an ordinary spending decision for the bot too. */
 function capabilityRemaining(p,key){const tiers=CAPABILITY_TIERS[key];return Math.max(0,tiers[tiers.length-1]-capabilitySpend(p,key))}
-function planInvestments(g,p,committed){const out={};if(tierRank(p)>=2)return out;const spare=p.stats.cash-committed;if(spare<250000)return out;const fit={network:branchLevels(p)*2+p.allocation.service,digital:p.stats.digital/12+(p.doctrine==='digital'?2:0),commercial:(p.stats.business+p.stats.merchant)/22+p.allocation.business,operations:p.allocation.operations*1.6+p.projects.length,acquisition:p.stats.influence/9,...(researchProgramRules(p)?{risk:p.stats.loans/9e6+p.stats.compliance/14+(p.stats.chargeoffs/6e6)}:{})};if(p.doctrine==='community')fit.network+=1.5;if(p.doctrine==='commercial')fit.commercial+=1.5;if(p.doctrine==='efficiency')fit.operations+=1.5;if(p.doctrine==='people')fit.network+=1;const identity=Object.keys(fit).sort((a,b)=>fit[b]-fit[a])[0];const support={network:'digital',digital:'commercial',commercial:'operations',operations:'network',acquisition:'operations',risk:'commercial'};const lead=leadCapability(p)||identity;const ranked=[lead,support[lead]||identity,identity,...researchBranches(p)].filter((k,i,a)=>researchBranchTable(p)[k]&&a.indexOf(k)===i&&capabilityRemaining(p,k)>0);const targets=ranked.slice(0,spare>1200000?2:1);let budget=Math.floor(spare*.55);for(const key of targets){if(budget<90000)break;const amount=Math.min(CAPABILITY_CAP_PER_CYCLE,budget,capabilityRemaining(p,key));if(amount<1000)continue;out[key]=(out[key]||0)+amount;budget-=amount}return out}
+function planInvestments(g,p,committed){const out={};if(tierRank(p)>=2)return out;const spare=p.stats.cash-committed;if(spare<250000)return out;const fit={network:branchLevels(p)*2+p.allocation.service,digital:p.stats.digital/12+(p.doctrine==='digital'?2:0),commercial:(p.stats.business+p.stats.merchant)/22+p.allocation.business,operations:p.allocation.operations*1.6+p.projects.length,acquisition:p.stats.influence/9,...(researchProgramRules(p)?{risk:p.stats.loans/9e6+p.stats.compliance/14+(p.stats.chargeoffs/6e6)}:{})};if(p.doctrine==='community')fit.network+=1.5;if(p.doctrine==='commercial')fit.commercial+=1.5;if(p.doctrine==='efficiency')fit.operations+=1.5;if(p.doctrine==='people')fit.network+=1;const identity=Object.keys(fit).sort((a,b)=>fit[b]-fit[a])[0];const support={network:'digital',digital:'commercial',commercial:'operations',operations:'network',acquisition:'operations',risk:'commercial'};const lead=leadCapability(p)||identity;const ranked=[lead,support[lead]||identity,identity,...researchBranches(p)].filter((k,i,a)=>researchBranchTable(p)[k]&&a.indexOf(k)===i&&capabilityRemaining(p,k)>0);const targets=ranked.slice(0,spare>1200000?2:1);let budget=Math.floor(spare*.55);for(const key of targets){if(budget<90000)break;const amount=capabilityPaymentWithin(p,key,Math.min(CAPABILITY_CAP_PER_CYCLE,budget,capabilityRemaining(p,key)));if(!amount)continue;out[key]=(out[key]||0)+amount;budget-=amount}return out}
 function planHiring(g,p,committed){
  if([7,8,9,10].includes(g.financialGroupVersion)){
   // Morale is not a recruitment prohibition for human players. Do not trap a
@@ -3737,13 +3866,13 @@ function planHiring(g,p,committed){
  }
  if(tierRank(p)>=2||p.stats.morale<45||p.stats.lastProfit<=0)return 0;const spare=p.stats.cash-committed;if(spare<900000)return 0;const target=p.stats.staff<12?2:p.stats.staff<22?1:0;let count=0;while(count<target&&hireCost(p,count+1)<=spare*.22)count++;return count
 }
-function chooseCompetitiveAction(g,index){const rivalIndex=coreMultiplayer(g)?coreRivalIndex(g,index):1-index;const p=g.players[index],r=g.players[rivalIndex],cash=p.stats.cash,liquidity=p.stats.cash/Math.max(1,p.stats.deposits),last=r.lastCompetitiveAction||'none',pressure=(g.buyoutPressure&&g.buyoutPressure[rivalIndex])||0,candidates=[];const add=(key,weight)=>{const status=competitiveActionStatus(p,key);if(status.eligible&&cash-COMPETITIVE_ACTIONS[key].cost>=220000&&staffingActionAffordable(g,index,key))candidates.push([key,weight])};if(pressure||tierRank(p)>=2)add('takeoverDefense',10+pressure*5);if(liquidity<.025||last==='depositRaid')add('liquidityDefense',8);if(last==='commercialRaid'||r.stats.business>p.stats.business*1.18)add('relationshipDefense',6);if(last==='talentRaid'||p.stats.morale<48)add('retentionDefense',7);if(r.stats.cash/Math.max(1,r.stats.deposits)<.035||tierRank(r)>=1)add('depositRaid',7+strategyLevel(p,'digital'));if(r.stats.business+r.stats.merchant>p.stats.business+p.stats.merchant*.9)add('commercialRaid',5+strategyLevel(p,'commercial'));if(r.stats.staff>6&&p.stats.influence>=20&&p.stats.morale>=45)add('talentRaid',3+strategyLevel(p,'acquisition'));if(!candidates.length)return'none';candidates.sort((a,b)=>b[1]-a[1]);const chance=g.difficulty==='analyst'?.35:g.difficulty==='chairman'?.82:.62;return simulationRandom()<chance?pick(candidates.slice(0,Math.min(2,candidates.length)))[0]:'none'}
+function chooseCompetitiveAction(g,index){const rivalIndex=coreMultiplayer(g)?coreRivalIndex(g,index):1-index;const p=g.players[index],r=g.players[rivalIndex],cash=p.stats.cash,liquidity=p.stats.cash/Math.max(1,p.stats.deposits),last=r.lastCompetitiveAction||'none',pressure=(g.buyoutPressure&&g.buyoutPressure[rivalIndex])||0,candidates=[];const add=(key,weight)=>{const status=competitiveActionStatus(p,key,g);if(status.eligible&&cash-COMPETITIVE_ACTIONS[key].cost>=220000&&staffingActionAffordable(g,index,key))candidates.push([key,weight])};if(pressure||tierRank(p)>=2)add('takeoverDefense',10+pressure*5);if(liquidity<.025||last==='depositRaid')add('liquidityDefense',8);if(last==='commercialRaid'||r.stats.business>p.stats.business*1.18)add('relationshipDefense',6);if(last==='talentRaid'||p.stats.morale<48)add('retentionDefense',7);if(r.stats.cash/Math.max(1,r.stats.deposits)<.035||tierRank(r)>=1)add('depositRaid',7+strategyLevel(p,'digital'));if(r.stats.business+r.stats.merchant>p.stats.business+p.stats.merchant*.9)add('commercialRaid',5+strategyLevel(p,'commercial'));if(r.stats.staff>6&&p.stats.influence>=20&&p.stats.morale>=45)add('talentRaid',3+strategyLevel(p,'acquisition'));if(!candidates.length)return'none';candidates.sort((a,b)=>b[1]-a[1]);const chance=g.difficulty==='analyst'?.35:g.difficulty==='chairman'?.82:.62;return simulationRandom()<chance?pick(candidates.slice(0,Math.min(2,candidates.length)))[0]:'none'}
 function chooseBot(g,index){const p=g.players[index];normalizeAllocation(p);const opportunities=[...g.opportunities].sort((a,b)=>marketOpportunityScore(g,p,b)-marketOpportunityScore(g,p,a)),opp=g.difficulty==='analyst'&&simulationRandom()<.3?null:opportunities[0],open=activeTerritories(g).filter(([,t])=>unlocked(g,t)),focus=opp?opp.market:[...open].sort((a,b)=>a[1].shares[index]-b[1].shares[index]+(b[1].value-a[1].value)/5)[0][0],allocation={...p.allocation};const opsTarget=Math.min(4,1+Math.floor(p.stats.staff/9));let desired=(allocation.operations<opsTarget)?'operations':(operationsLevel(p)>=2&&allocation.operations<2)?'operations':opp?opp.dept:p.stats.compliance>40?'operations':g.economy.key==='downturn'?'lending':'service';if(g.difficulty==='analyst')desired=pick(Object.keys(ROLES));const donor=Object.keys(allocation).filter(k=>k!==desired).sort((a,b)=>allocation[b]-allocation[a])[0];if(allocation[donor]>1){allocation[donor]--;allocation[desired]++}const deposit=g.event.key==='ratewar'||g.economy.key==='tight'?'aggressive':p.stats.cash<500000?'margin':g.scenario==='growth'?'aggressive':'balanced',lending=tierRank(p)>=1||g.economy.credit>1.3||p.stats.compliance>45?'conservative':g.scenario==='growth'?'growth':'balanced',liquidity=p.stats.cash/p.stats.deposits*100,capital=tierRank(p)>=1?'liquid':liquidity<2?'liquid':g.economy.key==='expansion'?'reinvest':'balanced',decision=(p.stats.cash<350000&&['ratewar','community','outage','talent','viral','manager'].includes(g.event.key))?'b':(p.stats.compliance>45&&['audit','fraud','cyber','losses'].includes(g.event.key))?'a':simulationRandom()<.62?'a':'b',capitalAction=capitalRequestStatus(p).eligible&&(tierRank(p)>=2||liquidity<1.25)&&simulationRandom()<.82,competitiveAction=chooseCompetitiveAction(g,index);const actionCost=COMPETITIVE_ACTIONS[competitiveAction].cost;const staffingHires=[7,8,9,10].includes(g.financialGroupVersion)?planHiring(g,p,actionCost):0,staffingReserve=hireCost(p,staffingHires);const investments=planInvestments(g,p,actionCost+staffingReserve);const investTotal=Object.values(investments).reduce((s,x)=>s+x,0);let newProjects=planPortfolio(g,p,focus,allocation,actionCost+investTotal+staffingReserve);if(capitalAction)newProjects=newProjects.filter(k=>!['branch','acquisition'].includes(PROJECTS[k].kind));let running=actionCost+investTotal+staffingReserve;newProjects=newProjects.filter(k=>{const c=[9,10].includes(g.financialGroupVersion)?projectStartTerms(g,p,k,focus).cost:projectCost(p,PROJECTS[k]);if(running+c>p.stats.cash)return false;running+=c;return true});const hires=[7,8,9,10].includes(g.financialGroupVersion)?staffingHires:planHiring(g,p,running);const newProject=newProjects[0]||null;const products=researchAllowedProducts(p,{retail:g.economy.key==='tight'&&liquidity<2.5?'highYield':p.doctrine==='digital'||p.doctrine==='commercial'?'rewards':'essential',business:p.doctrine==='commercial'&&desired==='business'?'treasury':p.doctrine==='digital'?'entrepreneur':'relationship',credit:tierRank(p)>=1||g.economy.credit>1.3?'mortgage':g.economy.key==='expansion'&&['commercial','efficiency'].includes(p.doctrine)?'middleMarket':g.scenario==='growth'&&p.doctrine==='digital'?'consumer':'mortgage'}),specializations={...p.specializations};if(!researchProgramRules(p))for(const branch of Object.keys(investments)){if(strategyLevel(p,branch)>=1&&!p.specializations[branch]&&!specializations[branch]){const doctrineChoice={community:{network:'retailDensity'},commercial:{commercial:'treasury',acquisition:'dealmaker'},digital:{digital:'customerExperience'},efficiency:{operations:'lean'},people:{network:'regionalHub'}}[p.doctrine]||{};specializations[branch]=doctrineChoice[branch]||Object.keys(researchModelTable(p)[branch]||{})[index%2]||Object.keys(researchModelTable(p)[branch]||{})[0]}}
  // The existing settlement can adopt an already-earned model without another
  // payment. Also include a choice when this plan's paid research earns tier one.
  // Planning itself never grants capability or changes a permanent model.
  if(researchProgramRules(p)||ResearchTree.enabled(p))for(const branch of researchBranches(p)){
-  const earned=strategyLevel(p,branch)>=1,funded=investments[branch]>=1000&&capabilitySpend(p,branch)+investments[branch]>=CAPABILITY_TIERS[branch][0];
+  const earned=strategyLevel(p,branch)>=1,funded=investments[branch]>0&&capabilitySpend(p,branch)+investments[branch]>=CAPABILITY_TIERS[branch][0];
   if(!specializations[branch]&&(earned||funded))
    specializations[branch]=planResearchModel(g,p,branch,allocation);
  }
@@ -3813,7 +3942,7 @@ function validatePlan(g,p,plan){
  if(!Object.hasOwn(DEPOSIT_POLICIES,plan.depositPolicy)||!Object.hasOwn(LENDING_POLICIES,plan.lendingPolicy)||!Object.hasOwn(CAPITAL_POLICIES,plan.capitalPolicy))throw Error('Choose valid operating policies.');
  if(!['a','b'].includes(plan.decision))throw Error('Answer the executive call.');
  plan.competitiveAction=plan.competitiveAction||'none';
- const actionStatus=competitiveActionStatus(p,plan.competitiveAction);if(!actionStatus.eligible)throw Error(actionStatus.reason);
+ const actionStatus=competitiveActionStatus(p,plan.competitiveAction,g);if(!actionStatus.eligible)throw Error(actionStatus.reason);
  const alloc=plan.allocation;
  if(!alloc||Object.keys(ROLES).some(k=>!Number.isInteger(alloc[k])||alloc[k]<0)||Object.keys(ROLES).reduce((sum,k)=>sum+alloc[k],0)!==p.stats.staff)throw Error(`Allocate all ${p.stats.staff} staff members.`);
  if(plan.opportunity&&!g.opportunities.some(o=>o.id===plan.opportunity))throw Error('That opportunity has expired.');
@@ -3843,7 +3972,8 @@ function validatePlan(g,p,plan){
   if(!Object.hasOwn(researchBranchTable(p),key))throw Error('That capability does not exist.');
   const amount=Number(investments[key]);
   if(!Number.isFinite(amount)||!Number.isInteger(amount))throw Error('Capability investment must be a whole dollar amount.');
-  if(amount>0&&amount<1000)throw Error('Capability investment must be at least $1,000.');
+  if(amount>0&&capabilityPaymentWithin(p,key,amount)!==amount)
+   throw Error(researchProgramRules(p)?'Capability investment must be at least $1,000 unless it exactly completes the next milestone.':'Capability investment must be at least $1,000.');
   if(amount<0)throw Error('Capability investment cannot be negative.');
   if(amount>0&&capabilityNextCost(p,key)<=0)throw Error(researchBranchTable(p)[key].name+' is already fully developed.');
   if(amount>CAPABILITY_CAP_PER_CYCLE)throw Error(`An institution can absorb at most $${CAPABILITY_CAP_PER_CYCLE.toLocaleString()} of investment per capability each cycle.`);
@@ -4320,7 +4450,7 @@ function planPilotReserve(g,index,plan){
  // 8 for entire 120-month campaigns and the `people` mandate (staff>=10) was
  // unreachable. Decide the hire first and reserve its cost; research takes the rest.
  if(researchProgramRules(g)&&![7,8,9,10].includes(g.financialGroupVersion)&&forecast.profit>60000&&hireCost(p,1)<=available&&hireLimit(p)>0){plan.hires=1;available-=hireCost(p,1);}
- for(const key of Object.keys(plan.investments||{})){const amount=Math.min(plan.investments[key],Math.floor(available));plan.investments[key]=amount>=1000?amount:0;available-=plan.investments[key]}
+ for(const key of Object.keys(plan.investments||{})){const amount=Math.min(plan.investments[key],Math.floor(available));plan.investments[key]=capabilityPaymentWithin(p,key,amount);available-=plan.investments[key]}
  if(!researchProgramRules(g)&&![7,8,9,10].includes(g.financialGroupVersion)&&forecast.profit>60000&&hireCost(p,1)<=available&&hireLimit(p)>0)plan.hires=1;
  return plan;
 }
@@ -16901,7 +17031,8 @@ function completeProjectSettlement(g, p, project) {
       result = applyProjectEffects(g, p, project);
       if (reentry) {
         const territory = g.territories[project.target],
-          index = g.players.indexOf(p);
+          index = g.players.indexOf(p),
+          returning = territory.exited?.[index];
         territory.exitStreak[index] = 0;
         if (Array.isArray(territory.exited)) territory.exited[index] = false;
         territory.reentryUntil = territory.reentryUntil || [0, 0];
@@ -16910,7 +17041,10 @@ function completeProjectSettlement(g, p, project) {
           territory.shares[index] = 15;
           territory.shares[1 - index] = 85;
         }
-        result += coreMultiplayer(g)?' Four-cycle establishment window; market share must be earned.':' Re-entry secured 15% minimum launch share and four cycles to establish service.';
+        if (coreMultiplayer(g)) result += ' Four-cycle establishment window; market share must be earned.';
+        else if (researchProgramRules(g)) {
+          result += ` ${returning ? 'Re-entry' : 'New office'} secured at least 15% launch share. Protected through month ${territory.reentryUntil[index]}. Three consecutive months below 12% share after protection ends trigger an exit.`;
+        } else result += ' Re-entry secured 15% minimum launch share and four cycles to establish service.';
       }
     } finally {
       accountingSource = oldSource;
@@ -19776,7 +19910,8 @@ function researchDeploymentCapacity(p,lendingStaff){
 // grows with the tilt it is meant to constrain; the office network does not.
 // Normal acquisition is capped at the remaining slots in operations.js, while
 // paid acquisitions/transfers may temporarily put a bank over this threshold.
-function researchRelationshipCapacity(p){return 100+branchLevels(p)*(researchProgramRules(p)?50:120)}
+function researchRelationshipsPerLevel(p){return researchProgramRules(p)?50:120}
+function researchRelationshipCapacity(p){return 100+branchLevels(p)*researchRelationshipsPerLevel(p)}
 function researchRelationshipSaturation(p){
  if(!researchProgramRules(p))return 1;
  const held=(p.stats.business||0)+(p.stats.merchant||0),cap=researchRelationshipCapacity(p);
@@ -20483,6 +20618,8 @@ const MonetaryPolicy=(()=>{
 })();
 'use strict';
 // An explicit new Core ruleset. Historical two-bank campaigns never enter it.
+// Multiplayer ends by elimination. Shareholder Defense has no buyout to block.
+const CORE_MULTIPLAYER_ACTIONS=Object.freeze(Object.fromEntries(Object.entries(COMPETITIVE_ACTIONS).filter(([key])=>key!=='takeoverDefense')));
 function coreMultiplayer(g){return g?.coreMultiplayerVersion===1;}
 function coreActiveSeats(g){return g.players.flatMap((p,i)=>p.eliminated?[]:[i]);}
 function coreRivalIndex(g,index,market=g.players[index]?.focus,rivalId){
@@ -20521,8 +20658,8 @@ function validateCoreMultiplayerPlan(g,index,plan){
  if(plan.products!==undefined){if(!object(plan.products))throw Error('Choose valid products.');for(const [line,key]of Object.entries(plan.products))if(!own(PRODUCT_PORTFOLIOS,line)||!own(PRODUCT_PORTFOLIOS[line].options,key))throw Error('Choose valid products.');}
  if(plan.specializations!==undefined){if(!object(plan.specializations))throw Error('Choose valid operating models.');const models=researchModelTable(p);for(const [branch,key]of Object.entries(plan.specializations))if(!own(models,branch)||(key!==null&&!own(models[branch],key)))throw Error('Choose a valid operating model.');}
  if(plan.investments!==undefined){if(!object(plan.investments))throw Error('Choose valid research investments.');for(const [key,amount]of Object.entries(plan.investments))if(!own(researchBranchTable(p),key)||!Number.isSafeInteger(amount)||amount<0)throw Error('Choose a valid research capability and whole nonnegative amount.');}
- if(plan.newProject!==undefined&&plan.newProject!==null&&!own(PROJECTS,plan.newProject))throw Error('Choose a valid project.');
- if(plan.newProjects!==undefined&&(!Array.isArray(plan.newProjects)||plan.newProjects.some(key=>!own(PROJECTS,key))))throw Error('Choose valid projects.');
+ if(plan.newProject!==undefined&&plan.newProject!==null&&!CORE_MULTIPLAYER_PROJECTS.includes(plan.newProject))throw Error('Choose a valid project.');
+ if(plan.newProjects!==undefined&&(!Array.isArray(plan.newProjects)||plan.newProjects.some(key=>!CORE_MULTIPLAYER_PROJECTS.includes(key))))throw Error('Choose valid projects.');
 
  if(plan.rivalId!==undefined&&(!g.players.some(q=>q.id===plan.rivalId&&!q.eliminated&&q.id!==p.id)))throw Error('Choose an active opposing bank.');
  if(g.territories[plan.focus]?.exited?.[index])throw Error('Choose an operating market.');
@@ -20672,14 +20809,13 @@ function coreEvaluateStrategicEnd(g){
  return lines.join(' ');
 }
 function coreResolveCompetitiveActions(g,plans){
- const lines=[],active=coreActiveSeats(g),chosen=plans.map(plan=>plan.competitiveAction||'none');
+ const lines=[],active=coreActiveSeats(g),chosen=plans.map(plan=>Object.hasOwn(CORE_MULTIPLAYER_ACTIONS,plan.competitiveAction)?plan.competitiveAction:'none');
  for(const seat of active){
-  const p=g.players[seat],key=chosen[seat],action=COMPETITIVE_ACTIONS[key];delta(p,'cash',-action.cost);p.lastCompetitiveAction=key;
+  const p=g.players[seat],key=chosen[seat],action=CORE_MULTIPLAYER_ACTIONS[key];delta(p,'cash',-action.cost);p.lastCompetitiveAction=key;
   if(action.kind==='attack')delta(p,'attention',2);
   if(key==='liquidityDefense')p.turnEffects.depositDefense=2.4+strategyLevel(p,'operations')*.4+(p.doctrine==='community'?.6:0);
   if(key==='relationshipDefense')p.turnEffects.relationshipDefense=(p.doctrine==='community'?.18:.25)/(1+strategyLevel(p,'operations')*.08);
   if(key==='retentionDefense'){p.turnEffects.retentionDefense=30+strategyLevel(p,'operations')*4+(p.doctrine==='people'?10:0);delta(p,'morale',2);}
-  if(key==='takeoverDefense'){delta(p,'influence',-4);delta(p,'attention',2);}
  }
  for(const seat of active){
   const attacker=g.players[seat],target=g.players[coreRivalIndex(g,seat,plans[seat].focus,plans[seat].rivalId)],key=chosen[seat];if(!target||target.eliminated)continue;
@@ -20706,7 +20842,8 @@ function coreMultiplayerPublicState(g,index){
  out.rival={...out.rival,...summary(rival,ri),products:{...rival.products},facilities:{...rival.facilities},specializations:{...rival.specializations},lastCompetitiveAction:rival.lastCompetitiveAction||'none'};
  for(const [key,t]of Object.entries(out.territories)){const original=g.territories[key];t.shares=order.map(i=>original.shares[i]);t.branches=order.map(i=>g.players[i].branches[key]||0);t.exited=order.map(i=>original.exited[i]);t.exitStreak=order.map(i=>original.exitStreak[i]);t.reentryUntil=order.map(i=>original.reentryUntil[i]);t.facilityModels=[...(p.facilityMarkets[key]||[])];}
  out.trend=out.trend.map(point=>{const safe={...point};delete safe.rivalCash;return safe;});
- out.fundingRulesVersion=2;out.act={...campaignAct(g)};out.buyoutPressure=order.map(i=>g.buyoutPressure[i]);out.competitiveActions=COMPETITIVE_ACTIONS;out.productPortfolios=PRODUCT_PORTFOLIOS;out.strategySpecializations=STRATEGY_SPECIALIZATIONS;
+ out.fundingRulesVersion=2;out.act={...campaignAct(g)};out.buyoutPressure=order.map(i=>g.buyoutPressure[i]);out.competitiveActions=CORE_MULTIPLAYER_ACTIONS;out.productPortfolios=PRODUCT_PORTFOLIOS;out.strategySpecializations=STRATEGY_SPECIALIZATIONS;
+ out.projects=Object.fromEntries(CORE_MULTIPLAYER_PROJECTS.map(key=>[key,out.projects[key]]));
  out.competitiveForecast=[{severity:'stable',title:'MULTI-BANK RIVALRY',text:'Choose an opposing bank for targeted actions. Every active human locks a plan before the month resolves; AI banks commit together. Insolvent banks leave the contest with separate books.'}];
  // Reveal submitted readiness, never a rival's current plan or private funding.
  out.lastPlans=p.eliminated||!g.lastPlans[p.id]?{}:{[p.id]:JSON.parse(JSON.stringify(g.lastPlans[p.id]))};
@@ -20853,12 +20990,15 @@ function migrateCoreMultiplayerCampaign(source){
  validateLedger(g);
  validatePilot(g);
  for(let index=0;index<n;index++)if(g.players[index].submitted){
+  // Older 10.1 clients could seal an order against a buyout that cannot occur.
+  // Keep the lock and all other instructions, with no cost for the obsolete order.
+  if(g.players[index].submitted.competitiveAction==='takeoverDefense')g.players[index].submitted.competitiveAction='none';
   const check=JSON.parse(JSON.stringify(g)),plan=check.players[index].submitted;check.players[index].submitted=null;
   validateCoreMultiplayerPlan(check,index,plan);
  }
  return g;
 }
-root.BWEngine={managementFamilies,forecastDrivers,forecastHiringImpact,PartnerCards,DigitalCommercial,ResearchTree,OutsideFunding,ExpandedBusiness,BrandCampaigns,HoldingCapital,MonetaryPolicy,BankAnnouncements,BANK_CRESTS,BANK_LOGO_LIMITS,bankLogoInfo,bankMonogram,bankIdentity,validBankIdentity,validateBankIdentity,validateBankIdentities,BALANCE_SHEET_LENDING_RULES,balanceSheetLendingRules,loanProductionCentralCapacity,researchCombination,researchCombinations,researchProductBarred,RESEARCH_COMBINATIONS,RESEARCH_PRODUCT_GATES,researchBranches,researchBranchTable,researchModelTable,researchProgramRules,RESEARCH_PROGRAM_BRANCHES,RESEARCH_PROGRAM_SPECIALIZATIONS,loanProductionBreakdown,opportunityCreditReview,facilityLifecycleProtectedBudget,spendingLimitBreakdown,facilityLifecycleStaff,facilityLifecycleLiveContext,operatingWorkloadMorale,departmentCustomerPreview,BankEarningsBridge,DepartmentFunctions,DepartmentFunctionContext,DepartmentDispatch,DepartmentDelivery,DepartmentProvider,defaultDepartmentFunctionsPolicy,defaultDepartmentFunctionsMandate,departmentFunctionsQuote,FacilityLifecycle,defaultFacilityLifecyclePlan,lifecycleInstructionQuote,facilityLifecycleStaffProposal,FacilityNetwork,defaultFacilityPolicy,facilityInstructionQuote,facilityProgressComparison,facilityOfficeMetrics,facilityRawOfficeMetrics,facilityNewOfficeCost,defaultDepartmentPlan,normalizeDepartmentPlan,departmentBudgetQuote,departmentDraft,DEPARTMENT_LEADERS,DEPARTMENT_POLICY_LIMITS,AGENCY_PRODUCTS,AGENCY_RULES,defaultAgencyPlan,normalizeAgencyPlan,agencyQuote,validateAgencyView,validateCorporateView,corporateStatement,groupLendingComparison,GroupAccounting,GROUP_SAFEGUARDS,CREDIT_ALLOCATION_STEPS,groupCapitalQuote,defaultGroupPlan,normalizeGroupPlan,validateFinancialGroupView,validateProductPricingView,campaignNeedsFreshHandshake,productPricingQuote,productPricingComparison,PRODUCT_PRICING_FLOWS,decisionQuote,CAMPAIGN_FEATURES,campaignRules,validateCampaignRules,previewFeatureSelection,campaignCapabilities,peerRulesIssue,campaignVersion,campaignVersionSupported,ONBOARDING_SHARES,ONBOARDING_CAPACITY,ONBOARDING_MAX_APPLICATIONS,ONBOARDING_MAX_PRINCIPAL,onboardingReview,onboardingBudget,applyOnboardingPolicy,normalizeOnboardingPlan,onboardingSalesStaff,customerEffectsComparison,RELATIONSHIP_OFFER_SHARES,RELATIONSHIP_OFFER_CAPACITY,RELATIONSHIP_OFFER_COST,relationshipOfferReview,relationshipOfferBudget,normalizeRelationshipOfferPlan,applyRelationshipOfferPolicy,REGIONAL_GROWTH_RATES,regionalGrowthReview,bankRecoveryReview,bankRecoveryOptions,ADVERTISING_BUDGETS,advertisingPreview,normalizeAdvertisingPlan,applyAdvertisingPolicy,PRODUCT_PROGRAM_PROJECTS,PRODUCT_RETIRE_COST,PRODUCT_LICENSE,PRODUCT_PROGRAM_ROYALTY,productProgramPolicy,productAggregateMix,normalizeProductProgramPlan,applyProductProgramPolicy,productProgramCosts,productTargetMix,SEGMENT_BALANCE_WEIGHTS,segmentDepositSummary,COLLECTION_APPROACHES,defaultCollectionsPolicy,validateCollectionsPolicy,normalizeCollectionsPlan,collectionsReview,creditPerformanceForecast,HOUSEHOLD_SERVICE,defaultHouseholdPolicy,validateHouseholdPolicy,householdServiceReview,normalizeHouseholdPlan,SPECIALIST_ROLES,WORKFORCE_TRAINING_BUDGETS,defaultWorkforcePolicy,emptySpecialistOrders,workforceReview,workforceTrainingQuote,specialistBonus,specialistPayroll,specialistHireCount,normalizeWorkforcePlan,migrateCampaign,repairSavedCampaign,repairSavedRivalry,projectTerms,projectStartTerms,projectPlanStatus,marketReentryPremium,projectTargetIssue,projectStartStatus,serviceWorkforceOptions,customerRelationshipReview,customerRelationshipPressure,CUSTOMER_SEGMENTS,CUSTOMER_MARKETS,customerDemand,customerBankFit,customerMixPlan,relationshipBonus,departmentScorecard,renewalPricingPlan,ANCHOR_CLIENTS,clientProfile,clientBidAdjustment,defaultManagement,validateManagement,managementPlan,servicePlanReview,serviceDeliveryOptions,serviceRecoveryPlan,SERVICE_TYPES,SERVICE_PRICING,SERVICE_APPLICATIONS,serviceLoad,serviceBidStatus,commercialSalesStaff,CONTRACT_FEE,CONTRACT_SERVICE,contractIncome,contractPower,RETAIL_DEPLOYMENTS,RETAIL_PLATFORM,termSummary,depositSummary,DEPOSIT_SERVICE,fundingPosition,CREDIT_TERMS,creditSummary,marketContribution,MARKET_RESOURCES,marketSupply,marketSplit,regionalProjectPreview,REGIONAL_MARKETS,regionalBranchMetrics,projectCatalog,validatePilot,pilot,bankColor,opportunityTerms,acquisitionTerms,AccountingPrototype,ensureSimulation,validateLedger,operatingPreview,planBudget,fundingStep,OPENING_STATS,doctrineProfile,syncDoctrine,CAPABILITY_TIERS,CAPABILITY_CAP_PER_CYCLE,capabilitySpend,capabilityNextCost,leadCapability,projectSlots,executionCapacity,usedCapacity,projectCapacity,hireCost,hireLimit,planInitiatives,planHires,projectCycles,projectCost,capitalRatio,capitalTier,tierRank,strategyLevel,strategyProgress,strategyTotal,strategyCapstone,strategyCostMultiplier,strategyBarred,capitalRequestStatus,competitiveActionStatus,resolveCompetitiveActions,COMPETITIVE_ACTIONS,CAPITAL_TIERS,RECEIVERSHIP_CYCLES,CAMPAIGN_ACTS,SCOPES,SCENARIOS,ROLES,DEPOSIT_POLICIES,LENDING_POLICIES,CAPITAL_POLICIES,PRODUCT_PORTFOLIOS,DOCTRINES,MACRO_REGIMES,TERRITORIES,STRATEGY_BRANCHES,STRATEGY_SPECIALIZATIONS,PROJECTS,OPPORTUNITY_TYPES,EVENTS,MANDATES,MILESTONES,createGame,submit,chooseBot:chooseOpenBot,publicState:openEndedPublicState,baseScore,finalScore,mandateStatus,controlledCount,normalizeAllocation,finishProject,depositContest,settleFunding,resolveMarketExits,updateCampaignAct,evaluateStrategicEnd,rematch,operate};
+root.BWEngine={managementFamilies,forecastDrivers,forecastHiringImpact,PartnerCards,DigitalCommercial,ResearchTree,OutsideFunding,ExpandedBusiness,BrandCampaigns,HoldingCapital,MonetaryPolicy,BankAnnouncements,BANK_CRESTS,BANK_LOGO_LIMITS,bankLogoInfo,bankMonogram,bankIdentity,validBankIdentity,validateBankIdentity,validateBankIdentities,BALANCE_SHEET_LENDING_RULES,balanceSheetLendingRules,loanProductionCentralCapacity,researchCombination,researchCombinations,researchProductBarred,RESEARCH_COMBINATIONS,RESEARCH_PRODUCT_GATES,researchBranches,researchBranchTable,researchModelTable,researchProgramRules,RESEARCH_PROGRAM_BRANCHES,RESEARCH_PROGRAM_SPECIALIZATIONS,loanProductionBreakdown,opportunityCreditReview,facilityLifecycleProtectedBudget,spendingLimitBreakdown,facilityLifecycleStaff,facilityLifecycleLiveContext,operatingWorkloadMorale,departmentCustomerPreview,BankEarningsBridge,DepartmentFunctions,DepartmentFunctionContext,DepartmentDispatch,DepartmentDelivery,DepartmentProvider,defaultDepartmentFunctionsPolicy,defaultDepartmentFunctionsMandate,departmentFunctionsQuote,FacilityLifecycle,defaultFacilityLifecyclePlan,lifecycleInstructionQuote,facilityLifecycleStaffProposal,FacilityNetwork,defaultFacilityPolicy,facilityInstructionQuote,facilityProgressComparison,facilityOfficeMetrics,facilityRawOfficeMetrics,facilityNewOfficeCost,defaultDepartmentPlan,normalizeDepartmentPlan,departmentBudgetQuote,departmentDraft,DEPARTMENT_LEADERS,DEPARTMENT_POLICY_LIMITS,AGENCY_PRODUCTS,AGENCY_RULES,defaultAgencyPlan,normalizeAgencyPlan,agencyQuote,validateAgencyView,validateCorporateView,corporateStatement,groupLendingComparison,GroupAccounting,GROUP_SAFEGUARDS,CREDIT_ALLOCATION_STEPS,groupCapitalQuote,defaultGroupPlan,normalizeGroupPlan,validateFinancialGroupView,validateProductPricingView,campaignNeedsFreshHandshake,productPricingQuote,productPricingComparison,PRODUCT_PRICING_FLOWS,decisionQuote,CAMPAIGN_FEATURES,campaignRules,validateCampaignRules,previewFeatureSelection,campaignCapabilities,peerRulesIssue,campaignVersion,campaignVersionSupported,ONBOARDING_SHARES,ONBOARDING_CAPACITY,ONBOARDING_MAX_APPLICATIONS,ONBOARDING_MAX_PRINCIPAL,onboardingReview,onboardingBudget,applyOnboardingPolicy,normalizeOnboardingPlan,onboardingSalesStaff,customerEffectsComparison,RELATIONSHIP_OFFER_SHARES,RELATIONSHIP_OFFER_CAPACITY,RELATIONSHIP_OFFER_COST,relationshipOfferReview,relationshipOfferBudget,normalizeRelationshipOfferPlan,applyRelationshipOfferPolicy,REGIONAL_GROWTH_RATES,regionalGrowthReview,bankRecoveryReview,bankRecoveryOptions,ADVERTISING_BUDGETS,advertisingPreview,normalizeAdvertisingPlan,applyAdvertisingPolicy,PRODUCT_PROGRAM_PROJECTS,PRODUCT_RETIRE_COST,PRODUCT_LICENSE,PRODUCT_PROGRAM_ROYALTY,productProgramPolicy,productAggregateMix,normalizeProductProgramPlan,applyProductProgramPolicy,productProgramCosts,productTargetMix,SEGMENT_BALANCE_WEIGHTS,segmentDepositSummary,COLLECTION_APPROACHES,defaultCollectionsPolicy,validateCollectionsPolicy,normalizeCollectionsPlan,collectionsReview,creditPerformanceForecast,HOUSEHOLD_SERVICE,defaultHouseholdPolicy,validateHouseholdPolicy,householdServiceReview,normalizeHouseholdPlan,SPECIALIST_ROLES,WORKFORCE_TRAINING_BUDGETS,defaultWorkforcePolicy,emptySpecialistOrders,workforceReview,workforceTrainingQuote,specialistBonus,specialistPayroll,specialistHireCount,normalizeWorkforcePlan,migrateCampaign,repairSavedCampaign,repairSavedRivalry,projectTerms,projectStartTerms,projectPlanStatus,marketReentryPremium,projectTargetIssue,projectStartStatus,serviceWorkforceOptions,customerRelationshipReview,customerRelationshipPressure,CUSTOMER_SEGMENTS,CUSTOMER_MARKETS,customerDemand,customerBankFit,customerMixPlan,relationshipBonus,departmentScorecard,renewalPricingPlan,ANCHOR_CLIENTS,clientProfile,clientBidAdjustment,defaultManagement,validateManagement,managementPlan,servicePlanReview,serviceDeliveryOptions,serviceRecoveryPlan,SERVICE_TYPES,SERVICE_PRICING,SERVICE_APPLICATIONS,serviceLoad,serviceBidStatus,commercialSalesStaff,CONTRACT_FEE,CONTRACT_SERVICE,contractIncome,contractPower,RETAIL_DEPLOYMENTS,RETAIL_PLATFORM,termSummary,depositSummary,DEPOSIT_SERVICE,fundingPosition,CREDIT_TERMS,creditSummary,marketContribution,MARKET_RESOURCES,marketSupply,marketSplit,regionalProjectPreview,REGIONAL_MARKETS,regionalBranchMetrics,projectCatalog,validatePilot,pilot,bankColor,opportunityTerms,acquisitionTerms,AccountingPrototype,ensureSimulation,validateLedger,operatingPreview,planBudget,fundingStep,capabilityPaymentWithin,OPENING_STATS,doctrineProfile,syncDoctrine,CAPABILITY_TIERS,CAPABILITY_CAP_PER_CYCLE,capabilitySpend,capabilityNextCost,leadCapability,projectSlots,executionCapacity,usedCapacity,projectCapacity,hireCost,hireLimit,planInitiatives,planHires,projectCycles,projectCost,capitalRatio,capitalTier,tierRank,strategyLevel,strategyProgress,strategyTotal,strategyCapstone,strategyCostMultiplier,strategyBarred,capitalRequestStatus,competitiveActionStatus,resolveCompetitiveActions,COMPETITIVE_ACTIONS,CAPITAL_TIERS,RECEIVERSHIP_CYCLES,CAMPAIGN_ACTS,SCOPES,SCENARIOS,ROLES,DEPOSIT_POLICIES,LENDING_POLICIES,CAPITAL_POLICIES,PRODUCT_PORTFOLIOS,DOCTRINES,MACRO_REGIMES,TERRITORIES,STRATEGY_BRANCHES,STRATEGY_SPECIALIZATIONS,PROJECTS,OPPORTUNITY_TYPES,EVENTS,MANDATES,MILESTONES,createGame,submit,chooseBot:chooseOpenBot,publicState:openEndedPublicState,baseScore,finalScore,mandateStatus,controlledCount,normalizeAllocation,finishProject,depositContest,settleFunding,resolveMarketExits,updateCampaignAct,evaluateStrategicEnd,rematch,operate};
 
 const publicStateCore=root.BWEngine.publicState;
 Object.assign(root.BWEngine,{bankBasePayroll,IncomeReview,IncomeHistory,validateIncomeHistoryView,validateTerritoryKeys,CreditWorkload,CommercialFeeEconomics,commercialServicePlanReview:(g,index,plan)=>withCorporateForecast(g,()=>commercialServicePlanReview(g,index,plan))});
@@ -22175,25 +22315,31 @@ function importSave(file) {
     confirmReplaceSaved(restored, `Importing this file (${describeSavedCampaign(restored)})`, () => {
       if (!current()) return;
       const previous = storedSaveRecord();
-      try { resumeLocalCampaign(restored); toast('Campaign imported.'); }
+      try { resumeLocalCampaign(restored); if (!saveFailureText()) toast('Campaign imported.'); }
       catch (error) { restoreStoredSave(previous); leaveGame(); fail('This save could not be opened: ' + error.message); }
     });
   };
   reader.onerror = () => { if (current()) fail('The save file could not be read.'); };
   reader.readAsText(file);
 }
-// The browser keeps one saved campaign. Before a different campaign (or an earlier month of the
-// same one) replaces it, name what would be lost and offer to export it. With nothing saved, go on.
+// During simultaneous planning two files for the same month can hold different
+// sealed orders. Compare just those orders, without displaying their contents.
 let replaceConfirm = null;
 function confirmReplaceSaved(incoming, action, proceed) {
   const record = savedGameStatus(), saved = record.status === 'ok' ? record.game : null;
   const same = saved && incoming && incoming.created != null && incoming.created === saved.created;
-  if (record.status === 'none' || saved?.gameOver || (same && incoming.cycle >= saved.cycle)) { proceed(); return; }
+  const losesPlan = same && incoming.cycle === saved.cycle && saved.players.some((bank, i) =>
+    bank.submitted && (bank.id !== incoming.players[i]?.id ||
+      JSON.stringify(bank.submitted) !== JSON.stringify(incoming.players[i]?.submitted)));
+  if (record.status === 'none' || saved?.gameOver || (same && incoming.cycle >= saved.cycle && !losesPlan)) { proceed(); return; }
   replaceConfirm = { proceed, saved, raw: record.raw, back: document.activeElement };
   if (!saved) {
     const reason = record.status === 'unsupported' ? 'from another version' : 'damaged or incomplete';
-    $('#replaceConfirmText').textContent = `The browser save is ${reason}. ${action} replaces it. Export a copy first if you want to keep it. The file may contain private plans from both banks.`;
-  } else $('#replaceConfirmText').textContent = `This browser keeps one saved campaign: ${describeSavedCampaign(saved)}. ${action} replaces it${same ? ` with month ${incoming.cycle} of the same campaign` : ''}. Export it first if you may want to return to it. ${exportPrivacyWarning(saved)}`.trim();
+    $('#replaceConfirmText').textContent = `The browser save is ${reason}. ${action} replaces it. Export a copy first if you want to keep it. The file may contain private plans from every bank.`;
+  } else {
+    const warning = losesPlan ? 'Replacing this month will discard or change a sealed plan. ' : '';
+    $('#replaceConfirmText').textContent = `${warning}This browser keeps one saved campaign: ${describeSavedCampaign(saved)}. ${action} replaces it${same ? ` with month ${incoming.cycle} of the same campaign` : ''}. Export it first if you may want to return to it. ${exportPrivacyWarning(saved)}`.trim();
+  }
   $('#replaceConfirmStatus').textContent = '';
   const dialog = $('#replaceConfirmDialog'); dialog.classList.remove('hidden'); if (dialog.showModal && !dialog.open) dialog.showModal(); $('#replaceConfirmCancel').focus?.();
 }
@@ -22214,7 +22360,7 @@ function exportReplacedSave() {
 function exportPrivacyWarning(g){
  if(!g||g.mode!=='hotseat'||g.gameOver)return '';
  const sealed=(g.players||[]).filter(p=>p.submitted).map(p=>p.name),mandates=(g.players||[]).some(p=>p.mandate);
- const parts=[...sealed.map(name=>name+'\u2019s sealed plan for this month'),...(mandates?['both banks\u2019 confidential mandates']:[])];
+ const parts=[...sealed.map(name=>name+'\u2019s sealed plan for this month'),...(mandates?[g.players.length>2?'all banks’ confidential mandates':'both banks\u2019 confidential mandates']:[])];
  return parts.length?'This save file contains '+parts.join(' and ')+'. Anyone who opens the file can read them, so keep it away from the other player.':'';
 }
 function closeExportConfirm(){const dialog=$('#exportConfirmDialog'),back=exportReturnFocus;exportReturnFocus=null;if(dialog?.close&&dialog.open)dialog.close();dialog?.classList.add('hidden');if(back)(back.isConnected===false?$('#exportBtn'):back)?.focus?.();}
@@ -25314,7 +25460,9 @@ function renderForecastLimits(part){
   forecastLimitTable('New deposits',L.deposits,'Forecast deposit gain: '+money(L.deposits.gain)+'. More Retail &amp; Service bankers or another branch raise what you can gather.')+
   forecastLimitTable('New loans',L.loans,L.loans.deployment?'Includes '+money(L.loans.deployment)+' of central deployment from your balance sheet.':'More Lending bankers, spare cash or office capacity raise this, whichever is limiting.')+
   '</div>'+
-  (r?'<p class="notice'+(r.saturated?' bad':'')+'"><b>Business &amp; merchant relationships:</b> '+integer(r.held)+' of '+integer(r.capacity)+' your branches can serve. '+(r.saturated?'New relationships now slow sharply; open branches to serve more.':'Past '+integer(r.capacity)+', new relationships slow sharply; open branches to add room.')+'</p>':'');
+  (r?'<p class="notice'+(r.saturated?' bad':'')+'"><b>Business &amp; merchant relationships:</b> '+integer(r.held)+' of '+integer(r.capacity)+'. '+
+   (r.saturated?'Ordinary acquisition has stopped.':'Ordinary acquisition stops at capacity.')+
+   ' Each additional branch level adds '+integer(r.perLevel)+' slots. Transfers and awards can take you over the limit.</p>':'');
 }
 function renderForecastProjects(part){
  if(part.error)return '<p class="notice">Project effects are unavailable for this draft: '+esc(part.error)+'</p>';
@@ -25365,12 +25513,19 @@ function unassigned(v){return v.me.stats.staff-Object.values(draft.allocation).r
 function planReady(v){return !!draft.focus&&!!draft.decision&&unassigned(v)===0}
 function renderCompetitiveActions(v){
  const quote=E.planBudget(v.me,draft,v),call=executiveCallPayment(v),rival=v.competitiveActions[v.rival.lastCompetitiveAction]||v.competitiveActions.none;
- $('#competitiveBrief').innerHTML=`<div><span>FOCUS MARKET</span><b>${esc(v.territories[draft.focus].name)}</b></div><div><span>PLANNED SPEND · FROM SPENDING ROOM</span><b>${money(quote.total)}</b><div class="micro muted">Action ${money(quote.action)} · Initiatives ${money(quote.projects)} · Research ${money(quote.research)} · Recruiting ${money(quote.recruiting)}${call?` · Executive call ${money(call)} paid on resolution, outside spending room`:''}</div></div><div><span>LAST RIVAL ACTION</span>${v.cycle>1?`<b>${esc(rival.name)}</b><div class="micro muted">Revealed when last month resolved; this month’s stays hidden until both lock</div>`:`<b>None revealed yet</b><div class="micro muted">Revealed after each month resolves</div>`}</div>`;
- $('#competitiveActions').innerHTML=Object.entries(v.competitiveActions).map(([key,a])=>{const selected=draft.competitiveAction===key,poor=quote.discretionaryRemaining!==undefined?(key==='none'?false:quote.discretionaryRemaining+quote.action-a.cost<0):quote.total-quote.action+a.cost>quote.cash,influence=a.minInfluence&&v.me.stats.influence<a.minInfluence,disabled=v.me.submitted||(!!v.me.departmentOffice&&!!v.gameOver)||(!selected&&(poor||influence)),why=poor?(quote.discretionaryRemaining!==undefined?'Not enough optional spending room after existing obligations. Reduce another optional commitment first.':'Not enough uncommitted cash. Reduce another commitment first.'):influence?`Requires ${a.minInfluence} influence.`:a.desc;return`<button type="button" class="competitive-action ${selected?'selected':''}" data-competitive-action="${key}" ${disabled?'disabled':''}><span class="action-head"><span>${esc(a.name)}</span><span>${money(a.cost)}</span></span><span class="action-meta">${esc(a.kind.toUpperCase())} · COUNTER: ${esc(a.counter)}</span><span class="action-meta">${esc(why)}</span></button>`}).join('');
- const campaign=v.me.departmentOffice?(game||view):null,signature=v.me.departmentOffice?JSON.stringify(draft):null;
+ // Replacing a competitive action frees the cost of the current one.
+ const room=(quote.discretionaryRemaining??quote.remaining)+quote.action;
+ const coreLimit=v.me.researchProgramVersion&&!v.me.financialGroup?planSpendingLimit(v,draft,quote):null;
+ $('#competitiveBrief').innerHTML=`<div><span>FOCUS MARKET</span><b>${esc(v.territories[draft.focus].name)}</b></div><div><span>PLANNED SPEND · FROM SPENDING ROOM</span><b>${money(quote.total)}${coreLimit?' of $'+coreLimit.available.toLocaleString('en-US')+' '+coreLimit.name:''}</b><div class="micro muted">Action ${money(quote.action)} · Initiatives ${money(quote.projects)} · Research ${money(quote.research)} · Recruiting ${money(quote.recruiting)}${call?` · Executive call ${money(call)} paid on resolution, outside spending room`:''}</div></div><div><span>LAST RIVAL ACTION</span>${v.cycle>1?`<b>${esc(rival.name)}</b><div class="micro muted">Revealed when last month resolved; this month’s stays hidden until both lock</div>`:`<b>None revealed yet</b><div class="micro muted">Revealed after each month resolves</div>`}</div>`;
+ $('#competitiveActions').innerHTML=Object.entries(v.competitiveActions).map(([key,a])=>{
+  const selected=draft.competitiveAction===key,poor=key!=='none'&&a.cost>room;
+  const influence=a.minInfluence&&v.me.stats.influence<a.minInfluence,disabled=v.me.submitted||!!v.gameOver||(!selected&&(poor||influence));
+  const why=poor?(coreLimit?'Over the '+coreLimit.name+' by $'+(a.cost-room).toLocaleString('en-US')+'. Reduce another commitment first.':quote.discretionaryRemaining!==undefined?'Not enough optional spending room after existing obligations. Reduce another optional commitment first.':'Not enough uncommitted cash. Reduce another commitment first.'):influence?`Requires ${a.minInfluence} influence.`:a.desc;
+  return`<button type="button" class="competitive-action ${selected?'selected':''}" data-competitive-action="${key}" ${disabled?'disabled':''}><span class="action-head"><span>${esc(a.name)}</span><span>${money(a.cost)}</span></span><span class="action-meta">${esc(a.kind.toUpperCase())} · COUNTER: ${esc(a.counter)}</span><span class="action-meta">${esc(why)}</span></button>`}).join('');
+ const guarded=v.me.departmentOffice||coreLimit,campaign=guarded?(game||view):null,signature=guarded?JSON.stringify(draft):null;
  $$('[data-competitive-action]').forEach(b=>b.addEventListener('click',()=>{
   const key=b.dataset.competitiveAction;
-  if(v.me.departmentOffice){
+  if(guarded){
    const now=currentView();
    if(!now||now.me.id!==v.me.id||now.cycle!==v.cycle||(game||view)!==campaign||JSON.stringify(draft)!==signature||now.me.submitted||now.gameOver)return;
    const action=now.competitiveActions[key];if(!action)return;
@@ -25553,7 +25708,9 @@ function renderPlanBudget(v){
    <details><summary>Spending & timing</summary><div>Initiatives ${money(q.projects)} · Research ${money(q.research)} · Reserved training ${money(q.training||0)} · Recruiting ${money(q.recruiting)} · Competition ${money(q.action)} · Leadership ${money(q.departmentLeadership)} · Office conversion ${money(q.facilityConversion||0)}${q.facilityLifecycle!==undefined?' · Facility maintenance + renovation '+money(q.facilityLifecycle):''}${q.departmentFunctions!==undefined?' · Department vendor work '+money(q.departmentFunctions):''} · Product retirement ${money(q.productRetirement||0)} · Advertising ${money(q.advertising||0)} · Relationship conversions ${money(q.relationshipOffers||0)} · Onboarding ${money(q.onboarding||0)}.</div><div>Optional commitments ${money(q.discretionaryCommitments)}; cash room before those commitments ${money(q.discretionaryCashAvailable)}, capital-safe room ${money(q.discretionaryCapitalAvailable)}. Both subtract existing obligations; cash room also subtracts accrued payables.</div><div>Full-plan remaining before accrual ${money(q.remaining)}. Existing compensation may remain payable when cash is insufficient, but new discretionary appointments and spending still require funding. No operating income, event effects or rival actions are assumed here.</div>${q.freeCapacity<0?'<div class="warn">Existing work may stall with this staffing allocation.</div>':''}</details>`;
   return;
  }
- $('#planBudget').innerHTML=`<span>Committed <b>${money(q.total)}</b></span><span>${v.campaignRulesVersion===1?'Available within cash / capital limits':'Uncommitted cash'} <b class="${q.remaining<0?'bad':''}">${money(q.remaining)}</b></span><span>Execution <b class="${q.freeCapacity<0?'warn':''}">${q.load.toFixed(1)} / ${q.capacity.toFixed(1)}</b></span><span>New base payroll <b>${money(q.basePayrollAdded)}/month</b>${v.me.workforce?' + specialist premiums <b>'+money(q.specialistPayrollAdded)+'/month</b>':''}</span><details><summary>Spending & timing</summary><div>Initiatives ${money(q.projects)} · Research ${money(q.research)}${v.me.workforce?' · Reserved training '+money(q.training):''} · Recruiting ${money(q.recruiting)} · Competition ${money(q.action)}${v.me.productPrograms?' · Product retirement '+money(q.productRetirement):''}${v.me.advertising?' · Advertising '+money(q.advertising):''}${v.me.relationshipOffers?' · Existing-customer conversions (ceiling) '+money(q.relationshipOffers):''}${v.me.onboarding?' · Onboarding activation (ceiling) '+money(q.onboarding):''}.</div>${v.campaignRulesVersion===1?`<div>Capital-safe spending limit ${money(q.capitalBudget)}: preserves an 8% current exposure reserve. Discretionary spending is expensed, not capitalized.</div>`:''}<div>Uncommitted cash excludes operating income, expenses, event effects, and rival actions. New bankers and capability benefits apply from the next month; payroll shown before efficiency adjustments.</div>${q.freeCapacity<0?'<div class="warn">Existing work may stall with this staffing allocation.</div>':''}</details>`;
+ const coreBudget=v.me.researchProgramVersion===1&&!v.me.financialGroup;
+ const showLimit=v.campaignRulesVersion===1||coreBudget;
+ $('#planBudget').innerHTML=`<span>Committed <b>${money(q.total)}</b></span><span>${showLimit?'Available within cash / capital limits':'Uncommitted cash'} <b class="${q.remaining<0?'bad':''}">${money(q.remaining)}</b></span><span>Execution <b class="${q.freeCapacity<0?'warn':''}">${q.load.toFixed(1)} / ${q.capacity.toFixed(1)}</b></span><span>New base payroll <b>${money(q.basePayrollAdded)}/month</b>${v.me.workforce?' + specialist premiums <b>'+money(q.specialistPayrollAdded)+'/month</b>':''}</span><details><summary>Spending & timing</summary><div>Initiatives ${money(q.projects)} · Research ${money(q.research)}${v.me.workforce?' · Reserved training '+money(q.training):''} · Recruiting ${money(q.recruiting)} · Competition ${money(q.action)}${v.me.productPrograms?' · Product retirement '+money(q.productRetirement):''}${v.me.advertising?' · Advertising '+money(q.advertising):''}${v.me.relationshipOffers?' · Existing-customer conversions (ceiling) '+money(q.relationshipOffers):''}${v.me.onboarding?' · Onboarding activation (ceiling) '+money(q.onboarding):''}.</div>${showLimit?`<div>Capital-safe spending limit ${money(q.capitalBudget)}: preserves an 8% current exposure reserve. Discretionary spending is expensed, not capitalized.</div>`:''}<div>${coreBudget?'Spending room':'Uncommitted cash'} excludes operating income, expenses, event effects, and rival actions. New bankers and capability benefits apply from the next month; payroll shown before efficiency adjustments.</div>${q.freeCapacity<0?'<div class="warn">Existing work may stall with this staffing allocation.</div>':''}</details>`;
 }
 // The public forecast covers rival threats and severe capital distress. Add the
 // bank's own Enhanced supervision and a wide value deficit, and title the
@@ -29000,8 +29157,10 @@ function monthlyPlanReview(v,plan=draft){
  // that fail only because of the same overrun are folded into it.
  const limit=quote?planSpendingLimit(v,plan,quote):null;
  if(limit?.over>0){
-  add('budget','Reduce optional commitments','Optional spending is over the '+limit.name+' by '+cash(limit.over)+'.'+(limit.items.length?' It includes '+limit.items.map(x=>x.label.toLowerCase()+' '+cash(x.amount)).join(', ')+'.':'')+' Existing obligations remain owed.','operations','projects','#planBudget');
+  const summary='Optional spending is over the '+limit.name+' by '+cash(limit.over)+'. This month’s limit is '+cash(limit.available)+'.';
+  add('budget','Reduce optional commitments',summary+(limit.items.length?' It includes '+limit.items.map(x=>x.label.toLowerCase()+' '+cash(x.amount)).join(', ')+'.':'')+' Existing obligations remain owed.','operations','projects','#planBudget');
   const budget=blockers.find(x=>x.id==='budget'),routed=limit.items.filter(x=>x.route);
+  budget.summary=summary;
   budget.links=routed.map(x=>({label:'Change '+x.label.toLowerCase(),...x.route}));
   if(limit.items.length===1&&routed.length===1)Object.assign(budget,routed[0].route);
  }
@@ -29097,8 +29256,10 @@ function planSpendingLimit(v,plan,quote){
   ['Relationship offers','relationshipOffers',{workspace:'banking',view:'deposits',context:{objectId:'offers'}}],['Application processing','onboarding',{workspace:'banking',view:'deposits',context:{objectId:'applications'}}],
   ['Product retirement','productRetirement',null]];
  const items=parts.filter(([,key])=>Number(q[key])>0).map(([label,key,route])=>({label,amount:q[key],route})).sort((a,b)=>b.amount-a.amount);
- const capital=Number.isFinite(capitalRoom)&&capitalRoom<cashRoom;
- return {capital,name:capital?'capital spending limit':'cash available after obligations',over:Math.max(0,-(q.discretionaryRemaining??q.remaining)),items};
+ // Core's capitalBudget is already capped by cash net of payables.
+ const capital=q.discretionaryRemaining===undefined&&p.accounting?E.spendingLimitBreakdown(p).binding==='capital':Number.isFinite(capitalRoom)&&capitalRoom<cashRoom;
+ const available=Math.min(cashRoom,capitalRoom??Infinity);
+ return {capital,available,name:capital?'capital spending limit':'cash available after obligations',over:Math.max(0,-(q.discretionaryRemaining??q.remaining)),items};
 }
 // The engine's office reasons name protected cash even when capital is the
 // limit that binds. Name the real limit and the gap instead.
@@ -29645,7 +29806,7 @@ const GAME_HELP_TOPICS=[
  {id:'commercial-loans',title:'Commercial loan requests: principal, fees and funding',words:'business bankers commercial loan mandate mortgage consumer fee withheld advance middle market',requires:['creditBook'],tab:'markets',target:'#pipeline',text:'Inspect a Commercial Loan Request to see its actual product and terms. The current Expanded candidate originates it as a 48-month middle-market loan, without changing ordinary lending allocations. Its origination fee is withheld from the advance: the borrower owes full principal, but only the net advance leaves the bank. Historical campaigns retain their earlier portfolio routing, which the inspector identifies. Winning is uncertain; repayment, credit deterioration and losses continue afterward. Staffing a pursuit does not itself provide money. Funding occurs after monthly operations and can trigger existing asset sales or emergency funding. The quotation assumes current conditions and is not a borrower-specific credit assessment.'},
  {id:'planning',title:'Monthly planning and required decisions',words:'turn ready submit executive event blockers blocked disabled greyed click button required month end',tab:'operations',desk:'monthly',target:'#decisionGrid',text:'Choose the executive decision and review every required item in the monthly review. Optional opportunities and initiatives are not prerequisites for a turn. Mark Ready commits your plan; the month resolves only when both institutions are ready.'},
  {id:'endings',title:'How a campaign ends: capital ratio, receivership and rematch',words:'game over end ending finish final standings lose lost losing fail failure failing receivership undercapitalized bankrupt distress winner rematch restart capital ratio falling fall drop low',tab:'overview',target:'#bankRecoveryMount',text:'A bank whose capital ratio stays below 2% for several months in a row is placed into receivership, which ends the campaign; the bank overview (This month in Expanded) shows the count once it starts. Some campaign versions can also end through market domination, a completed buyout or a funding resolution. Losses, one-time costs such as recruiting signing costs and fast loan growth all lower the capital ratio, so check it before large commitments and use the recovery choices early. The final screen shows the standings and lets you export the finished campaign before a rematch replaces it in this browser.'},
- {id:'value',title:'Enterprise value: how the campaign is scored and won',words:'score win winning value points lead result mandate bonus ranking enterprise standings',tab:'overview',target:'#myScore',text:'Enterprise value is the single number the campaign is judged on. It blends the balance sheet (deposits, loans and cash), the franchise (customers, business and merchant relationships, branch levels and market share) and the institution itself (capital, retained earnings, reputation, morale, staff, influence and completed research), then subtracts recorded risk, executive attention and accumulated credit losses. Career milestones each add a fixed amount. Your confidential mandate adds its bonus only at the end, and only if it is met, so a trailing score can still finish ahead. Every figure it uses is already visible on your own desks; nothing about the rival is inferred.'},
+ {id:'value',title:'Enterprise value and the final score',words:'score win winning victory value points lead result mandate bonus ranking enterprise standings',tab:'overview',target:'#myScore',text:'Enterprise value measures the strength of your bank. The campaign rules determine how a winner is chosen. It blends the balance sheet (deposits, loans and cash), the franchise (customers, business and merchant relationships, branch levels and market share) and the institution itself (capital, retained earnings, reputation, morale, staff, influence and completed research), then subtracts recorded risk, executive attention and accumulated credit losses. Career milestones each add a fixed amount. Your confidential mandate adds its bonus only at the end, and only if it is met. Every figure it uses is already visible on your own desks; nothing about the rival is inferred.'},
  {id:'changes',title:'Current policy, form edits and staged orders',words:'draft save apply preview undo cancel active commitment',tab:'overview',target:'#monthlyChangesDrawer',text:'Current policy is already in effect. Unfinished form edits are not orders: use their Preview and Stage controls where provided. Staged instructions belong to this month’s shared draft. Monthly changes compares that draft with its opening plan and offers individual undo where dependencies allow. Undo cannot cancel work completed in a previous month.'},
  {id:'funds',title:'Cash versus available spending room',words:'money budget discretionary reserve protected capital afford',tab:'overview',target:'#financialFundingDetails',text:'Bank cash is a balance, not a spending allowance. Planned commitments, protected reserves and capital constraints can make spendable funds much smaller. The shared monthly budget and financial explanation use the current draft; a subsidiary or parent balance is not automatically available to the bank.'},
  {id:'capital-tiers',title:'Capital ratio and regulatory supervision',words:'capital ratio tier tiers supervision supervised consent order undercapitalized failing receivership well capitalized threshold minimum',tab:'operations',desk:'funding',target:'#lendingPolicies',text:'The capital ratio is bank capital divided by risk assets, which are mostly loans. Well capitalized (8% or more): no restrictions. Enhanced supervision (6% to 8%): branch and acquisition projects are suspended. Consent order (4% to 6%): deposit growth is capped and the loan book must shrink each month. Undercapitalized (2% to 4%): all new projects are barred. Critically undercapitalized (below 2%): three consecutive months there force receivership. The monthly review and the CAPITAL figure warn once the ratio, less this month’s staged spending, is within 2.5 points of the next threshold, because loan growth alone often lowers it by one to two points a month. Loan growth and spending lower the ratio; retained profit raises it.'},
@@ -29661,7 +29822,7 @@ const GAME_HELP_TOPICS=[
  {id:'leadership',title:'Leadership, budgets and bounded delegation',words:'manager department leader compensation objectives training caps reserve automate',requires:['workforce','departmentOffice'],tab:'workforce',peopleDesk:'leadership',target:'#departmentPanel',text:'Leadership and budgets set organizational commitments and spending ceilings, not a second pool of employees or money. Review proposal changes and their whole-plan costs. Delegation works within supported limits; it does not authorize a manager to submit turns or make major strategic transactions for you.'},
  {id:'balance-sheet-lending',title:'Deposits fund lending beyond your offices',words:'loan deposit ratio deployment origination capacity lending staff office central balance sheet cash reserve expanded',requires:['balanceSheetLendingVersion'],tab:'operations',target:'#productPortfolio',text:'Offices originate local loans up to their capacity. Your Lending bankers can also lend part of the gap between your deposits and your loan book without another office; the pace falls as loans approach the target share of deposits, and with nobody assigned to Lending nothing is deployed. Every new loan is paid from cash, so lending stops at the liquidity reserve set by your capital policy, and weak credit administration coverage slows it. More loans also use capital: watch the capital ratio.'},
  {id:'deployment',title:'Deposits fund lending; lending is most of the balance sheet',words:'loan deposit ratio deployment origination capacity lending staff balance sheet cash idle',requires:['researchProgramVersion'],tab:'operations',target:'#productPortfolio',text:'Your lending desk no longer caps the book on headcount alone. Each month the bank deploys part of the gap between its deposits and its loan book, at a pace your Lending bankers set: with nobody assigned to Lending nothing is deployed. A healthy bank runs most of its deposits as loans rather than holding them as cash, and loans are roughly a quarter of final standing. Cash still matters for projects, research and hiring, so the judgement is how much to keep spare.'},
- {id:'relationships',title:'Commercial relationships need somewhere to be served from',words:'business merchant relationships branches capacity fees commercial saturation',requires:['researchProgramVersion'],tab:'markets',target:'#marketMap',text:'Business and merchant relationships are won against your physical presence. Past what your branch network can carry, new relationships arrive far more slowly however many Business bankers you assign, and fee income per relationship is already throttled by servicing capacity. Building offices raises the ceiling; staffing alone does not.'},
+ {id:'relationships',title:'Commercial relationships need somewhere to be served from',words:'business merchant relationships branches capacity fees commercial saturation',requires:['researchProgramVersion'],tab:'markets',target:'#marketMap',text:'Business and merchant relationships share 100 slots plus 50 for each branch level. Ordinary acquisition stops at capacity. Transfers and awards can take you over the limit. Additional Business bankers help serve existing clients and earn fees. Add branch levels to raise capacity.'},
  {id:'combinations',title:'Two capabilities together unlock what neither grants alone',words:'combination combined capability cross branch digital treasury structured credit stable funding base deposit franchise integration straight through',requires:['researchProgramVersion'],tab:'strategy',target:'#strategyTree',text:'Six capability branches each carry three permanent operating models, and certain pairs of branches unlock a combined capability once both reach the required tier. Combined capabilities apply automatically and are listed under COMBINED CAPABILITIES in Research. Stronger products are also gated: the first option on every line is always available, and the rest are earned by research.'},
  {id:'research',title:'Research is not the same as implementation',words:'strategy capability tree unlock specialization operating model build buy license partner',tab:'strategy',target:'#strategyTree',text:'Choose a capability in the directory. Fund research shows its next milestone, paid versus staged progress and full roadmap. Operating model compares permanent choices; review and confirm before staging, or remove an uncommitted choice. Deployment & use shows related products and service platforms, their prerequisites, actual delivery and ongoing costs. Product links open the exact offer. Research alone does not activate a platform, assign staff or win customers. All five capabilities and historical campaign rules remain available.'},
  {id:'projects',title:'Project progress and Operations capacity',words:'initiative stalled timing duration completion queue execution work units',tab:'operations',desk:'projects',target:'#activeProject',text:'Base work units are not a guaranteed number of calendar months. Shared Operations capacity, active commitments and campaign capabilities affect delivery. Review active progress and new initiative capacity together. Hiring for next month does not repair this month’s execution shortage.'},
@@ -29742,13 +29903,27 @@ function gameHelpTerms(query){
 }
 // Workspaces of the Expanded interface and the topic tabs they cover.
 const GAME_HELP_WORKSPACE_TABS={month:['overview','operations'],markets:['markets'],banking:['products','credit','customers'],people:['workforce'],strategy:['strategy','competition'],group:['group'],reports:['intelligence'],review:['overview','operations'],utilities:['overview']};
+function campaignHelpTopic(topic,profile){
+ if(profile.features.financialGroup)return interfaceHelpTopic(topic);
+ if(!profile.features.researchProgramVersion)return topic;
+ if(topic.id==='research')return {...topic,text:topic.text.replace('All five capabilities','All six capabilities')};
+ if(topic.id==='value')return {...topic,title:'How to win in Core · Enterprise value and the final score',
+  text:'There is no month limit. Win by surviving your rival’s receivership, forcing them out of every market once all markets unlock, or sustaining a qualifying takeover for two consecutive months in Act III. A capital ratio below 2% for three consecutive months triggers receivership. If both banks fail together, neither wins. A lead in enterprise value helps qualify for a takeover. A lead alone cannot end the game. A completed mandate adds its bonus to your final score only.'};
+ return topic;
+}
+// Snapshot only visible counters when Help opens. Search never re-reads a campaign.
+function coreVictoryProgress(v){
+ if(!v.me.researchProgramVersion||v.me.financialGroup||!v.territories||!v.buyoutPressure)return '';
+ const markets=Object.values(v.territories);
+ return 'Your bank below 2% capital for '+(v.me.distress||0)+'/3 months · Markets unlocked '+markets.filter(t=>t.unlocked).length+'/'+markets.length+' · Rival exits '+markets.filter(t=>t.exited?.[1]).length+'/'+markets.length+' · Your takeover pressure '+v.buyoutPressure[0]+'/2 months';
+}
 function searchGameHelp(query,profile,tab){
  const terms=gameHelpTerms(query),tabs=[].concat(tab);
  const fields=topic=>[topic.title,topic.id+' '+topic.words,topic.text].map(x=>x.toLocaleLowerCase('en-US'));
  // A term scores its best field (title 3, keywords 2, text 1), plus a tenth of
  // every field it appears in, so a topic that uses the word throughout wins ties.
  const weight=(texts,term)=>{const hits=[term,...(GAME_HELP_SYNONYMS[term]||[])].flatMap(word=>texts.map((x,i)=>x.includes(word)?3-i:0)).filter(Boolean);return hits.length?Math.max(...hits)+hits.reduce((n,x)=>n+x,0)/10:0;};
- return GAME_HELP_TOPICS.map((topic,index)=>({topic:profile.features.financialGroup?interfaceHelpTopic(topic):topic.id==='research'&&profile.features.researchProgramVersion?{...topic,text:topic.text.replace('All five capabilities','All six capabilities')}:topic,index,available:gameHelpAvailable(topic,profile)})).map(row=>{const texts=fields(row.topic),scores=terms.map(term=>weight(texts,term));return {...row,score:scores.every(Boolean)?scores.reduce((n,x)=>n+x,0):-1};}).filter(row=>row.score>=0).map(({score,...row})=>({...row,rank:score,here:tabs.includes(row.topic.tab)||tabs.includes(row.topic.workspace)}))
+ return GAME_HELP_TOPICS.map((topic,index)=>({topic:campaignHelpTopic(topic,profile),index,available:gameHelpAvailable(topic,profile)})).map(row=>{const texts=fields(row.topic),scores=terms.map(term=>weight(texts,term));return {...row,score:scores.every(Boolean)?scores.reduce((n,x)=>n+x,0):-1};}).filter(row=>row.score>=0).map(({score,...row})=>({...row,rank:score,here:tabs.includes(row.topic.tab)||tabs.includes(row.topic.workspace)}))
   .sort((a,b)=>Number(b.available)-Number(a.available)||b.rank-a.rank||Number(b.here)-Number(a.here)||a.index-b.index).map(({rank,here,...row})=>row);
 }
 function gameHelpCurrent(){
@@ -29763,12 +29938,12 @@ function renderGameHelp(){
  if(!gameHelpCurrent()){closeGameHelp(false);return;}
  const results=searchGameHelp($('#gameHelpSearch').value,gameHelpSession.profile,gameHelpSession.tab),mount=$('#gameHelpResults');
  $('#gameHelpCount').textContent=results.length+' '+(results.length===1?'topic':'topics')+'. Explanations and navigation only; no orders are changed.';
- mount.innerHTML=results.length?results.map(({topic,available})=>'<article class="game-help-topic"><h3>'+esc(topic.title)+'</h3><p>'+esc(topic.text)+'</p><p class="micro muted">'+(available?'Available in this campaign.':'Not enabled in this campaign version. This explanation does not add the system.')+'</p><button type="button" class="btn" data-help-open="'+topic.id+'" '+(available?'':'disabled')+' aria-label="Open controls: '+esc(topic.title)+'">'+(available?'Open controls':'Unavailable in this campaign')+'</button></article>').join(''):'<p>No matching topics. Try fewer or different words, such as “staff”, “cash”, “research”, “applications” or “connection”. Common words such as “how” or “my” are ignored; every other word must appear in a topic.</p>';
+ mount.innerHTML=results.length?results.map(({topic,available})=>'<article class="game-help-topic"><h3>'+esc(topic.title)+'</h3><p>'+esc(topic.text)+'</p>'+(topic.id==='value'&&gameHelpSession.progress?'<p>'+esc(gameHelpSession.progress)+'</p>':'')+'<p class="micro muted">'+(available?'Available in this campaign.':'Not enabled in this campaign version. This explanation does not add the system.')+'</p><button type="button" class="btn" data-help-open="'+topic.id+'" '+(available?'':'disabled')+' aria-label="Open controls: '+esc(topic.title)+'">'+(available?'Open controls':'Unavailable in this campaign')+'</button></article>').join(''):'<p>No matching topics. Try fewer or different words, such as “staff”, “cash”, “research”, “applications” or “connection”. Common words such as “how” or “my” are ignored; every other word must appear in a topic.</p>';
  mount.scrollTop=0;
 }
 function openGameHelp(topicId,opener){
  const v=currentView(),dialog=$('#gameHelp');if(!v||!dialog||draftOwner!==v.me.id||lastCycle!==v.cycle)return;
- gameHelpSession={campaign:game||view,owner:v.me.id,cycle:v.cycle,seat,connection:featureConnectionGeneration,profile:gameHelpProfile(v),tab:typeof expandedInterfaceEnabled==='function'&&expandedInterfaceEnabled(v)?[interfaceState.route.workspace,...(GAME_HELP_WORKSPACE_TABS[interfaceState.route.workspace]||[])]:workspaceTab,opener:opener||document.activeElement};
+ gameHelpSession={campaign:game||view,owner:v.me.id,cycle:v.cycle,seat,connection:featureConnectionGeneration,profile:gameHelpProfile(v),progress:coreVictoryProgress(v),tab:typeof expandedInterfaceEnabled==='function'&&expandedInterfaceEnabled(v)?[interfaceState.route.workspace,...(GAME_HELP_WORKSPACE_TABS[interfaceState.route.workspace]||[])]:workspaceTab,opener:opener||document.activeElement};
  const topic=GAME_HELP_TOPICS.find(x=>x.id===topicId);$('#gameHelpSearch').value=topic?topic.title:'';
  renderGameHelp();if(!dialog.open)dialog.showModal();$('#gameHelpSearch').focus();$('#gameHelpSearch').select();
 }
@@ -29941,7 +30116,7 @@ function restoreStrategyFocus(id){
 function strategyFundingStatus(v,branch){
  const tiers=v.capabilityTiers[branch],spent=E.capabilitySpend(v.me,branch),level=E.strategyLevel(v.me,branch),pledged=Math.max(0,Math.round(draft.investments?.[branch]||0));
  const done=level>=tiers.length,next=done?spent:tiers[level],remaining=Math.max(0,next-spent),maximum=done?pledged:E.fundingStep(v.me,draft,branch,v.capabilityCap,v);
- return {spent,level,pledged,done,next,remaining,maximum,toNext:Math.max(0,remaining-pledged),reason:v.me.submitted?'Your plan is locked.':done?'All milestones completed.':maximum<=pledged?'No additional funding fits this milestone, monthly limit and remaining cash / capital budget.':''};
+ return {spent,level,pledged,done,next,remaining,maximum,toNext:Math.max(0,remaining-pledged),reason:v.me.submitted?'Your plan is locked.':done?'All milestones completed.':maximum<=pledged?'No additional funding fits the monthly limit, remaining research cost and available budget.':''};
 }
 function stageStrategyFunding(v,branch,step){
  if(!strategyWriteAllowed(v)||!v.strategyBranches[branch]||!Number.isFinite(step))return false;
@@ -30006,9 +30181,8 @@ function renderReady(v){
  const planning=typeof rivalIsPlanning==='function'&&rivalIsPlanning();
  $('#readyBtn').disabled=planning||!!v.me.submitted||!!v.gameOver||review.blockers.length>0;
  $('#recallBtn').classList.toggle('hidden',!v.me.submitted||v.rival.submitted||v.gameOver||repositoryPlanLocked());
- const quote=review.quote,overBudget=quote&&(quote.discretionaryRemaining??quote.remaining)<0;
- $('#submitMsg').textContent=planning?rivalPlanningText():v.me.submitted?'PLAN LOCKED // WAITING FOR RIVAL':v.gameOver?'Campaign ended. Planning is read-only.':overBudget?
-  (quote.discretionaryRemaining!==undefined?`Optional commitments ${money(quote.discretionaryCommitments)} exceed available cash or capital room. Existing obligations ${money(quote.mandatoryObligations)} remain owed; reduce optional spending.`:`This plan commits ${money(quote.total)} but ${v.campaignRulesVersion===1?money(quote.capitalBudget)+' is available within capital limits':'only '+money(quote.cash)+' is available'}. Reduce funding, initiatives, hiring or the competitive action.`):
+ const budget=review.blockers.find(item=>item.id==='budget');
+ $('#submitMsg').textContent=planning?rivalPlanningText():v.me.submitted?'PLAN LOCKED // WAITING FOR RIVAL':v.gameOver?'Campaign ended. Planning is read-only.':budget?budget.summary:
   review.blockers.length?review.blockers[0].text:'Required decisions complete. Review optional warnings, then mark ready; the month waits for both institutions.';
  $('#submitMsg').className='small '+(review.blockers.length?'bad':'muted');
  renderMonthlyPlanReview(v,review);
@@ -30050,10 +30224,28 @@ function strategyServiceUseContent(v,app){
  }
  return '<section aria-label="Application use"><h4>Use in your bank</h4><div class="decision-facts"><div><small>Existing signed agreements</small><b>'+signed.length+'</b></div><div><small>Signed fees, if fully served</small><b>'+money(fees)+'/month</b></div>'+use+'</div><p class="micro muted">Signed agreements are existing relationships, not customers granted by research. Draft fees exclude new bids, future renewals and company payment risk; they are not realized receipts or profit. Platform, servicing, vendor and payroll costs still apply.</p></section>';
 }
+function strategyFundingActions(v,branch,s,writable,format){
+ if(s.done)return '<p class="small">No further research spending. You can still choose an operating model if none is permanent.</p>';
+ const id='fund-'+branch+'-',crosses=s.maximum>s.remaining;
+ const note=s.pledged>s.remaining?format(s.pledged-s.remaining)+' of this draft goes toward the following milestone.':
+  s.reason||(crosses?'Funding beyond this milestone carries forward to the next one.':
+  s.maximum<s.remaining?'This month’s limit and available budget only cover part of this milestone.':'Funding is staged until the month resolves.');
+ const button=(key,label,disabled,primary=false)=>'<button id="'+id+key+'" type="button" class="btn'+(primary?' primary':'')+'" '+(!writable||disabled?'disabled':'')+'>'+label+'</button>';
+ const custom=v.researchProgramVersion===1&&writable&&s.maximum>0?
+  '<details><summary>Stage a custom amount</summary><div class="research-funding-actions">'+
+  '<label for="'+id+'amount">Total this month ($)</label><input id="'+id+'amount" type="number" min="0" max="'+s.maximum+'" step="1" value="'+s.pledged+'" aria-describedby="'+id+'hint">'+
+  button('custom','Stage amount',false)+'</div><p id="'+id+'hint" class="micro" role="status">Enter zero to clear, or at least $1,000'+(s.remaining<1000?' or exactly '+format(s.remaining):'')+'.</p></details>':'';
+ return '<div class="research-funding-actions">'+
+  button('less','− up to $50K',!s.pledged)+button('more','+ up to $50K',s.reason)+
+  (crosses?button('milestone','Stage to milestone · '+format(s.remaining),s.pledged===s.remaining):'')+
+  button('max',(s.maximum===s.remaining?'Stage to milestone':'Stage monthly maximum')+' · '+format(s.maximum),s.reason,true)+
+  '</div><p class="micro">'+esc(note)+'</p>'+custom;
+}
 function strategyMilestonesContent(v,branch,s,token){
+ const format=v.researchProgramVersion===1?overviewDollars:money;
  const info=v.strategyBranches[branch],tiers=v.capabilityTiers[branch],floor=s.level?tiers[s.level-1]:0,span=s.done?1:s.next-floor,pct=s.done?100:Math.max(0,Math.min(100,(s.spent-floor)/span*100)),pledgePct=s.done?0:Math.min(100-pct,s.pledged/span*100),writable=strategyContextCurrent(token);
- return '<div class="strategy-next">'+(s.done?'<h4>All research milestones complete</h4>':'<span class="eyebrow">NEXT MILESTONE</span><h4>'+esc(info.nodes[s.level].name)+'</h4><p class="small">'+esc(strategyMilestoneDescription(v,branch,s.level))+'</p>')+'</div><div class="capability-bar" role="img" aria-label="'+Math.round(pct)+' percent of current milestone paid; '+Math.round(pledgePct)+' percent staged"><span class="filled" style="width:'+pct+'%"></span><span class="pledged" style="width:'+pledgePct+'%"></span></div><div class="decision-facts"><div><small>Paid over the campaign</small><b>'+money(s.spent)+'</b></div><div><small>Staged this month</small><b>'+money(s.pledged)+'</b></div><div><small>'+(s.done?'Milestones complete':'Still needed after this draft')+'</small><b>'+(s.done?s.level+' / '+tiers.length:money(s.toNext))+'</b></div></div>'+
- (!s.done?'<div class="research-funding-actions"><button id="fund-'+branch+'-less" type="button" class="btn" '+(!writable||!s.pledged?'disabled':'')+'>− up to $50K</button><button id="fund-'+branch+'-more" type="button" class="btn" '+(!writable||s.reason?'disabled':'')+'>+ up to $50K</button><button id="fund-'+branch+'-max" type="button" class="btn primary" '+(!writable||s.reason?'disabled':'')+'>'+((s.maximum>=s.remaining)?'Stage to milestone':'Stage monthly maximum')+' · '+money(s.maximum)+'</button></div><p class="micro">'+esc(s.reason||(s.maximum<s.remaining?'The monthly limit and remaining cash/capital budget only fund part of this milestone.':'This stages the remaining cost; it does not pay or submit the plan.'))+'</p>':'<p class="small">No further research spending. You can still choose an operating model if none is permanent.</p>')+
+ return '<div class="strategy-next">'+(s.done?'<h4>All research milestones complete</h4>':'<span class="eyebrow">NEXT MILESTONE</span><h4>'+esc(info.nodes[s.level].name)+'</h4><p class="small">'+esc(strategyMilestoneDescription(v,branch,s.level))+'</p>')+'</div><div class="capability-bar" role="img" aria-label="'+Math.floor(pct)+' percent of current milestone paid; '+Math.floor(pledgePct)+' percent staged"><span class="filled" style="width:'+pct+'%"></span><span class="pledged" style="width:'+pledgePct+'%"></span></div><div class="decision-facts"><div><small>Paid over the campaign</small><b>'+format(s.spent)+'</b></div><div><small>Staged this month</small><b>'+format(s.pledged)+'</b></div><div><small>'+(s.done?'Milestones complete':'Still needed after this draft')+'</small><b>'+(s.done?s.level+' / '+tiers.length:format(s.toNext))+'</b></div></div>'+
+ strategyFundingActions(v,branch,s,writable,format)+
  '<details id="strategyRoadmap" data-strategy-details="'+branch+'" '+(strategyWorkspace.roadmapsClosed.includes(branch)?'':'open')+'><summary>Full roadmap · '+tiers.length+' milestones</summary><ol class="strategy-milestones">'+info.nodes.map((node,i)=>'<li class="capability-milestone '+(i<s.level?'reached':i===s.level?'next':'')+'"><b>'+esc(node.name)+'</b><span>'+(i<s.level?'COMPLETED · ':'')+money(tiers[i])+' cumulative</span><p class="micro">'+esc(strategyMilestoneDescription(v,branch,i))+'</p></li>').join('')+'</ol></details><p class="micro muted">Solid progress is paid; striped progress is only staged. Milestone effects begin next month. A related product or service may still require paid implementation, activation, staffing and maintenance.</p>';
 }
 function strategyModelsContent(v,branch,s,token){
@@ -30082,10 +30274,11 @@ function strategyDeploymentContent(v,branch,token){
  return content;
 }
 function renderStrategyWorkspace(v){
+ const format=v.researchProgramVersion===1?overviewDollars:money;
  const branch=strategySelection(v),token=strategyContext(v),s=strategyFundingStatus(v,branch),info=v.strategyBranches[branch],q=E.planBudget(v.me,draft,v),pledged=Object.values(draft.investments||{}).reduce((n,x)=>n+Math.max(0,Math.round(x||0)),0);
  const current=$('#strategyRoadmap');if(current?.dataset?.strategyDetails===branch){const set=new Set(strategyWorkspace.roadmapsClosed);if(current.open)set.delete(branch);else set.add(branch);strategyWorkspace.roadmapsClosed=[...set];}
- $('#strategySummary').innerHTML='<div class="strategy-budget"><span>Research staged <b>'+money(pledged)+'</b></span><span>Remaining plan budget <b>'+money(q.remaining)+'</b></span><span>Per capability / month <b>'+money(v.capabilityCap)+'</b></span></div>';
- $('#strategyTree').innerHTML='<div class="object-workspace research-workspace"><div class="object-columns"><nav class="object-directory" aria-label="Capabilities">'+Object.entries(v.strategyBranches).map(([key,d])=>{const state=strategyFundingStatus(v,key);return '<button type="button" class="object-row" id="strategy-select-'+key+'" aria-pressed="'+(key===branch)+'"><span class="strategy-row-main"><b>'+esc(d.name)+'</b><small>'+state.level+' / '+v.capabilityTiers[key].length+' milestones · '+money(state.spent)+' paid</small>'+strategyDirectoryModel(v,key)+strategyDirectoryProgress(v,key,state)+'</span><span class="object-tag">'+(state.pledged?money(state.pledged)+' staged':state.done?'Complete':'Develop')+'</span></button>';}).join('')+'<p class="micro muted">All '+(v.researchProgramVersion===1?'six':'five')+' capabilities remain open. Inspecting a capability does not fund it or change your focus market. Permanent models retain their own tradeoffs.</p></nav><section class="object-detail" data-strategy-lane="'+branch+'" aria-labelledby="strategyDetailTitle"><h3 id="strategyDetailTitle" tabindex="-1">'+esc(info.name)+'</h3><p class="small">'+esc(info.promise)+'</p><div class="workbench-toolbar" role="group" aria-label="Capability actions">'+[['milestones','Fund research'],['model','Operating model'],['applications','Deployment & use']].map(([key,label])=>'<button type="button" class="btn" id="strategy-desk-'+key+'" aria-pressed="'+(strategyWorkspace.desk===key)+'">'+label+'</button>').join('')+'</div>'+(strategyWorkspace.desk==='model'?strategyModelsContent(v,branch,s,token):strategyWorkspace.desk==='applications'?strategyDeploymentContent(v,branch,token):strategyMilestonesContent(v,branch,s,token))+'</section></div></div>';
+ $('#strategySummary').innerHTML='<div class="strategy-budget"><span>Research staged <b>'+format(pledged)+'</b></span><span>Remaining plan budget <b>'+format(q.remaining)+'</b></span><span>Per capability / month <b>'+money(v.capabilityCap)+'</b></span></div>';
+ $('#strategyTree').innerHTML='<div class="object-workspace research-workspace"><div class="object-columns"><nav class="object-directory" aria-label="Capabilities">'+Object.entries(v.strategyBranches).map(([key,d])=>{const state=strategyFundingStatus(v,key);return '<button type="button" class="object-row" id="strategy-select-'+key+'" aria-pressed="'+(key===branch)+'"><span class="strategy-row-main"><b>'+esc(d.name)+'</b><small>'+state.level+' / '+v.capabilityTiers[key].length+' milestones · '+format(state.spent)+' paid</small>'+strategyDirectoryModel(v,key)+strategyDirectoryProgress(v,key,state)+'</span><span class="object-tag">'+(state.pledged?format(state.pledged)+' staged':state.done?'Complete':'Develop')+'</span></button>';}).join('')+'<p class="micro muted">All '+(v.researchProgramVersion===1?'six':'five')+' capabilities remain open. Inspecting a capability does not fund it or change your focus market. Permanent models retain their own tradeoffs.</p></nav><section class="object-detail" data-strategy-lane="'+branch+'" aria-labelledby="strategyDetailTitle"><h3 id="strategyDetailTitle" tabindex="-1">'+esc(info.name)+'</h3><p class="small">'+esc(info.promise)+'</p><div class="workbench-toolbar" role="group" aria-label="Capability actions">'+[['milestones','Fund research'],['model','Operating model'],['applications','Deployment & use']].map(([key,label])=>'<button type="button" class="btn" id="strategy-desk-'+key+'" aria-pressed="'+(strategyWorkspace.desk===key)+'">'+label+'</button>').join('')+'</div>'+(strategyWorkspace.desk==='model'?strategyModelsContent(v,branch,s,token):strategyWorkspace.desk==='applications'?strategyDeploymentContent(v,branch,token):strategyMilestonesContent(v,branch,s,token))+'</section></div></div>';
  renderResearchCombinations(v);
  bindStrategyWorkspace(v,token);
 }
@@ -30134,6 +30327,21 @@ function bindStrategyWorkspace(v,token){
  for(const key of Object.keys(v.strategyBranches))bind('strategy-select-'+key,()=>inspectStrategyCapability(currentView(),key,strategyWorkspace.desk));
  for(const key of ['milestones','model','applications'])bind('strategy-desk-'+key,()=>{strategyWorkspace.desk=key;strategyModelProposal=null;redraw();focusWorkspaceTarget($('#strategyDetailTitle'));});
  for(const [key,amount] of [['less',-50000],['more',50000],['max',v.capabilityCap]])bind('fund-'+branch+'-'+key,()=>{if(stageStrategyFunding(currentView(),branch,amount))redraw('fund-'+branch+'-'+key);},true);
+ if(v.researchProgramVersion===1){
+  const id='fund-'+branch+'-';
+  bind(id+'milestone',()=>{
+   const now=currentView(),s=strategyFundingStatus(now,branch);
+   if(!s.done&&s.maximum>=s.remaining&&stageStrategyFunding(now,branch,s.remaining-s.pledged))redraw(id+'milestone');
+  },true);
+  bind(id+'custom',()=>{
+   const now=currentView(),s=strategyFundingStatus(now,branch),input=$('#'+id+'amount'),amount=Number(input.value);
+   if(!input.value.trim()||!Number.isSafeInteger(amount)||amount<0||amount>s.maximum||E.capabilityPaymentWithin(now.me,branch,amount)!==amount){
+    $('#'+id+'hint').textContent='Use whole dollars up to '+overviewDollars(s.maximum)+'. Below $1,000, enter zero'+(s.remaining<1000?' or exactly '+overviewDollars(s.remaining):'')+'.';
+    input.focus();return;
+   }
+   if(stageStrategyFunding(now,branch,amount-s.pledged))redraw(id+'more');
+  },true);
+ }
  for(const key of Object.keys(v.strategySpecializations[branch]))bind('model-'+branch+'-'+key,()=>{if(proposeStrategyModel(currentView(),branch,key)){redraw();focusWorkspaceTarget($('#strategyModelTitle'));}},true);
  bind('confirmStrategyModel',()=>{const pending=strategyModelProposal;if(confirmStrategyModel(currentView()))redraw('model-'+branch+'-'+pending.key);},true);
  bind('cancelStrategyModel',()=>{const pending=strategyModelProposal;strategyModelProposal=null;redraw(pending?'model-'+branch+'-'+pending.key:null);});
@@ -30586,6 +30794,12 @@ function showResolution(v){
  const summary=$('#resolutionSummary');if(summary)summary.innerHTML=resolutionSummaryMarkup(v);
  $('#resolutionList').innerHTML=resolutionListMarkup(v,resolutionDisplayLines(v));
  $('#resolutionContinue').textContent=v.gameOver?'See final standings':`Continue to month ${v.cycle}`;
+ const deposits=summary?.querySelector?.('[data-review-deposits]');
+ if(deposits&&!v.gameOver)deposits.onclick=()=>{
+  $('#resolutionContinue').click();
+  if(expandedInterfaceEnabled(v))openInterfaceWorkspace('banking','deposits',{objectId:'base'});
+  else navigateBankOverview({tab:'operations',desk:'funding',target:'#depositPricingTitle'});
+ };
  if(typeof executiveInspect==='function')executiveInspect(v);
  openGameOverlay('#resolutionScreen','#resolutionTitle');
 }
@@ -32964,16 +33178,23 @@ function coreMultiEnsureDraft(v){
 function coreMultiToken(v=currentView()){return {frame:game||view,owner:v?.me?.id,cycle:v?.cycle,revision:coreMultiUi.revision,generation:coreMultiOnline.generation};}
 function coreMultiCurrent(token,write=true){const v=currentView();return !!(token&&v&&coreMultiplayerEnabled(v)&&token.frame===(game||view)&&token.owner===v.me.id&&token.cycle===v.cycle&&token.revision===coreMultiUi.revision&&token.generation===coreMultiOnline.generation&&draftOwner===v.me.id&&lastCycle===v.cycle&&(!write||!v.me.submitted&&!v.me.eliminated&&!v.gameOver&&!coreMultiOnline.writing));}
 function coreMultiSetShell(){show('#gameScreen');interfaceRestoreCore?.();$('#gameScreen').classList.add('core-multiplayer-enabled');document.body?.classList.add('core-multiplayer-active');$('#coreMultiplayerGame').hidden=false;}
+function coreMultiResearchIssue(v,branch,amount){
+ if(!Object.hasOwn(v.strategyBranches,branch)||!Number.isSafeInteger(amount)||amount<0||amount>v.capabilityCap)
+  return 'Research funding must be in whole dollars between zero and '+coreMultiMoney(v.capabilityCap)+'.';
+ if(E.capabilityPaymentWithin(v.me,branch,amount)!==amount)
+  return 'Research funding must be at least $1,000 or the exact amount left to the next milestone.';
+ return '';
+}
 function coreMultiReview(v,plan=draft){
  const errors=[],add=text=>{if(text&&!errors.includes(text))errors.push(text);};let budget=null,forecast=null;
  if(!v.territories[plan.focus]?.unlocked||v.territories[plan.focus]?.exited?.[0])add('Choose an open market your bank has not exited.');
  if(!['a','b'].includes(plan.decision))add('Answer the executive decision.');
  const allocations=Object.values(plan.allocation||{});if(allocations.some(n=>!Number.isSafeInteger(n)||n<0)||allocations.reduce((a,b)=>a+b,0)!==v.me.stats.staff)add('Allocate all '+v.me.stats.staff+' bankers in whole numbers.');
- for(const [branch,raw]of Object.entries(plan.investments||{})){const n=Number(raw);if(!v.strategyBranches[branch]||!Number.isSafeInteger(n)||n<0||n>v.capabilityCap||n>0&&n<1000)add('Research contributions must be whole dollars, zero or at least $1,000, within the monthly cap.');}
+ for(const [branch,raw]of Object.entries(plan.investments||{}))add(coreMultiResearchIssue(v,branch,Number(raw)));
  for(const [branch,amount]of Object.entries(plan.investments||{})){const tiers=v.capabilityTiers[branch]||E.CAPABILITY_TIERS[branch];if(tiers&&Number(amount)>tiers.at(-1)-E.capabilitySpend(v.me,branch))add('Research funding exceeds the remaining cost of this capability.');}
  for(const [branch,model]of Object.entries(plan.specializations||{})){if(!model||v.me.specializations?.[branch]===model)continue;const tiers=v.capabilityTiers[branch]||E.CAPABILITY_TIERS[branch];if(!E.researchModelTable(v.me)[branch]?.[model]||!tiers||E.capabilitySpend(v.me,branch)+Number(plan.investments?.[branch]||0)<tiers[0])add('An operating model requires its capability’s first funded milestone.');}
  try{const status=E.projectPlanStatus(v.me,plan,v);if(!status.eligible)add(status.reason);budget=status.quote||E.planBudget(v.me,plan,v);if((budget.discretionaryRemaining??budget.remaining)<0)add('The plan exceeds available cash or capital. Reduce commitments.');}catch(error){add(error.message);}
- try{const status=E.competitiveActionStatus(v.me,plan.competitiveAction||'none');if(!status.eligible)add(status.reason);}catch(error){add(error.message);}
+ try{const status=E.competitiveActionStatus(v.me,plan.competitiveAction||'none',v);if(!status.eligible)add(status.reason);}catch(error){add(error.message);}
  if(plan.rivalId&&!coreMultiBanks(v).some(bank=>bank.id===plan.rivalId&&bank.id!==v.me.id&&!bank.eliminated))add('Choose an active opposing bank.');
  try{if(!errors.length)forecast=E.operatingPreview(v.me,plan,v.economy,v,true);}catch(error){add('Operating forecast unavailable: '+error.message);}
  return {errors,budget,forecast};
@@ -32998,8 +33219,8 @@ function coreMultiMarkets(v){
  const roads=links.filter(([a,b])=>v.territories[a]&&v.territories[b]).map(([a,b])=>{const A=point(a),B=point(b);return '<line x1="'+A[0]+'" y1="'+A[1]+'" x2="'+B[0]+'" y2="'+B[1]+'"/>';}).join('');
  const map='<div class="cm-map-scroll" tabindex="0" aria-label="Market map"><div class="cm-map"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="cm-water" d="M46 0 L52 0 L56 34 L48 54 L55 77 L50 100 L44 100 L48 76 L41 54 L49 34 Z"/><g>'+roads+'</g></svg>'+keys.map((key,i)=>{const territory=v.territories[key],p=point(key,i),maximum=Math.max(...territory.shares),leaders=territory.shares.flatMap((share,index)=>share===maximum?[index]:[]),leader=leaders[0],tied=leaders.length>1,bank=banks.get(bankIds[leader]),mine=territory.shares[0]||0;return '<button type="button" class="cm-map-market" style="--x:'+p[0]+'%;--y:'+p[1]+'%;--bank-color:'+(tied?'#6f7f8f':coreMultiColor(bank?.color,leader))+'" data-cm-market="'+esc(key)+'" aria-pressed="'+(key===selected)+'" aria-label="'+esc(territory.name+', your influence '+mine.toFixed(1)+' percent, '+(territory.unlocked?'open':'locked'))+'"><b>'+esc(territory.name)+'</b><span>'+mine.toFixed(0)+'% influence'+(tied?' · shared lead':'')+'</span><small>'+Number(territory.branches?.[0]||0)+' of your offices</small></button>';}).join('')+'</div></div>';
  const distribution='<ul class="cm-influence">'+bankIds.map((id,i)=>{const bank=banks.get(id);return '<li>'+coreMultiBadge(bank||{name:'Bank'},i)+'<span>'+esc(bank?.name||id)+'</span><b>'+Number(t.shares[i]||0).toFixed(1)+'%</b><progress value="'+Number(t.shares[i]||0)+'" max="100">'+Number(t.shares[i]||0).toFixed(1)+'%</progress></li>';}).join('')+'</ul>';
- const projects=Object.entries(v.projects||{}).filter(([,definition])=>definition.target&&!definition.strategy&&!definition.legacy&&!definition.serviceOnly&&!definition.programOnly&&!definition.regionalOnly),planned=E.planInitiatives(draft);
- return '<label for="cmMarketSelect">Inspect market<select id="cmMarketSelect">'+keys.map(key=>'<option value="'+esc(key)+'" '+(key===selected?'selected':'')+'>'+esc(v.territories[key].name)+'</option>').join('')+'</select></label><p class="cm-map-hint cm-note">Swipe or scroll the map sideways to see every market, or choose a market above.</p><p class="cm-note">Select a market to inspect it. Your monthly focus is '+esc(v.territories[draft.focus]?.name||draft.focus)+'. Colored borders show the leading bank; influence is distinct from customer deposits.</p>'+map+'<section class="cm-card"><h2>'+esc(t.name)+'</h2><p>'+esc(t.mapRegion||t.specialty||'Local market')+' · market value '+Number(t.value||0)+'</p>'+distribution+'<button type="button" class="btn primary" data-cm-focus="'+esc(selected)+'" '+(!t.unlocked||t.exited?.[0]||selected===draft.focus?'disabled':'')+'>Use as monthly focus</button><h3>Local construction & acquisition</h3><p class="cm-note">These Core rules use monthly focus for local orders. Staging a local project here also changes the plan focus. Previously staged local projects follow that shared focus.</p><div class="cm-projects">'+projects.map(([key,definition])=>coreMultiProjectCard(v,key,definition,selected,planned)).join('')+'</div></section>';
+ const projects=Object.entries(v.projects||{}).filter(([,definition])=>definition.target),planned=E.planInitiatives(draft);
+ return '<label for="cmMarketSelect">Inspect market<select id="cmMarketSelect">'+keys.map(key=>'<option value="'+esc(key)+'" '+(key===selected?'selected':'')+'>'+esc(v.territories[key].name)+'</option>').join('')+'</select></label><p class="cm-map-hint cm-note">Swipe or scroll the map sideways to see every market, or choose a market above.</p><p class="cm-note">Select a market to inspect it. Your monthly focus is '+esc(v.territories[draft.focus]?.name||draft.focus)+'. Colored borders show the leading bank; influence is distinct from customer deposits.</p>'+map+'<section class="cm-card"><h2>'+esc(t.name)+'</h2><p>'+esc(t.mapRegion||t.specialty||'Local market')+' · market value '+Number(t.value||0)+'</p>'+distribution+'<button type="button" class="btn primary" data-cm-focus="'+esc(selected)+'" '+(!t.unlocked||t.exited?.[0]||selected===draft.focus?'disabled':'')+'>Use as monthly focus</button><h3>Local construction & acquisition</h3><p class="cm-note">Local orders use the monthly focus. Open Research for bank-wide initiatives. Staging a local project here also changes the plan focus. Previously staged local projects follow that shared focus.</p><div class="cm-projects">'+projects.map(([key,definition])=>coreMultiProjectCard(v,key,definition,selected,planned)).join('')+'</div></section>';
 }
 function coreMultiProjectCard(v,key,definition,target,planned){
  let terms,status;try{terms=E.projectStartTerms(v,v.me,key,target);const candidate=coreMultiCopy(draft);candidate.focus=target;candidate.newProjects=planned.includes(key)?planned.filter(id=>id!==key):[...planned,key];candidate.newProject=candidate.newProjects[0]||null;status=E.projectPlanStatus(v.me,candidate,v);}catch(error){status={eligible:false,reason:error.message};}
@@ -33014,23 +33235,50 @@ function coreMultiBank(v){
 }
 function coreMultiResearch(v){
  const branches=Object.entries(v.strategyBranches||{}),branch=branches.some(([key])=>key===coreMultiUi.branch)?coreMultiUi.branch:branches[0]?.[0],definition=v.strategyBranches[branch],funded=E.capabilitySpend(v.me,branch),tiers=v.capabilityTiers[branch]||E.CAPABILITY_TIERS[branch],level=E.strategyLevel(v.me,branch),models=v.strategySpecializations?.[branch]||E.researchModelTable(v.me)[branch]||{},permanent=v.me.specializations?.[branch];
- const projects=Object.entries(v.projects).filter(([,p])=>p.strategy&&!p.legacy),planned=E.planInitiatives(draft);
- return '<div class="cm-research"><nav aria-label="Research capabilities">'+branches.map(([key,d])=>'<button type="button" class="btn" data-cm-branch="'+esc(key)+'" aria-pressed="'+(key===branch)+'">'+esc(d.name)+'<small>Level '+E.strategyLevel(v.me,key)+' / '+(v.capabilityTiers[key]||E.CAPABILITY_TIERS[key]).length+'</small></button>').join('')+'</nav><section class="cm-card"><h2>'+esc(definition.name)+'</h2><p>'+esc(definition.promise||definition.desc||'')+'</p><p>Paid research '+coreMultiMoney(funded)+' · planned this month '+coreMultiMoney(Number(draft.investments[branch]||0))+'</p><ol class="cm-research-levels">'+definition.nodes.map((node,i)=>'<li class="'+(i<level?'cm-complete':'')+'"><b>'+esc(node.name)+'</b><span>'+coreMultiMoney(tiers[i])+' cumulative</span><p>'+esc(typeof strategyMilestoneDescription==='function'?strategyMilestoneDescription(v,branch,i):node.desc)+'</p></li>').join('')+'</ol><label for="cmResearchAmount">Research contribution this month</label><input id="cmResearchAmount" data-cm-research="'+esc(branch)+'" type="number" min="0" max="'+v.capabilityCap+'" step="1" value="'+Number(draft.investments[branch]||0)+'"><p class="cm-note">Enter zero to pause, or at least $1,000. Contributions are paid at settlement. Research benefits begin after completing a milestone.</p><label for="cmResearchModel">Permanent operating model</label><select id="cmResearchModel" data-cm-model="'+esc(branch)+'" '+(permanent?'disabled':'')+'><option value="">No model planned</option>'+Object.entries(models).map(([key,d])=>'<option value="'+esc(key)+'" '+((draft.specializations[branch]||permanent)===key?'selected':'')+'>'+esc(d.name)+'</option>').join('')+'</select><p class="cm-note">'+ (permanent?'This model has been permanently adopted.':'Requires this capability’s first funded milestone. Choosing a model becomes permanent after resolution.')+'</p></section></div><section class="cm-card"><h2>Implementation initiatives</h2><div class="cm-projects">'+projects.map(([key,d])=>coreMultiProjectCard(v,key,d,draft.focus,planned)).join('')+'</div></section>';
+ const projects=Object.entries(v.projects).filter(([,p])=>!p.target),planned=E.planInitiatives(draft);
+ return '<div class="cm-research"><nav aria-label="Research capabilities">'+branches.map(([key,d])=>'<button type="button" class="btn" data-cm-branch="'+esc(key)+'" aria-pressed="'+(key===branch)+'">'+esc(d.name)+'<small>Level '+E.strategyLevel(v.me,key)+' / '+(v.capabilityTiers[key]||E.CAPABILITY_TIERS[key]).length+'</small></button>').join('')+'</nav><section class="cm-card"><h2>'+esc(definition.name)+'</h2><p>'+esc(definition.promise||definition.desc||'')+'</p><p>Paid research '+coreMultiMoney(funded)+' · planned this month '+coreMultiMoney(Number(draft.investments[branch]||0))+'</p><ol class="cm-research-levels">'+definition.nodes.map((node,i)=>'<li class="'+(i<level?'cm-complete':'')+'"><b>'+esc(node.name)+'</b><span>'+coreMultiMoney(tiers[i])+' cumulative</span><p>'+esc(typeof strategyMilestoneDescription==='function'?strategyMilestoneDescription(v,branch,i):node.desc)+'</p></li>').join('')+'</ol><label for="cmResearchAmount">Research contribution this month</label><input id="cmResearchAmount" data-cm-research="'+esc(branch)+'" type="number" min="0" max="'+v.capabilityCap+'" step="1" value="'+Number(draft.investments[branch]||0)+'"><p class="cm-note">Enter zero to pause or at least $1,000 to invest. '+(tiers[level]>funded&&tiers[level]-funded<1000?'You can also pay exactly '+coreMultiMoney(tiers[level]-funded)+' to complete this milestone. ':'')+'Contributions are paid at settlement. Research benefits begin after completing a milestone.</p><label for="cmResearchModel">Permanent operating model</label><select id="cmResearchModel" data-cm-model="'+esc(branch)+'" '+(permanent?'disabled':'')+'><option value="">No model planned</option>'+Object.entries(models).map(([key,d])=>'<option value="'+esc(key)+'" '+((draft.specializations[branch]||permanent)===key?'selected':'')+'>'+esc(d.name)+'</option>').join('')+'</select><p class="cm-note">'+ (permanent?'This model has been permanently adopted.':'Requires this capability’s first funded milestone. Choosing a model becomes permanent after resolution.')+'</p></section></div><section class="cm-card"><h2>Bank-wide initiatives</h2><div class="cm-projects cm-initiatives">'+projects.map(([key,d])=>coreMultiProjectCard(v,key,d,draft.focus,planned)).join('')+'</div></section>';
 }
 function coreMultiPlan(v,review){
- const banks=coreMultiBanks(v).filter(bank=>bank.id!==v.me.id&&!bank.eliminated),actions=Object.entries(E.COMPETITIVE_ACTIONS),planned=E.planInitiatives(draft);
- return '<div class="cm-columns"><section class="cm-card"><h2>Competition</h2><label for="cmRivalTarget">Opposing bank</label><select id="cmRivalTarget">'+banks.map(bank=>'<option value="'+esc(bank.id)+'" '+(draft.rivalId===bank.id?'selected':'')+'>'+esc(bank.name)+'</option>').join('')+'</select><label for="cmCompetitiveAction">Monthly competitive action</label><select id="cmCompetitiveAction">'+actions.map(([key,d])=>{let status;try{status=E.competitiveActionStatus(v.me,key);}catch(error){status={eligible:false};}return '<option value="'+key+'" '+(draft.competitiveAction===key?'selected':'')+(!status.eligible?'disabled':'')+'>'+esc(d.name)+'</option>';}).join('')+'</select><p>'+esc(E.COMPETITIVE_ACTIONS[draft.competitiveAction||'none']?.desc||'')+'</p><label class="cm-check"><input id="cmBoardCapital" type="checkbox" '+(draft.capitalAction?'checked':'')+(!v.me.capitalRequest?.eligible&&!draft.capitalAction?'disabled':'')+'> Request emergency board capital</label><p class="cm-note">'+esc(v.me.capitalRequest?.reason||'Board assistance carries permanent concessions and cannot accompany expansion.')+'</p></section><section class="cm-card"><h2>Monthly commitments</h2><dl class="cm-facts">'+[['Focus',v.territories[draft.focus]?.name],['Executive response',draft.decision?.toUpperCase()||'Unanswered'],['Research',coreMultiMoney(review.budget?.research)],['Recruitment',coreMultiMoney(review.budget?.recruiting)],['Initiatives',coreMultiMoney(review.budget?.projects)],['Competitive action',coreMultiMoney(review.budget?.action)],['Whole plan',coreMultiMoney(review.budget?.total)],['Remaining capacity to spend',coreMultiMoney(review.budget?.discretionaryRemaining??review.budget?.remaining)]].map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+esc(value??'Unavailable')+'</dd></div>').join('')+'</dl><h3>Planned initiatives</h3>'+ (planned.length?'<ul>'+planned.map(key=>'<li>'+esc(v.projects[key]?.name||key)+' <button type="button" class="btn" data-cm-project="'+esc(key)+'" data-cm-project-market="'+esc(draft.focus)+'">Remove</button></li>').join('')+'</ul>':'<p>No new initiative. Existing projects continue.</p>')+'<h3>Active projects</h3>'+ ((v.me.projects||[]).length?'<ul>'+v.me.projects.map(p=>'<li>'+esc(v.projects[p.key]?.name||p.key)+' · '+Number(p.progress)+' / '+Number(p.total)+' work units</li>').join('')+'</ul>':'<p>No project underway.</p>')+'</section></div><section class="cm-card"><h2>'+ (v.me.submitted?'Your plan is sealed':'Before Ready')+'</h2>'+ (review.errors.length?'<ul class="cm-errors">'+review.errors.map(error=>'<li>'+esc(error)+'</li>').join(''):'<p>Required choices are complete. A quiet month without optional spending is valid.</p>')+'<p class="cm-note">All active human banks must be ready. AI banks plan after the human plans are sealed. Recall is available while the month is still open.</p></section>';
+ const banks=coreMultiBanks(v).filter(bank=>bank.id!==v.me.id&&!bank.eliminated),actions=Object.entries(v.competitiveActions),planned=E.planInitiatives(draft);
+ return '<div class="cm-columns"><section class="cm-card"><h2>Competition</h2><label for="cmRivalTarget">Opposing bank</label><select id="cmRivalTarget">'+banks.map(bank=>'<option value="'+esc(bank.id)+'" '+(draft.rivalId===bank.id?'selected':'')+'>'+esc(bank.name)+'</option>').join('')+'</select><label for="cmCompetitiveAction">Monthly competitive action</label><select id="cmCompetitiveAction">'+actions.map(([key,d])=>{let status;try{status=E.competitiveActionStatus(v.me,key,v);}catch(error){status={eligible:false};}return '<option value="'+key+'" '+(draft.competitiveAction===key?'selected':'')+(!status.eligible?'disabled':'')+'>'+esc(d.name)+'</option>';}).join('')+'</select><p>'+esc(v.competitiveActions[draft.competitiveAction||'none']?.desc||'')+'</p><label class="cm-check"><input id="cmBoardCapital" type="checkbox" '+(draft.capitalAction?'checked':'')+(!v.me.capitalRequest?.eligible&&!draft.capitalAction?'disabled':'')+'> Request emergency board capital</label><p class="cm-note">'+esc(v.me.capitalRequest?.reason||'Board assistance carries permanent concessions and cannot accompany expansion.')+'</p></section><section class="cm-card"><h2>Monthly commitments</h2><dl class="cm-facts">'+[['Focus',v.territories[draft.focus]?.name],['Executive response',draft.decision?.toUpperCase()||'Unanswered'],['Research',coreMultiMoney(review.budget?.research)],['Recruitment',coreMultiMoney(review.budget?.recruiting)],['Initiatives',coreMultiMoney(review.budget?.projects)],['Competitive action',coreMultiMoney(review.budget?.action)],['Whole plan',coreMultiMoney(review.budget?.total)],['Remaining capacity to spend',coreMultiMoney(review.budget?.discretionaryRemaining??review.budget?.remaining)]].map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+esc(value??'Unavailable')+'</dd></div>').join('')+'</dl><h3>Planned initiatives</h3>'+ (planned.length?'<ul>'+planned.map(key=>'<li>'+esc(v.projects[key]?.name||key)+' <button type="button" class="btn" data-cm-project="'+esc(key)+'" data-cm-project-market="'+esc(draft.focus)+'">Remove</button></li>').join('')+'</ul>':'<p>No new initiative. Existing projects continue.</p>')+'<h3>Active projects</h3>'+ ((v.me.projects||[]).length?'<ul>'+v.me.projects.map(p=>'<li>'+esc(v.projects[p.key]?.name||p.key)+' · '+Number(p.progress)+' / '+Number(p.total)+' work units</li>').join('')+'</ul>':'<p>No project underway.</p>')+'</section></div><section class="cm-card"><h2>'+ (v.me.submitted?'Your plan is sealed':'Before Ready')+'</h2>'+ (review.errors.length?'<ul class="cm-errors">'+review.errors.map(error=>'<li>'+esc(error)+'</li>').join(''):'<p>Required choices are complete. A quiet month without optional spending is valid.</p>')+'<p class="cm-note">All active human banks must be ready. AI banks plan after the human plans are sealed. Recall is available while the month is still open.</p></section>';
 }
-function coreMultiSaves(v){return '<div class="cm-columns"><section class="cm-card"><h2>Save & resume</h2><p>'+ (coreMultiplayerOnlineActive()?'The room server holds the campaign. The host can export an authoritative backup containing every bank’s private books and orders. Reconnecting in this browser restores your own private seat.':'This browser saves the campaign after each submission. Export a backup before switching computers.')+'</p><button type="button" class="btn" id="cmExport" '+(coreMultiplayerOnlineActive()&&coreMultiOnline.seat!==0?'disabled':'')+'>Export campaign</button>'+(!coreMultiplayerOnlineActive()?'<button type="button" class="btn" id="cmImport">Import saved campaign</button>':'')+'<button type="button" class="btn danger" id="cmLeave">Return to setup</button></section><section class="cm-card"><h2>How to play</h2><p>Answer the executive decision, allocate every banker, then choose an open focus market. Pricing, products, research, construction and competitive actions all use the same monthly plan and budget.</p><p>Markets shows all participating banks. Only the current bank’s private staff, policies and orders appear. Local human turns use a covered handoff.</p>'+ (coreMultiplayerOnlineActive()?'<button type="button" class="btn" id="cmReconnectDownload">Download private reconnect key</button><p class="cm-note">The reconnect key opens your private bank. Keep it for yourself.</p><label for="cmInvite">Share this invitation</label><input id="cmInvite" readonly value="'+esc(coreMultiInvite())+'"><button type="button" class="btn" id="cmCopyInvite">Copy invitation</button><p class="cm-note">Room '+esc(coreMultiOnline.room)+' · each player joins with their own browser. An invitation contains no private seat key.</p>':'<p>AI banks and local human banks can share one campaign. The campaign ends according to its versioned multiplayer rules.</p>')+'</section></div>'+coreMultiStandings(v);}
+function coreMultiSaveWarning(){
+ const message=game&&saveFailureText();
+ return message?'<div class="cm-status cm-error" role="alert">'+esc(message)+' <button type="button" class="btn" id="cmSaveBackup">Export now</button></div>':'';
+}
+function coreMultiSaves(v){return '<div class="cm-columns"><section class="cm-card"><h2>Save & resume</h2><p>'+ (coreMultiplayerOnlineActive()?'The room server holds the campaign. The host can export an authoritative backup containing every bank’s private books and orders. Reconnecting in this browser restores your own private seat.':saveFailureText()?'Export your campaign now to keep the latest changes.':'This browser saves the campaign after each submission. Export a backup before switching computers.')+'</p><button type="button" class="btn" id="cmExport" '+(coreMultiplayerOnlineActive()&&coreMultiOnline.seat!==0?'disabled':'')+'>Export campaign</button>'+(!coreMultiplayerOnlineActive()?'<button type="button" class="btn" id="cmImport">Import saved campaign</button>':'')+'<button type="button" class="btn danger" id="cmLeave">Return to setup</button></section><section class="cm-card"><h2>How to win</h2><p>Be the last active bank. A bank leaves the campaign after '+v.receivershipCycles+' consecutive months of critical undercapitalization or after withdrawing from every market once all markets are open. If every bank fails, nobody wins.</p><p>Your mandate adds points to the final score. The last surviving bank wins regardless of score. There are no hostile buyouts or fixed month limits.</p><h3>Monthly planning</h3><p>Answer the executive decision, allocate every banker, then choose an open focus market. Pricing, products, research, construction and competitive actions all use the same monthly plan and budget.</p><p>Markets shows all participating banks. Only the current bank’s private staff, policies and orders appear. Local human turns use a covered handoff.</p>'+ (coreMultiplayerOnlineActive()?'<button type="button" class="btn" id="cmReconnectDownload">Download private reconnect key</button><p class="cm-note">The reconnect key opens your private bank. Keep it for yourself.</p><label for="cmInvite">Share this invitation</label><input id="cmInvite" readonly value="'+esc(coreMultiInvite())+'"><button type="button" class="btn" id="cmCopyInvite">Copy invitation</button><p class="cm-note">Room '+esc(coreMultiOnline.room)+' · each player joins with their own browser. An invitation contains no private seat key.</p>':'<p>AI banks and local human banks can share one campaign.</p>')+'</section></div>'+coreMultiStandings(v);}
+function coreMultiFinal(v){
+ const banks=coreMultiBanks(v),winner=banks.find(bank=>bank.id===v.winnerId);
+ const result=winner?esc(winner.name)+' wins as the last active bank.':'No winner. No bank survived the final month.';
+ const rows=[...banks].sort((a,b)=>Number(b.id===v.winnerId)-Number(a.id===v.winnerId)||v.final[b.id].total-v.final[a.id].total);
+ const scores=rows.map((bank,i)=>{
+  const {base,mandate,total}=v.final[bank.id],bonus=mandate.achieved?mandate.bonus:0;
+  return '<tr'+(bank.id===v.winnerId?' class="cm-own-bank"':'')+'><th scope="row">'+coreMultiBadge(bank,i)+esc(bank.name)+
+   '</th><td>'+(bank.id===v.winnerId?'Winner':'Eliminated')+'</td><td>'+base.toFixed(1)+'</td><td>'+esc(mandate.name)+
+   '</td><td>'+(bonus?'+'+bonus:'0')+'</td><td><strong>'+total.toFixed(1)+'</strong></td></tr>';
+ }).join('');
+ const error=coreMultiUi.error||coreMultiOnline.error;
+ return '<header class="cm-header"><div><p class="cm-eyebrow">Core · '+esc(E.CORE_MAPS[v.coreMap].name)+' · month '+v.cycle+
+  '</p><h1>Campaign complete</h1><p role="status">'+result+'</p></div></header>'+coreMultiSaveWarning()+
+  '<div class="cm-content"><div class="cm-table-scroll" tabindex="0" role="region" aria-label="Final scores"><table><caption>Final scores</caption><thead><tr>'+
+  ['Bank','Result','Base score','Mandate','Bonus','Final score'].map(label=>'<th scope="col">'+label+'</th>').join('')+
+  '</tr></thead><tbody>'+scores+'</tbody></table></div><p>Completing a mandate adds a bonus to the final score. Survival determines the winner.</p>'+
+  (error?'<p class="cm-error" role="alert">'+esc(error)+'</p>':'')+'<div class="cm-actions">'+
+  (!coreMultiplayerOnlineActive()||coreMultiOnline.seat===0?'<button type="button" class="btn" id="cmExport">Export campaign</button>':'')+
+  '<button type="button" class="btn primary" id="cmLeave">Return to setup</button></div></div>';
+}
 function renderCoreMultiplayer(v=currentView()){
  if(!coreMultiplayerEnabled(v))return false;coreMultiEnsureDraft(v);coreMultiUi.revision++;coreMultiSetShell();
- const mount=$('#coreMultiplayerGame'),active=document.activeElement,retained=active?.id&&mount.contains?.(active)&&['INPUT','SELECT'].includes(active.tagName)?{id:active.id,value:active.value,checked:active.checked,start:active.selectionStart,end:active.selectionEnd}:null,review=coreMultiReview(v),token=coreMultiToken(v),locked=v.me.submitted||v.me.eliminated||v.gameOver||coreMultiOnline.writing,tabs=[['month','This month'],['markets','Markets'],['bank','Bank & people'],['research','Research'],['plan','Review plan'],['saves','Save & help']];
- if(v.gameOver)coreMultiUi.tab='month';
+ const mount=$('#coreMultiplayerGame'),token=coreMultiToken(v);
+ if(v.gameOver){mount.innerHTML=coreMultiFinal(v);coreMultiBind(mount,token);return true;}
+ const active=document.activeElement,retained=active?.id&&mount.contains?.(active)&&['INPUT','SELECT'].includes(active.tagName)?{id:active.id,value:active.value,checked:active.checked,start:active.selectionStart,end:active.selectionEnd}:null,review=coreMultiReview(v),locked=v.me.submitted||v.me.eliminated||coreMultiOnline.writing,tabs=[['month','This month'],['markets','Markets'],['bank','Bank & people'],['research','Research & initiatives'],['plan','Review plan'],['saves','Save & help']];
+ const observe=v.me.eliminated&&!coreMultiBanks(v).some(bank=>!bank.isBot&&!bank.eliminated)&&(!coreMultiplayerOnlineActive()||coreMultiOnline.seat===0);
  const roster=coreMultiBanks(v).map((bank,i)=>'<li>'+coreMultiBadge(bank,i)+'<span>'+esc(bank.name)+'<small>'+ (bank.eliminated?'Eliminated':bank.submitted?'Ready':bank.isBot?'AI · waiting':'Human · planning')+'</small></span></li>').join('');
- let body=v.gameOver?'<section class="cm-card"><h2>Campaign complete</h2><p>'+esc(v.gameOver.reason||v.endReason||'The campaign has ended.')+'</p><p>'+esc(coreMultiBanks(v).find(bank=>bank.id===v.winnerId)?.name||'No sole winner')+'</p>'+coreMultiStandings(v)+'<button type="button" class="btn" id="cmExport">Export campaign</button><button type="button" class="btn" id="cmLeave">Return to setup</button></section>':coreMultiUi.tab==='markets'?coreMultiMarkets(v):coreMultiUi.tab==='bank'?coreMultiBank(v):coreMultiUi.tab==='research'?coreMultiResearch(v):coreMultiUi.tab==='plan'?coreMultiPlan(v,review):coreMultiUi.tab==='saves'?coreMultiSaves(v):coreMultiMonth(v,review);
- mount.innerHTML='<header class="cm-header">'+coreMultiBadge(v.me)+'<div><p class="cm-eyebrow">Core · '+esc(E.CORE_MAPS?.[v.coreMap]?.name||'Multiplayer')+' · month '+v.cycle+'</p><h1>'+esc(v.me.name)+'</h1><p>'+ (coreMultiplayerOnlineActive()?'Online room '+esc(coreMultiOnline.room):'Local campaign')+' · '+coreMultiBanks(v).length+' banks</p></div><dl class="cm-header-facts"><div><dt>Cash</dt><dd>'+coreMultiMoney(v.me.stats.cash)+'</dd></div><div><dt>Available after plan</dt><dd>'+coreMultiMoney(review.budget?.discretionaryRemaining??review.budget?.remaining)+'</dd></div><div><dt>Capital</dt><dd>'+Number(v.me.capitalRatio).toFixed(1)+'%</dd></div></dl></header><ul class="cm-roster" aria-label="Participating banks">'+roster+'</ul><nav class="cm-tabs" aria-label="Core multiplayer workspaces">'+tabs.map(([key,label])=>'<button type="button" class="btn" data-cm-tab="'+key+'" aria-current="'+(key===coreMultiUi.tab?'page':'false')+'">'+label+'</button>').join('')+'</nav><p class="cm-status '+(coreMultiUi.error||coreMultiOnline.error?'cm-error':'')+'" role="status" aria-live="polite">'+esc(coreMultiUi.error||coreMultiOnline.error||coreMultiUi.notice||coreMultiOnline.notice||'Your monthly plan is private until resolution.')+'</p><div class="cm-content">'+body+'</div>'+(!v.gameOver?'<footer class="cm-ready"><p>'+ (v.me.eliminated?'Your bank has been eliminated. Public results remain available.':v.me.submitted?'Your plan is sealed. Waiting for the remaining active human banks.':review.errors[0]||'Required choices complete. Review your plan, then Ready.')+'</p><button type="button" class="btn primary" id="cmReady" '+(locked||review.errors.length?'disabled':'')+'>Ready for month '+v.cycle+'</button><button type="button" class="btn" id="cmRecall" '+(!v.me.submitted||v.me.eliminated||coreMultiOnline.writing?'disabled':'')+'>Recall plan</button>'+(!coreMultiplayerOnlineActive()&&game?.players.filter(p=>!p.isBot&&!p.eliminated).length>1?'<button type="button" class="btn" id="cmHandoff">Cover & pass to another bank</button>':'')+'</footer>':'');
+ const body=coreMultiUi.tab==='markets'?coreMultiMarkets(v):coreMultiUi.tab==='bank'?coreMultiBank(v):coreMultiUi.tab==='research'?coreMultiResearch(v):coreMultiUi.tab==='plan'?coreMultiPlan(v,review):coreMultiUi.tab==='saves'?coreMultiSaves(v):coreMultiMonth(v,review);
+ mount.innerHTML='<header class="cm-header">'+coreMultiBadge(v.me)+'<div><p class="cm-eyebrow">Core · '+esc(E.CORE_MAPS?.[v.coreMap]?.name||'Multiplayer')+' · month '+v.cycle+'</p><h1>'+esc(v.me.name)+'</h1><p>'+ (coreMultiplayerOnlineActive()?'Online room '+esc(coreMultiOnline.room):'Local campaign')+' · '+coreMultiBanks(v).length+' banks</p></div><dl class="cm-header-facts"><div><dt>Cash</dt><dd>'+coreMultiMoney(v.me.stats.cash)+'</dd></div><div><dt>Available after plan</dt><dd>'+coreMultiMoney(review.budget?.discretionaryRemaining??review.budget?.remaining)+'</dd></div><div><dt>Capital</dt><dd>'+Number(v.me.capitalRatio).toFixed(1)+'%</dd></div></dl></header><ul class="cm-roster" aria-label="Participating banks">'+roster+'</ul><nav class="cm-tabs" aria-label="Core multiplayer workspaces">'+tabs.map(([key,label])=>'<button type="button" class="btn" data-cm-tab="'+key+'" aria-current="'+(key===coreMultiUi.tab?'page':'false')+'">'+label+'</button>').join('')+'</nav>'+coreMultiSaveWarning()+'<p class="cm-status '+(coreMultiUi.error||coreMultiOnline.error?'cm-error':'')+'" role="status" aria-live="polite">'+esc(coreMultiUi.error||coreMultiOnline.error||coreMultiUi.notice||coreMultiOnline.notice||'Your monthly plan is private until resolution.')+'</p><div class="cm-content">'+body+'</div><footer class="cm-ready"><p>'+ (v.me.eliminated?'Your bank has been eliminated. Public results remain available.':v.me.submitted?'Your plan is sealed. Waiting for the remaining active human banks.':review.errors[0]||'Required choices complete. Review your plan, then Ready.')+'</p><button type="button" class="btn primary" id="cmReady" '+(locked||review.errors.length?'disabled':'')+'>Ready for month '+v.cycle+'</button><button type="button" class="btn" id="cmRecall" '+(!v.me.submitted||v.me.eliminated||coreMultiOnline.writing?'disabled':'')+'>Recall plan</button>'+(!coreMultiplayerOnlineActive()&&game?.players.filter(p=>!p.isBot&&!p.eliminated).length>1?'<button type="button" class="btn" id="cmHandoff">Cover & pass to another bank</button>':'')+(observe?'<button type="button" class="btn primary" id="cmObserve">Observe next month</button>':'')+'</footer>';
  mount.querySelectorAll('[data-cm-decision],[data-cm-policy],[data-cm-product],[data-cm-staff],[data-cm-project],#cmHires,#cmResearchAmount,#cmResearchModel,#cmOpportunity,#cmRivalTarget,#cmCompetitiveAction,#cmBoardCapital').forEach(control=>{if(locked)control.disabled=true;});
- coreMultiBind(mount,token);if(v.me.eliminated&&!v.gameOver&&!coreMultiBanks(v).some(bank=>!bank.isBot&&!bank.eliminated)&&(!coreMultiplayerOnlineActive()||coreMultiOnline.seat===0)){const actions=mount.querySelector('.cm-ready');actions?.insertAdjacentHTML('beforeend','<button type="button" class="btn primary" id="cmObserve">Observe next month</button>');$('#cmObserve')?.addEventListener('click',()=>{if(coreMultiCurrent(token,false))coreMultiAdvance();});}if(retained&&!locked){const input=$('#'+retained.id);if(input&&!input.disabled&&mount.contains?.(input)){input.value=retained.value;input.checked=retained.checked;input.focus?.({preventScroll:true});if(Number.isInteger(retained.start))try{input.setSelectionRange(retained.start,retained.end);}catch(error){}}}return true;
+ coreMultiBind(mount,token);
+ if(retained&&!locked){const input=$('#'+retained.id);if(input&&!input.disabled&&mount.contains?.(input)){input.value=retained.value;input.checked=retained.checked;input.focus?.({preventScroll:true});if(Number.isInteger(retained.start))try{input.setSelectionRange(retained.start,retained.end);}catch(error){}}}return true;
 }
 function coreMultiBind(mount,token){
  mount.querySelectorAll('[data-cm-tab]').forEach(button=>button.addEventListener('click',()=>{if(!coreMultiCurrent(token,false))return;coreMultiUi.tab=button.dataset.cmTab;renderCoreMultiplayer(currentView());$('#coreMultiplayerGame h1')?.focus?.({preventScroll:true});}));
@@ -33045,10 +33293,12 @@ function coreMultiBind(mount,token){
  mount.querySelectorAll('[data-cm-project]').forEach(button=>button.addEventListener('click',()=>coreMultiUpdate(token,(next,v)=>{const key=button.dataset.cmProject,chosen=E.planInitiatives(next),remove=chosen.includes(key);next.newProjects=remove?chosen.filter(id=>id!==key):[...chosen,key];next.newProject=next.newProjects[0]||null;if(!remove&&v.projects[key]?.target)next.focus=button.dataset.cmProjectMarket;if(!remove&&['branch','acquisition'].includes(v.projects[key]?.kind))next.capitalAction=false;const status=E.projectPlanStatus(v.me,next,v);if(!remove&&!status.eligible)throw Error(status.reason);})));
  const change=(id,edit)=>$('#'+id)?.addEventListener('change',event=>coreMultiUpdate(token,(next,v)=>edit(next,event.target,v)));
  change('cmHires',(next,input,v)=>{const n=Number(input.value);if(!input.value.trim()||!Number.isSafeInteger(n)||n<0||n>E.hireLimit(v.me))throw Error('Enter a whole recruitment count within the monthly limit.');next.hires=n;});
- change('cmResearchAmount',(next,input,v)=>{const n=Number(input.value),branch=input.dataset.cmResearch;if(!input.value.trim()||!Number.isSafeInteger(n)||n<0||n>v.capabilityCap||n>0&&n<1000)throw Error('Research funding must be zero or at least $1,000 in whole dollars, within the monthly cap.');next.investments[branch]=n;});
+ change('cmResearchAmount',(next,input,v)=>{const n=Number(input.value),branch=input.dataset.cmResearch;const issue=coreMultiResearchIssue(v,branch,input.value.trim()?n:NaN);if(issue)throw Error(issue);next.investments[branch]=n;});
  change('cmResearchModel',(next,input)=>{if(input.value)next.specializations[input.dataset.cmModel]=input.value;else delete next.specializations[input.dataset.cmModel];});
  change('cmOpportunity',(next,input)=>{next.opportunity=input.value||null;});change('cmRivalTarget',(next,input)=>{next.rivalId=input.value;});change('cmCompetitiveAction',(next,input)=>{next.competitiveAction=input.value;});change('cmBoardCapital',(next,input)=>{next.capitalAction=input.checked;});
  $('#cmReady')?.addEventListener('click',()=>{if(coreMultiCurrent(token))submitCoreMultiplayer();});$('#cmRecall')?.addEventListener('click',()=>{if(coreMultiCurrent(token,false))recallCoreMultiplayer();});
+ $('#cmObserve')?.addEventListener('click',()=>{if(coreMultiCurrent(token,false))coreMultiAdvance();});
+ $('#cmSaveBackup')?.addEventListener('click',()=>{if(coreMultiCurrent(token,false))coreMultiExport();});
  $('#cmHandoff')?.addEventListener('click',()=>{if(coreMultiCurrent(token,false))coreMultiHandoff();});$('#cmExport')?.addEventListener('click',()=>{if(coreMultiCurrent(token,false))coreMultiExport();});$('#cmImport')?.addEventListener('click',()=>{if(coreMultiCurrent(token,false))$('#importFile').click();});$('#cmLeave')?.addEventListener('click',()=>{if(coreMultiCurrent(token,false))leaveGame();});
  $('#cmReconnectDownload')?.addEventListener('click',()=>{if(coreMultiCurrent(token,false))coreMultiExportKey();});
  $('#cmCopyInvite')?.addEventListener('click',async()=>{if(!coreMultiCurrent(token,false))return;try{await navigator.clipboard.writeText(coreMultiInvite());coreMultiUi.notice='Invitation copied.';}catch(error){coreMultiUi.notice='Select and copy the invitation above.';}renderCoreMultiplayer(currentView());});
@@ -33065,14 +33315,18 @@ async function submitCoreMultiplayer(){
   if(coreMultiplayerOnlineActive()){await coreMultiRoomRequest('plan',{commandId:coreMultiCommandId(),cycle:v.cycle,resolutionId:v.resolutionId,plan:coreMultiCopy(draft)});return true;}
   const previous=v.cycle;E.submit(game,seat,coreMultiCopy(draft));saveLocal();
   const humans=game.players.map((bank,index)=>({bank,index})).filter(row=>!row.bank.isBot&&!row.bank.eliminated),unsubmitted=humans.find(row=>!row.bank.submitted);
-  if(game.cycle!==previous||game.gameOver){const first=humans[0]?.index??seat;if(first!==seat&&humans.length>1){showPrivacy(first,'MONTH '+previous+' RESOLVED','Pass to '+game.players[first].name+' to review the results.');return true;}draft=null;}
+  if(game.cycle!==previous||game.gameOver){const first=humans[0]?.index??seat;if(!game.gameOver&&first!==seat){showPrivacy(first,'MONTH '+previous+' RESOLVED','Pass to '+game.players[first].name+' to review the results.');return true;}draft=null;}
   else if(unsubmitted&&unsubmitted.index!==seat){coreMultiHandoff(unsubmitted.index);return true;}
   renderCoreMultiplayer(currentView());return true;
  }catch(error){coreMultiUi.error=error.message;renderCoreMultiplayer(currentView());return false;}
 }
 async function recallCoreMultiplayer(){try{const v=currentView();if(coreMultiplayerOnlineActive())await coreMultiRoomRequest('recall',{commandId:coreMultiCommandId(),cycle:v.cycle,resolutionId:v.resolutionId});else{E.recallCoreMultiplayer(game,seat);saveLocal();draft=null;renderCoreMultiplayer(currentView());}}catch(error){coreMultiUi.error=error.message;renderCoreMultiplayer(currentView());}}
 function resumeCoreMultiplayer(restored){
- if(restored?.coreMultiplayerVersion!==1)return false;coreMultiplayerDisconnect();resetLink();game=restored;view=null;p2pRole='';mode='hotseat';seat=game.players.findIndex(bank=>!bank.isBot&&!bank.eliminated&&!bank.submitted);if(seat<0)seat=game.players.findIndex(bank=>!bank.isBot);if(seat<0)seat=0;draft=null;draftOwner='';lastCycle=0;lastResolutionId=game.resolutionId||0;saveLocal();show('#gameScreen');
+ if(restored?.coreMultiplayerVersion!==1)return false;
+ coreMultiplayerDisconnect();resetLink();
+ // An offline room backup has no online host role. Save the local copy as Pass & Play.
+ game=restored;game.mode='hotseat';view=null;p2pRole='';mode='hotseat';
+ seat=game.players.findIndex(bank=>!bank.isBot&&!bank.eliminated&&!bank.submitted);if(seat<0)seat=game.players.findIndex(bank=>!bank.isBot);if(seat<0)seat=0;draft=null;draftOwner='';lastCycle=0;lastResolutionId=game.resolutionId||0;saveLocal();show('#gameScreen');
  if(game.players.filter(bank=>!bank.isBot&&!bank.eliminated).length>1)showPrivacy(seat,'PASS TO '+game.players[seat].name.toUpperCase(),'Uncover the campaign only when this bank’s player is ready.');else renderCoreMultiplayer(currentView());return true;
 }
 function renderCoreMultiplayerSetup(){
@@ -33387,10 +33641,12 @@ function deskResults(v,cycle){
  const headline=deskLead(v)+' · '+(r.profit<0?'Operating loss ':'Operating profit ')+overviewDollars(Math.abs(r.profit));
  const medals=awards.length?awards.map(k=>'<span class="desk-medal bw-award">Newly earned · '+esc(E.MILESTONES[k].name)+(k==='firstMarket'?' · First market secured':'')+'</span>').join(''):deskMilestones(v);
  const actions=expanded&&!v.gameOver?'<div class="bw-report-actions"><button type="button" class="btn" data-bw-report="statements">Review income &amp; costs</button><button type="button" class="btn" data-bw-report="position">Check cash &amp; capital</button></div>':'';
+ const depositDesk=expanded?'Banking → Deposits':v.me.productPrograms?'Products → Policies':'Operations → Monthly plan';
+ const reviewDeposits=v.gameOver?'':' <button type="button" class="btn" data-review-deposits>Review deposit pricing in '+depositDesk+'</button>';
  return '<div class="desk-results"><b class="bw-headline">'+(expanded?headline:deskLead(v))+'</b> '+medals+(expanded?executiveStory(v,r):'')+actions+(change?'<p><strong>'+esc(change)+'</strong></p>':'')+
   '<p>'+(upkeep?'Operations before office maintenance '+overviewDollars(r.profit+upkeep)+' · maintenance '+overviewDollars(-upkeep)+' · ':'')+'Operating '+(r.profit<0?'loss ':'profit ')+overviewDollars(Math.abs(r.profit))+'.</p>'+
   (r.principalRepaid>0?'<p>Borrowers returned '+overviewDollars(r.principalRepaid)+' of principal to cash. This repays loans without increasing profit.</p>':'')+
-  (r.depositRunoff>0?'<p>Deposit runoff was '+overviewDollars(r.depositRunoff)+'. Review rates and customer retention in Banking.</p>':'')+'</div>';
+  (r.depositRunoff>0?'<p>Deposit runoff was '+overviewDollars(r.depositRunoff)+'.'+reviewDeposits+'</p>':'')+'</div>';
 }
 function deskCommand(label,workspace,view,context={}){
  return '<button class="btn" type="button" data-desk-go="'+esc(JSON.stringify({workspace,view,context}))+'">'+esc(label)+'</button>';

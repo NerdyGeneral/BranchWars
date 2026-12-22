@@ -1,5 +1,24 @@
 # Release status and known issues
 
+## Core desktop fixes for 8.20 and 10.1
+
+The portable game and room server keep their existing save formats. Room
+backups imported offline continue as local Pass & Play campaigns. Replacing
+a sealed plan with an earlier copy from the same month now prompts for
+confirmation. A local handoff covers the screen when the submitting player
+leaves the contest and one other human survives.
+
+Both Core planners can clear an exact research balance below $1,000. In
+8.20 a protected opening starts counting low-share months only after the
+protection date. Previously closed offices and past reports are unchanged.
+The forecast, share reports, mandate counters, spending limits, victory
+guidance and deposit shortcuts follow the active rules.
+
+In 10.1, Research & initiatives includes advertising and remediation.
+Older sealed Shareholder Defense orders load as Hold Position at no cost.
+Other orders stay sealed. The final screen shows survival, base scores,
+mandate bonuses and totals. Use matching builds for host and clients.
+
 ## Desktop planning and Executive rules v1 candidate
 
 Solo players can opt into Expanded 9.42. Existing saves retain their rules.

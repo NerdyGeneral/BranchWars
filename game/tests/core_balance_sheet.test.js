@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm');
 const html=require('../tools/build_game').assemble().html,ctx={};
-vm.runInNewContext(html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1].replace('root.BWEngine={','root.coreProbe={delta,settleFunding,postMonthlyOperations,applyProjectEffects,absorbFranchise,calculateLegacyOperations,researchRelationshipCapacity,planResearchModel,branchLevels};root.BWEngine={'),ctx);
+vm.runInNewContext(html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1].replace('root.BWEngine={','root.coreProbe={delta,settleFunding,postMonthlyOperations,applyProjectEffects,absorbFranchise,calculateLegacyOperations,researchRelationshipCapacity,planResearchModel,branchLevels,completeProjectSettlement,simulateMarkets,withRandom};root.BWEngine={'),ctx);
 const E=ctx.BWEngine,P=ctx.coreProbe,copy=x=>JSON.parse(JSON.stringify(x));
 const options={incomeHistoryVersion:1,commercialServiceVersion:1,bankEconomicsVersion:2,created:1,seed:'core-funding',mode:'hotseat'};
 test('Core opening accounts represent existing resources, separately from Expanded geography',()=>{
@@ -97,5 +97,78 @@ test('Core relationship capacity leaves legacy and Expanded acquisition choices 
   assert.equal(P.researchRelationshipCapacity(p),100+branches*(currentCore?50:120));
   p.stats.attention=0;p.stats.business=100+branches*75;p.stats.merchant=0;p.doctrine='commercial';
   assert.equal(P.planResearchModel(g,p,'acquisition',p.allocation),currentCore?'integrator':'dealmaker');
+ }
+});
+
+
+test('Core openings and re-entry protect four full months before the three-month exit streak starts',()=>{
+ for(const returning of [false,true]){
+  const g=E.createGame({...options,researchProgramVersion:1}),p=g.players[0],t=g.territories.northside;
+  t.shares=returning?[0,100]:[10,90];t.exited[0]=returning;t.exitStreak[0]=returning?3:1;
+  const message=P.completeProjectSettlement(g,p,{key:'branch',target:'northside'});
+  assert.match(message,returning?/Re-entry/:/New office/);
+  assert.match(message,/Protected through month 5/);
+  assert.equal(t.shares[0],15);assert.equal(t.exited[0],false);assert.equal(t.exitStreak[0],0);
+  const restored=E.migrateCampaign(copy(g)),market=restored.territories.northside;
+  assert.equal(market.reentryUntil[0],5);
+  market.shares=[5,95];
+  for(let month=2;month<=8;month++){
+   restored.cycle=month;
+   if(month===6)market.exitStreak[0]=2; // Older 8.20 save with a streak from the protected months.
+   E.resolveMarketExits(restored);
+   assert.equal(market.exitStreak[0],Math.max(0,month-5));
+   assert.equal(market.exited[0],month===8);
+   assert.equal(restored.players[0].branches.northside,month===8?0:1);
+  }
+ }
+});
+
+test('Core 8.19 retains its original three-month exit rule',()=>{
+ const g=E.createGame(options),t=g.territories.downtown;
+ t.shares=[95,5];t.reentryUntil=[0,4];
+ for(g.cycle=1;g.cycle<=3;g.cycle++)E.resolveMarketExits(g);
+ assert.equal(t.exited[1],true);
+});
+
+test('Core mandate progress, description and qualification agree at each versioned target',()=>{
+ for(const [rules,deposits,earnings,business,merchant] of [
+  [options,40000000,2200000,105,80],
+  [{...options,researchProgramVersion:1},1150000000,95000000,320,280]
+ ]){
+  const g=E.migrateCampaign(copy(E.createGame(rules))),p=g.players[0];
+  for(const [key,goal,label] of [
+   ['deposits',deposits,rules.researchProgramVersion?'$1.15B':'$40M'],
+   ['earnings',earnings,rules.researchProgramVersion?'$95M':'$2.2M']
+  ]){
+   p.mandate=key;
+   for(const offset of [-1,0,1]){
+    p.stats[key]=goal+offset;
+    const m=E.mandateStatus(g,0);
+    assert.equal(m.achieved,offset>=0);
+    assert(m.desc.includes(label));assert(m.progress.endsWith(' / '+label));
+    if(rules.researchProgramVersion&&offset<0)assert(m.progress.startsWith('$'+(goal-1).toLocaleString('en-US')));
+   }
+  }
+  p.mandate='commercial';
+  for(const offset of [-1,0,1])for(const key of ['business','merchant']){
+   Object.assign(p.stats,{business,merchant});p.stats[key]+=offset;
+   const m=E.mandateStatus(g,0);
+   assert.equal(m.achieved,offset>=0);
+   assert(m.desc.includes(business+' business relationships and '+merchant+' merchant clients'));
+   assert.equal(m.progress,`${p.stats.business}/${business} business // ${p.stats.merchant}/${merchant} merchant`);
+  }
+ }
+});
+
+
+test('Core share reports use the posted change at both limits and omit gains after exit',()=>{
+ for(const winner of [0,1])for(const share of [92,95,100]){
+  const g=E.createGame({...options,researchProgramVersion:1,name1:'Blue',name2:'Red'});
+  const t=g.territories.northside;
+  t.shares[winner]=share;t.shares[1-winner]=100-share;t.exited[1-winner]=share===100;
+  g.players[winner].turnEffects.market=10; // Force a proposed move beyond the limit.
+  const lines=P.withRandom(g,'state',()=>P.simulateMarkets(g)).filter(line=>line.endsWith('in Northside.'));
+  assert.equal(t.shares[winner],share===100?100:95);
+  assert.deepEqual(copy(lines),share===92?[`${g.players[winner].name} gained 3.0 points of share in Northside.`]:[]);
  }
 });

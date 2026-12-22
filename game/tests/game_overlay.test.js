@@ -45,4 +45,21 @@ assert.match(source, /id="privacyScreen"[^>]*role="dialog"[^>]*aria-modal="true"
 assert.match(source, /id="resolutionScreen"[^>]*role="dialog"[^>]*aria-modal="true"/);
 assert.match(source, /id="resolutionTitle"[^>]*tabindex="-1"/);
 assert(source.includes("document.addEventListener('keydown',gameOverlayKey)"));
+// A runoff result opens the deposit editor for this edition without staging anything.
+vm.runInContext(source.slice(source.indexOf('function deskLead('),source.indexOf('function deskCommand(')),c);
+c.money=c.overviewDollars=n=>'$'+n;c.expandedInterfaceEnabled=v=>v.expanded;
+c.executiveNewAwards=()=>[];c.executiveStory=()=>'';c.executiveOutcomes=()=>'';
+const summary=elements.get('#resolutionSummary'),button={};
+summary.querySelector=selector=>selector==='[data-review-deposits]'&&summary.innerHTML.includes('data-review-deposits')?button:null;
+let route=null;c.openInterfaceWorkspace=(workspace,view,context)=>{route={workspace,view,...context}};c.navigateBankOverview=item=>{route={...item}};
+for(const expanded of [false,true]){
+ c.result={expanded,me:{id:'owner',score:1,operatingReport:{cycle:4,profit:1,depositRunoff:20}},rival:{score:2},cycle:5,resolution:['results']};
+ run('showResolution(result)');
+ assert.match(summary.innerHTML,expanded?/Banking → Deposits/:/Operations → Monthly plan/);
+ const before=clicked;button.onclick();assert.equal(clicked,before+1);
+ assert.deepEqual(route,expanded?{workspace:'banking',view:'deposits',objectId:'base'}:{tab:'operations',desk:'funding',target:'#depositPricingTitle'});
+ assert.doesNotMatch(run('deskResults({...result,gameOver:true},4)'),/data-review-deposits/);
+ c.result.me.operatingReport.depositRunoff=0;
+ assert.doesNotMatch(run('deskResults(result,4)'),/data-review-deposits/);
+}
 console.log('Game overlays: results start at the heading, reset scrolling, keep keyboard continuation, inert background and privacy-seat handoff.');

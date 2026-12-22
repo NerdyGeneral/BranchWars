@@ -10,7 +10,7 @@ function validatePlan(g,p,plan){
  if(!Object.hasOwn(DEPOSIT_POLICIES,plan.depositPolicy)||!Object.hasOwn(LENDING_POLICIES,plan.lendingPolicy)||!Object.hasOwn(CAPITAL_POLICIES,plan.capitalPolicy))throw Error('Choose valid operating policies.');
  if(!['a','b'].includes(plan.decision))throw Error('Answer the executive call.');
  plan.competitiveAction=plan.competitiveAction||'none';
- const actionStatus=competitiveActionStatus(p,plan.competitiveAction);if(!actionStatus.eligible)throw Error(actionStatus.reason);
+ const actionStatus=competitiveActionStatus(p,plan.competitiveAction,g);if(!actionStatus.eligible)throw Error(actionStatus.reason);
  const alloc=plan.allocation;
  if(!alloc||Object.keys(ROLES).some(k=>!Number.isInteger(alloc[k])||alloc[k]<0)||Object.keys(ROLES).reduce((sum,k)=>sum+alloc[k],0)!==p.stats.staff)throw Error(`Allocate all ${p.stats.staff} staff members.`);
  if(plan.opportunity&&!g.opportunities.some(o=>o.id===plan.opportunity))throw Error('That opportunity has expired.');
@@ -40,7 +40,8 @@ function validatePlan(g,p,plan){
   if(!Object.hasOwn(researchBranchTable(p),key))throw Error('That capability does not exist.');
   const amount=Number(investments[key]);
   if(!Number.isFinite(amount)||!Number.isInteger(amount))throw Error('Capability investment must be a whole dollar amount.');
-  if(amount>0&&amount<1000)throw Error('Capability investment must be at least $1,000.');
+  if(amount>0&&capabilityPaymentWithin(p,key,amount)!==amount)
+   throw Error(researchProgramRules(p)?'Capability investment must be at least $1,000 unless it exactly completes the next milestone.':'Capability investment must be at least $1,000.');
   if(amount<0)throw Error('Capability investment cannot be negative.');
   if(amount>0&&capabilityNextCost(p,key)<=0)throw Error(researchBranchTable(p)[key].name+' is already fully developed.');
   if(amount>CAPABILITY_CAP_PER_CYCLE)throw Error(`An institution can absorb at most $${CAPABILITY_CAP_PER_CYCLE.toLocaleString()} of investment per capability each cycle.`);

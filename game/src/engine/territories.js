@@ -36,22 +36,70 @@ function currentMandateRules(g){return researchProgramRules(g);}
 // Pre-programme campaigns keep the original thresholds so recorded results stand.
 const MANDATE_TARGETS={deposits:1150000000,earnings:95000000,business:320,merchant:280,
  morale:90,staff:40,operations:3,digitalLevel:4,lossRatio:.03};
-function mandateTarget(g,key,legacyValue){return currentMandateRules(g)?MANDATE_TARGETS[key]:legacyValue}
-function mandateStatus(g,index){const p=g.players[index],s=p.stats,m={...MANDATES[p.mandate]},total=activeTerritories(g).length;if(p.mandate==='network')m.desc=`Operate at least ${networkGoal(g)} total branch levels across the map.`;
- // A mandate must state the target it is actually judged against. Programme
- // thresholds differ from the historical ones, so describe them here rather than
- // editing MANDATES, which every earlier campaign still reads.
- if(currentMandateRules(g)){
-  const money=v=>v>=1e9?'$'+(v/1e9).toFixed(2)+'B':'$'+Math.round(v/1e6)+'M';
-  const t=MANDATE_TARGETS,say={
-   deposits:`Finish with at least ${money(t.deposits)} in deposits.`,
-   earnings:`Generate at least ${money(t.earnings)} in cumulative earnings.`,
-   commercial:`Finish with ${t.business} business relationships and ${t.merchant} merchant clients.`,
-   clean:`Finish with risk 18 or less, attention below 30, and lifetime credit losses under ${(t.lossRatio*100).toFixed(0)}% of the loan book.`,
-   people:`Finish with morale ${t.morale}+, staff ${t.staff}+, and Operational Excellence tier ${t.operations}+.`,
-   digital:`Finish with digital adoption 85+, Digital Platform tier ${t.digitalLevel}, and Straight-Through Processing running.`};
-  if(say[p.mandate])m.desc=say[p.mandate];
- }let achieved=false,progress='';switch(p.mandate){case'map':achieved=controlledCount(g,index)>total/2;progress=`${controlledCount(g,index)} / ${Math.floor(total/2)+1} markets`;break;case'deposits':achieved=s.deposits>=mandateTarget(g,'deposits',40000000);progress=`$${(s.deposits/1e6).toFixed(1)}M / $40M`;break;case'commercial':achieved=s.business>=mandateTarget(g,'business',105)&&s.merchant>=mandateTarget(g,'merchant',80);progress=`${s.business}/105 business // ${s.merchant}/80 merchant`;break;case'earnings':achieved=s.earnings>=mandateTarget(g,'earnings',2200000);progress=`$${(s.earnings/1e6).toFixed(2)}M / $2.2M`;break;case'clean':achieved=s.compliance<=18&&s.attention<30&&(!currentMandateRules(g)||s.loans<=0||s.chargeoffs/s.loans<=mandateTarget(g,'lossRatio',1));progress=currentMandateRules(g)?`risk ${s.compliance}/18 // heat ${s.attention}/30 // losses ${(s.loans>0?s.chargeoffs/s.loans*100:0).toFixed(1)}%/${(MANDATE_TARGETS.lossRatio*100).toFixed(0)}%`:`risk ${s.compliance}/18 // heat ${s.attention}/30`;break;case'people':achieved=s.morale>=mandateTarget(g,'morale',82)&&s.staff>=mandateTarget(g,'staff',10)&&(currentMandateRules(g)?strategyLevel(p,'operations'):p.upgrades.training)>=mandateTarget(g,'operations',2);progress=currentMandateRules(g)?`morale ${s.morale}/${mandateTarget(g,'morale',82)} // staff ${s.staff}/${mandateTarget(g,'staff',10)} // operations capability ${strategyLevel(p,'operations')}/${mandateTarget(g,'operations',2)}`:`morale ${s.morale}/82 // staff ${s.staff}/10 // training ${p.upgrades.training}/2`;break;case'digital':achieved=s.digital>=85&&(currentMandateRules(g)?strategyLevel(p,'digital'):p.upgrades.technology)>=mandateTarget(g,'digitalLevel',2)&&(!currentMandateRules(g)||researchCombination(p,'straightThrough'));progress=currentMandateRules(g)?`digital ${s.digital}/85 // digital capability ${strategyLevel(p,'digital')}/${mandateTarget(g,'digitalLevel',2)}`:`digital ${s.digital}/85 // technology ${p.upgrades.technology}/2`;break;case'network':achieved=branchLevels(p)>=networkGoal(g);progress=`${branchLevels(p)} / ${networkGoal(g)} branch levels`}return{key:p.mandate,...m,achieved,progress}}
+const LEGACY_MANDATE_TARGETS={deposits:40000000,earnings:2200000,business:105,merchant:80,
+ morale:82,staff:10,operations:2,digitalLevel:2};
+function mandateStatus(g,index){
+ const p=g.players[index],s=p.stats,m={...MANDATES[p.mandate]},current=currentMandateRules(g);
+ // The description, progress and eligibility all read the same saved rule set.
+ const t=current?MANDATE_TARGETS:LEGACY_MANDATE_TARGETS;
+ let achieved=false,progress='';
+ switch(p.mandate){
+  case'map':{
+   const count=controlledCount(g,index),needed=Math.floor(activeTerritories(g).length/2)+1;
+   achieved=count>=needed;
+   progress=`${count} / ${needed} markets`;
+   break;
+  }
+  case'deposits':
+  case'earnings':{
+   const deposits=p.mandate==='deposits',value=s[p.mandate],goal=t[p.mandate];
+   const target=goal>=1e9?'$'+goal/1e9+'B':'$'+goal/1e6+'M';
+   const millions=(value/1e6).toFixed(deposits?1:2);
+   achieved=value>=goal;
+   // Rounding must not tell the player a shortfall has already been covered.
+   const amount=current&&!achieved&&Number(millions)*1e6>=goal?'$'+value.toLocaleString('en-US'):'$'+millions+'M';
+   m.desc=deposits?`Finish with at least ${target} in deposits.`:`Generate at least ${target} in cumulative earnings.`;
+   progress=`${amount} / ${target}`;
+   break;
+  }
+  case'commercial':
+   m.desc=`Finish with ${t.business} business relationships and ${t.merchant} merchant clients.`;
+   achieved=s.business>=t.business&&s.merchant>=t.merchant;
+   progress=`${s.business}/${t.business} business // ${s.merchant}/${t.merchant} merchant`;
+   break;
+  case'clean':
+   achieved=s.compliance<=18&&s.attention<30&&(!current||s.loans<=0||s.chargeoffs/s.loans<=t.lossRatio);
+   progress=`risk ${s.compliance}/18 // heat ${s.attention}/30`;
+   if(current){
+    const limit=(t.lossRatio*100).toFixed(0);
+    m.desc=`Finish with risk 18 or less, attention below 30, and lifetime credit losses under ${limit}% of the loan book.`;
+    progress+=` // losses ${(s.loans>0?s.chargeoffs/s.loans*100:0).toFixed(1)}%/${limit}%`;
+   }
+   break;
+  case'people':{
+   const level=current?strategyLevel(p,'operations'):p.upgrades.training;
+   if(current)m.desc=`Finish with morale ${t.morale}+, staff ${t.staff}+, and Operational Excellence tier ${t.operations}+.`;
+   achieved=s.morale>=t.morale&&s.staff>=t.staff&&level>=t.operations;
+   progress=`morale ${s.morale}/${t.morale} // staff ${s.staff}/${t.staff} // ${current?'operations capability':'training'} ${level}/${t.operations}`;
+   break;
+  }
+  case'digital':{
+   const level=current?strategyLevel(p,'digital'):p.upgrades.technology;
+   if(current)m.desc=`Finish with digital adoption 85+, Digital Platform tier ${t.digitalLevel}, and Straight-Through Processing running.`;
+   achieved=s.digital>=85&&level>=t.digitalLevel&&(!current||researchCombination(p,'straightThrough'));
+   progress=`digital ${s.digital}/85 // ${current?'digital capability':'technology'} ${level}/${t.digitalLevel}`;
+   break;
+  }
+  case'network':{
+   const count=branchLevels(p),goal=networkGoal(g);
+   m.desc=`Operate at least ${goal} total branch levels across the map.`;
+   achieved=count>=goal;
+   progress=`${count} / ${goal} branch levels`;
+   break;
+  }
+ }
+ return {key:p.mandate,...m,achieved,progress};
+}
 function finalScore(g,index){const m=mandateStatus(g,index);return Math.round((baseScore(g,index)+(m.achieved?m.bonus:0))*10)/10}
 function captureTrend(g,cycle=0){g.trend=g.trend||[];const point={cycle,scores:g.players.map((_,i)=>baseScore(g,i)),deposits:g.players.map(p=>Math.round(p.stats.deposits)),loans:g.players.map(p=>Math.round(p.stats.loans)),cash:g.players.map(p=>Math.round(p.stats.cash)),profits:g.players.map(p=>Math.round(p.stats.lastProfit)),markets:g.players.map((_,i)=>controlledCount(g,i))};const prior=g.trend[g.trend.length-1];if(prior&&prior.cycle===cycle)g.trend[g.trend.length-1]=point;else g.trend.push(point);return point}
 function normalizeAllocation(p){reconcileSpecialistHeadcount(p);for(const k of Object.keys(ROLES))p.allocation[k]=Math.max(0,Math.round(Number(p.allocation[k])||0));let sum=Object.values(p.allocation).reduce((a,b)=>a+b,0);while(sum>p.stats.staff){const k=Object.keys(p.allocation).sort((a,b)=>p.allocation[b]-p.allocation[a])[0];if(!p.allocation[k])break;p.allocation[k]--;sum--}while(sum<p.stats.staff){p.allocation.service++;sum++}}

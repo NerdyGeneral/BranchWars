@@ -34,6 +34,25 @@ test('the limiting term is the smallest and matches the forecast deposit gain',(
  assert(L.relationships&&L.relationships.capacity>0,'Core research reports relationship room');
 });
 
+test('Core flags a full relationship book at equality and explains additional capacity',()=>{
+ const {harness}=require('./github_resilience.test'),h=harness();
+ const g=core('relationship-cap',0),v=E.publicState(g,0),plan=E.chooseBot(g,0);
+ v.me.stats.merchant=58;
+ for(const held of [149,150,151]){
+  v.me.stats.business=held-58;
+  const limits=E.forecastDrivers(v,v.me,plan,0).limits,r=limits.value.relationships;
+  assert.equal(r.capacity,150);assert.equal(r.held,held);assert.equal(r.saturated,held>=150);
+  h.c.limits=limits;
+  const text=h.run('renderForecastLimits(limits)');
+  assert.match(text,held>=150?/Ordinary acquisition has stopped/:/Ordinary acquisition stops at capacity/);
+  assert.match(text,/branch level adds 50 slots/);
+  assert.match(text,/Transfers and awards/);
+ }
+ v.me.branches.downtown++;
+ const raised=E.forecastDrivers(v,v.me,plan,0).limits.value.relationships;
+ assert.equal(raised.capacity,200);assert.equal(raised.saturated,false);
+});
+
 test('asking for drivers leaves the next real month byte-identical',()=>{
  // The AI planner has its own random stream, so both games plan exactly once.
  const a=core('drivers-inert',3),b=core('drivers-inert',3),plansA=a.players.map((_,i)=>E.chooseBot(a,i)),plansB=b.players.map((_,i)=>E.chooseBot(b,i));

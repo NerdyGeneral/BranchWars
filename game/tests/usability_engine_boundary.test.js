@@ -458,6 +458,12 @@ const engine=html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
 // identical creation, plans, owner views, half-ready and settled restored games.
 // All 20 fixed campaigns / 790 turns, saved continuations and determinism passed.
 // No behavioral golden or preserved save was changed.
-const expected="c8e6582bfe2c64d2c371994f1eef49d7b2f168e2d02fbb8ed024a37022a094ab";
+// Core 8.20 / 10.1 audit repairs. Exact milestone payments, market
+// protection, share reporting, mandate targets and multiplayer eligibility
+// can change current Core outcomes. Compared with 5f367b1, Expanded 9.41
+// and 9.42 matched through three months including sealed and settled saves.
+// Unchanged 20 campaigns / 790 turns, half-ready and published-save fixtures
+// and determinism passed. No golden or preserved save was rewritten.
+const expected="92824e50bde69ebf68a91d4d0299a0ec24936cf4bccaffbca4f4fc1dd6a7b9bf";
 assert.equal(createHash('sha256').update(engine).digest('hex'),expected,'The reviewed integration engine changed; repeat scoped compatibility and repair checks before updating its fingerprint');
 console.log(JSON.stringify({suite:'usability-engine-boundary',engineSha256:expected,scope:'Exact assembled simulation byte preservation; not UI, runtime or release acceptance.'}));

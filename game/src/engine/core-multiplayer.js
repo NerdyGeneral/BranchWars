@@ -1,5 +1,7 @@
 'use strict';
 // An explicit new Core ruleset. Historical two-bank campaigns never enter it.
+// Multiplayer ends by elimination. Shareholder Defense has no buyout to block.
+const CORE_MULTIPLAYER_ACTIONS=Object.freeze(Object.fromEntries(Object.entries(COMPETITIVE_ACTIONS).filter(([key])=>key!=='takeoverDefense')));
 function coreMultiplayer(g){return g?.coreMultiplayerVersion===1;}
 function coreActiveSeats(g){return g.players.flatMap((p,i)=>p.eliminated?[]:[i]);}
 function coreRivalIndex(g,index,market=g.players[index]?.focus,rivalId){
@@ -38,8 +40,8 @@ function validateCoreMultiplayerPlan(g,index,plan){
  if(plan.products!==undefined){if(!object(plan.products))throw Error('Choose valid products.');for(const [line,key]of Object.entries(plan.products))if(!own(PRODUCT_PORTFOLIOS,line)||!own(PRODUCT_PORTFOLIOS[line].options,key))throw Error('Choose valid products.');}
  if(plan.specializations!==undefined){if(!object(plan.specializations))throw Error('Choose valid operating models.');const models=researchModelTable(p);for(const [branch,key]of Object.entries(plan.specializations))if(!own(models,branch)||(key!==null&&!own(models[branch],key)))throw Error('Choose a valid operating model.');}
  if(plan.investments!==undefined){if(!object(plan.investments))throw Error('Choose valid research investments.');for(const [key,amount]of Object.entries(plan.investments))if(!own(researchBranchTable(p),key)||!Number.isSafeInteger(amount)||amount<0)throw Error('Choose a valid research capability and whole nonnegative amount.');}
- if(plan.newProject!==undefined&&plan.newProject!==null&&!own(PROJECTS,plan.newProject))throw Error('Choose a valid project.');
- if(plan.newProjects!==undefined&&(!Array.isArray(plan.newProjects)||plan.newProjects.some(key=>!own(PROJECTS,key))))throw Error('Choose valid projects.');
+ if(plan.newProject!==undefined&&plan.newProject!==null&&!CORE_MULTIPLAYER_PROJECTS.includes(plan.newProject))throw Error('Choose a valid project.');
+ if(plan.newProjects!==undefined&&(!Array.isArray(plan.newProjects)||plan.newProjects.some(key=>!CORE_MULTIPLAYER_PROJECTS.includes(key))))throw Error('Choose valid projects.');
 
  if(plan.rivalId!==undefined&&(!g.players.some(q=>q.id===plan.rivalId&&!q.eliminated&&q.id!==p.id)))throw Error('Choose an active opposing bank.');
  if(g.territories[plan.focus]?.exited?.[index])throw Error('Choose an operating market.');
@@ -189,14 +191,13 @@ function coreEvaluateStrategicEnd(g){
  return lines.join(' ');
 }
 function coreResolveCompetitiveActions(g,plans){
- const lines=[],active=coreActiveSeats(g),chosen=plans.map(plan=>plan.competitiveAction||'none');
+ const lines=[],active=coreActiveSeats(g),chosen=plans.map(plan=>Object.hasOwn(CORE_MULTIPLAYER_ACTIONS,plan.competitiveAction)?plan.competitiveAction:'none');
  for(const seat of active){
-  const p=g.players[seat],key=chosen[seat],action=COMPETITIVE_ACTIONS[key];delta(p,'cash',-action.cost);p.lastCompetitiveAction=key;
+  const p=g.players[seat],key=chosen[seat],action=CORE_MULTIPLAYER_ACTIONS[key];delta(p,'cash',-action.cost);p.lastCompetitiveAction=key;
   if(action.kind==='attack')delta(p,'attention',2);
   if(key==='liquidityDefense')p.turnEffects.depositDefense=2.4+strategyLevel(p,'operations')*.4+(p.doctrine==='community'?.6:0);
   if(key==='relationshipDefense')p.turnEffects.relationshipDefense=(p.doctrine==='community'?.18:.25)/(1+strategyLevel(p,'operations')*.08);
   if(key==='retentionDefense'){p.turnEffects.retentionDefense=30+strategyLevel(p,'operations')*4+(p.doctrine==='people'?10:0);delta(p,'morale',2);}
-  if(key==='takeoverDefense'){delta(p,'influence',-4);delta(p,'attention',2);}
  }
  for(const seat of active){
   const attacker=g.players[seat],target=g.players[coreRivalIndex(g,seat,plans[seat].focus,plans[seat].rivalId)],key=chosen[seat];if(!target||target.eliminated)continue;
@@ -223,7 +224,8 @@ function coreMultiplayerPublicState(g,index){
  out.rival={...out.rival,...summary(rival,ri),products:{...rival.products},facilities:{...rival.facilities},specializations:{...rival.specializations},lastCompetitiveAction:rival.lastCompetitiveAction||'none'};
  for(const [key,t]of Object.entries(out.territories)){const original=g.territories[key];t.shares=order.map(i=>original.shares[i]);t.branches=order.map(i=>g.players[i].branches[key]||0);t.exited=order.map(i=>original.exited[i]);t.exitStreak=order.map(i=>original.exitStreak[i]);t.reentryUntil=order.map(i=>original.reentryUntil[i]);t.facilityModels=[...(p.facilityMarkets[key]||[])];}
  out.trend=out.trend.map(point=>{const safe={...point};delete safe.rivalCash;return safe;});
- out.fundingRulesVersion=2;out.act={...campaignAct(g)};out.buyoutPressure=order.map(i=>g.buyoutPressure[i]);out.competitiveActions=COMPETITIVE_ACTIONS;out.productPortfolios=PRODUCT_PORTFOLIOS;out.strategySpecializations=STRATEGY_SPECIALIZATIONS;
+ out.fundingRulesVersion=2;out.act={...campaignAct(g)};out.buyoutPressure=order.map(i=>g.buyoutPressure[i]);out.competitiveActions=CORE_MULTIPLAYER_ACTIONS;out.productPortfolios=PRODUCT_PORTFOLIOS;out.strategySpecializations=STRATEGY_SPECIALIZATIONS;
+ out.projects=Object.fromEntries(CORE_MULTIPLAYER_PROJECTS.map(key=>[key,out.projects[key]]));
  out.competitiveForecast=[{severity:'stable',title:'MULTI-BANK RIVALRY',text:'Choose an opposing bank for targeted actions. Every active human locks a plan before the month resolves; AI banks commit together. Insolvent banks leave the contest with separate books.'}];
  // Reveal submitted readiness, never a rival's current plan or private funding.
  out.lastPlans=p.eliminated||!g.lastPlans[p.id]?{}:{[p.id]:JSON.parse(JSON.stringify(g.lastPlans[p.id]))};
