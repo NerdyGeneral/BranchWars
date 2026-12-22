@@ -266,3 +266,83 @@ test('a valid Expanded funding-resolution rematch never enables Core research',(
  assert(restored.players.every(owner=>owner.researchProgramVersion===undefined&&owner.capability.risk===undefined));
  E.validatePilot(restored);E.validateLedger(restored);
 });
+
+function standingResearchPlan(g,seat,investments={}){
+ const p=g.players[seat];
+ if(g.coreMultiplayerVersion===1)return {...E.defaultCoreMultiplayerPlan(g,seat),decision:'b',investments};
+ return {focus:p.focus,allocation:{...p.allocation},products:{...p.products},decision:'b',investments,
+  depositPolicy:p.policies.deposit,lendingPolicy:p.policies.lending,capitalPolicy:p.policies.capital};
+}
+
+test('Core pays an exact milestone remainder once, including a sealed plan restored before settlement',()=>{
+ for(const continental of [false,true])for(const due of [1,367,999,1000]){
+  const settings=continental?{coreMultiplayerVersion:1,players:[{name:'Cedar',isBot:false},{name:'Maple',isBot:false}]}:{};
+  const g=E.createGame({...core(),...settings}),tier=E.CAPABILITY_TIERS.acquisition[0];
+  // Create the odd-dollar remainder through a real, paid contribution.
+  E.submit(g,0,standingResearchPlan(g,0,{acquisition:tier-due}));
+  E.submit(g,1,standingResearchPlan(g,1));
+  const saved=E.migrateCampaign(copy(g)),p=saved.players[0],q=standingResearchPlan(saved,0);
+  assert.equal(E.capabilityNextCost(p,'acquisition'),due);
+  assert.equal(E.fundingStep(p,q,'acquisition',due,saved),due);
+  assert.equal(E.fundingStep(p,q,'acquisition',due-1,saved),0);
+  for(const small of [1,366,367,368,999].filter(amount=>amount!==due))
+   assert.throws(()=>E.submit(saved,0,{...q,investments:{acquisition:small}}),/at least \$1,000/);
+  E.submit(saved,0,{...q,investments:{acquisition:due},specializations:{acquisition:'dealmaker'}});
+  const restored=E.migrateCampaign(copy(saved));
+  assert.equal(restored.players[0].submitted.investments.acquisition,due);
+  for(const game of [saved,restored])E.submit(game,1,standingResearchPlan(game,1));
+  assert.deepEqual(copy(restored.players[0].capability),copy(saved.players[0].capability));
+  assert.equal(restored.players[0].capability.acquisition,tier);
+  assert.equal(restored.players[0].specializations.acquisition,'dealmaker');
+  assert.equal(restored.resolution.filter(line=>line.includes('reached Integration Office')).length,1);
+  const payments=restored.players[0].accounting.journal.filter(row=>row.source==='applyInvestments');
+  assert.equal(payments.at(-1).earnings,-due);
+  const reopened=E.migrateCampaign(copy(restored));
+  assert.equal(E.strategyLevel(reopened.players[0],'acquisition'),1);
+  assert.throws(()=>E.submit(reopened,0,standingResearchPlan(reopened,0,{acquisition:367})),/at least \$1,000/);
+ }
+});
+
+test('Core can pay the last dollars of a capstone and older campaigns retain the $1,000 minimum',()=>{
+ const g=E.createGame(core()),p=g.players[0],last=E.CAPABILITY_TIERS.acquisition.at(-1);
+ p.capability.acquisition=last-367;
+ const plan=standingResearchPlan(g,0);
+ assert.equal(E.fundingStep(p,plan,'acquisition',250000,g),367);
+ E.submit(g,0,{...plan,investments:{acquisition:367}});
+ E.submit(g,1,standingResearchPlan(g,1));
+ assert.equal(E.strategyLevel(g.players[0],'acquisition'),4);
+ assert.equal(E.fundingStep(g.players[0],plan,'acquisition',250000,g),0);
+ const old=E.createGame(core(false)),owner=old.players[0];
+ owner.capability.acquisition=E.CAPABILITY_TIERS.acquisition[0]-367;
+ assert.equal(E.fundingStep(owner,standingResearchPlan(old,0),'acquisition',50000,old),0);
+ assert.throws(()=>E.submit(old,0,standingResearchPlan(old,0,{acquisition:367})),/at least \$1,000/);
+});
+
+test('Core human and VP quotes can both carry a Network order past tier one, with the same monthly cap',()=>{
+ const g=E.createGame({...core(),mode:'ai',seed:6,scope:'national',scenario:'balanced',difficulty:'vp',openingTrendVersion:1});
+ E.submit(g,0,standingResearchPlan(g,0));
+ const v=E.publicState(g,1),p=v.me;
+ E.submit(g,0,standingResearchPlan(g,0));
+ const ai=g.lastPlans[p.id],base={...ai,investments:{...ai.investments,network:0}},amount=ai.investments.network;
+ assert.equal(p.capability.network,202000);
+ assert.equal(E.capabilityNextCost(p,'network'),78000);
+ assert.equal(amount,159794);
+ assert.equal(E.fundingStep(p,base,'network',amount,v),amount);
+ assert.equal(E.fundingStep(p,base,'network',v.capabilityCap+1,v),v.capabilityCap);
+ assert.equal(g.players[1].capability.network,p.capability.network+amount);
+ const older=E.createGame(core(false)),owner=older.players[0];
+ owner.capability.network=p.capability.network;
+ assert.equal(E.fundingStep(owner,standingResearchPlan(older,0),'network',amount,older),78000);
+});
+
+test('Core AI reserve planning keeps an affordable exact capstone payment under $1,000',()=>{
+ const g=E.createGame(core()),p=g.players[0],maximum=E.CAPABILITY_TIERS.network.at(-1);
+ p.capability.network=maximum-367;
+ const bot=E.chooseBot(g,0);
+ assert.equal(bot.investments.network,367);
+ assert.equal(E.fundingStep(p,{...bot,investments:{...bot.investments,network:0}},'network',250000,g),367);
+ E.submit(g,0,bot);
+ E.submit(g,1,standingResearchPlan(g,1));
+ assert.equal(p.capability.network,maximum);
+ E.validateLedger(g);E.validatePilot(g);
+});

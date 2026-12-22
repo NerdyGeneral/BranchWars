@@ -142,6 +142,9 @@ const PROJECTS={
  roadmapOperations:{legacy:true,capacity:2,name:'Operational Excellence Strategy',strategy:'operations',target:false},
  roadmapAcquisition:{legacy:true,capacity:2,name:'Acquisition Strategy',strategy:'acquisition',target:false}
 };
+// Capture just the current base projects before optional rules add their own catalogs.
+// Both Core multiplayer planners then apply the bank's actual budget and capacity.
+const CORE_MULTIPLAYER_PROJECTS=Object.freeze(Object.keys(PROJECTS).filter(key=>!PROJECTS[key].legacy));
 const OPPORTUNITY_TYPES={
  deposit:{name:'Large Deposit Household',dept:'service',base:900000,desc:'Rate-sensitive deposits and household relationships.'},
  business:{name:'Operating Company Relationship',dept:'business',base:750000,desc:'Operating deposits, treasury, and merchant services.'},

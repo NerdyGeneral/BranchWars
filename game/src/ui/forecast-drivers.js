@@ -27,7 +27,9 @@ function renderForecastLimits(part){
   forecastLimitTable('New deposits',L.deposits,'Forecast deposit gain: '+money(L.deposits.gain)+'. More Retail &amp; Service bankers or another branch raise what you can gather.')+
   forecastLimitTable('New loans',L.loans,L.loans.deployment?'Includes '+money(L.loans.deployment)+' of central deployment from your balance sheet.':'More Lending bankers, spare cash or office capacity raise this, whichever is limiting.')+
   '</div>'+
-  (r?'<p class="notice'+(r.saturated?' bad':'')+'"><b>Business &amp; merchant relationships:</b> '+integer(r.held)+' of '+integer(r.capacity)+' your branches can serve. '+(r.saturated?'New relationships now slow sharply; open branches to serve more.':'Past '+integer(r.capacity)+', new relationships slow sharply; open branches to add room.')+'</p>':'');
+  (r?'<p class="notice'+(r.saturated?' bad':'')+'"><b>Business &amp; merchant relationships:</b> '+integer(r.held)+' of '+integer(r.capacity)+'. '+
+   (r.saturated?'Ordinary acquisition has stopped.':'Ordinary acquisition stops at capacity.')+
+   ' Each additional branch level adds '+integer(r.perLevel)+' slots. Transfers and awards can take you over the limit.</p>':'');
 }
 function renderForecastProjects(part){
  if(part.error)return '<p class="notice">Project effects are unavailable for this draft: '+esc(part.error)+'</p>';

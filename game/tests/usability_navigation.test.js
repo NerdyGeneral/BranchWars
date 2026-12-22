@@ -23,7 +23,7 @@ function harness(features={}){
  refresh();return {c,run,go,select,refresh,shown,tabs,groups,mounts,panels,plan};
 }
 // The retained Core/optional-feature navigation keeps one copy of its fallback
-// mounts. Expanded's six-home router is tested separately below.
+// mounts. Expanded's seven-workspace router is tested separately below.
 for(const tab of names)assert.equal((page.match(new RegExp('data-workspace-tab="'+tab+'"','g'))||[]).length,1);
 const nav=page.slice(page.indexOf('<nav class="panel workspace-nav"'),page.indexOf('</nav>',page.indexOf('<nav class="panel workspace-nav"')));
 assert(!nav.includes('id="planBudget"'));
@@ -82,10 +82,10 @@ for(let bits=0;bits<32;bits++){
 // new domain tests and the browser checks cover real renderers separately.
 const expanded=harness(all),identity={};Object.assign(expanded.c,{presentationCampaignIdentity:()=>identity,connectionAttempt:0,featureConnectionGeneration:0,linkSession:'',gh:{},lan:{},document:{activeElement:null}});
 vm.runInContext(read('ui/interface-shell.js'),expanded.c);expanded.run('renderExpandedInterface=function(v){interfaceIdentity(v)}');
-assert.deepEqual(JSON.parse(expanded.run('JSON.stringify(INTERFACE_WORKSPACES.map(x=>x[0]))')),['month','markets','banking','people','strategy','group']);
+assert.deepEqual(JSON.parse(expanded.run('JSON.stringify(INTERFACE_WORKSPACES.map(x=>x[0]))')),['month','markets','banking','people','strategy','group','reports']);
 const originalPlan=expanded.c.draft,originalView=JSON.stringify(expanded.c.view);
 for(const [legacy,workspace]of [['overview','month'],['markets','markets'],['products','banking'],['credit','banking'],['customers','banking'],['workforce','people'],['strategy','strategy'],['group','group'],['intelligence','reports']]){expanded.go(legacy);assert.equal(expanded.run('interfaceCurrentRoute().workspace'),workspace);}
 expanded.run("openInterfaceWorkspace('markets','staff',{office:'owner:office:1',market:'downtown'});interfaceNavigate({workspace:'people',view:'staff'})");assert.equal(expanded.run('interfaceState.trail.length'),1);assert(expanded.run('interfaceReturn()'));assert.equal(expanded.run('interfaceCurrentRoute().context.office'),'owner:office:1');
 assert.equal(expanded.c.draft,originalPlan);assert.equal(JSON.stringify(expanded.c.view),originalView);
 expanded.c.view={...expanded.c.view,me:{...all,id:'other'}};expanded.c.draftOwner='other';expanded.run('interfaceIdentity(currentView())');assert.equal(expanded.run('interfaceCurrentRoute().workspace'),'month');assert.equal(expanded.run('interfaceState.trail.length'),0);
-console.log('Usability navigation passed: Core fallback keyboard/ARIA, 32 feature combinations and one projection; Expanded six canonical homes, legacy routes, private contextual Return and immutable draft/view. Browser layout acceptance remains separate.');
+console.log('Usability navigation passed: Core fallback keyboard/ARIA, 32 feature combinations and one projection; Expanded seven primary workspaces, legacy routes, private contextual Return and immutable draft/view. Browser layout acceptance remains separate.');

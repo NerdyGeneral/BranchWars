@@ -32,10 +32,28 @@ function strategyServiceUseContent(v,app){
  }
  return '<section aria-label="Application use"><h4>Use in your bank</h4><div class="decision-facts"><div><small>Existing signed agreements</small><b>'+signed.length+'</b></div><div><small>Signed fees, if fully served</small><b>'+money(fees)+'/month</b></div>'+use+'</div><p class="micro muted">Signed agreements are existing relationships, not customers granted by research. Draft fees exclude new bids, future renewals and company payment risk; they are not realized receipts or profit. Platform, servicing, vendor and payroll costs still apply.</p></section>';
 }
+function strategyFundingActions(v,branch,s,writable,format){
+ if(s.done)return '<p class="small">No further research spending. You can still choose an operating model if none is permanent.</p>';
+ const id='fund-'+branch+'-',crosses=s.maximum>s.remaining;
+ const note=s.pledged>s.remaining?format(s.pledged-s.remaining)+' of this draft goes toward the following milestone.':
+  s.reason||(crosses?'Funding beyond this milestone carries forward to the next one.':
+  s.maximum<s.remaining?'This month’s limit and available budget only cover part of this milestone.':'Funding is staged until the month resolves.');
+ const button=(key,label,disabled,primary=false)=>'<button id="'+id+key+'" type="button" class="btn'+(primary?' primary':'')+'" '+(!writable||disabled?'disabled':'')+'>'+label+'</button>';
+ const custom=v.researchProgramVersion===1&&writable&&s.maximum>0?
+  '<details><summary>Stage a custom amount</summary><div class="research-funding-actions">'+
+  '<label for="'+id+'amount">Total this month ($)</label><input id="'+id+'amount" type="number" min="0" max="'+s.maximum+'" step="1" value="'+s.pledged+'" aria-describedby="'+id+'hint">'+
+  button('custom','Stage amount',false)+'</div><p id="'+id+'hint" class="micro" role="status">Enter zero to clear, or at least $1,000'+(s.remaining<1000?' or exactly '+format(s.remaining):'')+'.</p></details>':'';
+ return '<div class="research-funding-actions">'+
+  button('less','− up to $50K',!s.pledged)+button('more','+ up to $50K',s.reason)+
+  (crosses?button('milestone','Stage to milestone · '+format(s.remaining),s.pledged===s.remaining):'')+
+  button('max',(s.maximum===s.remaining?'Stage to milestone':'Stage monthly maximum')+' · '+format(s.maximum),s.reason,true)+
+  '</div><p class="micro">'+esc(note)+'</p>'+custom;
+}
 function strategyMilestonesContent(v,branch,s,token){
+ const format=v.researchProgramVersion===1?overviewDollars:money;
  const info=v.strategyBranches[branch],tiers=v.capabilityTiers[branch],floor=s.level?tiers[s.level-1]:0,span=s.done?1:s.next-floor,pct=s.done?100:Math.max(0,Math.min(100,(s.spent-floor)/span*100)),pledgePct=s.done?0:Math.min(100-pct,s.pledged/span*100),writable=strategyContextCurrent(token);
- return '<div class="strategy-next">'+(s.done?'<h4>All research milestones complete</h4>':'<span class="eyebrow">NEXT MILESTONE</span><h4>'+esc(info.nodes[s.level].name)+'</h4><p class="small">'+esc(strategyMilestoneDescription(v,branch,s.level))+'</p>')+'</div><div class="capability-bar" role="img" aria-label="'+Math.round(pct)+' percent of current milestone paid; '+Math.round(pledgePct)+' percent staged"><span class="filled" style="width:'+pct+'%"></span><span class="pledged" style="width:'+pledgePct+'%"></span></div><div class="decision-facts"><div><small>Paid over the campaign</small><b>'+money(s.spent)+'</b></div><div><small>Staged this month</small><b>'+money(s.pledged)+'</b></div><div><small>'+(s.done?'Milestones complete':'Still needed after this draft')+'</small><b>'+(s.done?s.level+' / '+tiers.length:money(s.toNext))+'</b></div></div>'+
- (!s.done?'<div class="research-funding-actions"><button id="fund-'+branch+'-less" type="button" class="btn" '+(!writable||!s.pledged?'disabled':'')+'>− up to $50K</button><button id="fund-'+branch+'-more" type="button" class="btn" '+(!writable||s.reason?'disabled':'')+'>+ up to $50K</button><button id="fund-'+branch+'-max" type="button" class="btn primary" '+(!writable||s.reason?'disabled':'')+'>'+((s.maximum>=s.remaining)?'Stage to milestone':'Stage monthly maximum')+' · '+money(s.maximum)+'</button></div><p class="micro">'+esc(s.reason||(s.maximum<s.remaining?'The monthly limit and remaining cash/capital budget only fund part of this milestone.':'This stages the remaining cost; it does not pay or submit the plan.'))+'</p>':'<p class="small">No further research spending. You can still choose an operating model if none is permanent.</p>')+
+ return '<div class="strategy-next">'+(s.done?'<h4>All research milestones complete</h4>':'<span class="eyebrow">NEXT MILESTONE</span><h4>'+esc(info.nodes[s.level].name)+'</h4><p class="small">'+esc(strategyMilestoneDescription(v,branch,s.level))+'</p>')+'</div><div class="capability-bar" role="img" aria-label="'+Math.floor(pct)+' percent of current milestone paid; '+Math.floor(pledgePct)+' percent staged"><span class="filled" style="width:'+pct+'%"></span><span class="pledged" style="width:'+pledgePct+'%"></span></div><div class="decision-facts"><div><small>Paid over the campaign</small><b>'+format(s.spent)+'</b></div><div><small>Staged this month</small><b>'+format(s.pledged)+'</b></div><div><small>'+(s.done?'Milestones complete':'Still needed after this draft')+'</small><b>'+(s.done?s.level+' / '+tiers.length:format(s.toNext))+'</b></div></div>'+
+ strategyFundingActions(v,branch,s,writable,format)+
  '<details id="strategyRoadmap" data-strategy-details="'+branch+'" '+(strategyWorkspace.roadmapsClosed.includes(branch)?'':'open')+'><summary>Full roadmap · '+tiers.length+' milestones</summary><ol class="strategy-milestones">'+info.nodes.map((node,i)=>'<li class="capability-milestone '+(i<s.level?'reached':i===s.level?'next':'')+'"><b>'+esc(node.name)+'</b><span>'+(i<s.level?'COMPLETED · ':'')+money(tiers[i])+' cumulative</span><p class="micro">'+esc(strategyMilestoneDescription(v,branch,i))+'</p></li>').join('')+'</ol></details><p class="micro muted">Solid progress is paid; striped progress is only staged. Milestone effects begin next month. A related product or service may still require paid implementation, activation, staffing and maintenance.</p>';
 }
 function strategyModelsContent(v,branch,s,token){
@@ -64,10 +82,11 @@ function strategyDeploymentContent(v,branch,token){
  return content;
 }
 function renderStrategyWorkspace(v){
+ const format=v.researchProgramVersion===1?overviewDollars:money;
  const branch=strategySelection(v),token=strategyContext(v),s=strategyFundingStatus(v,branch),info=v.strategyBranches[branch],q=E.planBudget(v.me,draft,v),pledged=Object.values(draft.investments||{}).reduce((n,x)=>n+Math.max(0,Math.round(x||0)),0);
  const current=$('#strategyRoadmap');if(current?.dataset?.strategyDetails===branch){const set=new Set(strategyWorkspace.roadmapsClosed);if(current.open)set.delete(branch);else set.add(branch);strategyWorkspace.roadmapsClosed=[...set];}
- $('#strategySummary').innerHTML='<div class="strategy-budget"><span>Research staged <b>'+money(pledged)+'</b></span><span>Remaining plan budget <b>'+money(q.remaining)+'</b></span><span>Per capability / month <b>'+money(v.capabilityCap)+'</b></span></div>';
- $('#strategyTree').innerHTML='<div class="object-workspace research-workspace"><div class="object-columns"><nav class="object-directory" aria-label="Capabilities">'+Object.entries(v.strategyBranches).map(([key,d])=>{const state=strategyFundingStatus(v,key);return '<button type="button" class="object-row" id="strategy-select-'+key+'" aria-pressed="'+(key===branch)+'"><span class="strategy-row-main"><b>'+esc(d.name)+'</b><small>'+state.level+' / '+v.capabilityTiers[key].length+' milestones · '+money(state.spent)+' paid</small>'+strategyDirectoryModel(v,key)+strategyDirectoryProgress(v,key,state)+'</span><span class="object-tag">'+(state.pledged?money(state.pledged)+' staged':state.done?'Complete':'Develop')+'</span></button>';}).join('')+'<p class="micro muted">All '+(v.researchProgramVersion===1?'six':'five')+' capabilities remain open. Inspecting a capability does not fund it or change your focus market. Permanent models retain their own tradeoffs.</p></nav><section class="object-detail" data-strategy-lane="'+branch+'" aria-labelledby="strategyDetailTitle"><h3 id="strategyDetailTitle" tabindex="-1">'+esc(info.name)+'</h3><p class="small">'+esc(info.promise)+'</p><div class="workbench-toolbar" role="group" aria-label="Capability actions">'+[['milestones','Fund research'],['model','Operating model'],['applications','Deployment & use']].map(([key,label])=>'<button type="button" class="btn" id="strategy-desk-'+key+'" aria-pressed="'+(strategyWorkspace.desk===key)+'">'+label+'</button>').join('')+'</div>'+(strategyWorkspace.desk==='model'?strategyModelsContent(v,branch,s,token):strategyWorkspace.desk==='applications'?strategyDeploymentContent(v,branch,token):strategyMilestonesContent(v,branch,s,token))+'</section></div></div>';
+ $('#strategySummary').innerHTML='<div class="strategy-budget"><span>Research staged <b>'+format(pledged)+'</b></span><span>Remaining plan budget <b>'+format(q.remaining)+'</b></span><span>Per capability / month <b>'+money(v.capabilityCap)+'</b></span></div>';
+ $('#strategyTree').innerHTML='<div class="object-workspace research-workspace"><div class="object-columns"><nav class="object-directory" aria-label="Capabilities">'+Object.entries(v.strategyBranches).map(([key,d])=>{const state=strategyFundingStatus(v,key);return '<button type="button" class="object-row" id="strategy-select-'+key+'" aria-pressed="'+(key===branch)+'"><span class="strategy-row-main"><b>'+esc(d.name)+'</b><small>'+state.level+' / '+v.capabilityTiers[key].length+' milestones · '+format(state.spent)+' paid</small>'+strategyDirectoryModel(v,key)+strategyDirectoryProgress(v,key,state)+'</span><span class="object-tag">'+(state.pledged?format(state.pledged)+' staged':state.done?'Complete':'Develop')+'</span></button>';}).join('')+'<p class="micro muted">All '+(v.researchProgramVersion===1?'six':'five')+' capabilities remain open. Inspecting a capability does not fund it or change your focus market. Permanent models retain their own tradeoffs.</p></nav><section class="object-detail" data-strategy-lane="'+branch+'" aria-labelledby="strategyDetailTitle"><h3 id="strategyDetailTitle" tabindex="-1">'+esc(info.name)+'</h3><p class="small">'+esc(info.promise)+'</p><div class="workbench-toolbar" role="group" aria-label="Capability actions">'+[['milestones','Fund research'],['model','Operating model'],['applications','Deployment & use']].map(([key,label])=>'<button type="button" class="btn" id="strategy-desk-'+key+'" aria-pressed="'+(strategyWorkspace.desk===key)+'">'+label+'</button>').join('')+'</div>'+(strategyWorkspace.desk==='model'?strategyModelsContent(v,branch,s,token):strategyWorkspace.desk==='applications'?strategyDeploymentContent(v,branch,token):strategyMilestonesContent(v,branch,s,token))+'</section></div></div>';
  renderResearchCombinations(v);
  bindStrategyWorkspace(v,token);
 }
@@ -116,6 +135,21 @@ function bindStrategyWorkspace(v,token){
  for(const key of Object.keys(v.strategyBranches))bind('strategy-select-'+key,()=>inspectStrategyCapability(currentView(),key,strategyWorkspace.desk));
  for(const key of ['milestones','model','applications'])bind('strategy-desk-'+key,()=>{strategyWorkspace.desk=key;strategyModelProposal=null;redraw();focusWorkspaceTarget($('#strategyDetailTitle'));});
  for(const [key,amount] of [['less',-50000],['more',50000],['max',v.capabilityCap]])bind('fund-'+branch+'-'+key,()=>{if(stageStrategyFunding(currentView(),branch,amount))redraw('fund-'+branch+'-'+key);},true);
+ if(v.researchProgramVersion===1){
+  const id='fund-'+branch+'-';
+  bind(id+'milestone',()=>{
+   const now=currentView(),s=strategyFundingStatus(now,branch);
+   if(!s.done&&s.maximum>=s.remaining&&stageStrategyFunding(now,branch,s.remaining-s.pledged))redraw(id+'milestone');
+  },true);
+  bind(id+'custom',()=>{
+   const now=currentView(),s=strategyFundingStatus(now,branch),input=$('#'+id+'amount'),amount=Number(input.value);
+   if(!input.value.trim()||!Number.isSafeInteger(amount)||amount<0||amount>s.maximum||E.capabilityPaymentWithin(now.me,branch,amount)!==amount){
+    $('#'+id+'hint').textContent='Use whole dollars up to '+overviewDollars(s.maximum)+'. Below $1,000, enter zero'+(s.remaining<1000?' or exactly '+overviewDollars(s.remaining):'')+'.';
+    input.focus();return;
+   }
+   if(stageStrategyFunding(now,branch,amount-s.pledged))redraw(id+'more');
+  },true);
+ }
  for(const key of Object.keys(v.strategySpecializations[branch]))bind('model-'+branch+'-'+key,()=>{if(proposeStrategyModel(currentView(),branch,key)){redraw();focusWorkspaceTarget($('#strategyModelTitle'));}},true);
  bind('confirmStrategyModel',()=>{const pending=strategyModelProposal;if(confirmStrategyModel(currentView()))redraw('model-'+branch+'-'+pending.key);},true);
  bind('cancelStrategyModel',()=>{const pending=strategyModelProposal;strategyModelProposal=null;redraw(pending?'model-'+branch+'-'+pending.key:null);});

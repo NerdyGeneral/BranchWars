@@ -19,6 +19,24 @@ immediately for a new local game. Replacing a save still asks for confirmation.
 - At settlement, compare enterprise value, operating profit and cash. Repayment of principal increases cash without adding profit. With two consecutive income records, the report identifies the largest changes in income and expenses. Expand the full report for individual market transfers.
 
 
+## Core planning and recovery
+
+In **Core 8.20 → Strategy**, choose **Stage to milestone** to pay exactly
+what remains. **Stage monthly maximum** can carry extra funding into the
+following tier. Expand **Stage a custom amount** to enter a total for this
+month. Both Core editions accept an exact final payment below $1,000.
+Check the spending limit before adding a competitive action. The bank may
+need to keep some cash to maintain its capital reserve.
+
+In **Core 10.1 → Research & initiatives**, scroll to **Bank-wide initiatives**
+to start or remove Market-Wide Advertising or Compliance Remediation.
+Projects for a particular market stay in **Markets**.
+
+Importing a room backup creates a local Pass & Play copy. Use **Reconnect**
+to return to the server room. The local copy has its own progress. If an
+import would replace a sealed plan in the same month, cancel to keep the
+current save or export it first. Keep the export private.
+
 ## Executive campaigns and monthly planning
 
 For **9.42**, choose **Solo vs Corporate AI → Expanded edition → Executive
@@ -1406,9 +1424,17 @@ final month; it does not mean every supported edition disables control victories
   domination endings are disabled. Institutional failure still ends play;
   funding-covenant campaigns can also resolve after three uncured breaches.
   Failed assets are not freely awarded to the survivor.
-- **Core:** retains its original market/control victory conditions. Current
-  Core8.19 uses backed accounting transfers rather than treating the winner's
-  ending reward as an unrestricted grant.
+- **Core 8.20** has no turn limit. Win by surviving your rival’s receivership,
+  forcing the rival out of every market once all are unlocked, or holding a
+  qualifying takeover position for two consecutive months in Act III. Three
+  consecutive months below 2% capital trigger receivership. A lead in value
+  alone does not win. Reopened offices have protection through the indicated
+  month. The three-month low-share count starts the following month.
+- **Core 10.1** ends when at most one bank remains active. Receivership and
+  loss of every market after all unlocks eliminate banks. There are no buyouts.
+  A surviving bank wins even if another bank scores higher. If every bank is
+  eliminated together, there is no winner. The final scores include earned
+  mandate bonuses.
 
 The current automatic-ending behavior is under review for future campaigns.
 That review does not change a campaign you have already started.

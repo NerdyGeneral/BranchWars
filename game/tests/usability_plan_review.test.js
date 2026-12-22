@@ -27,6 +27,23 @@ test('all independent required decisions appear together without rewriting the p
  assert.equal(quiet.elements.get('#readyBtn').disabled,false);
  assert.match(cleared,/Optional opportunities · no action required/);
 });
+test('Core campaign choices and Ready use the same capital limit, including replacement costs',()=>{
+ const h=fresh(0);
+ h.run("const opts=E.previewCampaignEdition({},'core',{currentReporting:true,currentEconomics:true,currentRivalry:true,currentResearch:true}).options;game=E.createGame({...opts,mode:'ai',seed:0,created:1});newDraft(currentView());draft.decision='b';Object.assign(draft.investments,{network:250000,digital:250000,commercial:250000});renderReady(currentView());");
+ const actions=()=>h.elements.get('#competitiveActions').innerHTML,ready=()=>h.elements.get('#readyBtn'),message=()=>h.elements.get('#submitMsg').textContent;
+ assert.match(actions(),/data-competitive-action="depositRaid" disabled[^]*?capital spending limit by \$112,400/);
+ assert.match(h.elements.get('#planBudget').innerHTML,/Available within cash . capital limits/);
+ assert.equal(ready().disabled,false);
+ // The same order could have been selected before raising other commitments.
+ h.run("draft.competitiveAction='depositRaid';renderReady(currentView())");
+ assert.equal(ready().disabled,true);assert.match(message(),/capital spending limit by \$112,400.*\$817,600/);
+ assert.ok(h.run("monthlyPlanReview(currentView()).blockers.find(x=>x.id==='budget').text").startsWith(message()));
+ assert.doesNotMatch(actions(),/data-competitive-action="none" disabled/);
+ h.run("draft.investments.commercial-=112400;renderReady(currentView())");
+ assert.equal(ready().disabled,false);assert.doesNotMatch(message(),/over the capital/);
+ h.run("draft.competitiveAction='none';renderReady(currentView())");
+ assert.doesNotMatch(actions(),/data-competitive-action="depositRaid" disabled/);
+});
 test('physical function conflict, spending and unanswered call are all reported',()=>{
  const h=fresh();h.run('draft.departmentFunctionsPolicy.quotas.people.operations=400;draft.hires=6;draft.investments.operations=250000;draft.workforcePolicy.reserve=10000000;');
  const before=bytes(h),ids=h.run('monthlyPlanReview(currentView()).blockers.map(x=>x.id)');

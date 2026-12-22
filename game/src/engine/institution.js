@@ -32,8 +32,17 @@ function strategyProgress(p,key){
  return next>floor?level+Math.max(0,Math.min(1,(spent-floor)/(next-floor))):level;
 }
 function capabilityNextCost(p,key){if(ResearchTree.enabled(p))return 0;const tiers=CAPABILITY_TIERS[key],spent=capabilitySpend(p,key);for(const t of tiers)if(spent<t)return t-spent;return 0}
+// For Core research, an odd-dollar contribution can leave less than $1,000
+// to a milestone. The exact remainder is legal, even in an existing save.
+// This helper only enforces the minimum. Callers also cap by budget and track.
+function capabilityPaymentWithin(p,key,limit){
+ if(limit>=1000)return limit;
+ if(!researchProgramRules(p)||!(limit>0))return 0;
+ const due=capabilityNextCost(p,key);
+ return due<=limit?due:0;
+}
 function capabilityBenefit(p,branch){if(researchProgramRules(p)){researchTierGrant(p,branch);return}const benefits={network:()=>{delta(p,'reputation',3);delta(p,'customers',40)},digital:()=>delta(p,'digital',8),commercial:()=>{delta(p,'business',4);delta(p,'merchant',4)},operations:()=>{delta(p,'compliance',-5);delta(p,'morale',2)},acquisition:()=>delta(p,'influence',3)};if(benefits[branch])benefits[branch]()}
-function applyInvestments(g,p,investments,specializations){const L=[];if(!investments)return L;const picks=specializations&&typeof specializations==='object'?specializations:{};for(const key of researchBranches(p)){const room=CAPABILITY_TIERS[key][CAPABILITY_TIERS[key].length-1]-capabilitySpend(p,key);const amount=Math.min(room,CAPABILITY_CAP_PER_CYCLE,Math.max(0,Math.round(Number(investments[key])||0)));if(amount<1000||p.stats.cash<amount||room<=0)continue;const before=strategyLevel(p,key);delta(p,'cash',-amount);p.capability[key]=capabilitySpend(p,key)+amount;const after=strategyLevel(p,key);for(let lvl=before+1;lvl<=after;lvl++){capabilityBenefit(p,key);const node=researchBranchTable(p)[key].nodes[lvl-1];L.push(`${p.name} reached ${node.name} in ${researchBranchTable(p)[key].name}.`)}if(strategyLevel(p,key)>=1&&!p.specializations[key]){const pick=picks[key],models=researchModelTable(p);if(pick&&models[key]&&models[key][pick]){p.specializations[key]=pick;L.push(`${p.name} adopted the ${models[key][pick].name} operating model in ${researchBranchTable(p)[key].name}.`)}}}return L}
+function applyInvestments(g,p,investments,specializations){const L=[];if(!investments)return L;const picks=specializations&&typeof specializations==='object'?specializations:{};for(const key of researchBranches(p)){const room=CAPABILITY_TIERS[key][CAPABILITY_TIERS[key].length-1]-capabilitySpend(p,key);const amount=Math.min(room,CAPABILITY_CAP_PER_CYCLE,Math.max(0,Math.round(Number(investments[key])||0)));if(!amount||capabilityPaymentWithin(p,key,amount)!==amount||p.stats.cash<amount||room<=0)continue;const before=strategyLevel(p,key);delta(p,'cash',-amount);p.capability[key]=capabilitySpend(p,key)+amount;const after=strategyLevel(p,key);for(let lvl=before+1;lvl<=after;lvl++){capabilityBenefit(p,key);const node=researchBranchTable(p)[key].nodes[lvl-1];L.push(`${p.name} reached ${node.name} in ${researchBranchTable(p)[key].name}.`)}if(strategyLevel(p,key)>=1&&!p.specializations[key]){const pick=picks[key],models=researchModelTable(p);if(pick&&models[key]&&models[key][pick]){p.specializations[key]=pick;L.push(`${p.name} adopted the ${models[key][pick].name} operating model in ${researchBranchTable(p)[key].name}.`)}}}return L}
 function hasSpecialization(p,branch,key){return p.specializations&&p.specializations[branch]===key}
 function productOption(p,line){if(line==='credit'&&p.creditPortfolio)return portfolioCreditOption(p);const group=PRODUCT_PORTFOLIOS[line],key=p.products&&group.options[p.products[line]]?p.products[line]:Object.keys(group.options)[0],option=group.options[key];if(line==='retail'&&(p.doctrine==='community'||hasSpecialization(p,'network','retailDensity'))){const community=p.doctrine==='community'?1.15:1,density=hasSpecialization(p,'network','retailDensity')?1.06:1;return{...option,customers:option.customers*community*density,deposits:option.deposits*community*density,funding:option.funding*(p.doctrine==='community'?.9:1),reputation:(option.reputation||0)+(density>1?.5:0)}}return option}
 function strategyTotal(p){return researchBranches(p).reduce((n,k)=>n+strategyLevel(p,k),0)}
@@ -172,11 +181,17 @@ function planBudgetBase(p,plan,g=null){
 }
 function fundingStep(p,plan,key,step,g=null){
  const spent=capabilitySpend(p,key),tiers=CAPABILITY_TIERS[key];if(!tiers)return 0;
- const next=tiers.find(x=>x>spent),limit=next?Math.min(CAPABILITY_CAP_PER_CYCLE,next-spent):0;
+ // In current Core, both planners can carry funding through a milestone.
+ // Older campaigns keep their single-milestone controls.
+ const room=researchProgramRules(p)?capabilityRemaining(p,key):(tiers.find(x=>x>spent)??spent)-spent;
+ const limit=Math.min(CAPABILITY_CAP_PER_CYCLE,room);
  const current=Math.max(0,Math.round(Number((plan.investments||{})[key])||0));
- if(step<0)return Math.max(0,current+step);
+ if(step<0){
+  const reduced=Math.max(0,current+step);
+  return researchProgramRules(p)?capabilityPaymentWithin(p,key,reduced):reduced;
+ }
  const amount=Math.max(0,Math.min(limit,current+step,current+Math.max(0,planBudget(p,plan,g).remaining)));
- return amount>0&&amount<1000?0:amount;
+ return capabilityPaymentWithin(p,key,amount);
 }
 function strategyCostMultiplier(){return 1}
 function projectCycles(p,def){if(def.strategy){const node=STRATEGY_BRANCHES[def.strategy].nodes[strategyLevel(p,def.strategy)];return node?node.cycles:1}let cycles=def.cycles;if(ResearchTree.enabled(p)&&def.kind==='branch')cycles-=(strategyLevel(p,'network')>=2?1:0)+(hasSpecialization(p,'network','regionalHub')?1:0);

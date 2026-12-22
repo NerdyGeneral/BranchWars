@@ -6,7 +6,7 @@ const engine=html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
 const client=html.slice(html.indexOf('const E=window.BWEngine'),html.lastIndexOf("$$('[data-workspace-tab]').forEach"));
 const copy=x=>JSON.parse(JSON.stringify(x));
 function response(status,body,headers={}){return {status,ok:status>=200&&status<300,headers:{get:k=>headers[k.toLowerCase()]??null},json:async()=>body}}
-function harness(side='host'){
+function harness(side='host',{realSaves=false}={}){
  const storage=new Map(),elements=new Map(),timers=new Map();let timerId=0;
  function elementFor(selector){
   if(elements.has(selector))return elements.get(selector);
@@ -35,7 +35,7 @@ function harness(side='host'){
  };
  vm.createContext(c);vm.runInContext(engine,c);c.window={BWEngine:c.BWEngine};
  vm.runInContext(client,c);
- vm.runInContext("render=()=>{};enterGame=()=>{};saveLocal=()=>{};toast=()=>{};setMode=()=>{};gh={...emptyGh(),active:true,side:'"+side+"',api:'https://api.github.com',repo:'test/game',branch:'main',room:'ABCDEFGH',token:'PRIVATE_TEST_TOKEN'};p2pRole='"+side+"';p2pConfig={campaignRulesVersion:1,name:'Host',guestName:'Guest'};",c);
+ vm.runInContext("render=()=>{};enterGame=()=>{};"+(realSaves?"":"saveLocal=()=>{};")+"toast=()=>{};setMode=()=>{};gh={...emptyGh(),active:true,side:'"+side+"',api:'https://api.github.com',repo:'test/game',branch:'main',room:'ABCDEFGH',token:'PRIVATE_TEST_TOKEN'};p2pRole='"+side+"';p2pConfig={campaignRulesVersion:1,name:'Host',guestName:'Guest'};",c);
  return {c,storage,elements,timers,run:s=>vm.runInContext(s,c),
   changeFeature(id,checked){const control=elementFor(id);assert(control.dataset.featureField,'Rendered feature control '+id);control.checked=checked;elementFor('#setupFeatureOptions').listeners.change({target:control})},
   confirmFeatures(){return vm.runInContext('confirmFeatureSelection()',c)},

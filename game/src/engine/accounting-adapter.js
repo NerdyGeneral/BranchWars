@@ -204,7 +204,7 @@ function planPilotReserve(g,index,plan){
  // 8 for entire 120-month campaigns and the `people` mandate (staff>=10) was
  // unreachable. Decide the hire first and reserve its cost; research takes the rest.
  if(researchProgramRules(g)&&![7,8,9,10].includes(g.financialGroupVersion)&&forecast.profit>60000&&hireCost(p,1)<=available&&hireLimit(p)>0){plan.hires=1;available-=hireCost(p,1);}
- for(const key of Object.keys(plan.investments||{})){const amount=Math.min(plan.investments[key],Math.floor(available));plan.investments[key]=amount>=1000?amount:0;available-=plan.investments[key]}
+ for(const key of Object.keys(plan.investments||{})){const amount=Math.min(plan.investments[key],Math.floor(available));plan.investments[key]=capabilityPaymentWithin(p,key,amount);available-=plan.investments[key]}
  if(!researchProgramRules(g)&&![7,8,9,10].includes(g.financialGroupVersion)&&forecast.profit>60000&&hireCost(p,1)<=available&&hireLimit(p)>0)plan.hires=1;
  return plan;
 }

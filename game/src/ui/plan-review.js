@@ -26,8 +26,10 @@ function monthlyPlanReview(v,plan=draft){
  // that fail only because of the same overrun are folded into it.
  const limit=quote?planSpendingLimit(v,plan,quote):null;
  if(limit?.over>0){
-  add('budget','Reduce optional commitments','Optional spending is over the '+limit.name+' by '+cash(limit.over)+'.'+(limit.items.length?' It includes '+limit.items.map(x=>x.label.toLowerCase()+' '+cash(x.amount)).join(', ')+'.':'')+' Existing obligations remain owed.','operations','projects','#planBudget');
+  const summary='Optional spending is over the '+limit.name+' by '+cash(limit.over)+'. This month’s limit is '+cash(limit.available)+'.';
+  add('budget','Reduce optional commitments',summary+(limit.items.length?' It includes '+limit.items.map(x=>x.label.toLowerCase()+' '+cash(x.amount)).join(', ')+'.':'')+' Existing obligations remain owed.','operations','projects','#planBudget');
   const budget=blockers.find(x=>x.id==='budget'),routed=limit.items.filter(x=>x.route);
+  budget.summary=summary;
   budget.links=routed.map(x=>({label:'Change '+x.label.toLowerCase(),...x.route}));
   if(limit.items.length===1&&routed.length===1)Object.assign(budget,routed[0].route);
  }
@@ -123,8 +125,10 @@ function planSpendingLimit(v,plan,quote){
   ['Relationship offers','relationshipOffers',{workspace:'banking',view:'deposits',context:{objectId:'offers'}}],['Application processing','onboarding',{workspace:'banking',view:'deposits',context:{objectId:'applications'}}],
   ['Product retirement','productRetirement',null]];
  const items=parts.filter(([,key])=>Number(q[key])>0).map(([label,key,route])=>({label,amount:q[key],route})).sort((a,b)=>b.amount-a.amount);
- const capital=Number.isFinite(capitalRoom)&&capitalRoom<cashRoom;
- return {capital,name:capital?'capital spending limit':'cash available after obligations',over:Math.max(0,-(q.discretionaryRemaining??q.remaining)),items};
+ // Core's capitalBudget is already capped by cash net of payables.
+ const capital=q.discretionaryRemaining===undefined&&p.accounting?E.spendingLimitBreakdown(p).binding==='capital':Number.isFinite(capitalRoom)&&capitalRoom<cashRoom;
+ const available=Math.min(cashRoom,capitalRoom??Infinity);
+ return {capital,available,name:capital?'capital spending limit':'cash available after obligations',over:Math.max(0,-(q.discretionaryRemaining??q.remaining)),items};
 }
 // The engine's office reasons name protected cash even when capital is the
 // limit that binds. Name the real limit and the gap instead.

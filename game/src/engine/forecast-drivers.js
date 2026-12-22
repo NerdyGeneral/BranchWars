@@ -12,7 +12,7 @@ let forecastLimitCapture=null;
 function captureForecastLimits(g,p,deposits){
  const loans={};loanProductionCapacity(g,p,loans);
  Object.assign(forecastLimitCapture,{deposits,loans,
-  relationships:researchProgramRules(p)?{held:(p.stats.business||0)+(p.stats.merchant||0),capacity:researchRelationshipCapacity(p)}:null});
+  relationships:researchProgramRules(p)?{held:(p.stats.business||0)+(p.stats.merchant||0),capacity:researchRelationshipCapacity(p),perLevel:researchRelationshipsPerLevel(p)}:null});
 }
 function forecastDriverRun(v,p,plan,captureLimits=false){
  const previous=forecastLimitCapture;forecastLimitCapture=captureLimits?{}:null;
@@ -36,7 +36,7 @@ function forecastGrowthLimits(v,p,plan){
  return {
   deposits:{...forecastDriverTerms([['demand','What your bankers and branches can gather',d.demand],['market','Deposits still available in your markets',d.market],['office','Deposit capacity of your offices',d.office]]),gain:Math.round(d.gain)},
   loans:{...forecastDriverTerms([['staff','What your lending bankers can originate',l.staff],['funding','Spare cash above your liquidity reserve',l.funding],['office','Loan capacity of your offices',l.office]]),deployment:Math.round(l.central||0)},
-  relationships:limits.relationships&&{...limits.relationships,saturated:limits.relationships.held>limits.relationships.capacity}
+  relationships:limits.relationships&&{...limits.relationships,saturated:limits.relationships.held>=limits.relationships.capacity}
  };
 }
 // Hold the current book, economy and draft policies fixed to compare where
