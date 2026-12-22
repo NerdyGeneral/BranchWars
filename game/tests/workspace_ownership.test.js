@@ -20,8 +20,8 @@ test('Historical shortcuts resolve to the canonical editable home without changi
   h.c.shortcut=item;h.run('navigatePlanReview(shortcut)');assert.equal(h.run('interfaceCurrentRoute().workspace'),workspace);assert.equal(h.run('interfaceCurrentRoute().view'),view);
  }assert.equal(state(h),before);
 });
-test('Six primary workspaces have unique owners; Reports is secondary read-only navigation',()=>{
- const h=fresh();assert.deepEqual(JSON.parse(h.run('JSON.stringify(INTERFACE_WORKSPACES.map(x=>x[0]))')),['month','markets','banking','people','strategy','group']);const before=state(h);
+test('Seven primary workspaces have unique owners and Reports navigation preserves the plan',()=>{
+ const h=fresh();assert.deepEqual(JSON.parse(h.run('JSON.stringify(INTERFACE_WORKSPACES.map(x=>x[0]))')),['month','markets','banking','people','strategy','group','reports']);const before=state(h);
  for(const [workspace,view]of [['people','staff'],['banking','deposits'],['banking','lending'],['banking','services'],['banking','treasury'],['strategy','campaigns'],['group','agency'],['reports','statements']]){h.c.next={workspace,view};h.run('openInterfaceWorkspace(next.workspace,next.view)');assert.equal(h.run('interfaceCurrentRoute().workspace'),workspace);assert.equal(h.run('interfaceCurrentRoute().view'),view);}assert.equal(state(h),before);
 });
 test('Product pricing, borrowing and credit shortcuts point to their respective banking editor',()=>{
