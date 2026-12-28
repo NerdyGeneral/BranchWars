@@ -6,14 +6,16 @@
 if(typeof module==='object'&&module.exports&&!root.NetworkOffice)require('./network-office.js');
 const {min,max,round}=Math;
 const offices={
- satellite:{name:'Satellite',build:65000,monthly:2300,retail:.17,commercial:3,time:1,load:.5,slots:0,desc:'A small foothold. Cheapest to open and run.'},
- retail:{name:'Full-service branch',build:180000,monthly:6200,retail:.53,commercial:12,time:2,load:1,slots:0,desc:'Strong household traffic and everyday service.'},
- commercial:{name:'Commercial hub',build:235000,monthly:8200,retail:.26,commercial:19,time:3,load:1.5,slots:4,desc:'Strongest company bids. Four extra service slots.'},
- digital:{name:'Digital studio',build:95000,monthly:3400,retail:.32,commercial:5,time:2,load:1.25,slots:1,desc:'Digital capability increases local reach. One extra service slot.'},
- private:{name:'Wealth center',build:215000,monthly:7600,retail:.39,commercial:11,time:3,load:1.5,slots:1,desc:'Focus on advisory clients. Required for managed funds under classic research rules.'},
- flagship:{name:'Flagship',build:280000,monthly:9900,retail:.72,commercial:15,time:3,load:1.75,slots:3,desc:'Strong local reach. Three extra service slots and better retention.'},
- hq:{name:'Regional HQ',build:355000,monthly:13500,retail:.78,commercial:18,time:4,load:2,slots:5,desc:'Five service slots and 0.75 extra project capacity across the bank.'}
+ satellite:{bankers:2,name:'Satellite',build:65000,monthly:2300,retail:.17,commercial:3,time:1,load:.5,slots:0,desc:'A small foothold. Cheapest to open and run.'},
+ retail:{bankers:4,name:'Full-service branch',build:180000,monthly:6200,retail:.53,commercial:12,time:2,load:1,slots:0,desc:'Strong household traffic and everyday service.'},
+ commercial:{bankers:4,name:'Commercial hub',build:235000,monthly:8200,retail:.26,commercial:19,time:3,load:1.5,slots:4,desc:'Strongest company bids. Four extra service slots.'},
+ digital:{bankers:3,name:'Digital studio',build:95000,monthly:3400,retail:.32,commercial:5,time:2,load:1.25,slots:1,desc:'Digital capability increases local reach. One extra service slot.'},
+ private:{bankers:3,name:'Wealth center',build:215000,monthly:7600,retail:.39,commercial:11,time:3,load:1.5,slots:1,desc:'Focus on advisory clients. Required for managed funds under classic research rules.'},
+ flagship:{bankers:5,name:'Flagship',build:280000,monthly:9900,retail:.72,commercial:15,time:3,load:1.75,slots:3,desc:'Strong local reach. Three extra service slots and better retention.'},
+ hq:{bankers:6,name:'Regional HQ',build:355000,monthly:13500,retail:.78,commercial:18,time:4,load:2,slots:5,desc:'Five service slots and 0.75 extra project capacity across the bank.'}
 };
+// Banker places are independent of company service slots and construction capacity.
+const bankerCapacity=s=>(offices[s.type]?.bankers??3)+(s.level===2?2:0);
 const projects={...offices,
  advertising:{name:'Advertising campaign',build:85000,time:2,load:1,desc:'Boost household appeal here for four months and gain two reputation.'},
  remediation:{name:'Compliance remediation',build:70000,time:2,load:1,desc:'Cut risk by 30 and attention by 20 at completion, after any exam that month.'}};
@@ -227,5 +229,5 @@ function transfer(a,b,lot,q){
  if(whole){NetworkOffice.transfer(a,b);b.queue.push(...a.queue);a.queue=[]}
  sync(a);sync(b);
 }
-root.Works={init,offices,projects,branchPrice,newRent,refitCost,siteId,sites,site,resolve,monthly,coverage,appeal,score,age,change,transfer,isOffice,limit,count,draft,cost,validate,capacity,schedule,stage,finish};
+root.Works={init,offices,projects,bankerCapacity,branchPrice,newRent,refitCost,siteId,sites,site,resolve,monthly,coverage,appeal,score,age,change,transfer,isOffice,limit,count,draft,cost,validate,capacity,schedule,stage,finish};
 })(globalThis);

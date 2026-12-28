@@ -1,0 +1,214 @@
+/* Staff assignments and the monthly work preview */
+.staff-planner{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(370px,1fr);gap:16px;align-items:start;container:planner / inline-size}
+.staff-planner [hidden],.staff-office [hidden]{display:none}
+.staff-roster{container:roster / inline-size}
+.staff-editor{container:editor / inline-size}
+.staff-roster,.staff-editor,#hiring{scroll-margin-top:84px}
+.staff-planner h3,.staff-coverage b{font-size:17px}
+.staff-tools,.staff-filter,.staff-roles,.staff-who,.staff-active,.staff-key,.staff-key span,.staff-candidate{display:flex;align-items:center;gap:8px}
+.staff-tools button,.staff-candidate button,.staff-filter button,.staff-active button,.staff-map{font-size:13px;min-height:36px;padding:7px 11px;white-space:nowrap}
+.staff-tools [data-st-jump="workTransfers"]{display:none}
+.staff-intro{font-size:13px;margin:10px 0 15px}
+.staff-intro b{color:var(--ink)}
+.staff-filter{justify-content:space-between;margin-bottom:12px;gap:12px}
+.staff-filter input{font-size:13px;background:#f8fbfa;max-width:390px}
+.staff-filter small{white-space:nowrap;font-weight:600}
+.staff-cols,.staff-row{display:grid;grid-template-columns:minmax(120px,.96fr) minmax(130px,.92fr) minmax(160px,1.35fr) 78px;align-items:center;gap:10px;padding:8px 5px}
+.staff-cols{font-size:12px;color:var(--soft);font-weight:650}
+.staff-cols span:last-child{text-align:center}
+.staff-list,.staff-candidates{position:relative;overflow:auto;max-height:352px;border-block:1px solid var(--line);scroll-padding:6px}
+.staff-row+.staff-row,.staff-candidate+.staff-candidate{border-top:1px solid #e2eae6}
+.staff-row:focus-within,.staff-row:hover{background:#f7faf9}
+.staff-who,.staff-row label,.staff-candidate>div{min-width:0}
+.staff-who{font-size:13px}
+.staff-avatar{width:31px;aspect-ratio:1;display:grid;place-items:center;flex:none;border-radius:50%;font-weight:700;font-size:11px;letter-spacing:.035em;color:#156857;background:#dff1e8}
+.staff-avatar.staff-service{color:#305d8c;background:#e1edf7}
+.staff-avatar.staff-lending{color:#824b13;background:#ffedd0}
+.staff-avatar.staff-operations{color:#594d88;background:#ede9f8}
+/* Native selects in grid labels can make WebKit scroll to the full option width. */
+.staff-row label,.staff-office label,.bw-careers label:has([data-banker=post]){display:block;min-width:0}
+.staff-office label select,.bw-careers [data-banker=post]{display:block;margin-top:6px;text-overflow:ellipsis}
+.staff-row label>span{display:none}
+.staff-row select,.staff-pickers select{max-width:100%;white-space:nowrap;overflow:hidden;padding:8px 6px;font-size:13px;font-weight:550;text-overflow:ellipsis;min-height:37px}
+.staff-row .staff-posted{background:#eff8f4;color:#035749;border-color:#95c8bb}
+.staff-time{font-size:12px;color:var(--green);display:grid;grid-template-columns:1fr;gap:3px;padding:5px 6px;background:#f2f8f5;min-height:40px;border-color:transparent}
+.staff-time:hover{border-color:#83b5ab}
+.staff-note{display:block;margin-top:10px}
+.staff-address,.staff-time>span:not(.staff-bar){display:none}
+.staff-split>b{display:block;font-size:13px;margin-bottom:7px}
+.staff-bar{display:grid;gap:3px;grid-template-columns:repeat(4,1fr)}
+.staff-bar i{height:10px;border-radius:3px}
+.staff-time .staff-bar{gap:2px}
+.staff-time i{height:5px}
+.staff-team{background:#0c7866}
+.staff-branch{background:#d99135}
+.staff-training{background:#7b60ab}
+.staff-teaching{background:#a74459}
+.staff-task{background:#4489ce}
+.staff-form{display:grid;gap:13px}
+.staff-pickers,.staff-sizes{display:grid;gap:9px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.staff-pickers label{min-width:0}
+.staff-amount{font-size:13px;margin-top:2px}
+.staff-sizes{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:-6px}
+.staff-sizes button{padding:6px 0;min-height:38px}
+.staff-sizes button[aria-pressed=true]{color:#fff;background:var(--ink);border-color:var(--ink)}
+.staff-sizes button:disabled{background:#f3f6f4}
+.staff-key{margin-top:7px;flex-wrap:wrap;gap:4px 14px;font-size:12px}
+.staff-key span{gap:5px}
+.staff-key i{width:9px;height:9px;border-radius:3px}
+.staff-impact,.staff-active,.staff-coverage{background:#f0f5f2;border-radius:10px;padding:11px 13px}
+.staff-impact>div:not(.upper){display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:13px;padding-top:6px}
+.staff-impact>div span:last-child{text-align:right;white-space:nowrap}
+.staff-apply{width:100%}
+.staff-form .staff-note{margin-top:-6px;text-align:center}
+.staff-active{background:#e2f3ec;font-size:13px;justify-content:space-between}
+.staff-active b{display:block;color:var(--green);margin-bottom:3px}
+.staff-map{color:#005a4b;background:#e1f2ec;border-color:#a2cfc3}
+.mapsite.owned b{background:#064b40;box-shadow:0 0 0 1px #fff}
+.staff-meta{font-size:12px;color:var(--soft);margin:7px 0 13px}
+.staff-coverage{background:#e7f1ed}
+.staff-coverage small,.staff-candidate small{display:block;margin-top:3px}
+.staff-coverage .staff-feedback{color:var(--green);font-weight:600}
+.staff-coverage .staff-feedback:empty{display:none}
+.staff-roles{gap:5px;flex-wrap:wrap}
+.staff-roles span{border-radius:6px;padding:4px 7px;font-size:12px;background:white;font-weight:600}
+.staff-roles .warn{background:#fff0d6}
+.staff-office .staff-filter input{max-width:none;min-width:0}
+.staff-candidates{max-height:clamp(225px,38vh,410px)}
+.staff-candidate{padding:11px 8px;gap:10px}
+.staff-candidate>div{flex:1;line-height:1.4}
+.staff-candidate>div span{font-size:12px;margin-left:6px}
+.staff-candidate button{min-width:94px}
+.staff-candidate.staff-here{background:#ecf6f1}
+.staff-here small{color:#176453}
+@container planner (max-width:1020px){
+ .staff-roster,.staff-editor{grid-column:1 / -1}
+ .staff-tools [data-st-jump="workTransfers"]{display:inline-flex}
+ .staff-list{max-height:300px}
+}
+@container roster (max-width:620px){
+ .staff-cols{display:none}
+ .staff-list{max-height:361px}
+ .staff-filter{flex-wrap:wrap;gap:6px}
+ .staff-filter input{max-width:none}
+ .staff-row{grid-template-columns:1fr 1.2fr;gap:6px;padding:10px 4px}
+ .staff-time{grid-column:2;grid-row:1;justify-self:end;display:flex;align-items:center;gap:6px;min-height:34px}
+ .staff-time .staff-bar{width:45px}
+ .staff-time>span:not(.staff-bar){display:inline}
+ .staff-address{display:block;grid-column:1/-1}
+ .staff-row label>span{display:block;font-size:12px;color:var(--soft);margin-bottom:4px}
+ .staff-tools{gap:6px}
+ .staff-tools button{font-size:12px;padding:7px 9px}
+}
+@container roster (max-width:340px){
+ .staff-row{grid-template-columns:1fr 1fr}
+ .staff-who{gap:5px}
+ .staff-tools{width:100%;flex-wrap:wrap}
+ .staff-tools button{padding:7px 6px;flex:auto}
+ .staff-who .staff-avatar{display:none}
+ .staff-time .staff-bar{width:35px}
+}
+@container editor (max-width:399px){
+ .staff-pickers{grid-template-columns:1fr}
+ .staff-impact{padding:9px}
+}
+@media(max-width:550px){
+ .staff-planner{grid-template-columns:minmax(0,1fr);gap:12px}
+ .staff-candidate{padding:10px 4px;align-items:center;gap:6px}
+ .staff-candidate .staff-avatar{display:none}
+ .staff-candidate>div span{display:block;margin:2px 0}
+ .staff-candidate button,.staff-filter button{min-width:76px;font-size:12px;padding:7px}
+ .staff-office select{padding-inline:6px;font-size:13px;text-overflow:ellipsis}
+ #box:has(.staff-office) .dialogfoot{gap:6px;padding:10px}
+ #box:has(.staff-office) .dialogfoot button{font-size:12px;padding:6px;flex:1}
+}
+
+/* Assignment capacity is separate from office work and company service slots. */
+.staff-local,.staff-maptools,.staff-batch,.auto-filter,.staff-places{display:flex;align-items:center;gap:8px}
+.staff-tools{flex-wrap:wrap}
+.staff-batch{justify-content:space-between;margin:0 0 12px;background:#e7f5ef;padding:8px 12px;color:#075546;border-radius:10px;font-size:13px}
+.staff-batch button,.staff-local button,.staff-map-auto,.auto-manage{font-size:13px;min-height:36px;padding:7px 11px}
+.staff-maptools{margin-left:auto}
+.maplegend .maphelp{margin-left:auto}
+.maplegend{gap:14px}
+.mapsite.owned b[data-max]{font-size:10px;line-height:12px;top:-10px;left:50%;right:auto;transform:translateX(-50%);white-space:nowrap;border-radius:5px;letter-spacing:.02em;pointer-events:none}
+.mapsite.owned b[data-max]:after{content:"/" attr(data-max)}
+.mapart[data-detail=compact] .mapsite.owned b{font-size:9px;padding:0 2px;top:-9px}
+.staff-local{margin:12px 0 4px}
+.staff-places{flex-wrap:wrap;gap:12px}
+.staff-room{color:#33554e;font-size:12px;font-weight:600}
+.staff-roles{margin-top:9px}
+.staff-seats{display:flex;gap:3px;width:90px}
+.staff-seats i{flex:1;height:9px;border-radius:2px;background:#c4d5d0;border:1px solid #aec5be}
+.staff-seats .filled{background:#076b5a;border-color:#076b5a}
+.staff-seats .added{background:#218264;border-color:#167359}
+#box:has(.auto-office){width:min(895px,95vw)}
+#box:has(.auto-office) .dialogbody{padding:16px 21px}
+#box:has(.auto-office) .dialogfoot{flex-wrap:wrap}
+.auto-office [hidden]{display:none}
+.auto-office{display:grid;gap:12px}
+.auto-intro{background:#e7f3ee;border:1px solid #d1e6df;padding:13px 16px;border-radius:11px}
+.auto-intro h3{color:#0b564b;font-size:17px}
+.auto-intro .pill{background:white}
+.auto-intro p{font-size:13px;color:#37564f;margin:4px 0 0}
+.auto-intro small{display:inline-block;color:#33554e;margin-top:4px}
+.auto-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:2px 0}
+.auto-summary>div{display:grid;padding:0 15px;gap:2px}
+.auto-summary>div+div{border-left:1px solid var(--line)}
+.auto-summary small{font-weight:600}
+.auto-summary b{font:700 22px Georgia,serif}
+.auto-needs{font-size:13px;margin:0;background:#ffefd2;color:#714012;padding:8px 14px;border-radius:8px}
+.auto-needs b{padding-right:7px}
+.auto-filter select,.auto-filter input{font-size:13px;height:38px}
+.auto-filter select{flex:none;width:146px;max-width:48%}
+.auto-list{position:relative;max-height:clamp(235px,38vh,520px);overflow:auto;background:white;border:1px solid var(--line);border-radius:10px}
+.auto-list>p{margin:14px}
+.auto-row{display:grid;align-items:center;gap:15px;grid-template-columns:minmax(0,1.12fr) 95px minmax(0,1fr) auto;padding:13px 15px;font-size:13px;line-height:1.45}
+.auto-row+.auto-row{border-top:1px solid var(--line)}
+.auto-row small{display:block}
+.auto-changed{background:#f1faf6;box-shadow:inset 3px 0 #138065}
+.auto-count{display:grid;gap:3px}
+.auto-count .staff-seats{width:100%}
+.auto-count>span span{color:var(--soft)}
+.auto-staff>span{display:block;font-size:12px;font-weight:600}
+.auto-manage{font-size:12px;min-height:34px;padding-inline:9px}
+@container (max-width:890px){
+ .maplegend{gap:9px;flex-wrap:wrap;row-gap:5px}
+ .maplegend .maphelp{order:1;width:100%;justify-content:center;font-size:11px}
+}
+@container (max-width:590px){
+ .maplegend{justify-content:space-between}
+ .staff-maptools{width:100%;order:0}
+ .staff-maptools button{flex:1;min-height:35px;padding:6px;font-size:12px}
+}
+@container roster (max-width:575px){
+ .staff-tools{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .staff-tools button{padding:8px 5px;white-space:normal}
+}
+@media(max-width:670px){
+ #box:has(.auto-office,.staff-office){max-height:95dvh}
+ #box:has(.auto-office) .dialogbody{padding:12px}
+ #box:has(.auto-office) .dialoghead h2{font-size:20px}
+ #box:has(.auto-office) .dialogfoot{padding:10px;gap:6px}
+ #box:has(.auto-office) .dialogfoot button{font-size:12px;padding:7px;flex:1 1 80px}
+ .auto-office{gap:10px}
+ .auto-intro{padding:10px 12px}
+ .auto-intro h3{font-size:15px}
+ .auto-intro .between{gap:5px}
+ .auto-summary>div{padding:0 7px;align-content:space-between}
+ .auto-summary b{font-size:20px}
+ .auto-needs{font-size:12px;padding:7px 9px}
+ .auto-filter select,.auto-filter input{padding:8px 6px;font-size:12px}
+ .auto-filter select{width:114px}
+ .auto-row{grid-template-columns:minmax(0,1fr) 76px;padding:12px;gap:7px 12px}
+ .auto-count{font-size:12px}
+ .auto-manage{min-height:34px}
+ .staff-places{gap:9px}
+ .staff-coverage .between{gap:4px}
+ .staff-local button{flex:1;font-size:12px;padding:7px 5px}
+ .staff-batch{font-size:12px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #box:has(.staff-office,.auto-office) .dialoghead{position:static}
+ #box:has(.staff-office,.auto-office) .dialogfoot{padding-block:6px}
+}

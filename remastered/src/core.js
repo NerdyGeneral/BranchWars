@@ -14,7 +14,7 @@ function cleanOpts(o={}){
  one('personal',Object.keys(Council.mandates));
  one('construction',['standard','rapid']);one('climate',['repeat','classic','variable','stress']);one('productRules',['open','classic']);
  one('contest',['custom','classic','financial','dominance','survival','sandbox']);one('boardCalls',['off','optional','required']);
- one('mode',['solo','pass','hosted','github','peer']);one('scenario',['founder','community','regional','turnaround','sandbox']);
+ one('mode',['solo','pass','hosted','github','peer']);one('scenario',['founder','community','regional','network','turnaround','sandbox']);
  one('cities',[1,2,4]);one('rule',['leader','majority','lead','proportional','classic']);one('absence',['delegate','wait','ai','choice']);one('governance',['passive','strategic','full']);
  for(const k of ['recall','staged','regionalCosts','covenants','migration','lobby','advanced','groups','policyRates','requireAll','ownership','career','hostile','raids','buyouts'])s[k]=s[k]===true;
  if(!s.ownership)s.governance='passive';

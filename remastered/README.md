@@ -2,6 +2,23 @@
 
 Open **BranchWars-Core-IIII.html** in a desktop browser. Solo and Pass & Play run directly from the file. The artwork, rules and interface are embedded. No installation or account is required for local campaigns.
 
+## Play on the large map
+
+Choose **New campaign → Use large map → Start campaign**. The solo preset puts 12 of your branches and seven rival branches on one continuous map of four cities and 24 districts. Each human player starts with three full-service branches per city. You can build up to three sites in each district, including queued work. For a smaller opening, change **Region** or **Opening position**.
+
+Existing saves keep their cities, balances and branches. Export the old save before replacing your local autosave.
+
+## Assign bankers and move time
+
+Choose **Auto-assign** above the branch map or in **Operations → Bankers**. Check the matches and shortages, then select **Assign** to add them to this month’s plan. For one branch, select its green marker and choose **Auto-assign here**. You can undo the last batch before you end the month. Manual changes you make afterward stay in place.
+
+A green **2/4** means two bankers are posted and the branch can hold four. A branch can have every role covered and still have space. To raise the maximum by two, choose **Manage office → Expand to level 2**. [See the capacity table and role guide](docs/controls.md#branch-capacity-and-auto-assign).
+
+- **On the map**, choose a green bank or **Assign bankers**. Select a branch to see who works there and which roles are missing. Choose **Assign**, **Move here** or **Remove** beside a name. You can undo the last change. Green markers count the assignments in your current plan.
+- **In Operations → Bankers**, search by name, department or location. Change a banker’s department or branch beside their name. Both assignments continue next month. A branch uses 25% of a banker’s month. Choose **Regional team** to end branch duty.
+- **For a temporary task**, select a banker’s percentage or open **Move time**. Pick a task and a percentage. The colored bar shows where the month will go. Compare the results with and without the move, then apply it. You can replace or undo your one move until the month ends.
+- For example, a banker with 25% on branch duty can lend 50% to onboarding and keep 25% for their department. Next month, that department gets 75% again. Training reserves 50% and mentoring reserves 25%. Paid outside help is separate.
+
 ## First game in 4.3
 
 Open **Setup → Simulation**. Leave **Computer rivals** on Standard. For a race to unlock products, set **Product access** to Classic. Watch **Standings** for the first signs of rival investment.
@@ -14,13 +31,28 @@ Read the [4.3 player guide and restoration notes](docs/4.3.md) for a first-month
 
 - **Markets → Build office** lets you put up to three offices in a district. Choose among seven types. The district pins show open and queued sites.
 - **Operations → Projects & offices** shows the queue, available work capacity and delivery dates. Move a project earlier, pause it or cancel it. Manage each open site separately. Operations staffing, morale, specialist support, research and regional headquarters affect throughput.
-- **Operations → Bankers** shows current and projected morale, reasons for changes, team days and retention bonuses. Compare up to six hires in a month. **Careers & training** controls individual staff and their locations.
+- **Operations → Bankers** shows current and projected morale, reasons for changes, team days and retention bonuses. Compare up to six hires in a month. **Careers & training** handles development and promotion.
 - **Setup → Simulation** sets construction speed, product unlocks, economic cycles, monthly board questions, raids and forced buyout victory. **Victory** includes classic rules, custom targets and eight personal objectives.
 - **Standings** compares seven score components, rival activity and achievements. **Journal** compares monthly figures and trends. **Review** lets you answer the board and revisit planned decisions.
 
 See the [searchable Core III comparison](docs/core-iii-audit.html) for the full list and differences between editions.
 
 ## Where to find the controls
+
+Use these controls in **Markets** or choose **Expand map** for the full window. **View all branches** in the solo opening guide fits the large map to the window.
+
+| Action | Control |
+| --- | --- |
+| Move across the region | Drag with the mouse or one finger. With the map focused, use the arrow keys. |
+| Zoom from 100% to 600% | Scroll over the map, pinch, double-click open ground, or use **+** and **−**. |
+| Show the whole region | Choose **Fit** or press **0**. In the smallest view, tap a district to reveal its individual offices. |
+| Jump to another city | Choose the city name or use **Go to city**. All cities stay on the map. |
+| Inspect a site | Choose a green bank for your office, a purple bank for rivals or a gold clock for construction. A numbered group opens its list of sites. |
+| Open a new office | Select a dashed **+** and choose the type in the cost list. Review the order before locking the month. |
+| Check local business | Select the district label, then **District report**. **Set focus** makes it your priority for local bids. |
+| Return to Markets | Close the expanded view with **Esc** or the close button. |
+
+Moving and zooming do not change your orders.
 
 The shortcuts above the map and monthly report go straight to **Bankers**, **Set rates**, **Products**, **Credit cards**, **Loan mix** and **Risk**. Try changes in any order and check the combined result in Review before locking the month. See [Controls and costs](docs/controls.md) for details, a worked example and differences between editions.
 
@@ -36,7 +68,7 @@ The default mandate is to reach $2 million of cumulative earnings or hold four d
 
 ## Campaign controls
 
-- **Markets** shows the selected city's six districts, share of local relationships and active employers. The map selector switches cities. A full-service branch has a base cost of $180,000 plus $6,200 a month. Satellites and digital studios cost less. Commercial hubs help win company contracts. Research can change these costs. A closure keeps digital service available.
+- **Markets** shows every city in the campaign, your district shares and active employers. A full-service branch has a base cost of $180,000 plus $6,200 a month. Satellites and digital studios cost less. Commercial hubs help win company contracts. Research can change these costs. A closure keeps digital service available.
 - **Operations** controls hiring, allocation, delegation, project spending and focus. Releasing staff costs $6,000 per person and reduces reputation. Check coverage before cutting staff. A third missed service period can end a contract.
 - **Companies** separates payroll, merchant processing, deposits and borrowing. Each district has two named businesses. Their supply links and jobs affect household portfolios. Select a supplier or a report entry to investigate an event.
 - **Banking** includes Treasury orders, household loan mix, P&L, capital outlook and commercial workouts. Loan payments reduce principal once. The outlook assumes current rates, full funding of manual bids and scheduled payments. It excludes future automated lending, account moves, takeovers and shareholder actions.
@@ -63,7 +95,8 @@ Choose **Online** for a persistent hosted game or LAN room, **GitHub** for Repos
 | src/people.js, src/products.js, src/strategy.js and src/opportunities.js | Staff, product accounting, research and local competitions |
 | src/works.js and src/council.js | Site management, projects, board questions, rival actions and personal objectives |
 | src/core.js | Monthly orchestration, visibility, saves and victory evaluation |
-| src/app.js, src/board.js, src/game.css and src/city.svg | Executive interface and map artwork from the supplied Core III file |
+| src/app.js, src/board.js, src/game.css and src/city.svg | Executive interface and campaign artwork |
+| src/region-art.js, src/branch-map.js and src/branch-map.css | Regional landscape, map navigation and marker styles |
 | src/net.js and server.cjs | Browser connections, shared room logic and persistent server |
 | build.cjs | Packages source files into the portable HTML |
 
@@ -77,6 +110,6 @@ node --test tests/*.cjs
 node tests/long.js
 ```
 
-The optional browser tests need Playwright with matching browser binaries. Run `python tests/browser.py` for desktop and phone-size Chromium screenshots. Use `python tests/controls.py` for daily banking and `python tests/restored.py` for the retained 4.2 workflows. The two scripts optionally take a local Core IIII 4.0 or 4.1 JSON save respectively to check migration. Run `node tests/portable.js chromium firefox webkit` with a local playwright-core installation or a PLAYWRIGHT_PATH pointing to it. These tests use disposable browser profiles.
+The optional browser tests need Playwright with matching browser binaries. Run `python tests/browser.py` for desktop and phone-size Chromium screenshots. Run `python tests/map.py chromium firefox webkit` to check dragging, wheel and pinch zoom, city selection, construction, saved focus and navigation to an individual office. Run `python tests/staffing.py chromium firefox webkit` to check branch assignments, time previews, undo, autosave and the next month. Use `python tests/controls.py` for daily banking and `python tests/restored.py` for the retained 4.2 workflows. The two scripts optionally take a local Core IIII 4.0 or 4.1 JSON save respectively to check migration. Run `node tests/portable.js chromium firefox webkit` with a local playwright-core installation or a PLAYWRIGHT_PATH pointing to it. These tests use disposable browser profiles.
 
 The game uses fictional dollar amounts, simplified capital rules, one share class and synthetic company data. Figures settle to whole dollars. Exact outcomes depend on the seed, bids and policies.

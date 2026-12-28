@@ -1,5 +1,6 @@
 (function () {
   'use strict';
+  if(typeof module==='object'&&module.exports&&!globalThis.StaffingUI)require('./staffing-ui.js');
   const P=People, labels=P.teams, roles=P.roles;
   let selected='', hireTeam='retail';
   function options(items,active) {
@@ -89,8 +90,7 @@
   const changeText={suite:'Business suite',automation:'Office automation'};
   let previewUndo=null,chosenSite='';
   function workloads(g,b,p){
-    const {money,esc}=UI,o=p.people||{},ef=P.effects(b,p),state=P.project(b,p),free=P.availability(state);
-    const spare=Object.entries(free).map(([k,v])=>`<span>${labels[k]} <b>${v-(o.shift?.from===k?o.shift.units:0)}/4</b></span>`).join('');
+    const {money,esc}=UI,o=p.people||{},ef=P.effects(b,p),state=P.project(b,p);
     const officeList=P.coverage(b,p,state),labelsBySite=P.postNames(g,b,p);
     const without={...p,people:{...o,shift:undefined,cover:undefined}};
     const changed=o.shift||o.cover;
@@ -103,10 +103,9 @@
     const snapshot=JSON.stringify(o);
     const undo=previewUndo?.g===g.id&&previewUndo.month===g.month&&previewUndo.bid===b.id&&previewUndo.after===snapshot;
     const intact=officeList.filter(s=>s.missing.length<=Number(!!s.help)).length;
-    const choices=Object.entries(P.tasks).flatMap(([task,[name,teams]])=>teams.filter(role=>free[role]>0).map(role=>[role+'/'+task,labels[role]+' → '+name]));
     const backup=Object.fromEntries(Object.entries(P.tasks).map(([task,[name]])=>[task,name]));
-    const taskLabel=a=>P.tasks[a.task][0]+' · '+a.units+' quarter'+(a.units===1?'':'s');
-    const costs=Object.fromEntries([1,2,3,4].map(n=>[String(n),n+' × ¼ month · '+money(n*P.vendorRate)]));
+    const taskLabel=a=>P.tasks[a.task][0]+' · '+a.units*25+'% of a month';
+    const costs=Object.fromEntries([1,2,3,4].map(n=>[String(n),n*25+'% · '+money(n*P.vendorRate)]));
     const benefits=Object.values(P.tasks).map(([name,_,value])=>'<div><b>'+name+'</b> · '+value+'</div>').join('');
     const compare=(a,z)=>changed&&a!==z?a+' → '+z:String(z);
     return `<section class="panel bw-staffing"><div class="between"><h3>Staffing plan</h3><small>${intact} of ${officeList.length} offices covered</small></div>
@@ -118,19 +117,14 @@
       <ul class="small">${extraPosts.map(m=>`<li>${esc(state.roster.find(x=>x.id===m.id).name)} → ${esc(labelsBySite[m.site])}</li>`).join('')}
         ${addShift?`<li>${labels[newDraft.shift.from]} → ${taskLabel(newDraft.shift)}</li>`:''}</ul>
       <p class="small">Applications per month ${ef.reviewFiles} → ${P.effects(b,offered).reviewFiles}. Company service slots ${Econ.serviceSlots(b,p)} → ${Econ.serviceSlots(b,offered)}.</p>
-      ${button("acceptStaffing","Apply to this plan","primary")}`:'<p class="small">No unassigned time to move safely or no urgent gap. You can still move individual bankers in Careers & training.</p>'}
+      ${button("acceptStaffing","Apply to this plan","primary")}`:'<p class="small">No further changes suggested. You can assign bankers at the top of this page.</p>'}
       ${undo?button("undoStaffing","Undo staffing suggestion"):""}
-      <details class="top" id="workTransfers" ${changed?"open":""}><summary>Shift time or hire temporary help</summary>
-      <p class="small">One banker supplies four quarters of time. A branch post uses one, a class uses two and teaching uses one. Moving more time leaves less for the team’s daily work. All transfers and vendor help expire this month.</p>
-      <div class="bw-terms">${spare}</div>
-      ${o.shift?`<div class="between hint">${labels[o.shift.from]} → ${taskLabel(o.shift)} ${button("cancelShift","Undo shift")}</div>`:
-        choices.length?`<div class="bw-hiring"><label>Move from → to<select id="bw-task">${options(Object.fromEntries(choices))}</select></label>
-        <label>Time<select id="bw-units">${options({"1":"¼ month","2":"½ month","3":"¾ month","4":"One month"})}</select></label>
-        ${button("shift","Move time")}</div>`:''}
+      <details class="top" id="paidHelp" ${o.cover?"open":""}><summary>Hire temporary help</summary>
+      <p class="small">Outside help costs ${money(P.vendorRate)} for 25% of a month. It ends this month and uses none of your bankers’ time.</p>
       ${o.cover?`<div class="between hint">Vendor · ${taskLabel(o.cover)} · ${money(o.cover.units*P.vendorRate)} ${button("cancelCover","Remove help")}</div>`:
         `<div class="bw-hiring top"><label>Outside help<select id="bw-cover">${options(backup,"service")}</select></label>
         <label>Time and fee<select id="bw-price">${options(costs)}</select></label>${button("cover","Add help")}</div>`}
-      <details class="top"><summary>What a quarter of time adds</summary><div class="small top">${benefits}</div>
+      <details class="top"><summary>What 25% of a month adds</summary><div class="small top">${benefits}</div>
       <p class="small">These are gains before the effect on the original department. New loans and service contracts still need a banker in the relevant team.</p></details>
       </details>
       ${officeList.length?officePlans(g,b,p,officeList,labelsBySite):""}
@@ -147,7 +141,7 @@
     const available=current&&(!p.refit||Works.siteId(p.refit)!==site.id);
     return `<details class="top" id="officePlans" ${job?'open':''}><summary>Office coverage, maintenance & improvements</summary>
       <label class="top">Office<select data-banker="inspectSite" ${job?'disabled':''}>${options(choices,site.id)}</select></label>
-      <p>${esc(site.staff.map(x=>x.name).join(', ')||'No staff posted here')}. ${site.missing.length?'Suggested roles · '+site.missing.map(k=>labels[k]).join(', '):'All suggested roles covered.'}</p>
+      <p><b>${site.staff.length} / ${site.capacity} bankers</b> · ${esc(site.staff.map(x=>x.name).join(', ')||'No staff posted here')}. ${site.missing.length?'Suggested roles · '+site.missing.map(k=>labels[k]).join(', '):'All suggested roles covered.'}</p>
       ${site.help?`<p class="small">${esc(names[site.help])} supplies one missing role and adds 4 local reach points.</p>`:''}
       ${site.supporting?`<p class="small">An Operations banker here supports ${esc(names[site.supporting])}.</p>`:''}
       <p class="small">Condition ${site.condition}% · Base upkeep ${money(Works.monthly(site))} per month before bank discounts. ${site.fit?changeText[site.fit]+(site.installing?' being installed.':' installed.'):''}</p>
@@ -157,7 +151,7 @@
         ${button('applyOffice','Add office plan')}</div>`}
       <p class="small">Each quarter, standard care costs 2 condition points, deferred care costs 5 and full care restores 1. Full care stops at 100%. Set a policy for one office each month.</p>
       <p class="small">One improvement per office. Installation halves local reach and uses 0.5 project capacity this month. A suite adds 3 slots with a Business banker and costs $1,450 monthly. Automation saves $1,200 monthly and handles 8 more applications at a staffed site. Converting the office removes the improvement.</p>
-      <button data-act="pane:careers">Assign a banker</button>
+      <button data-act="staff" data-site="${esc(site.id)}">Assign bankers</button>
     </details>`;
   }
   function leaders(g,b,p,x) {
@@ -189,7 +183,7 @@
       <p class="small">Unused skills, weak morale and bank distress erode loyalty. At 40 or less a leader gets an outside offer. A match costs $8,000 and raises monthly pay by $750. An unmatched leader leaves after the next month. Reassignment ends the appointment. A successor still needs your approval.</p></details>
     </section>`;
   }
-  function team(g,b,p,roster) {
+  function team(g,b,p,roster,readonly) {
     const {money,esc}=UI, n=roster.length, hiring=p.hire||0;
     const projected=Econ.payroll(b,p), cost=P.cost(b,p)+(hiring<0?-6000*hiring:P.hireCost(b,hiring));
     const nextHire=P.hireCost(b,hiring+1)-P.hireCost(b,hiring),lead=P.supervision(roster);
@@ -206,7 +200,8 @@
     };
     const released=b.people.roster.filter(x=>!roster.some(y=>y.id===x.id));
     return `<div class="stack">
-      <div class="g2 bw-team">
+      ${StaffingUI.planner(g,b,p,readonly)}
+      <div class="g2 bw-team" id="hiring">
       <section class="panel">
         <div class="between"><h3>Regular bankers</h3><span class="pill">${n} on staff</span></div>
         <p>${hiring>=P.limit?'All six hiring slots are in use.':hiring<0?'Undo releases to recruit this month.':'The next hire costs '+money(nextHire)+' plus $3,700 a month before pay adjustments.'} New hires can start in any department this month.</p>
@@ -229,18 +224,16 @@
         ${comparison(g,b,p)||'<p>Undo releases to compare the next hire.</p>'}
       </section>
       <section class="panel">
-        <div class="between"><h3>Department assignments</h3><small>Move one banker at a time, free of charge.</small></div>
+        <div class="between"><h3>Department workload</h3><button data-st-jump="bankerList">Edit assignments</button></div>
         <div class="bw-departments top">${roles.map(k=>{
           const [help,status,warning]=rolesInfo[k];
-          const targets=Object.fromEntries(roles.filter(y=>y!==k).map(y=>[y,labels[y]]));
           return `<article><div class="between"><b>${labels[k]}</b><span class="money">${c[k]}</span></div>
             <p class="small">${help}</p><strong class="small ${warning?'warn':'good'}">${status}</strong>
-            <select aria-label="Move one banker from ${labels[k]}" data-banker="move" data-from="${k}"${!c[k]?' disabled':''}>
-              <option value="">${c[k]?'Move one to…':'No staff to move'}</option>${options(targets)}</select></article>`;
+</article>`;
         }).join('')}</div>
         ${contracts>capacity?`<p class="hint alert">Move ${Math.ceil((contracts-capacity)/(6+Math.floor(b.training/3)))} more banker(s) to Business to cover current contracts. Three missed months can lose a contract.</p>`:''}
         ${c.operations<required&&n?`<p class="hint alert">Move ${required-c.operations} more to Operations &amp; Risk to cover your offices.</p>`:''}
-        <div class="between top"><small>Move a specific banker, assign a branch or develop a specialist.</small>
+        <div class="between top"><small>Train, promote or develop a specialist.</small>
           <button data-act="pane:careers">View banker roster</button></div>
         <div class="between top"><span>Project capacity · ${jobs.used.toFixed(2)} of ${jobs.cap.toFixed(2)} in use</span>
           <button data-act="pane:projects">View projects</button></div>
@@ -291,9 +284,9 @@
           <p>${title(x)} · ${x.age?x.age+' months of service':'New hire'} · Salary before adjustments</p>
           <div class="grid top">
             <label>Department<select data-banker="department">${options(labels,x.team)}</select></label>
-            <label>Office<select data-banker="post">${options(sites,x.site)}</select></label>
+            <label>Office<select data-banker="post">${StaffingUI.postOptions(sites,x.site,P.coverage(b,p))}</select></label>
           </div>
-          <p class="small">The first three bankers at each office improve local reach. A post reserves one quarter of a banker’s time. Each site has its own team. New offices appear here after construction. A regional banker covers the whole market.</p>
+          <p class="small">The first three bankers provide the standard local reach bonus. Expanding adds two places. A post uses 25% of a banker’s month until you move them. Each site has its own team. New offices appear here after construction. A regional banker covers the whole market.</p>
           ${x.skill && x.skill!==x.team?`<p class="hint alert">Move this banker to ${labels[x.skill]} to use their specialty.</p>`:''}
           <h3 class="top">Career development</h3>${development(x,p,roster)}
           <p class="small top">Trainees become regular bankers after 3 months. Generalists become senior bankers at 12 months and earn $250 more per month.</p>
@@ -310,12 +303,12 @@
       </section>
     </div>`;
   }
-  function render(g,b,p,pane) {
+  function render(g,b,p,pane,readonly=false) {
     const {roster}=P.project(b,p);
-    return pane==='careers'?careers(g,b,p,roster):team(g,b,p,roster);
+    return pane==='careers'?careers(g,b,p,roster):team(g,b,p,roster,readonly);
   }
 
-  function bind(g,b,p,pane,change) {
+  function bind(g,b,p,pane,change,readonly=false) {
     const {roster}=P.project(b,p);
     const x=roster.find(y=>y.id===selected)||roster[0];
     const o={...p.people};
@@ -325,7 +318,7 @@
       y.team=k;
       record('assign',{id:y.id,team:k});
     }
-    function commit() {
+    function commit(el) {
       // Prune instructions referring to a cancelled hire or a departing banker.
       const ids=new Set(roster.map(y=>y.id));
       if(!roster.length)delete o.care;
@@ -347,8 +340,13 @@
       }
       const patch={people:Object.keys(o).length?o:undefined, hire:hire||undefined, policy:Object.keys(policy).length?policy:undefined};
       const error=P.validate(g,b,{...p,...patch});
-      if (error) return UI.toast(error);
-      change(patch);
+      // This handler edits a projected roster. Drop that projection on an invalid edit.
+      if (error) {change({});UI.toast(error)}
+      else change(patch);
+      if(el.dataset.person){
+        const next=[...document.querySelectorAll('[data-person]')].find(y=>y.dataset.person===el.dataset.person&&y.dataset.banker===el.dataset.banker);
+        if(next&&!next.closest('[hidden]'))next.focus({preventScroll:true});
+      }
     }
     function handle(el) {
       const k=el.value, action=el.dataset.banker;
@@ -384,11 +382,6 @@
         case 'cancelOffice':delete o.office;break;
         case 'cover':o.cover={task:document.querySelector('#bw-cover').value,units:Number(document.querySelector('#bw-price').value)};break;
         case 'cancelCover':delete o.cover;break;
-        case 'shift':{
-          const [from,task]=document.querySelector('#bw-task').value.split('/');
-          o.shift={from,task,units:Number(document.querySelector('#bw-units').value)};break;
-        }
-        case 'cancelShift':delete o.shift;break;
         case 'match':o.lead={type:'match',role:k,id:b.people.heads[k].id};break;
         case 'appoint':o.lead={type:'appoint',role:x.team,id:x.id,style:document.querySelector('#bw-style').value};break;
         case 'stepDown':o.lead={type:'stepDown',role:x.team,id:x.id};break;
@@ -396,13 +389,12 @@
         case 'cancelLead':delete o.lead;break;
         case 'moveHires':for(const y of roster.slice(b.staff))assign(y,k);break;
         case 'hireTeam': hireTeam=k; return;
-        case 'department': assign(x,k); break;
-        case 'post': record('posts',{id:x.id,site:k}); break;
-        case 'move': {
-          const candidates=roster.filter(y=>y.team===el.dataset.from);
-          const y=candidates.find(y=>y.skill===k)||candidates.find(y=>!y.skill&&!y.training)||candidates[0];
-          if (!k || !y) return;
-          assign(y,k); break;
+        case 'department':case 'post': {
+          const y=el.dataset.person?roster.find(t=>t.id===el.dataset.person):x;
+          if(!y)return;
+          if(action==='department')assign(y,k);
+          else record('posts',{id:y.id,site:k});
+          break;
         }
         case 'hire':
         case 'hireInto':
@@ -439,24 +431,16 @@
         case 'cancelRecruit': delete o.recruit;delete o.recruitId;break;
         default: return;
       }
-      commit();
+      commit(el);
     }
-    const task=document.querySelector('#bw-task'),units=document.querySelector('#bw-units');
-    if(task&&units){
-      const spare=P.availability(P.project(b,p));
-      task.onchange=()=>{
-        const from=task.value.split('/')[0];
-        for(const option of units.options)option.disabled=Number(option.value)>spare[from];
-        if(Number(units.value)>spare[from])units.value=String(spare[from]);
-      };
-      task.onchange();
-    }
+    if(pane==='team')StaffingUI.bind(g,b,p,change,readonly);
     const active=document.querySelector('.bw-roster button[aria-pressed=true]');
     if (active) {
       const list=active.parentElement;
       list.scrollTop=Math.max(0,active.offsetTop-list.offsetTop-(list.clientHeight-active.offsetHeight)/2);
     }
     document.querySelectorAll('[data-banker]').forEach(el=>{
+      if(readonly&&!['select','prior','next','inspectSite'].includes(el.dataset.banker))el.disabled=true;
       el[el.tagName==='SELECT'?'onchange':'onclick']=()=>handle(el);
     });
   }

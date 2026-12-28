@@ -63,10 +63,17 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
   const overhead=(b,p={})=>4000+NetworkOffice.upkeep(b,p)+round(min(100,b.digital+(p.invest==='digital'?10:0))*26)+sum(Works.sites(b,p),Works.monthly);
   const price=(b,p)=>(p.hire<0?-6000*p.hire:People.hireCost(b,p.hire||0))+(p.invest?60000:0);
   function makeBank(g,id,name,scenario,ctx) {
-    const n=Number(id.slice(1)), start=scenario==='founder', regional=scenario==='regional', weak=scenario==='turnaround';
+    const n=Number(id.slice(1)), start=scenario==='founder', network=scenario==='network', regional=scenario==='regional'||network, weak=scenario==='turnaround';
     const focus='d'+((n*3+floor(n/2))%g.districts.length);
     const branches=start?[]:[focus];
-    if(regional) for(let j=1;j<=2;j++) branches.push('d'+((Number(focus.slice(1))+j)%g.districts.length));
+    // The network opening has three working branches in every city, including the focus.
+    if(network){
+      const home=Number(focus.slice(1)),local=home%6;
+      for(let city=0;city<g.opts.cities;city++)for(let j=0;j<3;j++){
+        const id='d'+(city*6+(local+city+6-floor(home/6)+2*j)%6);
+        if(id!==focus)branches.push(id);
+      }
+    }else if(regional) for(let j=1;j<=2;j++) branches.push('d'+((Number(focus.slice(1))+j)%g.districts.length));
     const cash=scenario==='sandbox' && g.opts.capital ? g.opts.capital : start?1800000:regional?3000000:weak?730000:1900000;
     return {id,name:name||RIVALS[n]||'Civic Bank '+n,style:['Community','Commercial','Digital','Premium'][n%4],
       color:COLORS[n%COLORS.length],active:true,cash,equity:cash,deposits:0,loans:0,securities:0,debt:0,
@@ -88,6 +95,7 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
     return Products.run(d,b,slump,People.effects(b).loss*Strategy.effects(b).loss*Strategy.credit(g)*(1+(b.response?.loss||0)/100));
   }
   function upgrade(g) {
+    const returned={};
     Strategy.setClimate(g);
     for(const b of g.banks){
       if(!b.policy)continue;
@@ -97,9 +105,12 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
       b.controls??={exams:0,fines:0,losses:0,attention:0,restrictions:0,assistance:0,history:[],since:g.month};
       if(!b.strategy)Strategy.init(g,b);
       if(!b.people||b.people.morale===undefined)People.init(g,b);
+      const moved=People.restoreCapacity(b);
+      if(moved)returned[b.id]=moved;
       if(!b.products)Products.init(g,b);
       if(b.household.middle===undefined)Products.totals(g,b);
     }
+    return returned;
   }
   const remedies={
     review:{name:'Review open files',cost:12000,points:8,staff:1},

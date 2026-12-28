@@ -64,14 +64,24 @@
   // Market-level callers need district coverage. A post, by contrast, belongs
   // to exactly one site, even when there are several offices on the same street.
   const offices=(b,p)=>[...new Set(sites(b,p).map(x=>x.district))];
-  function postNames(g,b,p) {
-    const list=sites(b,p), labels={'':'Regional team'};
-    for(const [i,site] of list.entries()){
+  function postNames(g,b,p,compact=false) {
+    const list=sites(b,p), labels={'':'Regional team'},serial=new Map();
+    // A pending closure must not renumber another branch while its map pin is still visible.
+    const order=p?.refit?.action==='close'||p?.branch?[...sites(b),...list]:list;
+    const numbers=new Map();
+    for(const s of order)if(!numbers.has(s.id)){
+      const n=(serial.get(s.district)||0)+1;
+      serial.set(s.district,n);numbers.set(s.id,n);
+    }
+    for(const site of list){
       const d=g.districts.find(y=>y.id===site.district);
       if(!d)continue;
       const city=globalThis.BW?.cities?.[d.city], kind=globalThis.Econ?.offices?.[site.type]?.name||site.type||'Office';
-      const number=list.slice(0,i+1).filter(x=>x.district===site.district).length;
-      labels[site.id]=(g.opts?.cities>1&&city?city+' · ':'')+d.name+' · '+kind+' #'+number;
+      const number=numbers.get(site.id);
+      const town=g.opts?.cities>1&&city?city:'';
+      // Put the site number before the city on narrow assignment controls.
+      labels[site.id]=compact?d.name+' #'+number+(town?' · '+town:''):
+        (town?town+' · ':'')+d.name+' · '+kind+' #'+number;
     }
     return labels;
   }
@@ -170,7 +180,7 @@
     const policy={...b.policy,...p.policy};
     if (p.policy?.retail!==undefined && (!Number.isInteger(policy.retail) || policy.retail<0 ||
         policy.retail+policy.service+policy.lending>b.staff+(p.hire||0))) return 'Move a banker out of another department first.';
-    if (p.people===undefined) return '';
+    if (p.people===undefined) return p.refit?capacityIssue(b,p):'';
     const o=p.people;
     if (!o || typeof o!=='object' || Array.isArray(o) ||
         Object.keys(o).some(k=>!['train','promote','recruit','recruitId','posts','assign','care','cover','shift','lead','office'].includes(k))) return 'Check your banker orders.';
@@ -200,15 +210,27 @@
       }
     }
     const state=project(b,p);
+    if(o.posts||p.refit){
+      const issue=capacityIssue(b,p,state);
+      if(issue)return issue;
+    }
     if(o.shift!==undefined||o.cover!==undefined){
       const budget=availability(state);
       for(const kind of ['shift','cover'])if(o[kind]!==undefined){
         const a=o[kind];
-        if(!a||Array.isArray(a)||typeof a!=='object'||Object.keys(a).some(k=>!(kind==='shift'?['task','units','from']:['task','units']).includes(k))||
+        if(!a||Array.isArray(a)||typeof a!=='object'||Object.keys(a).some(k=>!(kind==='shift'?['task','units','from','id']:['task','units']).includes(k))||
            typeof a.task!=='string'||!Object.hasOwn(tasks,a.task)||!Number.isInteger(a.units)||a.units<1||a.units>4)
-          return 'Choose one to four quarters of staff time and a valid task.';
-        if(kind==='shift'&&(!tasks[a.task][1].includes(a.from)||a.units>budget[a.from]))
-          return 'That department cannot spare this much time after office posts and training. Reduce the transfer.';
+          return 'Choose a task and 25%, 50%, 75% or 100% of one month.';
+        if(kind==='shift'){
+          if(!tasks[a.task][1].includes(a.from))return 'Choose a task this department can handle.';
+          if(Object.hasOwn(a,'id')){
+            const x=state.roster.find(y=>y.id===a.id);
+            if(!x||x.team!==a.from)return 'Undo the time move in Bankers before moving or releasing this banker.';
+            const room=timeBudget(state,x).team;
+            if(a.units>room)return x.name+' has '+room*25+'% left. Reduce the time move in Bankers first.';
+          }
+          if(a.units>budget[a.from])return teams[a.from]+' has only '+budget[a.from]*25+'% of a month left. Reduce the time move in Bankers first.';
+        }
         if(a.task==='credit'&&!counts(b,p).lending)return 'Assign a lending banker to approve credit work.';
       }
     }
@@ -271,12 +293,18 @@
       return c&&c.status!=='Closed'&&c[q.service]!==b.id;
     }).length;
   }
+  // Quarters of a single banker's month. Legacy and manager moves borrow
+  // from a department pool. Only a named move reserves an individual's time.
+  function timeBudget(state,x,shift){
+    const branch=x.site?1:0,training=x.training?2:0;
+    const teaching=state.heads?.[x.team]?.id===x.id&&state.roster.some(y=>y.training?.coached&&y.training.role===x.team)?1:0;
+    const task=shift?.id===x.id?shift.units:0;
+    const team=Math.max(0,4-branch-training-teaching-task);
+    return {branch,training,teaching,task,team};
+  }
   function availability(state){
     const free={retail:0,service:0,lending:0,operations:0};
-    for(const x of state.roster){
-      const teaching=state.heads?.[x.team]?.id===x.id&&state.roster.some(y=>y.training?.coached&&y.training.role===x.team);
-      free[x.team]+=Math.max(0,4-(x.site?1:0)-(x.training?2:0)-(teaching?1:0));
-    }
+    for(const x of state.roster)free[x.team]+=timeBudget(state,x).team;
     return free;
   }
   function allocation(b,p){
@@ -291,45 +319,132 @@
     digital:['operations','retail'],private:['retail','service'],
     flagship:['retail','service','lending'],hq:['operations','service','retail']
   };
+  function capacityIssue(b,p={},state=project(b,p)){
+    const used=new Map();
+    for(const x of state.roster)if(x.site)used.set(x.site,(used.get(x.site)||0)+1);
+    for(const s of sites(b,p)){
+      const max=Works.bankerCapacity(s),extra=(used.get(s.id)||0)-max;
+      if(extra>0)return Works.offices[s.type].name+' has room for '+max+' bankers. Move '+extra+
+        (extra===1?' banker':' bankers')+' elsewhere first.';
+    }
+    return '';
+  }
+
+  // Only used when opening a pre-limit save. Preserve coverage before duplicate roles.
+  // Returning a banker to the regional team changes neither payroll nor employment.
+  function restoreCapacity(b,p){
+    if(!b.people?.roster?.some(x=>x.site)&&!p?.people?.posts)return 0;
+    const state=p?project(b,p):b.people;
+    // Fast path for ordinary months, including private views and forecasts.
+    const counts=new Map();
+    for(const x of state.roster)if(x.site)counts.set(x.site,(counts.get(x.site)||0)+1);
+    if(!sites(b,p).some(s=>counts.get(s.id)>Works.bankerCapacity(s)))return 0;
+    const overflow=[];
+    for(const s of coverage(b,p||{},state)){
+      if(s.staff.length<=s.capacity)continue;
+      const keep=new Set(s.needed.map(k=>s.staff.find(x=>x.team===k)).filter(Boolean));
+      for(const x of s.staff)if(keep.size<s.capacity)keep.add(x);
+      for(const x of s.staff)if(!keep.has(x))overflow.push(x);
+    }
+    if(p&&overflow.length){
+      const removed=new Set(overflow.map(x=>x.id));
+      p.people={...p.people,posts:[...(p.people?.posts||[]).filter(y=>!removed.has(y.id)),
+        ...overflow.map(x=>({id:x.id,site:''}))]};
+    }else for(const x of overflow)x.site='';
+    return overflow.length;
+  }
+
   function coverage(b,p={},state=project(b,p)){
-    const active=sites(b,p);
+    const active=sites(b,p),posted=new Map();
+    for(const x of state.roster)if(x.site){
+      if(!posted.has(x.site))posted.set(x.site,[]);
+      posted.get(x.site).push(x);
+    }
     const mapped=active.map(s=>{
-      const staff=state.roster.filter(x=>x.site===s.id);
+      const staff=posted.get(s.id)||[];
       const needed=[...(siteTeams[s.type]||['retail'])];
       if(s.fit==='suite'&&!needed.includes('service'))needed.push('service');
       const missing=needed.filter(k=>!staff.some(y=>y.team===k));
-      return {...s,staff,needed,missing};
+      const capacity=Works.bankerCapacity(s);
+      return {...s,staff,needed,missing,capacity,room:Math.max(0,capacity-staff.length)};
     });
-    // A staffed headquarters supports only one short office in the same city.
-    const city=s=>Math.floor(Number(s.district.slice(1))/6);
-    for(const h of mapped.filter(x=>x.type==='hq'&&x.staff.some(y=>y.team==='operations'))){
-      const target=mapped.find(x=>x.type!=='hq'&&city(x)===city(h)&&x.missing.length&&!x.help);
-      if(target){target.help=h.id;h.supporting=target.id}
-    }
+    linkHeadquarters(mapped);
     return mapped;
   }
+  const cityOf=s=>Math.floor(Number(s.district.slice(1))/6);
+  // A staffed headquarters supports only one short office in the same city.
+  function linkHeadquarters(mapped){
+    for(const s of mapped){delete s.help;delete s.supporting}
+    for(const h of mapped.filter(x=>x.type==='hq'&&x.staff.some(y=>y.team==='operations'))){
+      const target=mapped.find(x=>x.type!=='hq'&&cityOf(x)===cityOf(h)&&x.missing.length&&!x.help);
+      if(target){target.help=h.id;h.supporting=target.id}
+    }
+  }
+  // This proposes only posts. No department changes, spending or time orders.
+  // A posted banker keeps their job and uses one quarter of their month.
+  function autoPosts(b,p={},options={}){
+    const {site,manager=false}=options,o=p.people||{},state=project(b,p);
+    const fixed=new Set((o.posts||[]).map(x=>x.id));
+    if(manager)for(const x of o.assign||[])fixed.add(x.id);
+    const pool=Object.fromEntries(roles.map(k=>[k,[]])),free=availability(state);
+    for(const x of state.roster){
+      if(x.site||x.training||fixed.has(x.id)||state.heads[x.team]?.id===x.id||o.shift?.id===x.id)continue;
+      pool[x.team].push(x);
+    }
+    for(const k of roles){
+      const group=pool[k];
+      // Prefer matching specialists, then seniority. Keep the manager's Retail reserve.
+      group.sort((a,b)=>Number(b.skill===k)-Number(a.skill===k)||b.rank-a.rank||b.age-a.age);
+      const left=free[k]-(o.shift?.from===k?o.shift.units:0);
+      group.length=Math.max(0,Math.min(left,group.length-Number(manager&&k==='retail')));
+    }
+    const branches=coverage(b,p,state),posts=[];
+    const selected=site?branches.filter(s=>s.id===site):branches;
+    while(!manager||posts.length<12){
+      let best=null,score=-Infinity;
+      // A branch with one free seat may be able to use several departments.
+      // Reserve scarce matches for sites that have fewer alternatives.
+      const demand={retail:0,service:0,lending:0,operations:0};
+      for(const s of selected)if(s.room)for(const k of s.missing)demand[k]++;
+      const pressure=k=>demand[k]/pool[k].length;
+      for(const s of selected){
+        if(!s.room)continue;
+        const jobs=s.missing.filter(k=>pool[k].length);
+        if(!jobs.length)continue;
+        const gaps=s.missing.length-Number(!!s.help);
+        // If HQ is the only reason this office is covered, free that support
+        // only when another unassisted office in its city can actually use it.
+        if(!gaps&&(site||!branches.some(t=>t.type!=='hq'&&t.missing.length&&!t.help&&
+            cityOf(t)===cityOf(s))))continue;
+        const hq=s.type==='hq'&&jobs.includes('operations');
+        const complete=gaps<=s.room&&gaps<=jobs.length;
+        // Staff HQ first, finish teams within reach, then spread across empty sites.
+        let rank;
+        if(hq)rank=s.room>=s.missing.length?7:6;
+        else if(s.supporting)rank=5;
+        else if(!gaps)rank=0;
+        else if(complete)rank=gaps===1?4:3;
+        else rank=s.staff.length?1:2;
+        if(rank<=score)continue;
+        const role=hq?'operations':jobs.sort((a,b)=>pressure(a)-pressure(b))[0];
+        score=rank;best={s,role};
+      }
+      if(!best)break;
+      const {s,role}=best,x=pool[role].shift();
+      posts.push({id:x.id,site:s.id});
+      s.staff.push(x);s.room--;s.missing.splice(s.missing.indexOf(role),1);
+      if(s.type==='hq'||s.help)linkHeadquarters(branches);
+    }
+    return posts;
+  }
+
   function recommend(g,b,p={},limits={}){
     const o={...p.people};
     const order=()=>({...p,people:o});
     const state=project(b,p);
-    const keep=new Set([...(o.posts||[]),...(o.assign||[])].map(x=>x.id));
     if(limits.sites){
-      const free=state.roster.filter(x=>!x.site&&!x.training&&!keep.has(x.id)&&state.heads[x.team]?.id!==x.id);
-      const proposed=[];
-      for(const site of coverage(b,p,state)){
-        for(const job of site.missing.slice(site.help?1:0)){
-          const room=free.filter(x=>x.team===job);
-          if(!room.length||job==='retail'&&room.length<=1)continue;
-          const x=room.at(-1);proposed.push({id:x.id,site:site.id});
-          free.splice(free.indexOf(x),1);
-          if(proposed.length>=12)break;
-        }
-        if(proposed.length>=12)break;
-      }
-      if(proposed.length){
-        o.posts=[...(o.posts||[]),...proposed];
-        if(validate(g,b,order())){if(p.people?.posts)o.posts=p.people.posts;else delete o.posts}
-      }
+      const proposed=autoPosts(b,p,{manager:true});
+      if(proposed.length)o.posts=[...(o.posts||[]),...proposed];
     }
     const available=availability(project(b,order())),n=counts(b,p);
     const target=Math.max(pitches(g,b,p),Econ.control(b,p).serviceReserve||0);
@@ -541,7 +656,9 @@
       to.morale=clamp((from.morale*move.length+to.morale*to.roster.length)/(move.length+to.roster.length));
       to.lastMorale=null;
     }
-    for(const x of move)if(x.site)x.site=q.siteMap?.[x.site]||(x.site===sold?q.newSite:null)||x.site;
+    // An employee sent with an unstaffed sale may have served another branch.
+    // A matching district ID at the buyer is not a transfer of that post.
+    for(const x of move)if(x.site)x.site=q.siteMap?.[x.site]||(x.site===sold?q.newSite:'')||'';
     to.roster.push(...move);
     for(const job of roles){
       if(!to.heads[job]&&move.some(x=>x.id===from.heads[job]?.id))to.heads[job]=from.heads[job];
@@ -565,19 +682,22 @@
     if (o.promote) lines.push('Promote '+(lookup(o.promote)?.name||'banker')+' to '+titles[lookup(o.promote)?.rank]);
     if(o.care&&care[o.care])lines.push(care[o.care].name+' · $'+(care[o.care].cost*roster.length).toLocaleString('en-US')+' · +'+care[o.care].points+' morale');
     const labels=postNames(g,b,p);
-    if(o.shift)lines.push('Shift '+o.shift.units+' quarter(s) from '+teams[o.shift.from]+' into '+tasks[o.shift.task]?.[0]);
-    if(o.cover)lines.push('Temporary '+tasks[o.cover.task]?.[0]+' help · $'+(vendorRate*o.cover.units).toLocaleString('en-US'));
+    if(o.shift){
+      const source=lookup(o.shift.id)?.name||teams[o.shift.from]+' team';
+      lines.push(source+' → '+tasks[o.shift.task]?.[0]+' · '+o.shift.units*25+'% of one month · this month only');
+    }
+    if(o.cover)lines.push('Temporary '+tasks[o.cover.task]?.[0]+' help · '+o.cover.units*25+'% of one month · $'+(vendorRate*o.cover.units).toLocaleString('en-US'));
     if(o.office)lines.push((labels[o.office.site]||'Office')+' · '+[o.office.maintenance&&o.office.maintenance+' upkeep',o.office.upgrade==='suite'?'business suite · $60,000':o.office.upgrade==='automation'?'automation · $45,000':''].filter(Boolean).join(' · '));
     if(o.lead){
       const {id,type,style,role}=o.lead;
       const action={appoint:'Appoint '+leadership[style]+' · $22,000',deputy:id?'Name successor':'Clear successor',match:'Match offer · $8,000',stepDown:'End head appointment'};
       lines.push(teams[role]+' · '+action[type]+(id?' · '+(lookup(id)?.name||'Banker'):''));
     }
-    for (const x of Array.isArray(o.posts)?o.posts:[]) if (lookup(x?.id))lines.push(lookup(x.id).name+' · '+(labels[x.site]||'Unavailable office'));
+    for (const x of Array.isArray(o.posts)?o.posts:[]) if (lookup(x?.id))lines.push(lookup(x.id).name+' → '+(labels[x.site]||'Unavailable office')+(x.site?' · 25% each month':''));
     for (const x of Array.isArray(o.assign)?o.assign:[]) if (lookup(x?.id)) lines.push(lookup(x.id).name+' to '+teams[x.team]);
     return lines;
   }
   globalThis.People={init,validate,cost,payroll,prepare,finish,transfer,effects,summary,
     teams,roles,titles,fees,salary,canPromote,counts,offices,sites,postNames,project,
-    limit,hireCost,supervision,contracts,pitches,care,careers,outlook,workforce,tasks,leadership,appointment,allowance,match,vendorRate,upgrades,availability,coverage,recommend};
+    limit,hireCost,supervision,contracts,pitches,care,careers,outlook,workforce,tasks,leadership,appointment,allowance,match,vendorRate,upgrades,timeBudget,availability,capacityIssue,restoreCapacity,coverage,autoPosts,recommend};
 })();

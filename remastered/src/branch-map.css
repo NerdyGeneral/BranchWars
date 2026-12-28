@@ -1,0 +1,161 @@
+/* Campaign setup */
+.large-map-choice{display:flex;gap:12px;text-align:left;justify-content:flex-start;padding:12px 14px;background:#f1f8f5;color:#095e50;border:1px solid #b8d6ca}
+.large-map-choice span{flex:1;min-width:0}
+.large-map-choice small{display:block;font-weight:500;margin-top:3px}
+.large-map-choice .i:first-child{width:25px;height:25px}
+.large-map-choice[aria-pressed=true]{background:#dff3e8;box-shadow:inset 0 0 0 1px #418873}
+
+/* Markets */
+.mapgrid{display:grid;grid-template-columns:minmax(0,1fr) clamp(305px,23vw,385px);gap:16px}
+.mapgrid>aside{scroll-margin-top:82px}
+.mapgrid>aside .row.top button{padding-inline:8px;font-size:13px}
+.mapgrid>aside:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.mapdock{display:flex;min-width:0}
+.panel.mapcard,.compact .panel.mapcard{padding:0;display:flex;flex-direction:column;width:100%;overflow:hidden;container-type:inline-size}
+.maphead,.maptools,.maplegend,.mapfoot,.mapactions,.mapzoom,.maplegend>span{display:flex;align-items:center;gap:9px}
+.maphead,.mapfoot{padding:12px 16px;flex:none}
+.maphead{background:#fff}
+.mapname{margin-right:auto;min-width:0}
+.mapname h2{line-height:1.3}
+.mapname .upper{letter-spacing:.08em}
+.maptools select{width:auto;max-width:156px;font-size:13px;min-height:38px}
+.maptools button,.expandmap{min-height:38px}
+.mapzoom{gap:0;border-radius:10px;border:1px solid #c9d8d4;overflow:hidden;background:#f3f8f5}
+.mapzoom .square{border-radius:0;border:none;min-height:36px}
+.mapscale{min-width:54px;font-size:13px;text-align:center;font-weight:700}
+.expandmap{color:var(--green);background:#edf7f3;border-color:#b8d9ce}
+.mapcard:not(.expanded) [data-act="mapclose"],.mapcard.expanded .expandmap{display:none}
+.maplegend{padding:9px 16px;gap:18px;flex:none;font-size:12px;color:#3b555c;border-top:1px solid var(--line);background:#f9fcfa}
+.maplegend>span{gap:5px;white-space:nowrap}
+.maplegend .i{width:16px;height:16px;stroke-width:2.1;color:#006d56}
+.maplegend .queued .i{color:#ac5709}
+.maplegend .rival .i{color:#624499}
+.maplegend .keybuild .i{border:1px solid #76af9f;border-radius:100%;background:white}
+.maphelp{margin-left:auto;color:var(--soft)}
+.mapfoot{justify-content:space-between;gap:12px}
+.mapbrief{min-width:0}
+.mapbrief h3{font-size:15px;line-height:1.35}
+.mapbrief h3 span{font-weight:500;color:#455d67}
+.mapbrief small{display:block;margin-top:2px}
+.mapactions button{white-space:nowrap}
+.mapactions .mapreport,.mapactions .mapfocus{padding-inline:11px}
+.mapactions .primary{padding-inline:13px}
+.mapactions .primary .i{width:17px}
+
+/* Pan the whole region as one surface. The artwork scales freely, while the
+   buttons change level of detail to remain legible at each map scale. */
+.mapframe{position:relative;flex:1 0 auto;isolation:isolate;overflow:clip;touch-action:none;user-select:none;-webkit-user-select:none;height:clamp(435px,59svh,795px);background:#d5ead8;outline:1px solid #a9c9b3;border-block:1px solid #b2d4bf}
+.mapframe.pannable{cursor:grab}
+.mapframe.dragging,.mapframe.dragging *{cursor:grabbing}
+.mapframe:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
+.mapart{position:absolute;left:0;top:0;background:#c7e7c3;transform-origin:0 0;--label:30px;--dot:32px}
+.map-landscape{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.mapart button{box-shadow:0 2px 6px #14392c43;outline-offset:2px}
+.mapcard button:focus-visible,.mapcard select:focus-visible{outline:3px solid #df8b17;outline-offset:1px;z-index:4}
+.mapzoom button:focus-visible{outline-offset:-3px}
+.mapart .citysign{position:absolute;transform:translate(-50%,-50%);min-height:0;color:#fff;background:#143e49f5;border:1px solid #fff9;padding:5px 15px;font-size:clamp(12px,calc(var(--pitch) * .074),20px);line-height:1.1;white-space:nowrap;letter-spacing:.01em;border-radius:7px;z-index:1}
+.mapart .citysign:hover{background:#225a65}
+.mapplot{position:absolute;width:0;height:0}
+.mapplot.selected,.mapplot:focus-within{z-index:2}
+.mapplot .pin{position:absolute;transform:translate(-50%,-50%);width:max-content;gap:6px;min-height:var(--label);border:1px solid #b7cec1;padding:4px 9px;border-radius:9px;background:#fffffffa;font-size:clamp(12px,calc(var(--pitch)*.061),21px);line-height:1.2;white-space:nowrap}
+.mapplot .pin:hover{background:#edf9f3;border-color:#408c78}
+.mapplot .pin.active{border-color:#143c45;background:#ffefc1;box-shadow:0 0 0 2px #edb750,0 3px 6px #14392c4d}
+.pin .i{width:1em;height:1em;color:#08634f;stroke-width:2.4}
+.pinshare{color:#056553;font-size:.94em}
+.pinshort,.pincode,.pin-count{display:none}
+.maplots{position:absolute;bottom:calc(var(--label) * .5 + 5px);display:flex;align-items:center;justify-content:center;gap:4px;width:max-content;transform:translateX(-50%)}
+.mapart .mapsite{position:relative;padding:0;height:var(--dot);width:var(--dot);min-height:0;border:2px solid white;border-radius:50%;color:white;background:#00705c;box-shadow:0 2px 4px #123d4161}
+.mapsite .i{width:64%;height:64%;stroke-width:2}
+.mapart .mapsite.rival{background:#66489a}
+.mapart .mapsite.queued{color:#653808;background:#ffcf6d}
+.mapart .mapsite.vacant,.mapart .mapsite.later{background:#fffffff2;color:#096950;border:2px dashed #468774}
+.mapart .mapsite.later{border-color:#777;color:#555}
+.mapart .mapsite:hover,.mapart .mapsite:focus-visible{box-shadow:0 0 0 3px var(--gold),0 2px 6px #183c3b55;z-index:2}
+.mapsite b{position:absolute;right:-4px;top:-6px;padding:1px 3px;border-radius:6px;background:#432b70;color:white;font-size:10px}
+.mapsite.group b{background:#075340}
+.pinfull small{font-size:.82em;line-height:1.15;display:block;margin-top:2px;color:#48616a;font-weight:550}
+.mapart.regional[data-detail=close]{--label:clamp(44px,calc(var(--pitch)*.17),60px)}
+.mapart[data-detail=close]{--label:clamp(33px,calc(var(--pitch) * .135),46px);--dot:clamp(36px,calc(var(--pitch)*.17),54px)}
+.mapart[data-detail=standard]{--label:27px;--dot:28px}
+.mapart[data-detail=standard] .pinfull,.mapart[data-detail=compact] .pinfull{display:none}
+.mapart[data-detail=standard] .pinshort,.mapart[data-detail=compact] .pinshort{display:inline}
+.mapart[data-detail=compact]{--label:23px;--dot:23px}
+.mapart[data-detail=compact] .pin{font-size:11px;gap:3px;padding:3px 5px}
+.mapart[data-detail=compact] .pinshare{display:none}
+.mapart[data-detail=compact] .maplots{gap:2px}
+.mapart[data-detail=compact] .maplots:has(:nth-child(4)){--dot:min(23px,calc(var(--pitch)*.20))}
+.mapart[data-detail=compact] .citysign{font-size:11px;padding:3px 9px}
+.mapart[data-detail=overview] .maplots,.mapart[data-detail=overview] .pinfull,.mapart[data-detail=overview] .pinshare,.mapart[data-detail=overview] .pin>.i{display:none}
+.mapart[data-detail=overview] .pincode,.mapart[data-detail=overview] .pin-count{display:inline-flex;gap:1px;align-items:center}
+.mapart[data-detail=overview] .pin-count{color:#06604d}
+.mapart[data-detail=overview] .pin{font-size:10px;min-height:21px;padding:3px;gap:3px;border-radius:6px}
+.mapart[data-detail=overview] .citysign{font-size:10px;padding:3px 7px;transform:translate(-50%,calc(-50% + max(0px,11px - var(--pitch)*.1)))}
+
+/* Expanding moves the same live card into a native modal. */
+html:has(#map-window[open]){overflow:hidden}
+#map-window{width:100%;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;border-radius:0;overflow:hidden}
+.mapcard.expanded{height:100%;border:0;border-radius:0}
+.expanded .mapframe{flex:1 1 0;min-height:0}
+.expanded .maphead{background:var(--dark);color:white;padding:12px 20px}
+.expanded .mapname .upper{color:var(--gold)}
+.expanded .maptools,.expanded [data-act="mapclose"]{color:var(--ink)}
+.expanded [data-act="mapclose"]{border-radius:50%}
+@media(max-width:1140px){
+ .mapgrid{grid-template-columns:minmax(0,1fr);gap:12px}
+ .mapgrid>aside{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+}
+@media(max-width:680px){
+ .mapgrid>aside{grid-template-columns:1fr}
+ .mapframe{height:clamp(330px,51svh,505px)}
+ .large-map-choice{padding:10px;gap:8px}
+}
+@container (max-width:775px){
+ .maphead,.mapfoot,.expanded .maphead{padding:10px 12px;gap:7px}
+ .maplegend{gap:13px;padding:9px 12px}
+ .maplegend{flex-wrap:wrap;row-gap:4px}
+ .maplegend .maphelp{width:100%;justify-content:center;font-size:11px}
+ .mapactions{gap:5px}
+ .mapactions button{font-size:13px;padding-inline:8px}
+ .maptools{gap:6px}
+ .mapname h2{font-size:21px}
+ .mapname .upper{font-size:9px;letter-spacing:.04em}
+}
+@container (max-width:660px){
+ .maphead,.mapfoot{flex-wrap:wrap}
+ .maptools{order:3;width:100%;justify-content:flex-end}
+ .maptools select{margin-right:auto;flex:1;max-width:160px;padding-inline:7px}
+ .mapactions{width:100%}
+ .mapactions button{flex:auto;min-height:40px}
+ .maplegend{font-size:11px;justify-content:space-between;gap:5px}
+ .maplegend>span{gap:4px}
+ .maphead .square,.maphead .expandmap{min-height:38px}
+ .mapname .upper{font-size:10px}
+ .mapbrief h3{font-size:15px}
+}
+@container (max-width:410px){
+ .maplegend .keybuild{display:none}
+ .maphead,.expanded .maphead,.mapfoot{padding:9px 10px}
+ .maptools select{max-width:132px;font-size:12px}
+ .mapactions button{font-size:12px;padding-inline:6px}
+ .mapactions .primary .i{display:none}
+ .expandmap{padding:7px 9px;font-size:13px}
+ .maptools .mapscale{min-width:46px}
+ .maptools .square{width:33px}
+ .maptools button[data-act="mapzoom:fit"]{padding-inline:9px}
+ .mapname .upper{font-size:9px}
+ .mapbrief small{font-size:11px}
+}
+@container (max-width:338px){
+ .mapactions button{font-size:11px;padding-inline:5px}
+ .maphead .expandmap{font-size:12px}
+ .mapname h2{font-size:19px}
+ .maptools select{width:95px;min-width:0}
+ .maplegend{padding:8px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .expanded .maplegend,.expanded .mapbrief small,.expanded .mapname .upper{display:none}
+ .expanded .maphead,.expanded .mapfoot{flex-wrap:nowrap;padding:5px 10px}
+ .expanded .mapname h2{font-size:17px;white-space:nowrap}
+ .expanded .maptools,.expanded .mapactions{width:auto;order:0}
+ .expanded .mapbrief h3{font-size:13px}
+}

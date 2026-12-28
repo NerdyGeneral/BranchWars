@@ -1,8 +1,8 @@
-# Branch Wars Remastered · Core IIII 4.2
+# Branch Wars Remastered · Core IIII 4.3
 
 ## A first month with your own decisions
 
-1. Start a community bank. Choose **Bankers** above the map. Select **Operations & Risk** in **Hire into**, then **Hire regular banker**. Check the change to payroll and the one-time cost. Use **Undo last hire** to compare.
+1. Start a community bank. Choose **Bankers** above the map, then **Hire**. Select **Operations & Risk** in **Hire into**, then **Hire regular banker**. Check the change to payroll and the one-time cost. Use **Undo last hire** to compare.
 2. Choose **Banking → Rates**. Move the deposit rate from 2% to 2.50%. At the new base rate, a $10,000 deposit costs $250 per year, up $50. Check how the monthly funding bill changes across the whole bank. Move the loan rate to see how the base charge and demand respond. Existing balances keep their coupons. A company offer already in your plan keeps its own quoted rate.
 3. Choose **Credit cards & wealth**. Compare the support cost, fees and risk of running your own cards with earning fees on partner cards. Try the partner program. Outstanding balances stay on your books and run down through repayments and losses.
 4. Open **Compliance**. Compare the current score with the projection. Review open files if you want to lower the score. When risk is already low you can save the expense. Select the same action again to remove it.
@@ -14,11 +14,11 @@ The first Core IIII build exposed headcount, balances and a risk number while dr
 
 | Where to go | What you can decide | What changes |
 | --- | --- | --- |
-| Operations → Bankers | Hire a generalist, move one banker, release staff or support the team | Payroll, morale, business coverage, household appeal, credit capacity or compliance |
+| Operations → Bankers | Hire or release staff, assign a department or branch, move time or support the team | Payroll, morale, business coverage, household appeal, credit capacity or compliance |
 | Operations → Careers & training | Select a person, assign an office or department, train, recruit or promote | Experience, pay, local reach and specialist benefits. Training reduces capacity for two months |
 | Operations → Delegation | Authorize managers and set per-loan, monthly and reserve limits | Managers operate within the approved budgets. Direct commitments still require cash, capital and staff |
 | Operations → Projects & offices | Prioritize or pause projects, advertise, audit, train, expand, renovate, convert or close an office | Capacity determines completion. Expansion improves local reach and adds two service slots when staffed |
-| Markets | Queue any of seven office types. Pursue a local opportunity | The office changes overhead and local bids. Customer awards can bring deposits, fee income or loyalty |
+| Markets | Choose a green bank to assign staff. Queue any of seven office types or pursue a local opportunity | The office changes overhead and local bids. Customer awards can bring deposits, fee income or loyalty |
 | Banking → Rates | Drag deposit, loan, growth or reserve sliders. Use the arrow keys or the minus and plus buttons | Rates move in 0.05 percentage point steps. A higher growth target makes room for more loans. A higher reserve keeps cash available |
 | Banking → Products | Choose household and business programs, license or build offers, target a district or audience, set premiums and renewals | Demand, funding cost, fee income and six-month CD maturities. In-house development requires Digital research |
 | Banking → Loan mix | Select a preset or adjust the five loan shares. Enable collections | The shares apply to new routine loans. Direct issuance reserves 8% for credit cards under open product rules. Classic rules scale this share up to 8%. Separate company draws retain their own terms |
@@ -42,7 +42,43 @@ A file review costs $12,000 and needs one operations banker. Monitoring costs $3
 
 Start the default community campaign. In Northside, queue a commercial hub and a satellite. The existing branch occupies one of three locations. Open **Operations → Projects & offices**, move the satellite first and pause the hub. Review costs before ending the month. Both projects are paid at settlement. The satellite opens, and the paused hub keeps its reservation. Resume it next month. With enough capacity, the hub opens after three working months.
 
-Open **Careers & training** to assign a banker to a specific office. In **Bankers**, compare the projected morale with a retention bonus, a team day or neither. A team day costs $300 per person for four points and reduces staff project time by 10% for the month. A bonus costs $900 per person for six points. Morale is limited to 0–100. Coverage gaps, releases, career progress, district conditions, board answers and retention defenses also affect it.
+Select **Assign bankers** on the map, then choose the satellite by its office number. The panel lists current staff and missing roles. Choose **Assign** next to a regional banker. To transfer someone from a different office, choose **Move here**. To end branch duty, choose **Remove**. Each banker can be posted at one branch.
+
+## Branch capacity and auto-assign
+
+**Auto-assign** on the map or in **Bankers** previews the whole network. To work on a single office, select its green marker and choose **Auto-assign here**. The preview lists the new matches first. Search by location, banker or department. Filter by **New matches** or **Missing roles** to narrow the list. Select **Assign** to apply the proposed matches, or close the preview to leave your plan unchanged.
+
+| Branch type | Level 1 limit | Level 2 limit | Suggested departments |
+| --- | ---: | ---: | --- |
+| Satellite | 2 | 4 | Retail |
+| Digital studio | 3 | 5 | Operations & Risk, Retail |
+| Wealth center | 3 | 5 | Retail, Business |
+| Full-service branch | 4 | 6 | Retail, Lending |
+| Commercial hub | 4 | 6 | Business, Lending |
+| Flagship | 5 | 7 | Retail, Business, Lending |
+| Regional HQ | 6 | 8 | Operations & Risk, Business, Retail |
+
+Each numbered office has its own limit. A green **2/4** marker means two bankers work there and two more can be assigned. A full-service branch with Retail and Lending already has its suggested team. Auto-assign leaves extra places free. A Business suite adds a Business role if needed. A regional HQ with Operations can support one missing role elsewhere in its city.
+
+Auto-assign uses regional bankers in their current departments. It protects existing posts, specific regional choices, training, department heads and bankers with a named time move. It leaves enough time for shared work. It never hires, moves someone from another branch or buys temporary help. Each posting uses 25% of a banker’s month. Check the preview for any change in application reviews.
+
+Use **Undo auto-assign** to remove the most recent batch from your plan. Any branch changes you made by hand afterward stay in place. Local saves remember this undo option until the month ends.
+
+Use **Manage office → Expand to level 2** to add two places. You can fill them in the same plan. Move staff out before converting to a smaller office or cancelling an expansion that you’ve filled. The first three bankers at a site provide the standard local reach bonus. The banker limit is separate from company service slots and project capacity.
+
+When you open an older save with an overfilled office, the game keeps bankers covering distinct suggested roles first. Extra bankers return to the regional team with their jobs and pay intact.
+
+## Plan a banker’s month
+
+| Action | How long it lasts | Example |
+| --- | --- | --- |
+| Change department in **Bankers** | Until you change it again | Move one banker from Business to Retail. |
+| Assign a branch on the map or in **Bankers** | 25% each month until reassigned or removed | A banker at Northside has 75% left for ordinary work. |
+| Select a banker’s percentage and choose a task | This month only | Move 50% to onboarding. The banker keeps 25% for Retail and 25% for Northside. |
+
+The colored bar previews the split. Check the results with and without the move before applying it. In the example above, the banker returns to 75% Retail next month. Training reserves 50% and mentoring reserves 25%. The bank can make one time move per month. Replace it or select **Undo move** until you submit the plan. A shared department move uses a team’s available time. **Hire temporary help** buys outside time for a fee.
+
+In **Bankers**, compare the projected morale with a retention bonus, a team day or neither. A team day costs $300 per person for four points and reduces staff project time by 10% for the month. A bonus costs $900 per person for six points. Morale is limited to 0–100. Coverage gaps, releases, career progress, district conditions, board answers and retention defenses also affect it.
 
 ## Edition differences
 
