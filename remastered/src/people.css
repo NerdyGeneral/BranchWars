@@ -1,0 +1,54 @@
+.bw-hiring{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+.bw-hiring>label{min-width:min(100%,170px);flex:1}
+.bw-hiring>button{min-height:38px}
+.bw-pay{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:12px;padding:14px;border-radius:11px;background:var(--mist)}
+.bw-pay strong{display:block;font-size:18px}
+.bw-team{align-items:stretch}
+.bw-team .bw-pay{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.bw-terms{display:flex;flex-wrap:wrap;gap:5px 12px;font-size:12px;margin:10px 0 14px}
+.bw-terms span{background:var(--mist);border-radius:7px;padding:5px 9px}
+.bw-score{border-radius:12px;background:#e7f3ef;padding:13px 16px;display:grid;align-items:center;gap:18px;grid-template-columns:auto minmax(0,1fr) auto;margin:10px 0}
+.bw-score b{display:block;font:600 28px Georgia,serif;color:var(--green)}
+.bw-score b small{font:normal 12px 'Segoe UI',sans-serif}
+.bw-score .bar{margin-bottom:6px;height:9px;background:#c8e2d8}
+.bw-score>span:last-child{text-align:right}
+.bw-morale .small{margin-top:7px}
+.bw-compare article button{margin-top:12px;white-space:normal}
+.bw-compare article p{line-height:1.7}
+.bw-careers > section,.bw-careers label,.bw-careers select{min-width:0;max-width:100%}
+.bw-roster button{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:1140px){
+  .bw-team .bw-pay{grid-template-columns:repeat(auto-fit,minmax(min(100%,105px),1fr))}
+  .bw-team .bw-pay strong{font-size:15px}
+  .bw-score{gap:9px;padding:10px}
+}
+@media(max-width:890px){.g2.bw-team{grid-template-columns:1fr}}
+.bw-departments,.bw-careers{display:grid;gap:12px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.bw-departments article{display:flex;flex-direction:column;min-width:0;padding:14px;border:1px solid var(--line);border-radius:11px}
+.bw-departments article p{flex:1}
+.bw-departments article strong{margin:4px 0 10px}
+.bw-departments select{font-size:13px}
+.bw-departments select:disabled{background:#f5f7f7;color:var(--soft)}
+.bw-careers{grid-template-columns:minmax(220px,1fr) minmax(0,2fr)}
+.bw-roster{display:grid;gap:6px;max-height:428px;overflow:auto;padding:3px}
+.bw-roster button{align-items:start;flex-direction:column;text-align:left;gap:1px}
+.bw-roster button[aria-pressed=true]{background:#e5f2ed;border-color:var(--green);color:var(--green)}
+.bw-roster button small{font-weight:400}
+@media(max-width:1100px){.bw-departments{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){
+  .bw-careers{grid-template-columns:1fr}
+  .bw-roster{max-height:184px}
+  .bw-departments{gap:7px}
+  .bw-departments article{padding:10px}
+  .bw-departments article>.between{gap:3px}
+  .bw-departments select{padding-inline:6px}
+}
+@media(max-width:415px){.bw-departments{grid-template-columns:1fr}}
+.bw-staffing,.bw-heads,.bw-staffing details,.bw-staffing label,.bw-staffing select{min-width:0;max-width:100%}
+.bw-staffing details>summary,.bw-heads summary{cursor:pointer;color:var(--green);font-weight:600}
+.bw-staffing .bw-hiring label{min-width:min(220px,100%)}
+.bw-staffing .bw-terms{margin-top:12px}
+.bw-staffing h4{margin:16px 0 4px}
+.bw-staffing p,.bw-heads p{overflow-wrap:anywhere}
+.bw-heads button,.bw-staffing button{white-space:normal;overflow-wrap:anywhere}
+.bw-heads .bw-departments small{margin:0 0 8px}

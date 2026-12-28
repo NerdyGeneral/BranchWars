@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Branch Wars · Core III comparison</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#153547;background:#f3f6f3;font:16px/1.54 "Segoe UI",sans-serif;overflow-wrap:anywhere}main,header div,nav{max-width:1140px;margin:auto;padding:0 22px}header{background:#112f3d;color:white;padding:24px 0}header div{display:flex;gap:12px;align-items:center;flex-wrap:wrap}header b{font:bold 26px Georgia}header span{font-size:13px;letter-spacing:1.5px;color:#ffcf75;text-transform:uppercase}header a{background:#ffcf75;color:#112f3d;padding:9px 20px;border-radius:8px;margin-left:auto;text-decoration:none;font-weight:650}nav{padding-block:14px;display:flex;gap:16px;flex-wrap:wrap;font-size:14px}a{color:#086858;font-weight:600;text-underline-offset:3px}article{padding:28px 34px;background:white;margin-bottom:28px;border:1px solid #d7e5de;border-radius:16px;scroll-margin-top:12px}
+h1,h2{font-family:Georgia,serif;line-height:1.2}h1{font-size:32px;margin:4px 0 16px}h2{font-size:23px;margin:32px 0 12px}p{max-width:92ch;margin:12px 0}li{margin-bottom:7px}table{width:100%;border-collapse:collapse;font-size:15px}td,th{vertical-align:top;text-align:left;padding:12px;border-bottom:1px solid #d5e6e0}th{background:#eaf3ef;color:#07574b;font-size:13px}td:first-child{font-weight:600}tr.feature td:nth-child(1){width:23%}tr.feature td:nth-child(2){width:25%;color:#086858;font-weight:600}tr:hover{background:#f6faf8}em{display:inline-block;padding:2px 8px;font-size:12px;font-style:normal;margin-right:7px;border-radius:9px;font-weight:700;background:#e3eafa}.Restored{background:#e0f4e9;color:#006552}.Adapted{background:#fff0d4;color:#965800}aside{display:flex;align-items:center;gap:14px;background:#edf5f2;padding:16px;border-radius:12px;flex-wrap:wrap;margin-top:20px}input{min-width:0;flex:1 1 260px;width:100%;border:1px solid #9ab9b2;border-radius:7px;font:inherit;padding:9px}button{background:#086858;border:none;border-radius:7px;color:white;padding:10px 18px;font:inherit;cursor:pointer}small{font-weight:600}footer{text-align:center;padding:12px 0 40px}
+[hidden]{display:none!important}
+@media(max-width:750px){main,header div,nav{padding-inline:10px}article{padding:18px 14px}h1{font-size:25px}header a{margin:0}table,tr,td,tbody{display:block;width:100%!important}tr{padding-block:8px;border-bottom:1px solid #c6dbd6}td{padding:5px;border:none}td:before{display:block;content:attr(data-title);font-size:12px;color:#4b6976;font-weight:600}tr:has(th){display:none}nav{gap:8px 14px}}
+@media print{nav,header,aside,footer{display:none}article{border:none;padding:0;break-before:page}article:first-child{break-before:auto}tr{break-inside:avoid}body{font-size:12px;background:white}td{font-size:12px}}
+</style><body id="top"><header><div><b>Branch Wars</b><span>Remastered · Core IIII 4.2</span><a href="../BranchWars-Core-IIII.html">Open game →</a></div></header><nav><a href="#core-iii-audit">38 screens</a><a href="#staff-check">Bankers & morale</a><a href="#city-check">City & research</a><a href="#products-check">Products</a><a href="#controls">Controls</a><a href="#economy">Economy</a><a href="#industry">Industry</a><a href="#verification">Tests</a></nav><main><article id="core-iii-audit">
+<h1>Branch Wars Remastered · Core III to Core IIII 4.2</h1>
+<p>This is a player’s index to the 38 destinations in the supplied <strong>BranchWars-Core-III.html</strong> menu at lines 20471–20478. I traced the controls into the monthly rules, then compared them with the 4.2 screens and results. Line numbers refer to that original file. This covers its playable Remastered interface, including setup, Review and saves. Earlier engine experiments in the file and the separate GitHub edition are outside this comparison.</p>
+<p><strong>Reading the tables</strong> · Restored means a decision or report missing in whole or in part from 4.1 is available again. Retained means the workflow was already present. Adapted means that the rule or underlying model differs materially. The detailed comparisons explain prices, thresholds, restrictions and ways to check the results. <a href="#verification">Release checks</a> distinguishes automated tests from manual comparisons.</p>
+<aside><label for="lookup"><b>Find a screen</b></label><input id="lookup" type="search" placeholder="Try morale, construction, credit cards"><small aria-live="polite" id="count">38 of 38</small><button id="reset">Clear</button></aside><h2>City · 7 screens</h2>
+<table>
+<tr><th>Core III screen</th><th>Core IIII location</th><th>What you can do</th></tr>
+<tr class="feature"><td>01 · City map · 19887, 21092</td><td>Markets</td><td><em class="Retained">Retained</em>Switch cities, select a district, compare shares and set the monthly focus. Pins now count open and queued offices.</td></tr>
+<tr class="feature"><td>02 · Districts · 20752</td><td>Markets → District economy</td><td><em class="Restored">Restored</em>Inspect unserved demand, balances, jobs, household segments, competitors, local events and access to employers.</td></tr>
+<tr class="feature"><td>03 · Build · 20769</td><td>Markets → Build office</td><td><em class="Restored">Restored</em>Pick any of seven types. Compare cost, capacity, upkeep, delivery time and cash left. Multiple sites may be ordered without changing your focus.</td></tr>
+<tr class="feature"><td>04 · My offices · 20780</td><td>Operations → Projects &amp; offices</td><td><em class="Restored">Restored</em>Inspect a numbered office, see assigned bankers, fees, age and condition, expand, renovate, convert or close it. A single change to an existing office can accompany new construction.</td></tr>
+<tr class="feature"><td>05 · Opportunities · 20514</td><td>Markets → Customer opportunities</td><td><em class="Restored">Restored</em>Make one pursuit per month from three invitations. Compare the reward and team requirements. Six original categories and two newer ones rotate.</td></tr>
+<tr class="feature"><td>06 · Businesses · 20761</td><td>Companies or a named employer on the map</td><td><em class="Adapted">Adapted</em>Inspect two employers per district, payroll, deposits, credit, jobs, project needs, suppliers and rival contracts. A firm can use several banks.</td></tr>
+<tr class="feature"><td>07 · Services · 20919</td><td>Companies → Employer service plan</td><td><em class="Restored">Restored</em>After securing deposits, select an extra service and watch coverage, satisfaction, employee reach, fees and the two-month warning. Ordinary contracts remain separate.</td></tr>
+</table>
+<p><a href="#city-check">Detailed markets and research comparison</a> · <a href="#products-check">Employer services and fee calculations</a></p>
+<h2>Operations · 6 screens</h2>
+<table>
+<tr><th>Core III screen</th><th>Core IIII location</th><th>What you can do</th></tr>
+<tr class="feature"><td>08 · Workforce · 21105</td><td>Operations → Bankers</td><td><em class="Restored">Restored</em>Allocate regular bankers across four teams, see coverage, work capacity and the morale forecast. Inspect causes and choose a team day or bonus.</td></tr>
+<tr class="feature"><td>09 · Hiring · 20556, 21036</td><td>Bankers → hiring comparison</td><td><em class="Restored">Restored</em>Compare departments, payroll, deposits, profit and payback. Hire up to six in a month. Staff begin working immediately.</td></tr>
+<tr class="feature"><td>10 · Development · 20793</td><td>Careers &amp; training</td><td><em class="Restored">Restored</em>Recruit a specialist or train a generalist for two months. Compare specialist benefits and the temporary loss of output.</td></tr>
+<tr class="feature"><td>11 · Careers · 20928</td><td>Careers &amp; training</td><td><em class="Restored">Restored</em>Browse named staff, review tenure and rank, promote, reassign by department and place staff at individual offices. Regional assignments remain available.</td></tr>
+<tr class="feature"><td>12 · Projects · 20538</td><td>Projects &amp; offices → Construction queue</td><td><em class="Restored">Restored</em>Prioritize, pause, resume and cancel funded projects. Offices, advertising and remediation use monthly capacity. See the project rules below.</td></tr>
+<tr class="feature"><td>13 · Risk &amp; capital · 20563</td><td>Compliance and Banking → Financials</td><td><em class="Adapted">Adapted</em>Review five capital bands, risk, attention, exam results, losses, borrowing and distress. Manage controls, queue remediation, request rescue capital and inspect the runway.</td></tr>
+</table>
+<p><a href="#staff-check">Detailed staff comparison</a> · <a href="#controls">Controls, costs and examples</a></p>
+<h2>Banking · 9 screens</h2>
+<table>
+<tr><th>Core III screen</th><th>Core IIII location</th><th>What you can do</th></tr>
+<tr class="feature"><td>14 · Identity · 20804</td><td>Strategy → Bank identity</td><td><em class="Retained">Retained</em>Choose Community, Commercial, Premium or Digital. A change affects costs and relationships.</td></tr>
+<tr class="feature"><td>15 · Loyalty · 20811</td><td>Bank identity → Customer loyalty</td><td><em class="Restored">Restored</em>Choose one of five presets or use the retention slider. Check district loyalty, likely departures, turnover and deposit flow.</td></tr>
+<tr class="feature"><td>16 · Policies · 21111</td><td>Banking → Rates</td><td><em class="Restored">Restored</em>Use deposit, lending and liquidity presets or move the rate, growth and reserve sliders. Treasury orders remain available.</td></tr>
+<tr class="feature"><td>17 · Products · 21048, 21111</td><td>Banking → Products</td><td><em class="Restored">Restored</em>Compare the three retail and three business programs, target customers, identity fit, expenses, fees and expected profit.</td></tr>
+<tr class="feature"><td>18 · Offers · 20873</td><td>Products → Product catalog</td><td><em class="Restored">Restored</em>License, build or retire seven offerings. Check development time, staffing, research requirements and support expense.</td></tr>
+<tr class="feature"><td>19 · Pricing · 20886</td><td>Products → Deposit offer</td><td><em class="Restored">Restored</em>Set the audience, geography and rate premium. Review six-month CDs by maturity and coupon, then renew or release.</td></tr>
+<tr class="feature"><td>20 · Loans · 20898</td><td>Banking → Loan mix</td><td><em class="Restored">Restored</em>Set five shares by preset, sliders or ten-point adjustments. Check card allocation, property and consumer concentration, collections and research locks.</td></tr>
+<tr class="feature"><td>21 · Cards &amp; wealth · 20908</td><td>Banking → Credit cards &amp; wealth</td><td><em class="Restored">Restored</em>Compare partner and direct issuance, runoff, advice and funds. Client assets stay separate from deposits. Inspect fee attribution across wealth centers.</td></tr>
+<tr class="feature"><td>22 · Portfolio · 20615</td><td>Banking → Loan portfolio</td><td><em class="Restored">Restored</em>Inspect funding, yield, concentration, runoff, collections, principal, delinquency, product balances, company facilities and individual workouts.</td></tr>
+</table>
+<p><a href="#products-check">Detailed product comparison</a> · <a href="#economy">Company and household simulation</a></p>
+<h2>Research · 5 screens</h2>
+<table>
+<tr><th>Core III screen</th><th>Core IIII location</th><th>What you can do</th></tr>
+<tr class="feature"><td>23 · Research tree · 20572</td><td>Strategy → Research</td><td><em class="Restored">Restored</em>Inspect 24 tiers on six paths, set a partial or exact budget, see outstanding cost and unlocks. Unspent progress carries forward.</td></tr>
+<tr class="feature"><td>24 · Specialize · 20833</td><td>Selected research path → Specialization</td><td><em class="Restored">Restored</em>Choose between two routes before completing tier 2. Tier 3 activates another benefit.</td></tr>
+<tr class="feature"><td>25 · Operating models · 20596</td><td>Selected path → Operating model</td><td><em class="Restored">Restored</em>Compare three models per path. The selection locks on completing tier 1.</td></tr>
+<tr class="feature"><td>26 · Combinations · 20603</td><td>Research combinations</td><td><em class="Restored">Restored</em>See the prerequisites and effects of Digital Treasury, Branch Integration, Straight-Through Processing, Structured Credit and Stable Funding Base.</td></tr>
+<tr class="feature"><td>27 · Active benefits · 20609</td><td>Research tree → Active benefits across all paths</td><td><em class="Restored">Restored</em>Expand the list to distinguish earned tier, model, specialization and combination benefits from uncommitted plans.</td></tr>
+</table>
+<p><a href="#city-check">Detailed research comparison</a></p>
+<h2>Competition · 4 screens</h2>
+<table>
+<tr><th>Core III screen</th><th>Core IIII location</th><th>What you can do</th></tr>
+<tr class="feature"><td>28 · Standings · 19900</td><td>Standings</td><td><em class="Restored">Restored</em>Compare any active rival across seven components worth 1,000 points. Track district shares, earnings, offices and selected victory conditions.</td></tr>
+<tr class="feature"><td>29 · Rival intelligence · 20621</td><td>Standings → Rival intelligence and Competitive action</td><td><em class="Restored">Restored</em>Inspect the last settled focus, identity, staffing, households, deposits, loans and profit. Select a rival and a raid or defense when enabled. Upcoming private orders stay hidden.</td></tr>
+<tr class="feature"><td>30 · Objectives · 20628</td><td>Setup → Victory and Standings</td><td><em class="Restored">Restored</em>Track six dated milestones and a personal objective. Choose one of eight original themes. The default is Market Dominance. The objective follows your current bank and does not change victory.</td></tr>
+<tr class="feature"><td>31 · Game rules · 20941</td><td>Setup → Victory, Simulation and Ownership</td><td><em class="Restored">Restored</em>Select Classic, Financial powerhouse, Domination, Survival, Sandbox or custom goals. Set duration, economic cycle, raids and buyout victory before starting.</td></tr>
+</table>
+<h2>Executive desk · 7 screens</h2>
+<table>
+<tr><th>Core III screen</th><th>Core IIII location</th><th>What you can do</th></tr>
+<tr class="feature"><td>32 · Trends · 19828, 19892, 20635</td><td>Journal → Compare trends</td><td><em class="Restored">Restored</em>Compare lines or bars across 6, 9, 12 or 24 months, by bank or district. Customers count household relationships and companies using at least one base service. Rival cash, capital, morale and risk stay private.</td></tr>
+<tr class="feature"><td>33 · Economy · 20821</td><td>Strategy → Economy</td><td><em class="Restored">Restored</em>Inspect ten months of projected rates and economic conditions, district events and their effects. Preview or shuffle eligible cycles before starting.</td></tr>
+<tr class="feature"><td>34 · Capital runway · 21010</td><td>Banking → Financials</td><td><em class="Restored">Restored</em>Compare three months of profit, loans, capital and stress under higher credit losses. Slow growth with one action.</td></tr>
+<tr class="feature"><td>35 · Income statement · 20638</td><td>Banking → Financials and Journal</td><td><em class="Restored">Restored</em>Compare posted interest, fees, funding, payroll, operations, projects, credit losses and major changes from the prior month.</td></tr>
+<tr class="feature"><td>36 · Balance sheet · 20649</td><td>Financials and Journal</td><td><em class="Retained">Retained</em>Compare assets with liabilities plus equity, inspect cash, securities and borrowing, and review historical changes.</td></tr>
+<tr class="feature"><td>37 · Forecast · 20659</td><td>Financials and Review</td><td><em class="Restored">Restored</em>Compare the draft against standing instructions, loan limits, headroom, service warnings and the effect of a major withdrawal. The forecast cannot predict competitor decisions.</td></tr>
+<tr class="feature"><td>38 · Results · 20667</td><td>Journal → Monthly report</td><td><em class="Restored">Restored</em>Pick a completed month, read the changes, inspect closing figures and follow named businesses to their files.</td></tr>
+</table>
+<h2>Construction and operations</h2>
+<p>Core III lines 1152–1156, 1648, 19918–19927, 19988–19999 and 20060–20085 define the main project and site rules. The standard 4.2 project catalog follows those durations and loads. Costs use the current economy before research and other adjustments.</p>
+<table>
+<tr><th>Office</th><th>Months</th><th>Capacity</th><th>Build</th><th>Monthly</th><th>Main advantage</th></tr>
+<tr><td>Satellite</td><td>1</td><td>0.5</td><td>$65,000</td><td>$2,300</td><td>Cheap local presence</td></tr>
+<tr><td>Full-service branch</td><td>2</td><td>1</td><td>$180,000</td><td>$6,200</td><td>Everyday customers</td></tr>
+<tr><td>Commercial hub</td><td>3</td><td>1.5</td><td>$235,000</td><td>$8,200</td><td>Company bids and four service slots</td></tr>
+<tr><td>Digital studio</td><td>2</td><td>1.25</td><td>$95,000</td><td>$3,400</td><td>Reach scales with digital capability</td></tr>
+<tr><td>Wealth center</td><td>3</td><td>1.5</td><td>$215,000</td><td>$7,600</td><td>Advisory capacity and managed funds under classic rules</td></tr>
+<tr><td>Flagship</td><td>3</td><td>1.75</td><td>$280,000</td><td>$9,900</td><td>Strong local reach and three service slots</td></tr>
+<tr><td>Regional HQ</td><td>4</td><td>2</td><td>$355,000</td><td>$13,500</td><td>Five service slots and 0.75 extra project capacity</td></tr>
+</table>
+<ul>
+<li>Construction normally allows <strong>three sites per bank per district</strong>, counting open, building and paused locations. Whole-bank purchases retain inherited sites and funded work, even over the limit. Further construction and individual purchases must fit the limit. Selling one site leaves the seller’s other offices and queue in place.</li>
+<li>The starting work allowance is 1.5 plus two units per Operations banker. Morale, team support, leaders, specialists, research and HQs affect the result. Each job that fits uses its full load for one month. Smaller projects can use leftover capacity. Rapid mode shortens office construction to one working month.</li>
+<li>Approving a project commits its cost once. Removing a draft costs nothing. Cancelling funded work gives no refund. Completion is at month-end. The new office first competes in the following month. New sites mature over three months and lose condition with age. Additional offices in the same district give diminishing returns.</li>
+<li>A $60,000 short ad starts immediately for three months. An $85,000 campaign takes two working months and delivers four months of local reach plus two reputation. Local bonuses do not stack. A $70,000 remediation project takes two working months and removes up to 30 risk and 20 attention after any exam that month. Use the immediate Compliance controls for an imminent exam.</li>
+</ul>
+<h2>Monthly decisions, competition and continuity</h2>
+<ul>
+<li><strong>Board</strong> · The 26 questions at lines 871–896 and the Review workflow at 21157–21184 are in Review. Each pair shows the consequences before you commit. Optional is the default. Required allows a deferral for three influence and four attention. Off hides the questions. Effects use current accounts, staff capacity, reputation, morale, risk and funding. For example, temporary staffing adds service slots. Some original narrative effects and amounts have changed.</li>
+<li><strong>Competition</strong> · The actions at lines 732–740 and buyout test at 20165–20182 are optional. Target deposits, a merchant or payroll contract, or a banker. The corresponding defenses are liquidity, relationships and retention. Shareholder defense also protects against takeover attempts. From month 24 a bank with at least 10% capital and a 40% score lead over a rival below 8% capital can win after two consecutive qualifying months against that same rival. This can happen in a multi-bank game. Normal negotiated acquisitions are separate.</li>
+<li><strong>Score</strong> · Lines 20149–20164 define seven components. The current weights are 250 for recent earnings, 200 for market influence, 150 each for resilience and relationships, 100 each for balance sheet and research, and 50 for workforce. The eight personal objectives and six milestones draw on lines 899–909. Numerical targets reflect the number of named employers and current bank sizes. Acts mark thirds of a timed campaign or 24-month stages in open play. The economy, rivalry and bank failures drive pressure independently.</li>
+<li><strong>Review</strong> · Check costs, liquidity and orders, reply to the board and jump back to the relevant screens before locking. Reset plan clears the current draft. Individual bids can be withdrawn. Local campaigns can restart with the same seed and settings through the home button after a second confirmation. Export first to keep the old position.</li>
+<li><strong>Saves</strong> · Core IIII 4.0 and 4.1 JSON saves migrate on opening. Existing office records, staff and balances carry over. A pending branch order can become a funded project at the next settlement. Newly tracked figures start with the upgrade. The older Core III HTML checkpoint remains a separate game.</li>
+</ul>
+<h2>Remaining differences</h2>
+<ul>
+<li>The supplied Core III opens a two-bank game in month 9. Core IIII starts in month 1, allows 2–16 banks and uses 6, 12 or 24 districts. To play a similar contest, use two banks with a limit of two, Classic victory over 120 months, Classic product access, standard construction, required board questions and a variable economy. Choose the fixed 16-month cycle for predictable timing.</li>
+<li>Hiring takes effect this month. Construction and focus are separate orders. A digital-only bank can stay in play. Survival requires being the last active bank. Holding no physical offices alone does not eliminate a bank.</li>
+<li>The five capital labels are retained. Below 8% capital, office expansion and purchases stop. Below 6%, household acquisition slows and distress can accumulate. This economy uses principal repayments and lending limits in place of Core III’s forced 3% loan sale. It uses a single rescue contribution instead of two tier-dependent requests. <a href="#controls">Risk thresholds</a> describe the differences.</li>
+<li>The old engine’s momentum stat has no independent reward track. Customer wins affect reputation, milestones and local business. Board influence supports competitive actions. The seven score categories use Core IIII’s balances and scale. Corporate, staff, product and research amounts are rebalanced. An identical sequence will not reproduce the Core III ledger.</li>
+<li>The audit compares available player decisions and their consequences. It does not establish exact numerical equivalence or test every combination of multiplayer rules. The <a href="#verification">test record</a> lists the tested paths and remaining network checks.</li>
+</ul>
+</article>
+<article id="staff-check">
+<h1>Staff and morale check for Core IIII 4.2</h1>
+<p>The comparison uses the playable screens and settlement functions in the supplied <strong>BranchWars-Core-III.html</strong>. The line numbers below identify those original decisions. Related features now share the <strong>Operations → Bankers</strong> and <strong>Operations → Careers &amp; training</strong> screens.</p>
+<h2>What changed</h2>
+<table>
+<tr><th>Core III decision and lines</th><th>Core IIII 4.2 behavior</th></tr>
+<tr><td>Team allocation and execution capacity, 21105–21109</td><td>All bankers have one department. Move one employee directly or choose a named banker. Retail handles the old household Service role. Business, Lending and Operations &amp; Risk retain separate duties. Compare project capacity in use with planned staffing.</td></tr>
+<tr><td>Hire regular staff, 1157–1158 and 20557–20561</td><td>Up to six people per month including recruited specialists. No fixed roster cap. The first eight staff cost $9,000 apiece to sign. From the ninth onward each extra hire adds $200 to the next signing price. Base pay is $3,700 a month in this economy.</td></tr>
+<tr><td>Compare hire impact, 20557–20561 and 21036–21045</td><td>Compare the next hire or your entire hiring group in each department. The estimate shows monthly profit change on today’s accounts, illustrative deposit growth, morale, capacity and payback when profit rises. Choose a destination directly from the comparison.</td></tr>
+<tr><td>Specialist training and recruitment, 19935 and 20794–20802</td><td>A $36,000 two-month course reserves one existing generalist and temporarily reduces output. One specialist can join a group for an extra $53,000. Specialists earn the $2,200 premium even outside their specialty.</td></tr>
+<tr><td>Department benefits, 20003–20025 and 20352</td><td>Relationship advisers attract households and add $2.4 million of advisory capacity. Treasury specialists cover more company contracts, improve fees and add $1.1 million of advisory capacity. Credit analysts increase loan slots and reduce losses. Process engineers improve controls, lower overhead and add 0.35 project capacity each.</td></tr>
+<tr><td>Named careers, tenure and rank, 20198–20225 and 20929–20939</td><td>Browse six employees per page. New hires reach regular banker after three months and senior banker after twelve. Specialists and managers can be promoted after six and twelve months of service respectively. One promotion per month costs $30,000.</td></tr>
+<tr><td>Individual office assignments, 20367–20375 and 20929–20939</td><td>Choose a specific numbered office or a regional post. Each office counts its first three assigned bankers toward local reach. A closure returns its staff to regional work. A sale prioritizes the banker assigned to that site. During a merger, renamed sites keep their assigned staff.</td></tr>
+<tr><td>Leadership, specialist pay and supervision, 20367–20368 and 20390–20396</td><td>Managers add 0.2 project capacity, regional directors 0.4. Both help attract customers and extend the supervision allowance. Staff beyond 14 plus four per manager and eight per director cost $900 extra each month before other payroll adjustments.</td></tr>
+<tr><td>Workload morale and customer bids, 1697–1701, 1781, 1812 and 1987</td><td>Each bank has a private morale score. The preview explains monthly changes. Current morale affects customer acquisition, offers to companies, customer opportunities and project work. The Journal reports changes after settlement.</td></tr>
+<tr><td>Workforce rating, 20150–20162</td><td>Expand Workforce strength in the morale panel. The 50-point rating gives 55% weight to morale and 45% to the share of trained specialists. Empty teams score zero.</td></tr>
+</table>
+<h2>How morale works</h2>
+<p>Morale starts at 68 and stays between 0 and 100. Each staffed month normally restores two points. Retail targets 30% of headcount rounded to the nearest person, with a minimum of two and maximum of five. Operations targets at least two employees and at least one per three sites. Each missing employee costs one point. An operations team can meet the regulatory minimum while still facing workload pressure.</p>
+<p>Uncovered business contracts, releases, promotions, completed training and conditions in the focus district also affect the projection. A team day adds four points at $300 per employee and uses 10% of that month’s staff project time. A retention bonus adds six points at $900 per employee. Choose one action or neither. The resulting morale affects next month’s work. Signing, training, promotions and staff support each appear once in planned costs.</p>
+<h2>Edition differences</h2>
+<p>Core IIII keeps immediate hiring for new campaigns and existing saves. Core III had new hires arrive the next month. The current game uses lower base pay and a different signing-cost curve, preserves the specialist and leadership premiums, and allows named employees to move directly between departments. Hire comparisons use a typical month of customer switching and the current portfolio. They cannot predict hidden bids or future account wins.</p>
+<p>The board presents the original 26 monthly questions. Its responses and the retention defense feed the morale forecast. Rival talent raids can move a banker between banks when enabled. These actions are handled separately from direct staff support. Earlier Core IIII rosters gain starting morale on import. Prior staff history is preserved where recorded, and no prior morale history is invented.</p>
+<h2>Checks</h2>
+<p>Run <code>node --test tests/people.cjs</code>. Checks cover staffing limits, migration, private seats, salary, costs, promotion eligibility, morale changes and boundaries, specialist effects, roster controls, multiple sites in one district, branch transfer and a merger where the two original office IDs collide.</p>
+<p>An isolated Chromium run at 1440 and 390 pixels wide exercised the queue, added a satellite in a district with a branch, compared hires, selected a retention bonus, reached six hires, reassigned them as a group, undid five, trained one banker and committed the month. Morale rose from 68 to 75. In month two, the second site appeared separately in that banker’s office selector. The banker moved to that satellite and finished training.</p>
+</article>
+<article id="city-check">
+<h1>Core III comparison · Markets, economy and research</h1>
+<p>Source references use the supplied <code>BranchWars-Core-III.html</code>. The last section of that file contains the playable Remastered screens. Earlier definitions in the same file supply the schedules, product gates and settlement rules used by those screens. The audit follows those active controls. It does not count unused legacy catalogs as playable features.</p>
+<h2>Markets and economic conditions</h2>
+<table>
+<tr><th>Core III feature and source lines</th><th>Core IIII 4.2 location</th><th>How to verify</th></tr>
+<tr><td>Map, local market inspection and monthly focus, 19870–19891 and 20752–20760</td><td>Markets → district report</td><td>Inspect a district. The monthly focus stays put until you choose <strong>Set focus</strong>. Selecting <strong>Focus here</strong> on an event or invitation changes the same instruction.</td></tr>
+<tr><td>Households, local business, balances and open capacity, 20752–20760</td><td>Markets → District economy</td><td>Compare all active banks, unbanked households, available service contracts and unplaced company cash. Open a company for its specific contracts.</td></tr>
+<tr><td>Audience mix, 20756 and 20871–20896</td><td>District economy → Local demand</td><td>The four colored percentages use the same district profile as product matching. Follow <strong>Match products</strong> to set a program and audience.</td></tr>
+<tr><td>Event notices and two-month district shocks, 19951–19954, 20009–20014 and 20328–20332</td><td>District news, Strategy → Economy and Journal</td><td>Month 1 opens with factory expansion. Month 2 is the final month of that event. Later local events can help or hurt. They change household arrivals and loan demand by 42%, loyalty by 1.5 points, and can affect staff morale and service scores.</td></tr>
+<tr><td>Ten-month schedule and multipliers, 743 and 20821–20830</td><td>Strategy → Economy</td><td>Compare the chart with the base rate on each subsequent planning screen. Loan demand, loss pressure and household arrivals use the selected schedule.</td></tr>
+<tr><td>Variable, long downturn and fixed calendars, 20318–20332 and 20941–20953</td><td>Campaign settings → economic cycle</td><td>Core III’s 16-month schedule, seeded variable cycles and long downturns are available. The 18-month Core IIII schedule stays available for existing campaigns. The preview consumes no gameplay randomness.</td></tr>
+<tr><td>One pursuit each month, immediate terms and competitive scoring, 1985–2029 and 20514–20526</td><td>Markets → Customer opportunities</td><td>Choose one of three invitations. Review the displayed benefit, staff count, offices, morale, bid strength and local focus. Switch or withdraw before locking the plan. Wins count toward the bank’s running total and add three reputation before the monthly reputation adjustment.</td></tr>
+<tr><td>Large deposit household and payroll conversion, 863–870 and 2017–2028</td><td>Customer opportunities</td><td>A savings or payroll win brings matching cash and deposits. Enrollment is limited by available households.</td></tr>
+<tr><td>Operating company and public bids, 863–870 and 2007–2029</td><td>Customer opportunities</td><td>The operating account brings a 2.5% fee and deposits. Municipal deposits add two attention points before routine monthly adjustments.</td></tr>
+<tr><td>Private banking household, 863–870 and 2017–2028</td><td>Customer opportunities</td><td>The wealth prospect brings deposits. An active advice or managed-funds program gains a referral before normal client exits and capacity limits.</td></tr>
+<tr><td>Competitive lending, 863–870 and 2007–2029</td><td>Customer opportunities</td><td>A win reserves one free lending slot, cash and capital, earns a 1.8% fee and adds four risk points. It enters the district small-business book after existing loans make payments. Company contracts settle first. Without remaining capacity the opportunity lapses. Classic product rules require Commercial tier 1.</td></tr>
+<tr><td>Competitive win or rejection, 1985–2004</td><td>Journal → Your bank</td><td>A single offer can fail. A contested invitation has one winner. Each rival can enter only one contest. Other human seats do not automatically compete or receive another seat’s private result.</td></tr>
+</table>
+<h2>Strategy and customer retention</h2>
+<table>
+<tr><th>Core III feature and source lines</th><th>Core IIII 4.2 location</th><th>How to verify</th></tr>
+<tr><td>Community, Commercial, Digital and Premium identities, 19929–19934 and 20804–20810</td><td>Strategy → Bank identity</td><td>Compare fee, cost, household and loyalty effects. The first identity change is free. A subsequent change costs $85,000, with six months between switches.</td></tr>
+<tr><td>Acquire, Grow, Balance, Retain and Protect, 20811–20819</td><td>Bank identity → Customer loyalty</td><td>The five presets also accept intermediate values on the retention slider. Compare loyalty, turnover, estimated departures and net household inflows while dragging.</td></tr>
+<tr><td>Local reach, specialist staffing, service and loyalty, 20001–20030 and 20811–20819</td><td>Bank identity → District loyalty</td><td>Compare current and projected loyalty and open the affected district. Each site counts toward local coverage. Retail specialists, deposit pricing, staffing, service gaps, job losses and district events feed the estimate. Below 45, employer service plans are at risk.</td></tr>
+<tr><td>Six paths and 24 milestones, 766–818 and 20569–20585</td><td>Strategy → Research → Research tree</td><td>Inspect each tier without investing. The panel shows cumulative price, partial funding, effects, relevant products and combinations. Paid and planned milestones are distinguished.</td></tr>
+<tr><td>Funding adjustments and exact amount, 20579–20591</td><td>Selected path → One-time research budget</td><td>Use the slider, $50,000 adjustments, full tier button or a custom dollar amount. Clear the draft before locking. Partial investment carries forward. The minimum payment is $1,000 unless less remains.</td></tr>
+<tr><td>Three models per path, 798–838 and 20596–20602</td><td>Selected path → Operating model</td><td>Choose one of three trade-offs. It becomes permanent upon tier 1 completion.</td></tr>
+<tr><td>Two specializations per path, 19940–19947 and 20833–20840</td><td>Selected path → Specialization</td><td>Preview both routes. Choose before completing tier 2. Tier 3 activates the second benefit. Lean offices, automation and throughput increase construction capacity. Integration reduces conversion costs. Resilience halves adverse local shock exposure.</td></tr>
+<tr><td>Product unlocks, 18622–18629 and 20575–20584</td><td>Milestone detail and Banking</td><td>Classic rules show the necessary tier for gated products. In-house product development needs Digital tier 1.</td></tr>
+<tr><td>Five combinations, 18598–18617 and 20603–20608</td><td>Research combinations</td><td>Digital Treasury saves a treasury service slot. Branch Integration lowers conversion costs. Straight-Through Processing adds service and lending slots. Structured Credit improves new district loan yields while reducing losses. Stable Funding Base lowers flexible deposit costs and customer exits.</td></tr>
+<tr><td>Earned benefits, 20609–20614</td><td>Research tree → Active benefits across all paths</td><td>Expand the list to see funded tiers, permanent models, route benefits and earned combinations separately from pending orders.</td></tr>
+</table>
+<h2>Differences that affect comparisons</h2>
+<ul>
+<li>Core III’s public seat started at month 9. The same opening local event starts at month 1 here. The calendar runs across every city and district. Classic, variable and long-downturn modes use the Core III phase rates. The 18-month option keeps 4.1’s rates and adds local events.</li>
+<li>Company service contracts can belong to different banks. The ledger shows actual contracts and balances. Deposits belonging to future households are not known until they enter. Household inflow estimates assume current market share, 2.9% turnover at rivals and $6,800 per incoming household. They exclude unexpected withdrawals and private rival orders.</li>
+<li>Three invitations rotate through the six Core III types and the two 4.1 fee and loyalty types. Values and household counts fit the smaller district pools. A relationship award represents a separate grouped account. It does not reassign a named employer’s contracts. Separate company bids remain possible alongside one customer pursuit.</li>
+<li>Reputation, wins and local loyalty capture customer progress. Board choices affect corporate influence. Momentum is no longer a separate award. Research uses Core IIII dollar amounts, staff slots, new loan balances and acquisition mechanics. Each path can complete one tier per month. The numerical returns of individual operating models differ from the original.</li>
+<li>A client’s enhanced service plan can lapse after repeated problems. Company loans, payroll, merchant processing and deposit account changes are resolved by their own contracts.</li>
+</ul>
+<h2>Reproducible checks</h2>
+<p>Run <code>node --test tests/strategy.cjs tests/opportunities.cjs</code>. These checks cover public seed stability, private seats, award accounting, cash limits, lending priority, old saves, calendar accuracy, local events, active bonuses, control labels and replay. The source files are <code>src/strategy.js</code>, <code>src/strategy-ui.js</code>, <code>src/strategy.css</code> and <code>src/opportunities.js</code>. Settlement also calls the shared economics, products, banker and construction modules.</p>
+</article>
+<article id="products-check">
+<h1>Banking and employer services in Core IIII 4.2</h1>
+<p>This review follows the playable screens and the rules they call in the supplied <code>BranchWars-Core-III.html</code>. The numbers below are source lines in that file. The original contains several generations of banking code. The final interface starts around line 19814. The comparison covers its reachable banking decisions and the related calculations.</p>
+<h2>Finding the controls</h2>
+<table>
+<tr><th>Core III feature and reference</th><th>Core IIII location</th><th>What happens</th></tr>
+<tr><td>Deposit pricing, 724 and 21111–21117</td><td>Banking → Rates → Policy presets</td><td>Protect margin, Balanced and Win deposits set the annual rate relative to the current base. The rate slider stays editable.</td></tr>
+<tr><td>Lending standards, 725</td><td>Banking → Rates</td><td>Conservative, Balanced and Growth set the loan rate and target. Growth influences loan volume, losses and compliance pressure.</td></tr>
+<tr><td>Capital strategy, 726</td><td>Banking → Rates</td><td>Build liquidity, Balanced and Reinvest set the minimum cash reserve. Treasury orders still let you borrow, sell, repay or invest.</td></tr>
+<tr><td>Three retail product types, 727–729</td><td>Banking → Products</td><td>Essential banking, rewards checking and high-yield savings affect customer reach, fees, deposits and funding. High-yield deposits carry more runoff risk.</td></tr>
+<tr><td>Three business product types, 729–731</td><td>Banking → Products</td><td>Relationship banking protects renewals. Treasury improves service bids at a monthly cost and uses staff. Entrepreneur favors new business.</td></tr>
+<tr><td>Credit products and research gates, 730, 18622–18634 and 20256–20273</td><td>Banking → Loan mix and Strategy → Research</td><td>Mortgage, middle-market and consumer presets remain alongside small business and property. The classic research option requires the corresponding tiers before *new* originations. Old balances remain collectible.</td></tr>
+<tr><td>Product and bank identity fit, 20385–20410 and 21048–21054</td><td>Banking → Products → Product fit</td><td>The panel shows segment fees, monthly support, new yields, forecast profit and the difference from standing policy. Community, Commercial, Premium and Digital specialize in different relationships.</td></tr>
+<tr><td>Seven local offers, 20232–20240 and 20873–20885</td><td>Banking → Products → Product catalog</td><td>Everyday, mobile, private, student, money market, CD and merchant products show target segment, intake, balance demand, pricing and cost.</td></tr>
+<tr><td>License, build, launch and retirement, 20252–20267 and 20425–20438</td><td>Product catalog</td><td>A license costs $65,000 and takes one staffed month. An in-house build costs $145,000 and takes three staffed months after Digital tier 1. A missing Operations banker pauses delivery. Licensing adds $6,000 monthly, owned support varies by offer, and retirement costs $25,000.</td></tr>
+<tr><td>Local pricing, audience and geography, 20228–20229 and 20886–20896</td><td>Banking → Products → Deposit offer</td><td>Select a district or all districts and any of four audiences or Best fit. The extra-rate slider moves in steps of 0.25 percentage points up to 0.75. The forecast reports audience reach, funding cost and the last deposit change.</td></tr>
+<tr><td>Fixed-term CDs, 20411–20422 and 20453–20463</td><td>Deposit offer</td><td>Deposits retain their locked rate until their six-month maturity. The schedule groups maturities by month and lists individual rates. You can renew or release. The receiving bank assumes outstanding terms in a deposit sale.</td></tr>
+<tr><td>Five-way lending allocation, 20241–20243 and 20898–20907</td><td>Banking → Loan mix</td><td>The ±10 controls move up to ten points against the largest other unlocked category. Sliders redistribute the remainder proportionally. Use product default restores the initial mix. Existing balances keep their weighted rates and arrears.</td></tr>
+<tr><td>Card slice, collection expense, property concentration and consumer attention, 20379–20392 and 20904–20907</td><td>Banking → Loan mix</td><td>Cards have a separate allocation. Staffed collections lower modeled losses by 17% and cost $3,800 monthly. Property above 20% raises losses, especially in downturns. Consumer shares of at least 40% add one point of attention before normal adjustments.</td></tr>
+<tr><td>Off, partner and bank-issued cards, 20244, 20268 and 20908–20918</td><td>Banking → Credit cards &amp; wealth</td><td>Projected cardholders, setup, fees, support and remaining balances are shown. The bank needs 10% capital to restart direct issuance. Existing loans repay after switching.</td></tr>
+<tr><td>Off, advice and managed funds, 20269, 20348–20363 and 20908–20918</td><td>Credit cards &amp; wealth → Advice by district</td><td>Client assets stay separate from deposits. Advisers, specialists and centers add capacity. A district has one client pool. Its centers split the fee, including odd-dollar remainders. Losing the last qualifying site changes managed funds to advice.</td></tr>
+<tr><td>Deposits, Payroll, Treasury, Equipment finance and Credit line plans, 20333–20348 and 20919–20927</td><td>Companies → Employer service plan</td><td>After winning operating deposits, choose a service plan per employer. The company pays the fee once. Payroll grows employee referrals. Financing plans require a lending banker and direct demand into the loan book.</td></tr>
+<tr><td>Coverage, satisfaction and employer retention, 20439–20446</td><td>Companies → Employer service plan</td><td>Monthly coverage, satisfaction, penetration, staff demand and fees are visible. Two weak months end the extra plan. Restoring coverage in time preserves the relationship.</td></tr>
+<tr><td>Credit, funding and customer reports, 20615–20620</td><td>Banking → Loan portfolio</td><td>Loan-to-deposit ratio, rate-sensitive balances, runoff, monthly yields and cost, principal received, losses, households, business and merchant accounts, advised assets, service coverage and fees are reported.</td></tr>
+<tr><td>Research combinations, 20603–20614</td><td>Strategy → Research</td><td>Structured Credit improves new district-loan yields. Stable Funding Base reduces flexible-deposit funding cost. Digital Treasury removes the extra treasury service slot.</td></tr>
+</table>
+<h2>How the editions differ</h2>
+<ul>
+<li><strong>Open products</strong> keeps the broad availability of 4.1. The <strong>classic</strong> option restores research gates for new retail, business and credit products. Managed funds need a wealth center in classic campaigns and any open branch under open rules. New card allocations in classic campaigns scale with households up to 8%. Open campaigns retain the 8% allocation. Previously issued loans continue regardless of research progress.</li>
+<li><strong>Prices and yield</strong> use explicit annual rates and district-specific balances. The policy buttons are starting points and the sliders remain authoritative. Existing flexible balances reprice with the base offer. Fixed CDs keep their contracted rate. Product reach, shock effects and growth use the Core IIII economy, so identical choices can produce different dollar amounts.</li>
+<li><strong>Company contracts</strong> can belong to multiple banks. The deposit provider can offer a separate service plan without displacing another provider. Its pricing excludes ordinary deposit service, already paid by the company. Four employer service units equal six contract slots. The extra work beyond the included quarter-unit reserves whole slots across the bank. The two-month warning applies to extra plans. The separate three-miss rule still governs base contracts.</li>
+<li><strong>Forecasts</strong> use balances and relationships visible before settlement. Later customer moves, contract changes and defaults can change posted amounts. Depositor sensitivity, previous runoff, employee penetration and historic service revenue accumulate from the upgrade forward. Older records have no such history to reconstruct.</li>
+<li><strong>Cards and wealth</strong> keep the 4.1 account runoff model. Turning a program off ends its fees while outstanding accounts run down. Credit line and equipment service plans influence credit demand. Individual named company loans still require the normal underwriting and bidding process.</li>
+</ul>
+<h2>Verification</h2>
+<p>Run <code>node --test tests/products.cjs</code> from the project directory. The tests cover retained balances, permissions, setup and recurring costs, portfolio transfers, licensing, CD renewal, research interactions, conservation of asset and fee totals, borrower controls and the service warning recovery path. The page checks are local and do not require a real bank or external account.</p>
+</article>
+<article id="controls">
+<h1>Branch Wars Remastered · Core IIII 4.2</h1>
+<h2>A first month with your own decisions</h2>
+<ol>
+<li>Start a community bank. Choose <strong>Bankers</strong> above the map. Select <strong>Operations &amp; Risk</strong> in <strong>Hire into</strong>, then <strong>Hire regular banker</strong>. Check the change to payroll and the one-time cost. Use <strong>Undo last hire</strong> to compare.</li>
+<li>Choose <strong>Banking → Rates</strong>. Move the deposit rate from 2% to 2.50%. At the new base rate, a $10,000 deposit costs $250 per year, up $50. Check how the monthly funding bill changes across the whole bank. Move the loan rate to see how the base charge and demand respond. Existing balances keep their coupons. A company offer already in your plan keeps its own quoted rate.</li>
+<li>Choose <strong>Credit cards &amp; wealth</strong>. Compare the support cost, fees and risk of running your own cards with earning fees on partner cards. Try the partner program. Outstanding balances stay on your books and run down through repayments and losses.</li>
+<li>Open <strong>Compliance</strong>. Compare the current score with the projection. Review open files if you want to lower the score. When risk is already low you can save the expense. Select the same action again to remove it.</li>
+<li>Return to <strong>Markets</strong> and choose one of three customer opportunities. Your bank can still compete for separate company contracts. <strong>Review M1</strong> lists the combined plan and highlights issues. You can back out before locking the month. Read the <strong>Journal</strong> after settlement.</li>
+</ol>
+<h2>What changed from Core III</h2>
+<p>The first Core IIII build exposed headcount, balances and a risk number while dropping several of the choices behind them. The <a href="#core-iii-audit">screen comparison</a> lists all 38 Core III destinations. The most common decisions are below.</p>
+<table>
+<tr><th>Where to go</th><th>What you can decide</th><th>What changes</th></tr>
+<tr><td>Operations → Bankers</td><td>Hire a generalist, move one banker, release staff or support the team</td><td>Payroll, morale, business coverage, household appeal, credit capacity or compliance</td></tr>
+<tr><td>Operations → Careers &amp; training</td><td>Select a person, assign an office or department, train, recruit or promote</td><td>Experience, pay, local reach and specialist benefits. Training reduces capacity for two months</td></tr>
+<tr><td>Operations → Delegation</td><td>Authorize managers and set per-loan, monthly and reserve limits</td><td>Managers operate within the approved budgets. Direct commitments still require cash, capital and staff</td></tr>
+<tr><td>Operations → Projects &amp; offices</td><td>Prioritize or pause projects, advertise, audit, train, expand, renovate, convert or close an office</td><td>Capacity determines completion. Expansion improves local reach and adds two service slots when staffed</td></tr>
+<tr><td>Markets</td><td>Queue any of seven office types. Pursue a local opportunity</td><td>The office changes overhead and local bids. Customer awards can bring deposits, fee income or loyalty</td></tr>
+<tr><td>Banking → Rates</td><td>Drag deposit, loan, growth or reserve sliders. Use the arrow keys or the minus and plus buttons</td><td>Rates move in 0.05 percentage point steps. A higher growth target makes room for more loans. A higher reserve keeps cash available</td></tr>
+<tr><td>Banking → Products</td><td>Choose household and business programs, license or build offers, target a district or audience, set premiums and renewals</td><td>Demand, funding cost, fee income and six-month CD maturities. In-house development requires Digital research</td></tr>
+<tr><td>Banking → Loan mix</td><td>Select a preset or adjust the five loan shares. Enable collections</td><td>The shares apply to new routine loans. Direct issuance reserves 8% for credit cards under open product rules. Classic rules scale this share up to 8%. Separate company draws retain their own terms</td></tr>
+<tr><td>Banking → Credit cards &amp; wealth</td><td>Stop issuing, use a partner or issue cards directly. Choose advice or managed funds</td><td>Fees, account growth, support costs and direct credit exposure. Managed funds require an office, specifically a wealth center under classic rules</td></tr>
+<tr><td>Banking → Loan portfolio and Financials</td><td>Review six balance groups and company loans, select a workout, inspect the income statement and three-month outlook</td><td>Existing company payments, collateral, cash and credit risk</td></tr>
+<tr><td>Compliance</td><td>Review files, improve monitoring, order an audit or request emergency board assistance</td><td>Risk before exam, project costs, supervision and access to expansion</td></tr>
+<tr><td>Strategy</td><td>Choose a bank identity, balance acquisition and retention, fund research, select operating models and specializations</td><td>District loyalty, coverage, product capability, cost and loss adjustments</td></tr>
+<tr><td>Standings and Journal</td><td>Compare scores and trends, order raids or defenses, track objectives and trace events to companies</td><td>Public performance and territory remain visible. Rival plans and private records stay hidden</td></tr>
+</table>
+<h2>How to read risk</h2>
+<p>Lower is better. An adequately staffed bank normally removes one risk point per month. An understaffed operations desk adds six. A single industry over 38% of loans adds three. Growth above 85% adds two. Staff and research can change the result. The projection uses today’s portfolio. The exam uses the portfolio after company repayments, new orders and any defaults.</p>
+<ul>
+<li><strong>55</strong> at a six-month exam costs $12,000 and six reputation points.</li>
+<li><strong>80</strong> freezes new lending. <strong>85</strong> also blocks new offices and upgrades. A same-month remedy can bring the bank back below the threshold.</li>
+<li><strong>95</strong> counts as distress. Three consecutive distressed months can trigger receivership. Low capital, high debt or insolvency can also trigger distress.</li>
+</ul>
+<p>A file review costs $12,000 and needs one operations banker. Monitoring costs $30,000 and needs two. An independent audit costs $60,000 and uses the development project slot. The maximum reductions are 8, 18 and 32 points respectively. The board can contribute $250,000 once to an eligible struggling bank. It pauses expansion and collects $8,000 per month for six months.</p>
+<h2>Try a three-office district</h2>
+<p>Start the default community campaign. In Northside, queue a commercial hub and a satellite. The existing branch occupies one of three locations. Open <strong>Operations → Projects &amp; offices</strong>, move the satellite first and pause the hub. Review costs before ending the month. Both projects are paid at settlement. The satellite opens, and the paused hub keeps its reservation. Resume it next month. With enough capacity, the hub opens after three working months.</p>
+<p>Open <strong>Careers &amp; training</strong> to assign a banker to a specific office. In <strong>Bankers</strong>, compare the projected morale with a retention bonus, a team day or neither. A team day costs $300 per person for four points and reduces staff project time by 10% for the month. A bonus costs $900 per person for six points. Morale is limited to 0–100. Coverage gaps, releases, career progress, district conditions, board answers and retention defenses also affect it.</p>
+<h2>Edition differences</h2>
+<ul>
+<li>Hiring is immediate. Up to six changes are possible each month. The ordinary wage is $3,700 per month before adjustments. The signing price rises with team size.</li>
+<li>New sites open at month-end after one to four working months. New locations mature over three additional months. The project queue and existing office work are separate. Early cancellation of approved work forfeits the committed cost.</li>
+<li>The current rules restrict expansion below 8% capital. Below 6% the bank attracts fewer households and risks distress. The optional Sandbox victory setting prevents a forced receivership ending.</li>
+<li>Household accounts use district groups. Business service contracts, employer plans and loans can have different providers. The most recent settled focus appears in Standings. Current rival instructions stay private.</li>
+<li>Earlier Core IIII saves retain their recorded balances and staff. Missing detail starts at upgrade. Core III HTML checkpoints still require the older version.</li>
+</ul>
+<p><a href="#core-iii-audit">Detailed office catalog and edition differences</a></p>
+</article>
+<article id="economy">
+<h1>How the local economy works</h1>
+<p>This is a fictional monthly game. Dollar values settle to the nearest whole dollar. Rates in the interface are annual percentages.</p>
+<h2>Play the Atlas decision</h2>
+<p>Start a community bank in Port Sterling with three banks and seed 4167. Atlas Manufacturing holds its operating deposits and payroll at Harbor. It wants $400,000 in equipment financing.</p>
+<ol>
+<li>Open Companies and select Atlas. Inspect the project, supplier and exposure if Atlas moves its deposits.</li>
+<li>Compare a $400,000 offer at 7% with the same amount at 7.5%. Try changing the monthly focus to the Industrial Corridor. The local relationship can change which offer wins.</li>
+<li>Stage part of the draw to retain cash. The remaining request can attract another bank later. A winning bank records just the amount advanced. A rival winning payroll leaves current credit terms intact.</li>
+<li>Compare the project report with the supplier’s change in jobs. Watch the effect of a lost Atlas order in month four, including changes in local loan performance as shifts disappear.</li>
+</ol>
+<h3>Capacity and authority</h3>
+<p>A service banker normally covers six business contracts. Underwriting training adds a contract slot at every third training level. A bank protects current clients before it competes for new ones. Check the service miss count. Coverage restored before the third missed period cures the warning. A normal contract review can still attract rival bids.</p>
+<p>A credit analyst has two monthly origination slots. A commercial draw uses one. Each remaining slot can fund up to $210,000 in household loans, subject to customer demand and the bank’s limits. Managers bid within their commercial authority and hold back for risky borrowers. Explicit offers reserve their cash before managers consider competing projects. The bank can win only one offer per service for each customer at settlement.</p>
+<p>Set three independent monthly dollar ceilings for delegated commercial originations, household originations and automatic securities sales. Each defaults to $5 million. A zero ceiling turns off that use of delegated funds. Personal approval of a commercial loan or a Treasury transaction bypasses its departmental ceiling while still using the same bank cash and staff. Emergency funding remains a separate mechanism.</p>
+<p>A manager who has reached the household lending target stops adding exposure. Lowering the growth target lets principal amortize over time. Staff outside retail, business service and credit cover operations and examinations. Staffed banks need at least one Operations banker per three open offices, rounded up, for compliance. The workload target for morale starts at two. An extra Operations banker normally adds two units of construction capacity.</p>
+<h3>Regional competition</h3>
+<p>Each city starts from the six Remastered districts with room for 10,460 household relationships. Opening customers are divided among existing banks. An entrant arrives with capital but has to earn customers. A bank may normally have three open or queued sites per district. Each open office helps acquire and retain households, with diminishing local returns. A newly completed office first competes in the next month. Remote service remains available after that office closes. A staffed bank with a strong digital platform can still win.</p>
+<p>The game follows two named businesses per district and groups household accounts by district, bank and product. Firms have employees, working funds, projects, current suppliers and independent banking relationships. Competing firms in the same sector can draw sales from one another across cities. Supplier orders, changes in hours worked, consumer arrears and commercial repayment problems connect the local markets. Input vendors and some external sales are outside the region.</p>
+<h3>Loan balances, earnings and cash</h3>
+<p>For a commercial loan, the lender records a draw when the project is funded. Scheduled principal and interest start next month. Extend a term for relief, request collateral to reduce losses, or seek accelerated collection. A third missed payment or business closure triggers collection against collateral. The remaining uncollectible balance becomes a credit loss.</p>
+<p>District lending tracks six groups with weighted coupons and late balances. Mortgages, middle-market loans, consumer loans, small business credit, commercial property loans and credit card balances are tracked separately from individual company contracts. Changing the advertised rate affects newly issued credit. Unemployment pressure and downturns increase arrears and losses. Changing the deposit rate can attract or cost customers and affects the bank’s funding bill.</p>
+<p>The monthly forecast assumes the submitted offers win and scheduled principal is paid. The three-month projection uses the scheduled rate cycle, opening deposits and the submitted commitments. It cannot know the outcome of other banks’ bids, future account moves, delegated originations, credit events or later board actions. Principal is counted once. A withdrawal moves funding and cash. An unrecovered loan reduces equity.</p>
+<p>A closure or deposit sale moves only the business covered by the transaction. A buyer of a named loan takes its existing payment schedule and the risk of future losses. Selling a branch transfers the listed site and indicated staff. Other locations and unfinished projects remain with the seller. A whole-bank purchase also transfers the queue. Customers are handled under separate contracts unless the whole bank is purchased.</p>
+<h3>Crises</h3>
+<p>Review funding and regulatory warnings before expanding. Securities may be sold for cash. Emergency borrowing protects settlement when cash runs short, with additional funding costs. Large withdrawals become more likely as confidence deteriorates. Every six months an examination evaluates control problems. Extended distress can lead to resolution. Inspect the opening settings for what happens to the player’s role.</p>
+<p>For thresholds, rate effects, deposits, office work and staff assignments see the <a href="#controls">controls guide</a>.</p>
+<h3>Reproduction</h3>
+<p>Run <code>node --test tests/economy.cjs</code> from the project directory. Tests cover bids, service recovery, reentry, transfers, loss recovery, funding, concentration of staff commitments, forecast arithmetic and multi-year reconciliation across five starting scenarios.</p>
+</article>
+<article id="industry">
+<h1>Industry, investments and governance</h1>
+<p>Each instruction you stage stays in your monthly draft until you submit. Changing an instruction of the same kind replaces it. Review shows the complete draft. The Journal reports settlement, and Career records personal receipts.</p>
+<h2>Try two months of governance</h2>
+<ol>
+<li>Start a community bank with personal ownership enabled and strategic or full shareholder rights.</li>
+<li>Open Industry → Investments. Check the quote for your own bank and buy ten shares if your personal cash covers the cost.</li>
+<li>Under Governance, propose a share issue. Review both instructions and end the month.</li>
+<li>Check the Journal for your trade. Open Industry → Governance. Compare the outside votes with the approval threshold and choose Support or Oppose.</li>
+<li>End the month. A successful issue puts the proceeds into the bank and reduces each existing holder’s percentage. Check the new stake in Investments.</li>
+</ol>
+<p>Trading uses personal cash. A bank raises outside capital by issuing shares. Selling shares in a personal portfolio sends the proceeds to that investor. A portfolio sale made by the bank pays the bank.</p>
+<h2>Auction terms</h2>
+<p>Stage a listing for next month or bid on one current listing. All bidders use the same reserve price. A whole-bank purchase includes unfinished construction and preserves inherited sites even if the combined network exceeds three in a district. New site purchases count open and queued locations. Every bid must still meet the buyer’s cash floor and capital test after regular operations. Keep room for new loans and deposit withdrawals. Raising capital or arranging funding ahead of an acquisition can make a larger offer possible.</p>
+<table>
+<tr><th>Listing</th><th>What changes</th><th>What the buyer pays</th></tr>
+<tr><td>Branch</td><td>The selected office and indicated staff. Accounts, other sites and queued work stay at the original bank.</td><td>Accepted price</td></tr>
+<tr><td>District loans</td><td>Borrowers continue their existing payment schedules with the new lender.</td><td>Remaining principal at closing plus the premium bid</td></tr>
+<tr><td>District deposits</td><td>Current depositors and matching cash transfer together.</td><td>Premium bid</td></tr>
+<tr><td>Company contract</td><td>The selected payroll or merchant service changes provider.</td><td>Accepted price</td></tr>
+<tr><td>Whole bank</td><td>All remaining assets, obligations, staff and contracts transfer. Each investor receives their share of the proceeds.</td><td>Accepted price</td></tr>
+</table>
+<p>A whole-bank listing also opens selected portfolio lots. The whole bid must cover the bank’s book equity at settlement and the premiums on compatible winning lots. A winning whole-bank bid takes precedence over the parts. For a shareholder vote, the sale must still qualify at closing.</p>
+<h2>Rights and voting</h2>
+<ul>
+<li>Passive investors can trade and earn distributions. Executives handle transactions.</li>
+<li>Strategic investors can vote on a sale, capital issue or dividend. Votes require more than half of all eligible shares. Outside investors have their own position. An absent player abstains. The voting roll stays fixed.</li>
+<li>Full governance adds elected directors, confidence reviews and possible dismissal. A controlling investor can call a recall vote. A board replacement leaves bank assets and contracts intact.</li>
+</ul>
+<p>Hostile bids require the campaign setting. They can reach shareholders without a listing. Where shareholders have no vote, unsolicited offers require a premium of at least 15% above settled book equity.</p>
+<h2>Entry, failure and careers</h2>
+<p>An entrant needs three consecutive months of profitable unmet demand and space under the campaign limit. The commercial estimate includes unserved households, contracts and loan requests. Existing providers can respond before the scheduled opening. A new bank brings capital and starts with no customers. Openings are at least six months apart.</p>
+<p>After three unresolved distress warnings, a surviving bank can take over obligations with help from the simulated resolution fund. The failed bank’s investors lose their stakes. Under career rules, choose an available appointment or help fund an eligible new entrant. Personal wealth follows the executive. Each institution keeps its own performance record.</p>
+<h2>Simulation assumptions</h2>
+<p>The market uses synthetic quotes based on book equity and recent profit. Share trades clear against a finite pool of outside investor funds and shares. One standard share class is used. Dollar postings, reserve checks, voting thresholds and approval rules here describe the game's fictional economy.</p>
+</article>
+<article id="verification">
+<h1>Core IIII 4.2 release checks</h1>
+<p>Tested locally on Windows with Node 24.18.1 and disposable browser profiles. Source and portable HTML are bundled together. The earlier Core III file remains separate.</p>
+<h2>Automated results</h2>
+<p>All <strong>120 Node tests</strong> passed for 4.2 with <code>node --test tests/*.cjs</code>. The tests cover the economy, employee careers and morale, branches and projects, products and licensing, customers, strategy, board questions, competition, industry, careers and multiplayer. The longer simulations also reconcile all six district loan groups against principal.</p>
+<table>
+<tr><th>Restored feature</th><th>Evidence</th></tr>
+<tr><td>Queues and office identity</td><td><code>tests/works.cjs</code> checks the seven office types, payment, priority, pausing, capacity, renovation, wear, marketing, remediation after an exam, ownership changes, site limits, queue migration and a merger with overlapping districts.</td></tr>
+<tr><td>Staff and morale</td><td><code>tests/people.cjs</code> checks positions, salary, promotions, morale limits, coverage and specialist effects. <code>tests/council.cjs</code> checks the preview against the posted morale and Journal when retention, board decisions and staff support overlap.</td></tr>
+<tr><td>Board and race</td><td><code>tests/council.cjs</code> exercises both answers to all 26 questions, a missing seat, replay, the three raid types and defenses, all eight personal objectives, score components, victory rules, milestones and visibility.</td></tr>
+<tr><td>Products, strategy and opportunities</td><td><code>tests/products.cjs</code>, <code>tests/strategy.cjs</code> and <code>tests/opportunities.cjs</code> cover unlocks, trial budgets, licensing, fee allocation, arrears, calendar effects, research benefits, customer awards and coverage warnings.</td></tr>
+</table>
+<table>
+<tr><th>Original defect</th><th>Core IIII check</th></tr>
+<tr><td>Losing an office made a district unreachable</td><td>Close, serve a customer remotely and reopen. Run all four territorial scoring rules and test a streak with no offices.</td></tr>
+<tr><td>Repayments distorted the loan mix and capital forecast</td><td>Reconcile principal across household products and individual facilities. Compare first-period loan balance, capital and profit with the new three-month projection.</td></tr>
+<tr><td>Restoring service too late despite the warning</td><td>Compare restoration on the final opportunity against an actual third missed service period.</td></tr>
+<tr><td>Earnings victory disagreed with the leader shown</td><td>Give the net earnings winner a lower enterprise score. Check the selected objective drives the ranking and the winning institution.</td></tr>
+<tr><td>Inspecting another district changed the forecast on reload</td><td>Save and restore different inspected, standing and planned districts. Compare the forecast and settled campaign.</td></tr>
+</table>
+<h2>One real game decision</h2>
+<p>Default community campaign, seed 4167, three banks, $400,000 Atlas loan. Two replays used the same opening position, customer relationships and decision order. The third changed monthly focus.</p>
+<table>
+<tr><th>Harbor</th><th>Opening</th><th>7% at Northside</th><th>7.5% at Northside</th><th>8% at Industrial Corridor</th></tr>
+<tr><td>Equipment lender</td><td>Pending</td><td>Harbor</td><td>Summit</td><td>Harbor</td></tr>
+<tr><td>Atlas payroll and deposit provider</td><td>Harbor</td><td>Harbor</td><td>Harbor</td><td>Harbor</td></tr>
+<tr><td>Cash</td><td>$5,183,467</td><td>$4,984,916</td><td>$5,384,916</td><td>$4,983,894</td></tr>
+<tr><td>Loan principal</td><td>$13,269,280</td><td>$13,757,635</td><td>$13,357,635</td><td>$13,760,472</td></tr>
+<tr><td>Deposits</td><td>$19,583,639</td><td>$19,831,537</td><td>$19,831,537</td><td>$19,833,352</td></tr>
+<tr><td>Equity</td><td>$1,900,000</td><td>$1,941,906</td><td>$1,941,906</td><td>$1,941,906</td></tr>
+</table>
+<p>At the same focus, the winning loan reduced cash by precisely the additional $400,000 of principal. Repayment begins in a later month. The rival’s win left the other service contracts in place.</p>
+<h2>Long-run sample</h2>
+<p>The optional <code>tests/long.js</code> checks deposits, assets, liabilities, equity and loan balances for every active bank after every month. The measurements below are from one local run. Timings cover the simulation only and vary with the machine and workload.</p>
+<table>
+<tr><th>Districts</th><th>Starting banks</th><th>Months played</th><th>95th percentile per turn</th><th>Approximate final JSON length</th></tr>
+<tr><td>6</td><td>3</td><td>120</td><td>4 ms</td><td>286 KiB</td></tr>
+<tr><td>12</td><td>8</td><td>120</td><td>9 ms</td><td>760 KiB</td></tr>
+<tr><td>24</td><td>16</td><td>240</td><td>27 ms</td><td>2,764 KiB</td></tr>
+</table>
+<p>These are ledger and stability checks. Human playtesting is still needed to tune the difficulty and the frequency of exceptional decisions. Long histories can grow beyond a browser’s autosave allowance. Export regularly.</p>
+<h2>Browser and network evidence</h2>
+<ul>
+<li>Chromium, Firefox and WebKit ran two local seats, private handoff, two cities, all nine main screens, all six Banking sections, keyboard rate changes, save recovery and a short campaign ending. Chromium also ran the Atlas flow at 1440 × 900 and 390 × 844 through month six.</li>
+<li>Chromium ran <code>tests/restored.py</code> at 1440, 390 and 320 pixels wide. It selected Classic victory, Employer of Choice, Classic research, variable cycles, required questions and raids. It queued a commercial hub and satellite beside a branch, checked the fourth site was blocked, paused and reordered work, combined morale support with retention, answered a board question and resumed the saved queue. Three distinct offices opened. It also checked a two-bank trend chart, slower growth, same-seed restart and a 4.1 save with a pending commercial office. The upgrade preserved opening cash and advanced the order to one month of work.</li>
+<li>Chromium also exercised banking controls in 1440 × 870 and 390 × 870 viewports. A single plan combined a regular hire, satellite, local opportunity, rate slider drags and arrow keys, rewards, licensed CDs, business lending, partner cards, advice, research and a compliance review. The test reloaded the draft before settlement and checked the posted balances, product settings and staff. A second month tested office expansion. An older Core IIII month-two JSON save opened with matching cash, deposits, loans, equity, earnings and headcount, then advanced one month.</li>
+</ul>
+<p>The remaining browser-specific network and governance results below were recorded with the earlier Core IIII release. Version 4.2 reran the automated Node network suite.</p>
+<ul>
+<li>Hosted loopback rooms were tested with independent player contexts in Chromium, Firefox and WebKit. A submitting host closed the browser and rejoined with the plan still locked. The guest submitted and both advanced. The server suite also covers a restart and deadline settlement with absent clients.</li>
+<li>Chromium tests exercised a direct peer connection and a simulated GitHub Repository Link through browser restarts. The Node tests use a mock repository, including 16 human seats on 24 districts. No real repository was written.</li>
+<li>A governance rehearsal bought ten more shares, voted on an issue, raised $414,000 and retained 2,010 shares after dilution. A separate test covered an executive changing institutions following a failure.</li>
+</ul>
+<h2>Limits</h2>
+<p>No live GitHub multi-account test, multi-device LAN test or internet deployment was performed. The downloaded game supports local play immediately. Use the network guide to run a private room service. The designated host is trusted. Public hosting permissions for other groups remain deferred.</p>
+<p>The economy models two named businesses per district and household groups by bank, district and product. The share market and regulatory rules are simulations. The city artwork is reused across the regional maps. Figures use whole dollars. Earlier HTML saves require their original game version.</p>
+</article></main><footer><a href="#top">Back to the index ↑</a></footer><script>
+const input=document.querySelector('#lookup'), tables=[...document.querySelectorAll('table')];
+for(const table of tables){
+ const labels=[...table.querySelectorAll('th')].map(t=>t.innerText);
+ for(const row of table.rows)for(const td of row.querySelectorAll('td'))td.dataset.title=labels[td.cellIndex]||'';
+}
+function filter(){
+ let visible=0;
+ const words=input.value.trim().toLowerCase().split(/\s+/);
+ for(const table of tables){
+   const rows=[...table.querySelectorAll('.feature')];if(!rows.length)continue;
+   for(const r of rows){
+    const label=Array.from(r.cells,c=>c.textContent).join(' ').toLowerCase();
+    r.hidden=!words.every(w=>label.includes(w));
+    if(!r.hidden)visible++;
+   }
+   table.hidden=table.previousElementSibling.hidden=rows.every(r=>r.hidden);
+   if(table.nextElementSibling?.matches('p'))table.nextElementSibling.hidden=table.hidden;
+ }
+ document.querySelector('#count').textContent=visible+' of 38';
+}
+input.oninput=filter;
+document.querySelector('#reset').onclick=()=>{input.value='';filter();input.focus()};
+</script></body></html>

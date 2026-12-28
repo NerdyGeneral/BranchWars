@@ -1,0 +1,95 @@
+# Branch Wars Core IIII 4.3 multiplayer
+
+Choose the same Core IIII build on each device. Only submitted plans are saved in a room. Review your plan before closing a browser. Unsubmitted drafts can be lost. A locked order stays committed through disconnects unless its owner successfully recalls it under the optional room rule. The next month starts when all active executives submit or the agreed deadline and grace period expire.
+
+| Mode | Who settles the month | When a player closes the game |
+| --- | --- | --- |
+| Pass & Play | The local browser | Use the local game save. |
+| Hosted room or LAN | The Node room process | The server keeps the seat and previously submitted orders. Timed turns can progress with every browser closed. |
+| GitHub Repository Link | The host browser | Accepted orders and the last completed game stay in a private repository. The host must reopen to advance. |
+| Direct peer | The inviting browser | The host can issue another offer or resume the last local direct campaign. |
+
+## Recover a draft after refreshing the tab
+
+Online and GitHub games can keep a private copy of your unsent draft in that browser tab. If you reload, choose **Join room** and re-enter your own seat code in the same tab. GitHub players must also re-enter their own token. The current draft reopens for review. The game never submits it automatically.
+
+This is temporary recovery. Leaving the game, clearing the plan, a successful lock, or switching seats, campaigns or months clears the draft. Closing the tab can erase it. It cannot follow you to another browser. The tab record contains encrypted instructions and no password, token or seat key. It stays separate from local saves and host backups.
+
+Recovery needs browser session storage and Web Crypto. Both work in supported browsers on localhost, HTTPS and the downloaded game file. A plain HTTP page on a LAN may lack encryption support. If the game warns that recovery is unavailable, keep that window open until you receive a receipt.
+
+## Confirm before the clock starts
+
+In Online or GitHub setup, open **Turns** and check **Wait for every player to confirm before starting the clock**. This optional lobby displays seats, banks, deadlines and the saved campaign rules. Each active player presses **Confirm settings** once. The monthly clock starts at the last confirmation in a hosted room. On GitHub, the host must check the room after all seats have confirmed. This confirmation is separate from locking a monthly plan. Choose **Enter campaign** when the lobby is complete.
+
+Lobby rules are fixed. If everyone wants different settings, create a new room before playing. Leave with a copy of your private seat code. **Save code** downloads it as plain text. Anyone with that file can control the seat. Use only a private device.
+
+## Recall a submitted plan or vote for a rematch
+
+The host can enable **Turns → Allow players to recall a locked plan before settlement** in Online and GitHub games. It starts off. Open the connection button and choose **Recall my plan** to reopen your own instructions before the month settles or the deadline and grace period expire. Wait for the success message. Review the returned draft and lock it again. Recalling never extends the timer. If an update wins the race, check the room and the latest report before trying again.
+
+GitHub keeps earlier encrypted files in repository history. A successful recall changes which order file is eligible for settlement. A plan already locked inside a restored GitHub backup remains committed. New orders in that room follow the recall rule.
+
+After the final report, every human seat can choose **Vote for a rematch** in the connection dialog. Save the final outcome first. Votes are final. When all human seats agree, the same room starts over with its original rules, seed and seat codes. The GitHub host must reopen or check the room to process all votes. A split vote leaves the completed game in place. Start a new room for different settings.
+
+## Back up or rehost a private campaign
+
+1. Open the connection button in the game. Only the host can choose **Host backup & recovery → Download private backup**. Ask everyone to wait while you export. An order arriving during the backup may be absent. The original room and its timer continue running.
+2. Keep the JSON private. It contains every bank’s books and every locked plan at the time of export. It excludes seat credentials and GitHub tokens. **Open save** starts an independent offline Pass & Play copy.
+3. To continue online, choose **Online** or **GitHub**, then **Create room → Rehost a saved campaign**. Supply your trusted backup, or an unfinished Core IIII Pass & Play save with at least two human seats and no unsubmitted draft. The file must be smaller than 16 MB. Rehosting uses the saved month, rules, banks and locked plans. It sends all seats’ private information to the selected host.
+4. Check the seat and locked-plan counts, then choose **Rehost saved campaign**. Share fresh invitations privately. Old codes still refer to the original room. All active players must confirm the restored rules before the timer starts. Completed orders carry over automatically. The two rooms remain independent, so agree which one to continue.
+
+## Hosted room or LAN
+
+On Windows, double-click **OPEN_LAN_GAME.bat** from the extracted project. Press Enter for this computer only, or choose the number next to a trusted private IPv4 address. Open the printed address in a browser on each participating device. Leave the launcher open for the duration of play. Press Ctrl+C to stop. The launcher leaves your firewall and router settings unchanged.
+
+To start manually, use Node 24 or later and build the portable file if necessary. No extra packages are required.
+
+```powershell
+node build.cjs
+node server.cjs
+```
+
+Open [the local game](http://127.0.0.1:8765). By default this runs on your own computer only. Run the service on a reachable private network address for LAN guests. For example, if your computer uses 192.168.1.50 on a trusted LAN, use the following command and open the game at http://192.168.1.50:8765 on both computers.
+
+```powershell
+node server.cjs --host 192.168.1.50 --port 8765
+```
+
+1. Select the hosted mode, choose the number of banks and human seats, and choose turn limits. Approve your settings to create the room. Use an address the guests can reach.
+2. Copy your private resume code and each guest's separate invite somewhere safe. Send each guest only their own code. A code grants access to that seat. Guests can use the invitation to join and resume from the same hosted game address.
+3. Enter the campaign. The room button shows the number of submitted orders. Open it to get your current month's deadline, refresh the room or recover an invitation while the original host session is open.
+4. To return later, open the game from the room server, choose the hosted join option and paste your original seat code. Returning players see only their own resume code. Losing every copy of a seat code prevents reconnecting as that player.
+
+**Timers.** Without lobby confirmation the first timer begins at creation. A zero deadline or the wait rule keeps the room open until everyone submits. The service applies configured absences when the grace period ends. Restarting after downtime processes one overdue month and grants a new full interval for the next. Previously accepted decisions always take priority. The server checks timers every five seconds and also checks when a player contacts a room. If no humans remain active, the original host can watch the next AI month from the connection dialog.
+
+**Storage.** The service stores one current room file per campaign under the current user's `.branch-wars-iiii` folder. To choose another private directory, use `--data "D:\Private\BranchRooms"`. Keep it outside the game distribution. Stop the service before backing it up. Start only one writer per directory. A room file contains all private books and submitted orders, along with digests of the seat codes. Keep backups restricted to trusted room operators. A failed write leaves the previously saved turn in place. If a connection drops during submission, reopen the room before sending a different order.
+
+**Scope.** The included service is for a trusted private group. Anyone reaching its API can create rooms. The built-in listener speaks HTTP. Use a protected HTTPS service for remote players. No public endpoint, hosting subscription, internet port or server access policy is provisioned. The game does not set up a personal hosting service for unrelated groups.
+
+## GitHub Repository Link
+
+1. Choose a dedicated private repository with an initialized default branch. Each participant needs their own GitHub access and permission to read and write repository contents. This mode uses GitHub.com and writes campaign messages directly on the default branch.
+2. Choose GitHub mode, set up the campaign and enter `owner/repository` or the GitHub repository URL and your personal token. Use a token restricted to this repository with Contents read and write. Never share a token. The token stays with that browser session in memory.
+3. Keep the host's own private resume code. Give each player only their own seat code. To join or resume, select GitHub and the join option, then enter the code and the player's own token.
+4. Guests can submit while the host is away. Wait for the repository acknowledgement before closing. The host should keep the game open or return periodically to check the orders. If a guest closes the browser after submitting, the host can still settle their accepted plan.
+
+**Interrupted GitHub submissions.** Rejoin in the same tab if you refresh during a submission. An accepted order appears locked. An unsent order can reopen as a draft. Review and lock it again to retry.
+
+The browser checks the repository roughly every 20 seconds while a session is active. GitHub holds a versioned campaign record, per-seat views, and one locked order file per participant under `branch-wars-iiii/<room>/`. The host uses the repository's previous file revision to publish a new result. A stale host tab reloads the winner of a concurrent update. A private seat code contains the key to its view and orders. Web Crypto protects the private data. The designated host has the full campaign including private books and all submitted decisions. Play with trusted people. Collaborators with write access could delete or roll back repository files, and the repository history exposes activity times and seat identifiers.
+
+An unavailable host delays settlement. If a deadline passes with the host away, the next host sync uses the orders available then, applying the configured absence behavior to missing seats. Repository permissions, writes blocked by branch rules, provider limits and very long campaigns can interrupt sync. Reopen with the same code after resolving the problem. When access expires, leave and rejoin with a replacement token. The game does not automatically migrate a previous version's room.
+
+## Direct peer
+
+This two-human option can include AI banks. Start on two browsers where WebRTC can establish a direct connection. There is no relay service. Send codes through a private channel.
+
+1. The host generates an offer, sends it to the guest, and leaves the connection screen open.
+2. The guest chooses join, pastes the offer and returns the answer.
+3. The host pastes the answer and connects. Both players enter when the data channel opens.
+4. If the connection drops, the host uses the connection dialog to issue another offer. The guest leaves and joins again with that fresh offer. If the host closed the browser, use the option to resume the last hosted direct game and exchange fresh codes. The host browser remembers one direct game at that address when local storage is available. Launching another connected campaign replaces that checkpoint.
+
+The host's local checkpoint includes both players' books. Avoid shared browser profiles. If the browsers cannot establish a direct connection, use a LAN or hosted room.
+
+## Verification
+
+Run `node --test tests/net.cjs tests/network43.cjs`. Tests use ephemeral loopback ports, a private temporary folder and an in-memory repository. They cover order receipts, private views, deadline grace, unattended turns, storage across restarts, closing the guest after submission, lost responses, concurrent publication, lobby deadlines, host-only backup export, fresh invitations on rehosting recovery of a pending order, recall racing settlement and unanimous rematches. The repository tests make no GitHub requests. A real multi-account repository rehearsal and an external network deployment require separate verification.

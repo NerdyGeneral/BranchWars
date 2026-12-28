@@ -2,6 +2,15 @@
 
 Turn-based banking strategy for solo and friend-versus-friend play.
 
+## Remastered Edition
+
+[Core IIII 4.3](remastered/README.md) is a separate edition with configurable department
+managers, computer rivals that develop their banks and optional financial groups.
+Download [the portable HTML](remastered/BranchWars-Core-IIII.html) or
+[the complete ZIP](remastered/BranchWars-Core-IIII.zip) and open
+**BranchWars-Core-IIII.html** in your browser. Use a Core IIII save and the same
+build as your multiplayer partners. See the [4.3 player guide](remastered/docs/4.3.md).
+
 ## Play
 
 Download or clone this repository, then open **[OPEN_BRANCH_WARS.bat](OPEN_BRANCH_WARS.bat)**

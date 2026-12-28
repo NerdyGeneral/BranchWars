@@ -1,0 +1,34 @@
+/* Synchronous dictionary compression for long local campaigns. Exported files
+   always stay plain JSON. Codes avoid UTF-16 surrogate units in web storage. */
+(function(root){
+'use strict';
+const prefix='BW43Z|',cap=55000;
+function pack(s){
+ const data=new TextEncoder().encode(s);
+ if(data.length<2)return s;
+ let prev=data[0],n=256,dict=new Map(),out=prefix;
+ for(let i=1;i<data.length;i++){
+   const byte=data[i],key=prev*256+byte,code=dict.get(key);
+   if(code!==undefined){prev=code;continue}
+   out+=String.fromCharCode(prev+32);prev=byte;
+   if(n<cap)dict.set(key,n++);
+ }
+ return out+String.fromCharCode(prev+32);
+}
+function unpack(s){
+ if(!s?.startsWith(prefix))return s;
+ const words=Array.from({length:256},(_,i)=>String.fromCharCode(i));
+ let prev='',length=0,parts=[];
+ for(let i=prefix.length;i<s.length;i++){
+   const code=s.charCodeAt(i)-32;
+   const entry=code===words.length&&prev&&code<cap?prev+prev[0]:words[code];
+   if(!entry||(length+=entry.length)>64000000)throw Error('Incomplete local save.');
+   parts.push(entry);
+   if(prev&&words.length<cap)words.push(prev+entry[0]);
+   prev=entry;
+ }
+ const raw=parts.join('');
+ return new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(raw,c=>c.charCodeAt(0)));
+}
+root.BWStorage={pack,unpack};
+})(globalThis);
