@@ -137,7 +137,7 @@
     const label=names[site.id], current=Works.site(b,site.id);
     const choices=Object.fromEntries(list.map(x=>[x.id,names[x.id]]));
     const balance={defer:'Defer · save $450 a month',standard:'Standard · normal cost',full:'Full · add $750 a month'};
-    const upgrades=site.fit?{}:{suite:'Business suite · $60,000',automation:'Automation · $45,000'};
+    const upgrades=site.fit?{}:{...(!Works.customerFacing(site)?{}:{suite:'Business suite · $60,000'}),automation:'Automation · $45,000'};
     const available=current&&(!p.refit||Works.siteId(p.refit)!==site.id);
     return `<details class="top" id="officePlans" ${job?'open':''}><summary>Office coverage, maintenance & improvements</summary>
       <label class="top">Office<select data-banker="inspectSite" ${job?'disabled':''}>${options(choices,site.id)}</select></label>
@@ -150,7 +150,7 @@
         ${site.fit?'':`<label>Improvement<select id="bw-fit">${options({'':'No improvement',...upgrades})}</select></label>`}
         ${button('applyOffice','Add office plan')}</div>`}
       <p class="small">Each quarter, standard care costs 2 condition points, deferred care costs 5 and full care restores 1. Full care stops at 100%. Set a policy for one office each month.</p>
-      <p class="small">One improvement per office. Installation halves local reach and uses 0.5 project capacity this month. A suite adds 3 slots with a Business banker and costs $1,450 monthly. Automation saves $1,200 monthly and handles 8 more applications at a staffed site. Converting the office removes the improvement.</p>
+      <p class="small">One improvement per office. Installation halves local reach and uses 0.5 project capacity this month. ${!Works.customerFacing(site)?'Back offices cannot host a Business suite.':'A suite adds 3 slots with a Business banker and costs $1,450 monthly.'} Automation saves $1,200 monthly and handles 8 more applications at a staffed site. Converting the office removes the improvement.</p>
       <button data-act="staff" data-site="${esc(site.id)}">Assign bankers</button>
     </details>`;
   }
@@ -286,7 +286,7 @@
             <label>Department<select data-banker="department">${options(labels,x.team)}</select></label>
             <label>Office<select data-banker="post">${StaffingUI.postOptions(sites,x.site,P.coverage(b,p))}</select></label>
           </div>
-          <p class="small">The first three bankers provide the standard local reach bonus. Expanding adds two places. A post uses 25% of a banker’s month until you move them. Each site has its own team. New offices appear here after construction. A regional banker covers the whole market.</p>
+          <p class="small">At customer-facing offices, the first three bankers provide the standard local reach bonus. Expanding adds two places. A post uses 25% of a banker’s month until you move them. Each site has its own team. New offices appear here after construction. A regional banker covers the whole market.</p>
           ${x.skill && x.skill!==x.team?`<p class="hint alert">Move this banker to ${labels[x.skill]} to use their specialty.</p>`:''}
           <h3 class="top">Career development</h3>${development(x,p,roster)}
           <p class="small top">Trainees become regular bankers after 3 months. Generalists become senior bankers at 12 months and earn $250 more per month.</p>

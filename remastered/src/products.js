@@ -48,7 +48,7 @@
   }
   function centers(b,p={}){return sites(b,p).filter(x=>x.type==='private')}
   function supported(g,b,p={}){
-    return classic(g)?centers(b,p).length>0:sites(b,p).length>0&&(b.branches.length>0||!!p.branch);
+    return classic(g)?centers(b,p).length>0:sites(b,p).some(x=>root.Works.customerFacing(x))&&(b.branches.length>0||!!p.branch);
   }
   function scheduled(b,c,p={}){
     const plan=p.products?.services?.[c.id]||b.products?.clients?.[c.id]?.plan||'deposit';
@@ -263,12 +263,12 @@
     if(r.expired)ctx?.log?.(r.expired+' application(s) expired. Check the Retail team and product availability.',b.id,'risk');
     if(r.converted)ctx?.log?.(r.converted+' existing savers switched products. '+money(r.shifted)+' moved within the bank.',b.id);
   }
-  function newRate(b,k,rate,p={}){
+  function newRate(b,k,rate,p={},markup=loans[k][1]){
     const style=p.strategy?.style||b?.style;
     const fit=style==='Commercial'&&k==='middle'||style==='Community'&&k==='mortgage'||
       style==='Premium'&&(k==='property'||k==='mortgage');
     const yieldBoost=b?root.Strategy?.effects(b,p).loanYield||1:1;
-    return max(.1,round((rate+loans[k][1])*(fit?1.13:1)*yieldBoost*10000)/10000);
+    return max(.1,round((rate+markup)*(fit?1.13:1)*yieldBoost*10000)/10000);
   }
   const launches={
     method:{license:65000,build:145000,retire:25000},
@@ -284,6 +284,13 @@
     property:['Commercial property',.65,.012,.00052,.85],
     cards:['Credit cards',6,.057,.00175,1]
   };
+  // The markup only applies to newly financed purchases. One account chooses one offer.
+  const cardOffers={
+    cashback:{name:'Cashback',spend:710,revolve:.32,markup:6,fee:.015,reward:.0075,support:1.5},
+    lowRate:{name:'Low Rate',spend:580,revolve:.49,markup:2.5,fee:.015,reward:0,support:1.5},
+    premium:{name:'Premium',spend:940,revolve:.21,markup:7,fee:.018,reward:0,support:4.5,annualFee:48}
+  };
+  const maxCardCap=50000000;
   const types=Object.keys(loans);
   const standard=[74,0,26,0,0];
   const defaults=()=>({
@@ -295,14 +302,20 @@
     prices:{},localOffers:{},balances:{},applications:[]
   });
   const households=(g,b)=>sum(g.districts,d=>d.households[b.id]||0);
-  function init(g,b){
+  function init(g,b,inherited=1){
     if(!b.products){
       b.products=defaults();
       if(classic(g)){
         b.products.mix=[100,0,0,0,0];
         b.products.cardReserve=reserveShare(g,b);
       }
-      b.products.accounts=round(households(g,b)*.27);
+      b.products.accounts=round(households(g,b)*.27*inherited);
+    }
+    if(g.opts?.boomtowns===true){
+      const s=b.products;
+      s.cardOffers??=['cashback'];
+      s.cardCap??=clamp(Math.ceil(s.accounts*2500/250000)*250000,500000,maxCardCap);
+      s.cardReserve=0;
     }
     return b.products;
   }
@@ -330,6 +343,11 @@
         const blocked=gate(g,b,value,p);if(blocked&&value!==s[key])return blocked;
       }else if(Object.hasOwn(settings,key)){
         if(typeof value!=='string'||!Object.hasOwn(settings[key],value))return 'Choose a listed servicing policy.';
+      }else if(key==='cardOffers'&&g.opts?.boomtowns===true){
+        if(!Array.isArray(value)||!value.length||value.length>3||new Set(value).size!==value.length||
+          ![...value].every(k=>typeof k==='string'&&Object.hasOwn(cardOffers,k)))return 'Choose one or more different cards.';
+      }else if(key==='cardCap'&&g.opts?.boomtowns===true){
+        if(!Number.isInteger(value)||value<0||value>maxCardCap)return 'Set a card balance limit from $0 to $50 million in whole dollars.';
       }else if(key==='collectionShare'){
         if(![0,25,50,75,100].includes(value))return 'Choose the share of lending time in steps of 25%.';
       }else if(key==='transfers'){
@@ -405,6 +423,8 @@
       if(c)out.push(c.name+' · '+plans[key][0]+' service plan');
     }
     for(const [k,labels] of Object.entries(settings))if(v[k]&&v[k]!==s[k])out.push(labels[v[k]]);
+    if(v.cardOffers&&String(v.cardOffers)!==String(s.cardOffers))out.push('Card lineup · '+v.cardOffers.map(k=>cardOffers[k].name).join(', '));
+    if(v.cardCap!==undefined&&v.cardCap!==s.cardCap)out.push('Card balance limit · '+money(v.cardCap));
     if(v.collectionShare!==undefined)out.push(v.collectionShare+'% lending time for collections');
     if(v.transfers!==undefined)out.push(v.transfers?'Offer existing savers an upgrade':'Stop account upgrades');
     if(v.localOffers){
@@ -426,7 +446,7 @@
     return out;
   }
 
-  const reserveShare=(g,b)=>classic(g)?min(8,households(g,b)/600):8;
+  const reserveShare=(g,b)=>g.opts?.boomtowns===true?0:classic(g)?min(8,households(g,b)/600):8;
   function shares(s) {
     const cards=s.cards==='issued'?(s.cardReserve??8):0;
     if(cards===8&&String(s.mix)===String(standard))return [68,0,24,0,0,8];
@@ -446,12 +466,13 @@
   // Lending budget is shared. Only approved, financed purchases enter the
   // card ledger. Unused room returns to the ordinary product allocation.
   const terms={mortgage:120,middle:54,consumer:36,business:42,property:84};
-  function originate(g,d,b,total){
+  function originate(g,d,b,total,cardAmount=0){
     const s=b.products,amounts=split(total,b.policy.loanRate,b);
     const r=s.cardMonth;
     const available=max(0,r.eligible-r.financed);
-    const financed=min(available,amounts.cards.principal);
+    const financed=g.opts?.boomtowns===true?min(total,cardAmount,available):min(available,amounts.cards.principal);
     r.financed+=financed;
+    if(g.opts?.boomtowns===true&&financed)amounts.cards.rate=r.apr;
     if(financed!==amounts.cards.principal){
       amounts.cards.principal=financed;
       const portions=apportion(total-financed,s.mix);
@@ -489,6 +510,8 @@
     return out;
   }
   const arrearsEmpty=()=>({early:0,late:0,nonperforming:0,cured:0,losses:0,missed:0});
+  // Applied to exposure, before past-due charges and card disputes.
+  const trainingFactor=level=>max(.68,1-.035*level);
   function run(d,b,slump,lossMultiplier=1) {
     const source=b.private.book[d.id]||split(d.loans[b.id]||0,b.policy.loanRate);
     const next={},x={next,interest:0,loss:0,principal:0,remaining:0,late:0,arrears:arrearsEmpty()};
@@ -498,7 +521,7 @@
     const collections=active?.83-.2*share-(fast?.04:0):1;
     const property=(b.household?.property||0)/max(1,b.loans||0);
     const concentration=1+max(0,property-.2)*(slump?1.6:.4);
-    const risk=(1+(slump?1.8:0)+d.stress*.065)*max(.68,1-.035*b.training)*lossMultiplier*concentration;
+    const risk=(1+(slump?1.8:0)+d.stress*.065)*trainingFactor(b.training)*lossMultiplier*concentration;
     for(const k of types){
       const entry=source[k]||{principal:0,rate:0,late:0};
       const {principal,rate,late,past60=0,past90=0}=entry;
@@ -549,6 +572,78 @@
     }
     return x;
   }
+  function cardTerms(g,b,s,p={}){
+    const keys=Object.keys(cardOffers).filter(k=>s.cardOffers.includes(k));
+    const local=max(0,Math.floor(b.private.localRewards||0));
+    const affluent=sum(g.districts,d=>(d.households[b.id]||0)*profile(d)[2])/max(1,households(g,b));
+    const fit={cashback:1+.05*min(6,local),lowRate:1.08,premium:.30+.028*affluent};
+    const weights=keys.map(k=>fit[k]);
+    const appeal=sum(weights)/keys.length*(1+.08*(keys.length-1));
+    const accounts=apportion(s.cards==='off'?0:s.accounts,weights);
+    const rate=policy(b,p).loanRate,partner=s.cards==='partner';
+    const lineup={};
+    keys.forEach((k,i)=>{
+      const offer=cardOffers[k];
+      const purchases=round(accounts[i]*offer.spend*(s.retail==='rewards'?1.08:1));
+      const reversed=round(purchases*.008),credit=round((purchases-reversed)*offer.revolve);
+      lineup[k]={accounts:accounts[i],purchases,reversed,credit,
+        apr:newRate(b,'cards',rate,p,offer.markup),
+        fee:partner?(k==='premium'?.007:.006):offer.fee,
+        accountFees:round(accounts[i]*(offer.annualFee||0)/12),
+        reward:partner?(k==='cashback'?.0025:0):offer.reward,
+        support:round(accounts[i]*(partner?(k==='premium'?1:0):offer.support))};
+    });
+    const rows=Object.values(lineup),credit=sum(rows,x=>x.credit);
+    const apr=credit?round(1e4*sum(rows,x=>x.credit*x.apr)/credit)/1e4:0;
+    return {lineup,apr,local,appeal,eligible:s.cards==='issued'?credit:0};
+  }
+  function openingCards(g,b,inherited){
+    // Seed an established bank with six months of revolving purchases. Carve
+    // them out of inherited assets once. Never rebuild a saved loan book.
+    const s=init(g,b,inherited),terms=cardTerms(g,b,s);
+    const amounts=apportion(min(s.cardCap,6*terms.eligible),g.districts.map(d=>d.households[b.id]||0));
+    g.districts.forEach((d,i)=>{
+      const total=d.loans[b.id]||0,principal=min(total,amounts[i]);
+      const book=split(total-principal,b.policy.loanRate,b);
+      book.cards={principal,rate:terms.apr,late:0};
+      b.private.book[d.id]??=book;
+    });
+  }
+  function loanDemand(g,d,b,balance){
+    const pol=b.policy;
+    if(!pol.autoRetail||!pol.lending||b.compliance>=80)return 0;
+    const appetite=clamp((12-pol.loanRate)/4,.06,1.6);
+    const target=round(d.deposits[b.id]*(.48+pol.growth*.006));
+    return round(max(0,target-balance)*.25*appetite*demand(b)*root.Strategy.loanDemand(g,d,b)*(1+(b.response?.demand||0)/100));
+  }
+  function cardDemand(b){
+    const s=b.products,r=s.cardMonth,pol=b.policy;
+    if(!pol.autoRetail||!pol.lending||b.compliance>=80)return 0;
+    const outstanding=r.opening-r.paid-r.refund-r.loss;
+    return min(r.eligible,max(0,s.cardCap-outstanding));
+  }
+  function settleLineup(s,r){
+    const rows=Object.values(r.lineup);
+    const credit=apportion(r.financed,rows.map(x=>x.credit));
+    r.cap=s.cardCap;
+    r.support=s.cards==='off'?0:(s.cards==='partner'?1300:3700)+
+      (s.cardIntake==='grow'?1800:0)+(rows.length-1)*900;
+    r.rewards=r.fees=r.accountFees=r.cleared=r.reversed=r.purchases=r.declined=r.partnerFunded=0;
+    rows.forEach((x,i)=>{
+      // Unfunded requests never clear and generate neither fees nor rewards.
+      x.financed=credit[i];
+      x.declined=s.cards==='issued'?x.credit-x.financed:0;
+      x.purchases-=x.declined;
+      x.cleared=x.purchases-x.reversed;
+      x.fees=round(x.cleared*x.fee)+x.accountFees;
+      x.rewards=round(x.cleared*x.reward);
+      if(s.cards==='partner')r.partnerFunded+=x.credit;
+      for(const k of ['purchases','reversed','declined','cleared','fees','accountFees','rewards','support'])r[k]+=x[k];
+    });
+    r.costs=r.support+r.rewards;
+    r.paidInFull=r.cleared-r.financed-r.partnerFunded;
+    delete r.weights;
+  }
   function cardUse(accounts,s){
     const purchases=s.cards==='off'?0:round(accounts*580*(s.retail==='rewards'?1.08:1));
     const reversed=round(purchases*.008);
@@ -562,12 +657,15 @@
     const r=s.cardMonth;
     if(!r)return;
     // Only accounts open at the start of settlement may carry new credit.
-    const use=cardUse(s.accounts,s);
-    Object.assign(r,use);
-    r.cleared=max(r.cleared,r.financed);
-    r.purchases=r.cleared+r.reversed;
-    r.fees=round(r.cleared*({off:0,partner:.006,issued:.015})[s.cards]);
-    r.paidInFull=s.cards==='issued'?r.cleared-r.financed:0;
+    if(g.opts?.boomtowns===true)settleLineup(s,r);
+    else{
+      const use=cardUse(s.accounts,s);
+      Object.assign(r,use);
+      r.cleared=max(r.cleared,r.financed);
+      r.purchases=r.cleared+r.reversed;
+      r.fees=round(r.cleared*({off:0,partner:.006,issued:.015})[s.cards]);
+      r.paidInFull=s.cards==='issued'?r.cleared-r.financed:0;
+    }
     r.closing=r.opening+r.financed-r.paid-r.refund-r.loss;
     r.net=r.fees+r.interest-r.loss-r.costs;
     r.month=g.month;r.program=s.cards;
@@ -631,6 +729,7 @@
     for(const [id,plan] of Object.entries(services||{}))s.clients[id]={...s.clients[id],plan};
     s.sensitive={...s.sensitive};
     Object.assign(s,changes);
+    if(changes.cardOffers)s.cardOffers=Object.keys(cardOffers).filter(k=>changes.cardOffers.includes(k));
     if(s.wealth==='managed'&&!supported(g,b)){
       s.wealth='advice';ctx?.log?.('Managed funds switched to advice after the last qualifying office closed.',b.id);
     }
@@ -669,7 +768,8 @@
     startReview(g,b,s);
     s.arrears=arrearsEmpty();
     s.cardMonth={opening:0,financed:0,minimum:0,paid:0,interest:0,disputed:0,refund:0,denied:0,loss:0,
-      eligible:cardUse(s.accounts,s).eligible};
+      ...(g.opts?.boomtowns===true?{...cardTerms(g,b,s),weights:g.districts.map(d=>d.households[b.id]||0)}:
+        {eligible:cardUse(s.accounts,s).eligible})};
     s.review.released=released;
   }
   function wealthCapacity(b,p={}){
@@ -691,10 +791,11 @@
   function clientFlow(g,b,s,p={}){
     const n=households(g,b),style=p.strategy?.style||b.style;
     const intake=s.cardIntake==='pause'||people(b,p).retail<1?0:s.cardIntake==='grow'?1.5:1;
+    const appeal=g.opts?.boomtowns===true?s.cardMonth?.appeal??cardTerms(g,b,s,p).appeal:1;
     const accounts=s.cards==='off'?Math.floor(s.accounts*.92):
-      round(min(max(n*.55,s.accounts*.97),s.accounts*.97+n*(s.retail==='rewards'?.094:.052)*(style==='Digital'?1.4:1)*intake));
+      round(min(max(n*.55,s.accounts*.97),s.accounts*.97+n*(s.retail==='rewards'?.094:.052)*(style==='Digital'?1.4:1)*intake*appeal));
     const capacity=wealthCapacity(b,p);
-    const projected=sites(b,p),local=g.districts.map(d=>projected.filter(o=>o.district===d.id));
+    const projected=sites(b,p).filter(x=>root.Works.customerFacing(x)),local=g.districts.map(d=>projected.filter(o=>o.district===d.id));
     const potential=g.districts.map((d,i)=>(d.households[b.id]||0)*profile(d)[2]*480*
       (local[i].some(o=>o.type==='private')?1:local[i].length&&!classic(g) ? .60 : .33)*(style==='Premium'?1.18:1));
     const addressable=sum(potential),target=s.wealth==='off'?0:min(capacity,round(addressable));
@@ -751,7 +852,28 @@
   function demand(b) {
     return (1+(b.products?.creditBoost||0))*sum(b.products?.mix||standard,(n,i)=>n*loans[types[i]][4])/100;
   }
-  function effects(g,b,p={}){
+  // Estimate the split on current deposits. Auctions and customer moves will
+  // change both the room left for retail and the mix of loan applications.
+  function projectCards(g,b,p,next,retail){
+    const s=next.products,r=s.cardMonth,pol=next.policy;
+    let other=0;
+    for(const [i,d] of g.districts.entries()){
+      const cycle=retail?.[i]||run(d,next,g.phase==='Downturn');
+      for(const [k,n] of Object.entries(cycle.card))r[k]+=n;
+      other+=loanDemand(g,d,next,cycle.remaining);
+    }
+    const cards=cardDemand(next);
+    if(!cards)return;
+    const bids=(p.bids||[]).filter(o=>o.service==='loan'&&o.amount>0);
+    const cost=root.Econ.moneyCost(b,p),held=sum(bids,o=>o.amount);
+    const cushion=Street.enabled(g)?Street.config(b,p).cushion:0;
+    const cash=b.cash-Math.ceil(b.deposits*pol.reserve/100)-cost-held-cushion;
+    const capital=Math.floor((b.equity-cost)/.08-b.loans-.2*b.securities)-held;
+    const space=(root.Econ.loanSlots(b,p)-bids.length)*210000;
+    const amount=max(0,min(cards+other,cash,capital,space,pol.retailBudget??5000000));
+    r.financed=apportion(amount,[cards,other])[0];
+  }
+  function effects(g,b,p={},retail){
     const pol=policy(b,p);
     let s=b.products||defaults();
     if(s.updated!==g.month){
@@ -764,6 +886,7 @@
         products:{...s,owned:{...s.owned},cds:s.cds.map(t=>({...t})),project:s.project&&{...s.project}}};
       prepare(g,next,p);
       s=next.products;
+      if(g.opts?.boomtowns===true)projectCards(g,b,p,next,retail);
       finish(g,next,null,clientFlow(g,b,s,p));
       s.employerFees=serviceReport(g,b,p).employerFees;
     }
@@ -797,7 +920,8 @@
     const floatingExtra=spread-sum(s.cds,t=>t.amount*(t.rate-pol.depositRate));
     const discount=(root.Strategy?.effects(b,p).funding||1)-1;
     spread+=discount*(floating*pol.depositRate+floatingExtra);
-    return {royalty,fees,overhead,funding:round(spread/1200),demand:demand({products:s}),cardFees,wealthFees,cardCost,wealthCost,platform,retailFees,platformFees,employerFees};
+    return {royalty,fees,overhead,funding:round(spread/1200),demand:demand({products:s}),cardFees,wealthFees,cardCost,wealthCost,platform,retailFees,platformFees,employerFees,
+      ...(g.opts?.boomtowns===true?{cardStatement:s.statement}:{})};
   }
   function reprice(g,b,p={}){
     // Compare the same deposits at both sets of terms. Roll maturities and
@@ -853,7 +977,7 @@
       src.byDistrict={};src.byOffice={};
     }
   }
-  root.Products={market,reprice,originate,onboard,reviewCapacity,syncBalances,collectionSlots,settings,reserveShare,treasuryLoad,marketFit,plans,gate,serviceReport,serviceCost,serve,sensitivity,track,newRate,classic,centers,supported,offers,programs,segments,launches,loans,types,standard,profile,people,capital,clientFlow,
+  root.Products={loanDemand,cardOffers,maxCardCap,openingCards,cardDemand,cardTerms,trainingFactor,market,reprice,originate,onboard,reviewCapacity,syncBalances,collectionSlots,settings,reserveShare,treasuryLoad,marketFit,plans,gate,serviceReport,serviceCost,serve,sensitivity,track,newRate,classic,centers,supported,offers,programs,segments,launches,loans,types,standard,profile,people,capital,clientFlow,
     options,promotion,reach,shares,tier,extraRate,init,validate,cost,summary,split,add,totals,run,
     liquid,weight,contract,affinity,demand,prepare,effects,finish,transfer};
 })(globalThis);

@@ -225,6 +225,13 @@ function ai(g,b,base){
    const study=Studies.suggest(g,b,p,min(max(0,spend-Econ.moneyCost(b,p)),hard?52000:32000));
    if(study)accept({strategy:{...p.strategy,study}});
  }
+ // Only a computer-run franchise chooses its own lineup. A caretaker keeps
+ // the player's offers and debt ceiling, even during a missed turn.
+ if(g.opts.boomtowns&&mature&&!stressed&&b.products.cards!=='off'&&!g.players.some(x=>x.bank===b.id)){
+   const lineup={Digital:['cashback','premium'],Commercial:['lowRate'],Community:['cashback'],Premium:['premium']};
+   const cardOffers=lineup[b.style]||['cashback'];
+   if(cardOffers.join()!==b.products.cardOffers.join())accept({products:{...p.products,cardOffers}});
+ }
  if(!stressed&&mature){
    if(!gentle&&b.style==='Digital'&&!b.private.platform&&b.cash>b.deposits*.12+200000&&g.month>=6&&investable>240000)accept({platform:'build'});
    if(!gentle&&(falling||g.month%5===n%5)&&b.profit>15000&&spend-Econ.moneyCost(b,p)>12000){

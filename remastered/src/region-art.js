@@ -144,6 +144,7 @@ function draw(world){
    items.forEach(([x0,y0,scale],i)=>{
      const name=i<2&&city%2?names[1-i]:names[i];
      x0+=rand(11)-5;y0+=rand(10)-5;scale+=(rand(13)-6)/100;
+     if(i===4)land+='<g data-skyline="d'+(city*6+kind)+'">';
      if(name==='factory')land+=`<path d="M${x+x0+10} ${y+y0-32}v-37" stroke="#a35549" stroke-width="7" stroke-dasharray="9 3"/>`;
      land+=use(name,x+x0,y+y0,scale);
      if(i===4&&kind===1){
@@ -153,6 +154,7 @@ function draw(world){
           <path d="M1 -30L29 -26 22 -21 27 -15 1 -17Z" fill="${flag}"/>
         </g>`;
      }
+     if(i===4)land+='</g>';
    });
    land+=use('tree',x-42,y-52,.83)+use('tree',x+44,y-54,.76);
  }

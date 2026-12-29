@@ -254,6 +254,7 @@
         return 'Choose a maintenance plan or an office improvement.';
       if(j.upgrade!==undefined){
         const s=sites(b).find(x=>x.id===j.site);
+        if(j.upgrade==='suite'&&!Works.customerFacing(s))return 'Business suites need a customer-facing office.';
         if(!['suite','automation'].includes(j.upgrade)||s.fit)return 'This office can have one improvement. Conversion removes it.';
         if(b.controls.restrictions||p.aid||Econ.capital(b)<8||b.compliance>=85)return 'Improve capital and controls before refitting an office.';
       }
@@ -317,7 +318,7 @@
   const siteTeams={
     satellite:['retail'],retail:['retail','lending'],commercial:['service','lending'],
     digital:['operations','retail'],private:['retail','service'],
-    flagship:['retail','service','lending'],hq:['operations','service','retail']
+    flagship:['retail','service','lending'],processing:['lending','operations'],payments:['service','operations'],hq:['operations','service','retail']
   };
   function capacityIssue(b,p={},state=project(b,p)){
     const used=new Map();
@@ -366,7 +367,12 @@
       if(s.fit==='suite'&&!needed.includes('service'))needed.push('service');
       const missing=needed.filter(k=>!staff.some(y=>y.team===k));
       const capacity=Works.bankerCapacity(s);
-      return {...s,staff,needed,missing,capacity,room:Math.max(0,capacity-staff.length)};
+      // Count staff on this exact site. Shared HQ support cannot process files.
+      const lenders=s.type==='processing'?staff.filter(x=>x.team==='lending').length:0;
+      const loanBonus=lenders?lenders+Number(staff.some(x=>x.team==='operations')):0;
+      const payments=s.type==='payments'?{merchants:4*staff.filter(x=>x.team==='service').length,
+        screening:8*staff.filter(x=>x.team==='operations').length}:{};
+      return {...s,...payments,staff,needed,missing,capacity,loanBonus,room:Math.max(0,capacity-staff.length)};
     });
     linkHeadquarters(mapped);
     return mapped;
@@ -376,7 +382,7 @@
   function linkHeadquarters(mapped){
     for(const s of mapped){delete s.help;delete s.supporting}
     for(const h of mapped.filter(x=>x.type==='hq'&&x.staff.some(y=>y.team==='operations'))){
-      const target=mapped.find(x=>x.type!=='hq'&&cityOf(x)===cityOf(h)&&x.missing.length&&!x.help);
+      const target=mapped.find(x=>x.type!=='hq'&&Works.customerFacing(x)&&cityOf(x)===cityOf(h)&&x.missing.length&&!x.help);
       if(target){target.help=h.id;h.supporting=target.id}
     }
   }
@@ -409,19 +415,21 @@
       const pressure=k=>demand[k]/pool[k].length;
       for(const s of selected){
         if(!s.room)continue;
-        const jobs=s.missing.filter(k=>pool[k].length);
+        const first=s.type==='processing'?'lending':s.type==='payments'?'service':null;
+        const priority=first&&s.missing.includes(first);
+        const jobs=s.missing.filter(k=>pool[k].length&&(!priority||k===first));
         if(!jobs.length)continue;
         const gaps=s.missing.length-Number(!!s.help);
         // If HQ is the only reason this office is covered, free that support
         // only when another unassisted office in its city can actually use it.
-        if(!gaps&&(site||!branches.some(t=>t.type!=='hq'&&t.missing.length&&!t.help&&
+        if(!gaps&&(site||!branches.some(t=>t.type!=='hq'&&Works.customerFacing(t)&&t.missing.length&&!t.help&&
             cityOf(t)===cityOf(s))))continue;
         const hq=s.type==='hq'&&jobs.includes('operations');
         const complete=gaps<=s.room&&gaps<=jobs.length;
         // Staff HQ first, finish teams within reach, then spread across empty sites.
         let rank;
         if(hq)rank=s.room>=s.missing.length?7:6;
-        else if(s.supporting)rank=5;
+        else if(s.supporting||priority)rank=5;
         else if(!gaps)rank=0;
         else if(complete)rank=gaps===1?4:3;
         else rank=s.staff.length?1:2;
@@ -434,6 +442,23 @@
       posts.push({id:x.id,site:s.id});
       s.staff.push(x);s.room--;s.missing.splice(s.missing.indexOf(role),1);
       if(s.type==='hq'||s.help)linkHeadquarters(branches);
+    }
+    // After filling essential roles, size a payments team to its actual
+    // merchant book. Bankers at other centers already contribute to the pool.
+    const clients=options.merchants??b.private?.payments?.last?.contracts??0;
+    if(clients>4&&b.private?.payments){
+      const centers=branches.filter(s=>s.type==='payments');
+      const places=selected.filter(s=>s.type==='payments');
+      const count=role=>centers.reduce((n,s)=>n+s.staff.filter(x=>x.team===role).length,0);
+      while(places.some(s=>s.room)&&(!manager||posts.length<12)){
+        const merchants=count('service')*4,screening=count('operations')*8;
+        const role=screening<Math.min(merchants,clients)&&pool.operations.length?'operations':
+          merchants<clients&&pool.service.length?'service':'';
+        if(!role)break;
+        const s=places.find(x=>x.room),x=pool[role].shift();
+        posts.push({id:x.id,site:s.id});
+        s.staff.push(x);s.room--;
+      }
     }
     return posts;
   }
@@ -507,14 +532,15 @@
     const leaders=supervision(roster).leaders;
     const careKey=p?.people?.care??b.people?.support;
     const productivity=(1+(morale-startMorale)*.003)*(care[careKey]?.work||1);
-    const result={retail:0,service:0,lending:0,risk:0,loss:1,offices:{},advice:0,
+    const result={retail:0,service:0,lending:0,processing:0,risk:0,loss:1,offices:{},advice:0,
       morale,productivity,bid:(morale-startMorale)/35,overhead:1,capacity:leaders*.2,fees:1};
     const perOffice=new Map();
-    const locations=p&&roster.some(x=>x.site)?new Map(sites(b,p).map(s=>[s.id,s.district])):null;
+    const locations=p&&roster.some(x=>x.site)?new Map(sites(b,p).map(s=>[s.id,s])):null;
     let retail=0,ops=0,business=0;
     for (const x of roster) {
-      if (x.site){
-        const d=locations?.get(x.site)||b.sites?.[x.site]?.district||x.site;
+      const posted=x.site&&locations?.get(x.site);
+      if (x.site&&Works.customerFacing({type:posted?.type||b.facilities?.[x.site]})){
+        const d=posted?.district||b.sites?.[x.site]?.district||x.site;
         const count=perOffice.get(x.site)||0;
         const draw=(count<3 ? .08 : 0)+Math.max(0,x.rank-3)*.015;
         perOffice.set(x.site,count+1);
@@ -561,6 +587,7 @@
     }
     if(roster.some(x=>x.site)){
       for(const s of coverage(b,p||{},state)){
+        result.processing+=s.loanBonus;
         if(s.help)result.offices[s.district]=(result.offices[s.district]||0)+.04;
         if(s.installing)continue;
         if(s.fit==='suite'&&s.staff.some(y=>y.team==='service'))result.service+=3;

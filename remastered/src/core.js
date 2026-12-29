@@ -4,7 +4,7 @@ const {Econ,Industry}=globalThis;
 const colors=['#077865','#c64f49','#4763bb','#955ba3','#c77a0c','#267e9e','#995a3a','#717e3b','#2660a1','#b94776','#5856a7','#006d7c','#576040','#ce663a','#516975','#683c62'];
 const cities=['Port Sterling','Highbridge','Westhaven','Lakeborough'];
 const labels={score:'Enterprise score',earnings:'Net earnings',territory:'District control',survival:'Survival',return:'Shareholder return',mandate:'Board mandate'};
-const defaults={recall:false,roster:[],regionalCosts:false,staged:false,covenants:false,economy:'balanced',migration:false,lobby:false,difficulty:'standard',groups:false,advanced:true,policyRates:false,seed:4167,personal:'map',name:'Harbor Bank',mode:'solo',climate:'repeat',construction:'standard',productRules:'open',contest:'custom',raids:false,buyouts:false,boardCalls:'optional',cities:1,banks:3,maxBanks:5,humans:1,scenario:'community',duration:60,career:true,ownership:true,governance:'strategic',hostile:false,deadline:1440,grace:120,absence:'choice',goals:['earnings','territory'],requireAll:false,rule:'lead',districtTarget:4,months:6,lead:5,targets:{earnings:2000000,score:800,return:50,mandate:100,survival:1},capital:2500000};
+const defaults={mainStreet:false,boomtowns:false,recall:false,roster:[],regionalCosts:false,staged:false,covenants:false,economy:'balanced',migration:false,lobby:false,difficulty:'standard',groups:false,advanced:true,policyRates:false,seed:4167,personal:'map',name:'Harbor Bank',mode:'solo',climate:'repeat',construction:'standard',productRules:'open',contest:'custom',raids:false,buyouts:false,boardCalls:'optional',cities:1,banks:3,maxBanks:5,humans:1,scenario:'community',duration:60,career:true,ownership:true,governance:'strategic',hostile:false,deadline:1440,grace:120,absence:'choice',goals:['earnings','territory'],requireAll:false,rule:'lead',districtTarget:4,months:6,lead:5,targets:{earnings:2000000,score:800,return:50,mandate:100,survival:1},capital:2500000};
 const clone=x=>JSON.parse(JSON.stringify(x)), cap=(n,min,max)=>Math.max(min,Math.min(max,n)),num=(x,f,min,max)=>Number.isFinite(+x)?cap(Math.round(+x),min,max):f;
 function cleanOpts(o={}){
  let s={...defaults}; for(const k of Object.keys(s))if(Object.hasOwn(o,k))s[k]=o[k];
@@ -16,7 +16,8 @@ function cleanOpts(o={}){
  one('contest',['custom','classic','financial','dominance','survival','sandbox']);one('boardCalls',['off','optional','required']);
  one('mode',['solo','pass','hosted','github','peer']);one('scenario',['founder','community','regional','network','turnaround','sandbox']);
  one('cities',[1,2,4]);one('rule',['leader','majority','lead','proportional','classic']);one('absence',['delegate','wait','ai','choice']);one('governance',['passive','strategic','full']);
- for(const k of ['recall','staged','regionalCosts','covenants','migration','lobby','advanced','groups','policyRates','requireAll','ownership','career','hostile','raids','buyouts'])s[k]=s[k]===true;
+ for(const k of ['mainStreet','boomtowns','recall','staged','regionalCosts','covenants','migration','lobby','advanced','groups','policyRates','requireAll','ownership','career','hostile','raids','buyouts'])s[k]=s[k]===true;
+ if(!s.boomtowns)s.mainStreet=false;
  if(!s.ownership)s.governance='passive';
  s.name=String(s.name||'').trim().slice(0,30)||defaults.name;s.seed=num(s.seed,4167,1,2147483646);
  s.banks=num(s.banks,3,2,16);s.maxBanks=num(s.maxBanks,s.banks,s.banks,16);
@@ -52,7 +53,7 @@ function context(g){
 }
 function create(opts={}){
  let o=cleanOpts(opts),g={version:1,id:'BW4-'+Date.now().toString(36)+'-'+o.seed,seed:o.seed,random:o.seed,month:1,opts:o,players:Array.from({length:o.humans},(_,i)=>({id:'p'+i,name:'Player '+(i+1),bank:'b'+i,active:true,cash:100000,absence:o.absence==='ai'?'ai':'delegate'})),banks:[],companies:[],districts:[],loans:[],events:[],history:[],over:null,records:{}};
- const ctx=context(g);Econ.init(g,ctx);Econ.upgrade(g);Industry.init(g,ctx);
+ const ctx=context(g);Econ.init(g,ctx);Street.init(g);Econ.upgrade(g);Industry.init(g,ctx);
  score(g,false);remember(g,0);return g;
 }
 function players(g){return g.over?[]:g.players.filter(p=>p.active).map(p=>p.id)}
@@ -65,6 +66,7 @@ function shares(g){
     // A business counts once. Its services divide that weight among current providers.
     for(const id of list)weights[id]+=1/list.length;
   }
+  if(d.small)for(const b of banks)weights[b.id]+=((d.small.accounts[b.id]||0)+(d.small.merchants[b.id]||0))/2;
   const total=Object.values(weights).reduce((a,b)=>a+b,0);
   d.share=Object.fromEntries(Object.entries(weights).map(([k,v])=>[k,total?100*v/total:0]));
   let [[id,a]=[null,0],[,z]=[null,0]]=Object.entries(d.share).sort((x,y)=>y[1]-x[1]);
@@ -110,7 +112,7 @@ function score(g,done){
 }
 function remember(g,m){
  const stats={};
- for(const b of g.banks.filter(b=>b.active))stats[b.id]={customers:g.districts.reduce((s,d)=>s+(d.households[b.id]||0),0)+g.companies.filter(c=>['deposit','merchant','payroll','treasury'].some(k=>c[k]===b.id)).length,profit:b.profit,earnings:b.earnings,deposits:b.deposits,loans:b.loans,equity:b.equity,cash:b.cash,capital:Econ.capital(b),score:g.ranks.find(x=>x.id===b.id)?.vals.score,staff:b.staff,rep:b.rep,morale:b.people.morale,compliance:b.compliance,securities:b.securities,debt:b.debt,income:{...b.income},share:g.districts.map(d=>Math.round((d.share[b.id]||0)*100)/100)};
+ for(const b of g.banks.filter(b=>b.active))stats[b.id]={customers:g.districts.reduce((s,d)=>s+(d.households[b.id]||0)+(d.small?.accounts[b.id]||0),0)+g.companies.filter(c=>['deposit','merchant','payroll','treasury'].some(k=>c[k]===b.id)).length,profit:b.profit,earnings:b.earnings,deposits:b.deposits,loans:b.loans,equity:b.equity,cash:b.cash,capital:Econ.capital(b),score:g.ranks.find(x=>x.id===b.id)?.vals.score,staff:b.staff,rep:b.rep,morale:b.people.morale,compliance:b.compliance,securities:b.securities,debt:b.debt,income:{...b.income},share:g.districts.map(d=>Math.round((d.share[b.id]||0)*100)/100)};
  g.history.push({month:m,stats,phase:g.phase,events:g.events.slice()});
 }
 function safe(x,depth=0){

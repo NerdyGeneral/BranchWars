@@ -26,14 +26,15 @@ const icons={
 };
 const icon=k=>icons[k]?`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[k]}"/></svg>`:'';
 const btn=(a,t,cls='',dis=false)=>`<button class="${cls}" data-act="${esc(a)}" ${dis?'disabled':''}>${t}</button>`,icbtn=(a,k,label)=>`<button class="square" aria-label="${label}" title="${label}" data-act="${a}">${icon(k)}</button>`;
-const logo=`<div class="logo">${icon('bank')} Branch Wars <span class="edition">CORE IIII · 4.3</span></div>`;
+const logo=`<div class="logo">${icon('bank')} Branch Wars <span class="edition">CORE IIII · 4.4</span></div>`;
 const kv=(k,v)=>`<div class="kv"><span>${k}</span><b>${v}</b></div>`,tag=(t,c='')=>`<span class="pill ${c}">${t}</span>`,bar=(v,c='')=>`<div class="bar"><i style="width:${Math.min(100,Math.max(0,v))}%;background:${c||'var(--green)'}"></i></div>`;
 const opt=(id,x,v)=>`<option value="${esc(id)}" ${String(v)===String(id)?'selected':''}>${esc(x)}</option>`,sel=(k,t,opts,v)=>`<label>${t}<select data-key="${k}">${Object.entries(opts).map(([id,x])=>opt(id,x,v)).join('')}</select></label>`;
 const inp=(k,t,v,min=0,max=100,step=1)=>`<label>${t}<input type="number" data-key="${k}" min="${min}" max="${max}" step="${step}" value="${esc(v)}"></label>`,check=(k,t,v)=>`<label><input type="checkbox" data-key="${k}" ${v?'checked':''}>${t}</label>`;
 const hdr=(u,h,extra='')=>`<div class="between pagehead"><div><div class="upper">${u}</div><h2>${h}</h2></div>${extra}</div>`;
 const dlg=(title,body,foot='')=>{document.body.append($('#toast'));box.innerHTML=`<div class="between dialoghead"><h2>${esc(title)}</h2>${icbtn('dismiss','close','Close')}</div><div class="dialogbody">${body}</div>${foot?'<div class="dialogfoot">'+foot+'</div>':''}`;if(!box.open)box.showModal();box.scrollTop=0};
 const tabs=(obj,active,action)=>`<div class="tabs">${Object.entries(obj).map(([k,t])=>btn(action+':'+k,t,k===active?'on':'')).join('')}</div>`;
-let s=BW.clone(BW.defaults),stage='start',G,g,pid='p0',p,b,plan={},locks={},tab='city',district='d0',company='c3',city=0,network=false,locked=false,handoff=false,chart='profit',journal=0,filter='all',submitting=false;
+const newCampaign=()=>({...BW.clone(BW.defaults),boomtowns:true,mainStreet:true,groups:true});
+let s=newCampaign(),stage='start',G,g,pid='p0',p,b,plan={},locks={},tab='city',district='d0',company='c3',city=0,network=false,locked=false,handoff=false,chart='profit',journal=0,filter='all',submitting=false;
 const colorNames=['Pine','Coral','Indigo','Orchid','Ochre','Teal','Clay','Olive','Blue','Berry','Violet','Lagoon','Moss','Rust','Slate','Plum'];
 function brands(){
  return '<details id="brands"><summary>Bank names, badges & colors</summary><p class="small">Use up to three letters for each badge. A color swap keeps banks distinct. The first '+s.humans+' seat(s) are human.</p>'+
@@ -137,8 +138,8 @@ function servicePreview(){
 function contracts(c){
  const servicesNow=['deposit','payroll','merchant',...(g.opts.advanced?['treasury']:[])];
  const rows=servicesNow.map(k=>{
-   const v=bid(c.id,k),own=c[k]===b.id,price=v?.price|| (own?c.terms?.[k]:null)||'standard',leaving=c.decline?.[k]===b.id;
-   return '<div class="contractline"><div><b>'+services[k]+'</b><br><small>'+bn(c[k])+(c.misses[k]?' · '+c.misses[k]+' missed':'')+(leaving?' · Ends at renewal':'')+'</small></div>'+
+   const v=bid(c.id,k),own=c[k]===b.id,price=v?.price||(Street.enabled(g)&&k==='merchant'&&(!own||c.due<=g.month)?Payments44.tier(b,plan):null)||(own?c.terms?.[k]:null)||'standard',leaving=c.decline?.[k]===b.id;
+   return '<div class="contractline"><div><b>'+services[k]+'</b><br><small>'+bn(c[k])+(c.misses[k]?' · '+c.misses[k]+' missed':'')+(leaving?' · Ends at renewal':'')+'</small>'+(Street.enabled(g)?StreetUI.contract(g,b,plan,c,k,price):'')+'</div>'+
     (g.opts.advanced?sel('price.'+k,money(Econ.fees(c,k,price))+' base / month',servicePrices,price):'')+
     '<div class="chiprow">'+btn('service:'+k,v?'Undo':own?'Defend':'Bid',v?'primary':'')+(own&&!v&&g.opts.advanced&&!leaving?btn('walk:'+k,'Leave at renewal','flat'):'')+'</div></div>';
  }).join('');
@@ -153,9 +154,10 @@ function undoRows(){
  for(const [key,v] of Object.entries(plan)){
   if(key==='bids')v.forEach((z,i)=>add(key,i,C(z.company).name+' · '+services[z.service]));
   else if(key==='industry')v.forEach((z,i)=>add(key,i,Industry.title(g,z)));
+  else if(key==='development')Object.keys(v).forEach(i=>add(key,i,BW.cities[i]+' development'));
   else if(['policy','mandates'].includes(key))Object.keys(v).forEach(i=>add(key,i,Managers.departments[i]?.[0]||i.replace(/([A-Z])/g,' $1')));
   else if(key==='strategy'&&v.research){for(const x of Object.keys(v.research))add('research',x,Strategy.paths[x].name);if(v.style||v.mix!==undefined)add('strategy','all','All strategy edits')}
-  else if(key!=='office')add(key,'all',({works:'Project queue changes',people:'Staffing instructions',products:'Product changes',refit:'Office change',response:'Board response',hold:'Manager pause',hire:'Hiring changes',opportunity:'Customer pitch',invest:'Development project',remedy:'Compliance action',funding:'Treasury order',branch:'Office order',workout:'Loan workout',aid:'Board rescue',contest:'Competitive action',statement:'Announcement'})[key]||key);
+  else if(key!=='office')add(key,'all',({development:'City development',payments:'Merchant services',works:'Project queue changes',people:'Staffing instructions',products:'Product changes',refit:'Office change',response:'Board response',hold:'Manager pause',hire:'Hiring changes',opportunity:'Customer pitch',pitch:'Main Street pitch',bidding:'Automatic bidding settings',invest:'Development project',remedy:'Compliance action',funding:'Treasury order',branch:'Office order',workout:'Loan workout',aid:'Board rescue',contest:'Competitive action',statement:'Announcement'})[key]||key);
  }
  return lines.length?'<details id="undo43"><summary>Undo an instruction</summary>'+lines.join('')+'<small>Related instructions are checked again before settlement.</small></details>':'';
 }
@@ -224,9 +226,15 @@ function start(){
  s=BW.cleanOpts(s);const a=readSlot(),m=s.mode,remote=isNet(m),n=s.cities*6,settings={start:'Campaign',win:'Victory',world:'Simulation',control:'Ownership',room:'Turns'};
  const info=`<div class="detail"><span class="upper">Play mode</span><div class="modes">${Object.entries(modes).map(([k,[i]])=>btn('mode:'+k,icon(i)+modeLabels[k],'choice '+(m===k?'on':''))).join('')}</div><div class="between modehelp"><small class="grow">${modes[m][1]}</small>${remote?btn('join','Join room','flat'):''}</div></div>`;
  const large=s.cities===4&&s.scenario==='network';
- const setup=`<button class="large-map-choice" data-act="largemap" aria-pressed="${large}">
+ const setup=`<div class="rules44">
+   <div class="between"><div><div class="upper">Campaign rules</div><h3>${s.boomtowns?'Boomtowns &amp; Bankcards':'Original campaign'}</h3></div>
+   <div class="tabs">${btn('edition:classic','4.3',s.boomtowns?'':'on')+btn('edition:boom','4.4',s.boomtowns?'on':'')}</div></div>
+   <small>${s.boomtowns?'Grow districts, design your card lineup and run merchant payments.':'Play with the original cards, companies and offices.'}</small>
+   ${s.boomtowns?check('s.mainStreet','Main Street · Small businesses and automatic bidding',s.mainStreet):''}
+   ${s.boomtowns?check('s.groups','Financial groups · Investments and insurance',s.groups):''}
+ </div><button class="large-map-choice" data-act="largemap" aria-pressed="${large}">
   ${icon('city')}<span><b>${large?'Large map selected':'Use large map'}</b><small>4 cities · 24 districts · 12 starting branches per player</small></span>${icon(large?'bank':'chev')}
- </button><div class="g2"><label>Bank name<input type="text" maxlength="30" data-key="s.name" value="${esc(s.name)}"></label>${sel('s.scenario','Opening position',scenarios,s.scenario)}${sel('s.cities','Region',{1:'1 city · 6 districts',2:'2 cities · 12 districts',4:'4 cities · 24 districts'},s.cities)}${inp('s.duration','Months · 0 for unlimited',s.duration,0,600)}</div>
+ </button>${large&&s.banks>12?'<div class="hint alert small">Twelve starting branches have substantial monthly costs. With more than 12 banks competing for deposits, check your forecast before expanding.</div>':''}<div class="g2"><label>Bank name<input type="text" maxlength="30" data-key="s.name" value="${esc(s.name)}"></label>${sel('s.scenario','Opening position',scenarios,s.scenario)}${sel('s.cities','Region',{1:'1 city · 6 districts',2:'2 cities · 12 districts',4:'4 cities · 24 districts'},s.cities)}${inp('s.duration','Months · 0 for unlimited',s.duration,0,600)}</div>
  <div class="g3">${inp('s.banks','Starting banks',s.banks,2,16)}${inp('s.maxBanks','Bank limit',s.maxBanks,s.banks,16)}${m==='solo'||m==='peer'?inp('s.seed','World seed',s.seed,1,2147483646):inp('s.humans','Human players',s.humans,2,s.banks)}</div>${brands()}${s.scenario==='sandbox'?inp('s.capital','Initial capital · $',s.capital,250000,50000000,50000):''}`;
  const goals=`<div><h3>Victory conditions</h3><p>Meet a goal before time runs out. A missed mandate ends without a winner. Unlimited sandboxes can run with no goals.</p></div><div class="g2 keep">${Object.entries(BW.labels).map(([id,t])=>check('goal.'+id,t,s.goals.includes(id))).join('')}</div>
  ${s.goals.length>1?sel('s.requireAll','Win condition',{false:'Reach any selected goal',true:'Reach every selected goal'},String(s.requireAll)):''}
@@ -331,7 +339,7 @@ const D=id=>g.districts.find(d=>d.id===id),C=id=>g.companies.find(c=>c.id===id),
 const companyButton=c=>btn('company:'+c.id,esc(c.name),'flat');
 function names(list){return Object.fromEntries(list.map(d=>[d.id,where(d)]))}
 const monthly=()=>g.month-(g.over?1:0);
-const pages={city:['city','Markets'],desk:['people','Operations'],finance:['bank','Banking'],firms:['companies','Companies'],compliance:['shield','Compliance'],strategy:['path','Strategy'],board:['desk','Industry'],rank:['award','Standings'],report:['book','Journal']};
+const pages={city:['city','Markets'],growth:['path','Growth'],desk:['people','Operations'],finance:['bank','Banking'],firms:['companies','Companies'],compliance:['shield','Compliance'],strategy:['path','Strategy'],board:['desk','Industry'],rank:['award','Standings'],report:['book','Journal']};
 function plot(points,format=short){
  if(points.length<2)return '<p class="small">The first trend appears after settlement.</p>';
  let vals=points.slice(-18),hi=Math.max(...vals),lo=Math.min(...vals),x=i=>4+i*312/(vals.length-1),y=v=>hi===lo?37:68-(v-lo)/(hi-lo)*58;
@@ -349,26 +357,30 @@ function shortcuts(){
  if(!b||!['city','report'].includes(tab)||g.over)return '';
  const risk=Econ.riskReport(g,b,plan);
  return `<div class="shortcuts" role="group" aria-label="Common decisions">
- ${btn('pane:team',icon('people')+' Bankers')+btn('pane:pricing','Set rates')+btn('pane:products','Products')+btn('pane:cards','Credit cards')+btn('pane:loans','Loan mix')+btn('page:compliance',icon('shield')+' Risk '+b.compliance+'/100',Math.max(risk.next,b.compliance)>=55?'urgent':'')}
+ ${btn('pane:team',icon('people')+' Bankers')+btn('pane:pricing','Set rates')+btn('pane:products','Products')+btn('pane:cards','Credit cards')+(g.opts.boomtowns?btn('pane:payments','Merchant services'):'')+btn('pane:loans','Loan mix')+btn('page:compliance',icon('shield')+' Risk '+b.compliance+'/100',Math.max(risk.next,b.compliance)>=55?'urgent':'')}
  </div>`;
 }
 function render(){
  if(!g)return;
  p=g.players.find(x=>x.id===pid);b=B(p.bank);
  if(!b&&!['board','rank','report'].includes(tab))tab='board';
- if(!Object.hasOwn(pages,tab))tab='city';
+ if(Street.enabled(g)){sections.growth.street='Main Street';sections.desk.bidding='Auto-bidding'}
+ else {delete sections.growth.street;delete sections.desk.bidding}
+ if(!Object.hasOwn(pages,tab)||tab==='growth'&&!g.opts.boomtowns)tab='city';
+ if(!Number.isInteger(city)||city<0||city>=g.opts.cities)city=0;
  if(!D(district))district='d0';if(!C(company))company='c3';
  const o=g.opts;const end=!!g.over;
  if(sections[tab]&&!Object.hasOwn(sections[tab],pane))pane=Object.keys(sections[tab])[0];
- const content=()=>({city:markets,strategy,compliance,desk:desk,firms:companies,finance:finance,rank:rank,report:report,board:()=>Board.render(g,pid,plan)})[tab]();
+ const content=()=>({city:markets,growth:()=>subhead('Financial group')+(pane==='street'?StreetUI.street(g,b,plan,city):GrowthUI.render(g,b,plan,pane,city,locked||g.over)),strategy,compliance,desk:desk,firms:companies,finance:finance,rank:rank,report:report,board:()=>Board.render(g,pid,plan)})[tab]();
  const tools=network?btn('connection',icon('peer')+'<span class="hideMd">'+esc((Net.status?.()||'Connected').slice(0,45))+'</span>'):icbtn('save','save','Export local save');
  app.innerHTML=`<header class="topbar gaming">${logo}<div class="calendar"><div><small>${esc(g.phase)} · ${g.baseRate.toFixed(2)+'%'}</small><b>Month ${monthly()}${o.duration?' / '+o.duration:''}</b></div></div><div class="row">
  ${tools+icbtn('help','help','Game guide')+icbtn('exit','home','Campaign menu')}
  ${end?btn('page:rank','Final standings','primary'):!p.active?(!network&&!BW.players(G).length?btn('observe','Watch next month','primary'):btn('page:board','Spectating','primary')):btn('review',(locked?'Plan locked':('Review M'+g.month))+' '+icon(locked?'clock':'chev'),'primary',locked||submitting)}
- </div></header><main class="game"><nav class="rail" aria-label="Bank departments">${Object.entries(pages).map(([k,[i,t]])=>btn('page:'+k,icon(i)+t,tab===k?'on':'',!b&&!['board','rank','report'].includes(k))).join('')}</nav>
+ </div></header><main class="game"><nav class="rail${o.boomtowns?' rail44':''}" aria-label="Bank departments">${Object.entries(pages).filter(([k])=>k!=='growth'||o.boomtowns).map(([k,[i,t]])=>btn('page:'+k,icon(i)+t,tab===k?'on':'',!b&&!['board','rank','report'].includes(k))).join('')}</nav>
  <div class="main">${end?`<div class="deskalert"><div><h2>${esc(g.over.title)}</h2><p>${esc(g.over.reason)}</p></div></div>`:locked?'<div class="hint">Your plan is locked. Waiting for the remaining seats or the host.</div>':''}${saveWarning&&!network?'<div id="saveFailed" class="hint alert">Autosave is unavailable. Export a copy before leaving this page. '+btn('save','Export')+'</div>':''}${metrics()}${shortcuts()}${openingLesson()}${content()}</div></main>`;
  BranchMap.mount(app.querySelector('.mapcard'),g.id+'~'+pid+'~'+b?.id,
    tab==='city'?RegionArt.layout(g.opts.cities):null,district);
+ if(tab==='growth'&&pane==='payments')Payments44.bind(g,b,plan,change,locked||!!g.over);
  if(tab==='board')Board.bind(g,pid,plan,change);
  if(tab==='desk'&&['team','careers'].includes(pane))PeopleUI.bind(g,b,plan,pane,change,locked||!!g.over);
  if(tab==='finance'&&pane==='pricing')Recovery.bind(g,b,plan,change);
@@ -388,8 +400,12 @@ function pickCase(){
  const lapse=g.companies.find(c=>['deposit','payroll','merchant','treasury'].some(k=>c[k]===b.id&&c.misses?.[k]>=1));
  if(g.opts.boardCalls==='required'&&!plan.response)return [Council.event(b)[1],Council.event(b)[2],'review','Board decision'];
  if(!b.staff&&!plan.hire)return ['Build your team','Employ service and lending staff to start competing for contracts.','page:desk','Hire staff'];
+ if(b.distress){
+   const reasons=Econ.distressReasons(b,Econ.capital(b));
+   return ['Distress warning · '+b.distress+' / 3',(reasons.length?'Last close · '+reasons.join(', ')+'. ':'')+'Three consecutive warnings trigger receivership. Review capital and board assistance.','page:compliance','Recovery options'];
+ }
  if(b.compliance>=55||Econ.riskReport(g,b,plan).next>=55)return ['Compliance review','Risk is '+b.compliance+' / 100. Check your operations staff and compare corrective actions.','page:compliance','Check controls'];
- if(b.distress||f.margin<0)return ['Treasury warning',money(f.margin)+' forecast cash above the minimum. Review funding and committed bids.','page:finance','Inspect cash'];
+ if(f.margin<0)return ['Treasury warning',money(f.margin)+' forecast cash above the minimum. Review funding and committed bids.','page:finance','Inspect cash'];
  if(lapse)return ['Service warning · '+lapse.name,'Restore service coverage before the next renewal. Check staff and missed obligations.','company:'+lapse.id,'Inspect account'];
  if(open.length)return [open[0].name+' · '+money(open[0].request),'This equipment request exceeds your '+money(x.limit)+' lending mandate. Compare the cash impact and a staged offer.','company:'+open[0].id,'Review offer'];
  if(g.motions?.length)return ['Board vote pending','Review current motions and issue your voting instructions before settlement.','page:board','Open industry'];
@@ -525,6 +541,7 @@ function marketMap(d,book){
    const owner=q.control?B(q.control)?.name:g.opts.rule==='proportional'?B(q.leader)?.name:'Contested';
    const shortName=['Northside','Downtown','University','Industrial','Suburbs','County Seat'][point.kind];
    return `<div class="mapplot${active?' selected':''}" data-district="${q.id}" style="${place(point)}">
+     ${g.opts.boomtowns?GrowthUI.marker(g,q):''}
      <button class="pin${active?' active':''}" data-act="district:${q.id}" aria-pressed="${active}" aria-label="${label} · ${pct(part)} share · ${own.length} open · ${queue.length} queued" title="${label} · ${pct(part)} share · ${esc(owner)}">
        ${q.id===focus?icon('flag'):''}<span class="pinfull">${esc(q.name)}${count>1?'<small>'+BW.cities[q.city]+'</small>':''}</span><span class="pinshort">${shortName}</span>
        <span class="pincode">${['N','DT','U','IC','S','CS'][point.kind]}</span><b class="pinshare">${part.toFixed(0)}%</b>
@@ -626,12 +643,15 @@ function markets(){
  <aside class="panel" tabindex="-1" aria-label="District report"><div><div class="between"><span class="upper">District report</span>${tag(book.get(d.id).own.length+' open · '+book.get(d.id).queue.length+' queued')}</div><h2 style="margin:6px 0">${esc(d.name)}</h2><p class="small">${BW.cities[d.city]} · ${nfmt(d.population)} households · ${nfmt(d.jobs)} jobs</p>
  <div class="bar" style="height:11px;margin:13px 0">${shares.map(([id,v])=>`<i style="width:${v}%;background:${B(id).color}"></i>`).join('')}</div><div class="scroll" style="max-height:145px">${shares.map(([id,v])=>kv(`<i class="dot" style="color:${B(id).color}"></i>${bn(id)}`,pct(v))).join('')}</div>
  <div class="row top">${btn('focus',d.id===x.focus?'Focused':'Set focus','grow',d.id===x.focus||locked||!!g.over)+btn('branch',book.get(d.id).used<Works.limit?'Build office':'View offices','primary grow',locked||!!g.over)+btn('pane:projects','Queue · '+jobs().length)}</div></div>
+ ${Street.enabled(g)?StreetUI.district(g,d):''}
+ ${g.opts.boomtowns?GrowthUI.district(g,d):''}
  <div><div class="line hideSm"></div><div class="upper">Local businesses</div>${local.map(c=>`<div class="between">${companyButton(c)} <small>${c.request?short(c.request)+' bid':c.status}</small></div>`).join('')}
  ${g.month>1?`<h4 class="top">Your market share</h4>${plot(g.history.map(f=>f.stats[b.id]?.share[g.districts.indexOf(d)]||0),pct)}`:`<div class="hint small top">District percentages show your share. Choose a branch to inspect it or a + marker to build. Local offices strengthen your bids.</div>`}</div></aside></div>${alertCard()}${marketReport()}${StrategyUI.market(g,b,plan,d)}${!g.over?Opportunities.render(g,b,plan):''}`
 }
 const sections={
+ growth:{overview:'Overview',development:'City development',payments:'Merchant services'},
  desk:{team:'Bankers',careers:'Careers & training',delegation:'Delegation',projects:'Projects & offices'},
- finance:{pricing:'Rates',products:'Products',loans:'Loan mix',cards:'Credit cards & wealth',portfolio:'Loan portfolio',accounts:'Financials'},
+ finance:{pricing:'Rates',products:'Products',loans:'Loan mix',processing:'Loan processing',cards:'Credit cards & wealth',portfolio:'Loan portfolio',accounts:'Financials'},
  strategy:{identity:'Bank identity',research:'Research',marketing:'Marketing',studies:'Advanced research',outlook:'Economy'}
 };
 let pane='';
@@ -655,12 +675,14 @@ function officeName(s){
 }
 function officeRow(s,roster){
  const id=s.id,active=Works.siteId(plan.refit)===id,w=active?plan.refit.action:'';
- const choices=[...(s.level<2?['expand']:[]),...(s.condition<100?['repair']:[]),...Object.keys(Econ.offices).filter(k=>s.type!==k),'close'];
+ const choices=[...(s.level<2?['expand']:[]),...(s.condition<100?['repair']:[]),...Object.keys(Works.catalog(g)).filter(k=>s.type!==k),'close'];
  const staff=roster.filter(person=>person.site===id);
  const next=Works.site(b,id,plan);
  return `<div class="officecard">
  <div class="between">${btn('district:'+s.district,esc(officeName(s))+icon('chev'),'flat')}${tag(next?'Level '+s.level:'Closing')}</div>
  <div class="small">${kv(s.age+(s.age===1?' month old':' months old'),s.condition+'% condition')+kv(next?staff.length+' / '+Works.bankerCapacity(next)+' bankers':'Closing',esc(staff.map(x=>x.name).join(', ')||'No bankers'))+kv('Last advisory fees',money(b.products.byOffice?.[id]||0))+kv('Upkeep after orders',money(next?Works.monthly(next)*Strategy.effects(b,plan).overhead*(People.effects(b,plan).overhead??1):0)+' / mo')}</div>
+ ${next?.type==='payments'?`<div class="hint small">${Econ.offices.payments.desc} ${btn('pane:payments','Merchant services','flat')}</div>`:''}
+ ${next?.type==='processing'?`<div class="hint small">Loan processing · <b>+${People.coverage(b,plan).find(t=>t.id===id).loanBonus} loan slots</b> across the bank. ${Econ.offices.processing.desc}</div>`:''}
  ${next?`<button data-act="staff" data-site="${esc(id)}">${icon('people')} Assign bankers</button>`:''}
  <label>Work at this office<select data-key="site.${esc(id)}">${opt('','No changes',w)+choices.map(k=>{
    const max=k==='expand'?Works.bankerCapacity({...s,level:2}):Econ.offices[k]?.bankers;
@@ -669,15 +691,15 @@ function officeRow(s,roster){
  ${active?`<p class="hint small">Planned · ${next?Econ.offices[next.type].name+', level '+next.level+', '+next.condition+'% condition.':'Close only this office. Other offices and customer accounts remain.'}</p>`:''}
  </div>`
 }
-function officePicker(){
+function officePicker(onlyCenter=false){
  const here=openHere(district),queued=buildingHere(district),area=NetworkOffice.market(g,district);
  const full=Works.sites(b,plan).filter(x=>x.district===district).length+queued.length>=Works.limit;
  const st=Strategy.effects(b,plan),team=People.effects(b,plan),room=Econ.forecast(g,b,plan).margin;
- dlg('Offices in '+where(D(district)),`<div class="stack">
+ dlg((onlyCenter?'Loan processing in ':'Offices in ')+where(D(district)),`<div class="stack">
  <p>${here.length} open · ${queued.length} under construction · 3 locations allowed</p>${area.note?'<div class="hint">'+esc(area.note)+'</div>':''}
  ${here.length?here.map(s=>`<div class="between"><b>${esc(officeName(s))}</b>${tag('Level '+s.level+' · Up to '+Works.bankerCapacity(s)+' bankers')}</div>`).join(''):''}
  ${full?'<div class="hint alert">All three sites are reserved. Choose another district or free a site.</div>':'<small>Each project is paid for once when you lock the month. Construction starts when the team has capacity. New offices earn business from the following month.</small>'}
- ${Object.entries(Econ.offices).map(([k,o])=>btn('branchok:'+k,`<span>${o.name} · ${o.bankers} bankers<small>${o.desc}</small><small>${b.instantBuild?1:o.time} mo · ${o.load} project capacity · ${money(Works.newRent(b,k,district)*st.overhead*(team.overhead??1))} / mo</small><small>${money(room-Econ.branchPrice(b,plan,k,district))} above cash minimum after order</small></span><strong>${money(Econ.branchPrice(b,plan,k,district))}</strong>`,'remedy',full||!area.available||locked||!!g.over)).join('')}
+ ${Object.entries(Works.catalog(g)).filter(([k])=>!onlyCenter||k==='processing').map(([k,o])=>btn('branchok:'+k,`<span>${o.name} · ${o.bankers} bankers<small>${o.desc}</small><small>${b.instantBuild?1:o.time} mo · ${o.load} project capacity · ${money(Works.newRent(b,k,district)*st.overhead*(team.overhead??1))} / mo</small><small>${money(room-Econ.branchPrice(b,plan,k,district))} above cash minimum after order</small></span><strong>${money(Econ.branchPrice(b,plan,k,district))}</strong>`,'remedy',full||!area.available||locked||!!g.over)).join('')}
  </div>`,btn('dismiss','Back')+btn('pane:projects','Manage offices & queue','primary'))
 }
 function updateJobs(items){
@@ -709,7 +731,7 @@ function queuePanel(){
  <section class="panel stack"><h3>Plan a project</h3>
  <label>Location<select data-key="build.district">${g.districts.map(d=>opt(d.id,where(d),district)).join('')}</select></label>
  <p>${openHere(district).length} ${openHere(district).length===1?'office':'offices'} open here · ${buildingHere(district).length} in the queue</p>
- ${btn('branch','Choose an office','primary')}
+ <div class="chiprow">${btn('branch','Choose an office','primary')+btn('centerquote','Loan processing center')}</div>
  ${['advertising','remediation'].map(type=>{
     const o=Works.projects[type];
     return btn('branchok:'+type,`<span>${o.name}<small>${o.desc}</small><small>${o.time} months · ${o.load} capacity</small></span><strong>${money(o.build)}</strong>`,'remedy',list.some(j=>j.type===type))
@@ -718,10 +740,21 @@ function queuePanel(){
  <div class="chiprow">${btn('pane:team','Assign staff')+btn('page:compliance','Compliance')+btn('pane:accounts','Check budget')}</div>
  </section></div>`
 }
+function trainingCard(){
+ const t=Econ.trainingPreview(g,b,plan);
+ const chosen=plan.invest==='training',max=t.level===10;
+ return `<div class="loan-training">
+  <div class="between"><b>Underwriting training</b>${tag(max?'Level 10 · Max':(chosen?'Planned · ':'')+'Level '+t.level+' → '+t.next)}</div>
+  <div class="small">${kv('Base household loss reduction',t.cut+'%'+(max?'':' → '+t.nextCut+'%'))}
+  ${max?'':kv('Estimated losses avoided this month',money(t.saved))+kv('One-time cost',money(60000))}</div>
+  <small>${t.extraService?'This level adds '+t.extraService+' Business service '+(t.extraService===1?'slot. ':'slots. '):''}Training also improves company bids and household appeal. Levels 3, 6 and 9 add one service slot per Business banker. For more loan slots, staff a processing center.</small>
+ </div>`
+}
 function desk(){
  const x=policy(),heading=subhead('Operations',btn('confirmclear','Reset plan','flat'));
  if(pane==='team'||pane==='careers')return heading+PeopleUI.render(g,b,plan,pane,locked||!!g.over);
- if(pane==='delegation')return heading+`<div class="g2">
+ if(pane==='bidding')return heading+StreetUI.bidding(g,b,plan,{inp,sel,check});
+ if(pane==='delegation')return heading+(Street.enabled(g)?StreetUI.links(g,b,plan):'')+`<div class="g2">
  <section class="panel stack"><h3>Department authority</h3>
  ${inp('p.limit','Commercial · approval limit ($)',x.limit,0,5000000,5000)}
  ${slider('reserve',x.reserve)}
@@ -745,12 +778,14 @@ function desk(){
  return heading+queuePanel()+NetworkOffice.panel(b,plan)+`<div class="g2">
  <section class="panel stack"><h3>Development project</h3>
  <p>Choose one immediate improvement alongside the queue. A short ad starts this month. The larger campaign starts after two months of work. Local ad bonuses do not stack.</p>
- <div class="small">${kv('Digital platform','+10 digital capability')+kv('Underwriting','+1 training level')+kv('Compliance audit','−32 risk')+kv('Advertising',b.controls.ads?esc(where(D(b.controls.ads.district)))+' · '+b.controls.ads.left+' months left':'3 months · '+esc(where(D(x.focus))))}</div>
-  ${sel('o.invest','One project · $60,000',{'':'No new project',digital:'Improve digital platform',training:'Underwriting training',marketing:'Short ad in focus district',audit:'Risk & compliance audit'},plan.invest||'')}
+ <div class="small">${kv('Digital platform','+10 digital capability')+kv('Compliance audit','−32 risk')+kv('Advertising',b.controls.ads?esc(where(D(b.controls.ads.district)))+' · '+b.controls.ads.left+' months left':'3 months · '+esc(where(D(x.focus))))}</div>
+  ${sel('o.invest','One project · $60,000',{'':'No new project',digital:'Improve digital platform',...(b.training<10||plan.invest==='training'?{training:'Underwriting training'}:{}),marketing:'Short ad in focus district',audit:'Risk & compliance audit'},plan.invest||'')}
+ ${trainingCard()}
+ ${btn('pane:processing','Loan processing centers')}
  <div class="chiprow">${btn('pane:research','Explore research')+btn('page:compliance','Compliance actions')}</div></section>
  <section class="panel stack"><h3>Branch network</h3>
  <div>${kv('Digital capability',b.digital+'/100')+kv('Training level',b.training)+kv('Offices',Works.sites(b).length)}</div>
- <p class="small">Offices mature over three months. Wear gradually reduces their local appeal. Renovate to restore condition. Expansion adds 35% local appeal, two service slots when staffed and 25% upkeep. Converting offices resets maturity and level.</p>
+ <p class="small">Offices mature over three months. Wear gradually reduces their local appeal. Renovate to restore condition. Expansion adds two banker places and 25% upkeep. Customer-facing offices also gain 35% local appeal and two service slots when staffed. Converting offices resets maturity and level.</p>
  <small>Change one existing office per month. New construction uses the queue above and can run at the same time.</small>
  ${Works.sites(b).map(s=>officeRow(s,roster)).join('')||'<p>Choose a district to open your first office.</p>'}
  ${btn('page:city','View market map '+icon('chev'),'flat')}</section></div>`
@@ -766,6 +801,7 @@ function companies(){
  const c=C(company),d=D(c.district),x=policy(),items=g.companies.filter(q=>filter==='all'||filter==='open'&&q.request||filter==='client'&&(['deposit','payroll','merchant','treasury'].some(k=>q[k]===b.id)||g.loans.some(l=>l.company===q.id&&l.bank===b.id))||filter==='due'&&q.due<=g.month&&q.status!=='Closed'),supplier=C(c.supplier),l=bid(c.id,'loan');
  const amt=l?.amount??c.request,reserve=Econ.forecast(g,b,{...plan,bids:(plan.bids||[]).filter(x=>x!==l)}).margin,withdraw=c.deposit===b.id?c.cash:0;
  return `${hdr('Commercial relationships','Companies',sel('filter','View',{'all':'All businesses','open':'Credit requests',client:'Your clients',due:'Renewals due'},filter))}
+ ${Street.enabled(g)?StreetUI.links(g,b,plan):''}
  <div class="split" style="grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr))">
  <section class="panel stack"><div class="between"><div class="upper">${esc(c.sector)} · ${esc(d.name)}</div>${tag(c.status,c.risk>=60?'warn':'')}</div><h2>${esc(c.name)}</h2>
  <div class="g2 keep"><div>${kv('Cash',short(c.cash))+kv('Revenue',short(c.revenue))}</div><div>${kv('Employees',nfmt(c.employees))+kv('Risk',c.risk+'/100')}</div></div>
@@ -776,6 +812,7 @@ function companies(){
  <small>${c.request>x.limit?'Above delegated authority. Review this request.':'Within the lending limit. A manager can bid.'} ${c.risk>50?'Credit recommends a staged offer.':'Compare a full bid with staged funding.'}</small>
  <div class="g2 keep"><label>First draw ($)<input id="amount" min="1" max="${c.request}" type="number" value="${amt||c.request}"></label>${slider('quote',l?.rate??x.loanRate)}</div>
  ${g.opts.advanced?`<label>Repayment term<select id="offerterm">${[12,24,36,48].map(n=>opt(n,n+' months',l?.term||36)).join('')}</select></label><small id="installment">First payment about ${money(Math.ceil(amt/(l?.term||36))+Math.round(amt*(l?.rate??x.loanRate)/1200))} at the displayed opening terms.</small>`:''}
+ ${Street.enabled(g)?'<div id="loanvalue">'+StreetUI.lending(b,plan,amt,l?.rate??x.loanRate,c.risk)+'</div>':''}
  <div class="small" id="bidimpact">${kv('Cash over minimum after funding',money(reserve-amt))}${withdraw?kv('If this client also withdraws',money(reserve-amt-withdraw)):''}</div>
  <div class="chiprow">${btn('offer','Bid now','primary')+btn('stage','Stage '+short(Math.min(c.request,x.limit||Math.ceil(c.request/2))))+btn('decline','Decline')}</div>
  ${l?`<div class="between"><strong>${l.amount?money(l.amount)+' · '+rateText('quote',l.rate??x.loanRate):'Decline queued'}</strong>${btn('unbid','Undo','flat')}</div>`:''}</div>`:''}
@@ -809,6 +846,7 @@ function compliance(){
  <p>Choose one action this month. The reduction applies before normal risk changes. New loans and repayments may change your final score.</p>
  ${actions}
  <div class="small">${kv('Planned cost',money(Econ.remedies[selected]?.cost))+kv('Cash above minimum after all orders',money(f.margin))}</div>
+ <h3>When is the bank in distress?</h3><p class="small">A month counts if capital falls below 6%, equity reaches zero or less, debt exceeds twice equity or risk reaches 95. A month clear of all four resets the warning count.</p>
  <h3>Restrictions</h3><p class="small">At 80 risk, new lending freezes. At 85, you also lose permission to open offices. At 95, your bank gets a distress warning. Three straight months in distress can trigger receivership.</p>
  </section>
  <section class="panel stack"><h3>Board assistance</h3>
@@ -868,8 +906,50 @@ document.addEventListener('click',e=>{
  if(+adjust.dataset.adjust>0)range.stepUp();else range.stepDown();
  onSlider(range);
 });
+function processingPanel(){
+ const last=b.private.processing,spec=Econ.offices.processing;
+ const small=Street.enabled(g)?b.private.bidReport?.smallLoans||0:0;
+ const centers=People.coverage(b,plan).filter(s=>s.type==='processing');
+ const queued=jobs().filter(j=>j.type==='processing');
+ const slots=Econ.loanSlots(b,plan),extra=centers.reduce((n,s)=>n+s.loanBonus,0);
+ const bids=(plan.bids||[]).filter(q=>q.service==='loan'&&q.amount).length;
+ const free=Math.max(0,slots-bids),pol=policy(),f=Econ.forecast(g,b,plan);
+ const {cash,capital:buffer}=f.lending;
+ const limits=[[Street.enabled(g)?'After reserves & cushion':'Cash above reserves',cash],['Capital above 8%',buffer],['Retail budget',pol.retailBudget??5000000],['Loan slots',free*210000]];
+ const [limit,amount]=limits.sort((a,b)=>a[1]-b[1])[0];
+ const paused=!pol.autoRetail?'Automatic household lending is off.':Econ.riskReport(g,b,plan).base>=80?'Lending is frozen at risk 80 or above.':!pol.lending?'Assign a Lending banker to make loans.':'';
+ return `<div class="g2 loan-desk"><section class="panel stack">
+   <div class="between"><h3>Loan processing</h3>${tag(centers.length+' open · '+queued.length+' queued')}</div>
+   <div class="loan-stats">
+    <div><small>Loan slots</small><strong>${slots}</strong></div>
+    <div><small>From centers</small><strong>+${extra}</strong></div>
+    <div><small>After bids</small><strong>${free}</strong></div>
+   </div>
+   <p class="small">One company loan uses one slot. Each remaining slot can fund up to $210,000 in ${Street.enabled(g)?'small business and household loans combined':'household loans'}, depending on demand and available funds.</p>
+   <div class="hint${paused||!amount?' alert':''}">${paused||`<b>${limit}</b> · estimated household lending limit of ${money(amount)} this month. ${limit==='Loan slots'?(last&&!last.unprocessed?'Check last month’s demand before expanding.':'Extra slots help only if demand exceeds this amount.'):'Adding slots alone won’t raise this estimate.'}`}</div>
+   <div class="small">${limits.map(([name,value])=>kv(name,money(value))).join('')}</div>
+   <small>Estimates assume your company bids win. Automatic loans and local opportunities can use more slots and funds.</small>
+   ${last?`<div class="loan-history">
+     <div class="upper">Month ${last.month} · Actual lending</div>
+     ${kv('Company and local loans',last.committed+' of '+last.slots+' slots')+(Street.enabled(g)?kv('Small business loans funded',money(small)):'')+kv('Household demand',money(last.requested-small))+kv('Household loans funded',money(last.amount-small))}
+     <p class="small">${last.unprocessed?money(last.unprocessed)+' in household demand went unfunded because you ran out of slots.':'Extra slots alone would not have funded more household loans last month.'}</p>
+   </div>`:''}
+   <div class="chiprow">${btn('pane:loans','Loan mix')+btn('pane:accounts','Check funding')}</div>
+ </section><section class="panel stack">
+   <h3>Loan processing center</h3>
+   <p class="small">${spec.desc}</p>
+   ${centers.map(s=>`<div class="between loan-site"><div><b>${esc(where(D(s.district)))} · #${openHere(s.district).findIndex(t=>t.id===s.id)+1}</b><small>${s.staff.length}/${s.capacity} bankers · ${s.loanBonus?'+'+s.loanBonus+(s.loanBonus===1?' loan slot':' loan slots'):'Needs Lending'}</small></div><button data-act="staff" data-site="${esc(s.id)}">Assign bankers</button></div>`).join('')}
+   ${queued.map(j=>`<small>${esc(where(D(j.district)))} · ${esc(j.wait||'Under construction')} · ${j.progress}/${b.instantBuild?1:spec.time} ${b.instantBuild?'month':'months'}</small>`).join('')}
+   <div class="line"></div>
+   <label>Location for a new center<select data-key="build.district">${g.districts.map(d=>opt(d.id,where(d),district)).join('')}</select></label>
+   <div class="small">${kv('Build cost',money(Works.branchPrice(b,plan,'processing',district)))+kv('Base monthly upkeep',money(Works.newRent(b,'processing',district)))+kv('Construction',b.instantBuild?'1 month':spec.time+' months')+kv('Banker capacity',spec.bankers+' · expands to '+Works.bankerCapacity({type:'processing',level:2}))}</div>
+   <small>Uses one of three office sites in this district. Assign a Lending banker after construction. Extra capacity only helps when you have borrowers and funds.</small>
+   <div class="chiprow">${btn('centerquote','Plan a center','primary',locked||!!g.over)+btn('pane:projects','Manage projects')}</div>
+ </section></div>`
+}
 function finance(){
  const head=subhead('Banking',btn('review','Review plan '+icon('chev'),'primary',locked||g.over));
+ if(pane==='processing')return head+processingPanel();
  if(['products','cards','loans'].includes(pane))return head+ProductsUI.render(g,b,plan,pane);
  const f=Econ.forecast(g,b,plan),x=policy(),i=b.income,loans=g.loans.filter(l=>l.bank===b.id),capital=Econ.capital(b);
  const sectors={};for(const l of loans){let c=C(l.company);sectors[c.sector]=(sectors[c.sector]||0)+l.principal}
@@ -886,7 +966,7 @@ function finance(){
  ${sel('o.funding','Treasury instruction',{'':'Hold current positions',borrow:'Borrow up to $250,000',repay:'Repay up to $250,000',sell:'Sell up to $250,000 of securities',invest:'Invest $250,000 · floating',six:'Invest $250,000 · 6 months at '+pct(Treasury.coupon(g,6)),long:'Invest $250,000 · 24 months at '+pct(Treasury.coupon(g,24))},plan.funding||'')}
  <small>Cash reserves protect withdrawals. Borrowing adds cash and interest costs. Securities can earn income or be sold to raise cash.</small></section>
  <section class="panel stack"><h3>What would you like to change?</h3>
- ${[['products','Checking, savings & CDs'],['loans','Which loans to make'],['cards','Credit cards & wealth services'],['portfolio','Loans already issued'],['accounts','Financial statements & stress test']].map(([k,title])=>btn('pane:'+k,title+icon('chev'),'listbtn')).join('')}</section></div>${treasuryView()}${Recovery.render(g,b,plan)}${ProductsUI.policies(g,b,plan)}`;
+ ${[['products','Checking, savings & CDs'],['loans','Which loans to make'],['processing','Loan processing centers'],['cards','Credit cards & wealth services'],['portfolio','Loans already issued'],['accounts','Financial statements & stress test']].map(([k,title])=>btn('pane:'+k,title+icon('chev'),'listbtn')).join('')}</section></div>${treasuryView()}${Recovery.render(g,b,plan)}${ProductsUI.policies(g,b,plan)}`;
  if(pane==='accounts')return head+compareForecast()+`<div class="g2">
  ${book('Committed forecast',[['Projected profit',f.profit],['Cash after orders',f.cash],['Minimum cash',f.reserve],['Cash headroom',f.margin],['Principal due',f.principal],['New loan bids',f.netLoans],['Capital ratio',pct(f.capital)]])}
  <section class="panel"><h3>Stress test</h3>${kv('Largest industry',esc(Object.keys(sectors).find(k=>sectors[k]===biggest)||'None'))+kv('Commercial exposure',money(biggest))+kv('Profit at 1.5× forecast losses',money(f.profit-stress))+kv('Largest company deposit',money(deposit))+kv('Headroom if withdrawn',money(f.margin-deposit))}
@@ -993,8 +1073,8 @@ function comparison(f){
 function compareForecast(){
  const now=Econ.forecast(g,b,plan),base=Econ.forecast(g,b),x=policy();
  const free=Math.max(0,Econ.loanSlots(b,plan)-(plan.bids||[]).filter(t=>t.service==='loan'&&t.amount).length);
- const bankLimit=Math.max(0,(b.equity-now.cost)/.08-b.loans-.2*b.securities-now.netLoans);
- const limits=[['Cash above reserve',Math.max(0,now.margin)],['Capital buffer',bankLimit],['Unused credit slots',free*210000],['Delegated budget',x.autoRetail?x.retailBudget:0]];
+ const bankLimit=now.lending.capital;
+ const limits=[[Street.enabled(g)?'After reserves & cushion':'Cash above reserve',now.lending.cash],['Capital buffer',bankLimit],['Unused credit slots',free*210000],['Delegated budget',x.autoRetail?x.retailBudget:0]];
  const minimum=Math.min(...limits.map(r=>r[1]));
  const rows=[['Household deposit movement',Strategy.customerForecast(g,b,plan).net,Strategy.customerForecast(g,b).net],['Committed loan growth',now.netLoans-now.principal-now.income.losses,base.netLoans-base.principal-base.income.losses],['Funding cost',now.income.funding,base.income.funding],['Credit losses',now.income.losses,base.income.losses],['Profit after projects',now.profit,base.profit]];
  const signals=g.companies.filter(c=>['deposit','merchant','payroll'].some(k=>c[k]===b.id&&c.misses[k])||c.deposit===b.id&&b.strategy.loyalty[c.district]<50);
@@ -1015,6 +1095,26 @@ function report(){
  ${b?trendView():''}
  ${b?btn('page:city','Return to market map '+icon('chev'),'primary'):btn('page:board','Career options','primary')}</div></div>${b?comparison(f):''}`
 }
+function reviewHealth(f,orders){
+ const risk=Econ.riskReport(g,b,orders),notes=[],past=Econ.distressReasons(b,Econ.capital(b));
+ if(b.distress&&past.length)notes.push('Last close · '+past.join(', ')+'.');
+ if(f.warnings.length)notes.push('This forecast · '+f.warnings.join(', ')+'.');
+ if(b.distress||f.warnings.length)notes.push('Three consecutive warnings trigger receivership. A clear month resets the count.');
+ if(f.capital<8)notes.push('Pause expansion and reduce loan commitments. Check board assistance in Compliance.');
+ if(f.debt>Math.max(0,f.equity*2))notes.push('Avoid new debt. Check cash reserves before repaying borrowing.');
+ if(f.margin<0)notes.push('Cash falls below your reserve. Reduce orders or review Treasury before borrowing.');
+ if(risk.ops<risk.need&&b.staff+(orders.hire||0))notes.push('Operations has '+risk.ops+' of '+risk.need+' bankers needed for controls. Understaffing adds 6 risk per month.');
+ if(risk.next>=80)notes.push('At 80 risk, new lending freezes. Consider a compliance audit.');
+ if(f.profit<0){
+   const recurring=f.profit+f.cost;
+   if(f.cost)notes.push('This plan forecasts '+money(recurring)+' before '+money(f.cost)+' in one-time costs, leaving '+money(f.profit)+'.');
+   notes.push(recurring>=0?'Defer optional spending to preserve capital.':'Check payroll, overhead and funding costs in Financials.');
+ }
+ if(!notes.length)return '';
+ return `<div class="hint alert loan-warning"><b>${b.distress?'Distress warnings · '+b.distress+' / 3':f.warnings.length?'Risk of a distress warning':'Before you end the month'}</b>
+ ${notes.map(n=>'<p class="small">'+esc(n)+'</p>').join('')}
+ <div class="chiprow">${btn('pane:accounts','Financials')+btn('page:compliance','Compliance')}</div></div>`
+}
 function review(){
  const err=BW.validate(g,pid,plan),proposal=b&&!err?Managers.propose(g,b,plan):{plan,results:[]};
  const f=b&&Econ.forecast(g,b,proposal.plan),x=policy(),orders=[];
@@ -1025,7 +1125,7 @@ function review(){
    for(const j of b.queue)if(!plan.works.some(t=>t.id===j.id))orders.push('Cancel funded '+Works.projects[j.type].name+' · '+where(D(j.district)));
  }
  if(plan.hire)orders.push(plan.hire<0?'Release '+(-plan.hire)+' staff · −1 reputation':'Hire '+plan.hire+' staff');
- if(b)for(const module of [People,Products,Strategy,Opportunities,Markets43,NetworkOffice])orders.push(...module.summary(g,b,plan));
+ if(b)for(const module of [People,Products,Strategy,Opportunities,Markets43,NetworkOffice,Development,Payments44])orders.push(...module.summary(g,b,plan));
  if(plan.remedy)orders.push('Compliance · '+Econ.remedies[plan.remedy].name);
  if(plan.aid)orders.push('Request rescue capital · $250,000 with six months of supervision');
  if(plan.contest)orders.push(Council.actions[plan.contest.type][0]+(Council.actions[plan.contest.type][3]?' · '+B(plan.contest.target).name:''));
@@ -1036,6 +1136,11 @@ function review(){
  if(plan.policy)for(const [k,v] of Object.entries(plan.policy)){
  const title={retail:'Retail bankers',focus:'Market focus',growth:'Household appetite',autoTreasury:'Treasury sales',serviceReserve:'Service slots protected',autoService:'Service bidding',autoRetail:'Household lending',service:'Service bankers',lending:'Credit analysts',limit:'Approval limit',reserve:'Cash minimum',commercialBudget:'Commercial budget',retailBudget:'Household budget',groupBudget:'Financial group budget',treasuryBudget:'Treasury budget',depositRate:'Deposit rate',loanRate:'Loan rate'}[k]||k;
  orders.push(title+' · '+(k==='focus'?where(D(v)):typeof v==='boolean'?v?'enabled':'disabled':(k==='limit'||k.endsWith('Budget'))?money(v):['loanRate','depositRate','growth','reserve'].includes(k)?v+'%':v))}
+ if(plan.bidding&&b){
+   const x=Street.config(b,plan);
+   orders.push('Auto-bidding · '+Street.modes[x.mode]+' · '+Street.goals[x.priority]+' · max risk '+x.risk+' · '+x.spread+' point spread · '+money(x.cushion)+' cushion');
+ }
+ if(plan.pitch)orders.push('Priority small business pitch · '+where(D(plan.pitch)));
  for(const q of plan.bids||[])orders.push(C(q.company).name+' · '+services[q.service]+(q.service==='loan'?q.amount?' · '+money(q.amount)+' at '+rateText('quote',q.rate??x.loanRate)+' for '+(q.term||36)+' months':' declined':q.leave?' · End at renewal':q.price?' · '+servicePrices[q.price]:''));
  for(const o of plan.industry||[])orders.push('Industry · '+Industry.title(g,o));
  if(plan.mandates)for(const [key,value] of Object.entries(plan.mandates))orders.push(key==='floor'?'Extra cash cushion · '+money(value):key==='queue'?'Research queue · '+value.length+' goals':Managers.departments[key][0]+' · '+Managers.modes[value.mode]+(value.budget?' · '+money(value.budget):''));
@@ -1045,8 +1150,12 @@ function review(){
    if(plan.hire||plan.people||plan.policy)links.set('pane:team','Bankers');
    if(plan.policy){links.set('pane:pricing','Rates');links.set('pane:delegation','Delegation')}
    if(plan.products){links.set('pane:products','Products');links.set('pane:loans','Loan mix');links.set('pane:cards','Cards & wealth')}
+   if(plan.development)links.set('pane:development','City development');
+   if(plan.payments)links.set('pane:payments','Merchant services');
    if(plan.marketing)links.set('pane:marketing','Marketing');
    if(plan.strategy){links.set('pane:identity','Identity');links.set('pane:research','Research')}
+   if(plan.bidding)links.set('pane:bidding','Auto-bidding');
+   if(plan.pitch)links.set('pane:street','Main Street');
    if(plan.opportunity||plan.policy?.focus)links.set('page:city','Markets');
    if(plan.contest)links.set('page:rank','Standings');
    if(plan.aid||plan.remedy||plan.invest==='audit')links.set('page:compliance','Compliance');
@@ -1056,8 +1165,12 @@ function review(){
  }
  if(plan.industry?.length)links.set('page:board','Industry');
  const missed=b&&g.companies.filter(c=>c.status!=='Closed'&&c.request>x.limit&&!bid(c.id,'loan'));
- dlg('Review month '+g.month,`<div class="stack">${boardChoice()}
+ dlg('Review month '+g.month,`<div class="stack">
  ${err?'<div class="hint alert">'+esc(err)+'</div>':''}
+ ${b?reviewHealth(f,proposal.plan):''}
+ ${b&&!err&&Street.enabled(g)?StreetUI.breakEven(b,proposal.plan):''}
+ ${boardChoice()}
+ ${b&&g.opts.boomtowns&&!err?GrowthUI.review(g,b,proposal.plan,f):''}
  ${b?`<div class="g2 keep">${book('Cash outlook',[['Planned costs',f.cost],['Loan bids',f.netLoans],['Over minimum',f.margin]])+book('Bank outlook',[['Forecast profit',f.profit],['Capital',pct(f.capital)],['Base rate',pct(g.baseRate)]])}</div>
  <small>Estimates assume the bids win. Customer moves and household loan growth can change the final amounts. Acquisitions, board payouts and personal investments settle separately.</small>
  ${missed.length?`<div class="hint alert">${missed.length} credit request(s) exceed your manager’s limit. Unanswered opportunities can go to rivals. ${companyButton(missed[0])}</div>`:''}`:''}
@@ -1092,6 +1205,8 @@ async function submit(){
 function help(){
  dlg('Executive field guide',`<div class="stack">${b?finder():''}
  <section>${check('pref.hideGuide','Hide the opening guide',getPref('hideGuide'))+check('pref.compact','Compact layout',getPref('compact'))+check('pref.still','Reduce motion',getPref('still'))}</section>
+ ${g?.opts?.boomtowns&&Street.enabled(g)?'<section><h3>Main Street</h3><p>Open Growth → Main Street to see local credit demand. A district pitch puts its applications first for one month. Shops that grow to eight jobs and save $85,000 move to Companies.</p><p>Operations → Auto-bidding sets the risk limit, minimum spread and cash cushion. Manual pauses automatic bids, including city financing. Routine household lending has its own switch under Delegation.</p></section>':''}
+ ${g?.opts?.boomtowns?'<section><h3>Boomtowns &amp; Bankcards</h3><p>Open Growth to choose a strategy for each city. Your team starts with services only. Select Finance &amp; services and set a lending cap to compete for projects. Each completed development brings business to the map.</p><p>Banking → Credit cards controls your card lineup and outstanding debt cap. Growth → Merchant services controls checkout, fraud and terminals. A staffed Payments Center upgrades your basic contracts.</p><p>With Financial groups enabled, Industry → Financial group lets your parent company run insurance and investment businesses.</p></section>':''}
  <section><h3>1　Explore your branch network</h3><p>Choose <b>Use large map</b> before starting a new campaign to run 12 branches across four cities. Your existing saves keep their own regions.</p><p>Drag the branch map to move between cities. Scroll, pinch or use the zoom buttons to look closer. <b>Fit</b> or 0 shows the whole region. Choose a green bank to assign bankers at that branch, a purple bank to see rivals, or a gold clock to check construction. Select a + on the map to choose a new office.</p><p>Open <b>District report</b> to see employers, shares and jobs. Set focus to improve local bids. Choose among seven office types. You can reserve three sites per district, including projects in the queue. Digital services continue after a closure.</p></section>
  <section><h3>2　Delegate your routine work</h3><p>Open <b>Operations → Bankers</b> to hire staff, choose a department or assign a branch beside a name. <b>Assign by branch</b> shows the roles each office needs. Choose <b>Auto-assign</b> to preview matches across all branches. Select <b>Auto-assign here</b> at a branch for just that office. Green map markers show assigned bankers and the limit. Expansion adds two places. Branch duty takes 25% each month until you change it. Choose Regional team to end branch duty.</p><p>For a temporary task, choose a banker, task and percentage under <b>Move time</b>. Compare the results before applying. You can undo or replace that move until you end the month. Training reserves 50% and mentoring reserves 25%. Check morale and workload before cutting staff. Use Careers & training to develop individual bankers. In Projects & offices, move urgent work up the queue. Pause to keep progress. Cancelling funded work forfeits the money already spent. Open Delegation and try Suggest only for People. Set Research to Act within limits and choose a monthly amount. In Review, accept or pause manager actions and see why a proposal was held. Routine lending, service bids and Treasury sales have separate controls.</p></section>
  <section><h3>3　Compete for Atlas</h3><p>Open Companies. Atlas Manufacturing wants $400,000 for equipment. Compare a lower rate, a staged offer or a stronger local presence. Payroll, deposits and merchant services are separate contracts. Winning a loan leaves the other providers in place. Detailed business services add treasury contracts. Check staff coverage before you bid. You can move Retail time or hire temporary help.</p></section>
@@ -1104,6 +1219,7 @@ function act(event){
  const [a,z]=el.dataset.act.split(':');
  switch(a){
  case 'observe':if(!network&&!G.over&&!BW.players(G).length){G=BW.settle(G,{});tab=G.over?'rank':'report';enterLocal()}return;
+ case 'edition':if(s.boomtowns!==(z==='boom'))s.mainStreet=s.groups=s.boomtowns=z==='boom';return start();
  case 'setup':stage=z;return start();
  case 'mode':s.mode=z;s.humans=z==='solo'?1:2;return start();
  case 'largemap':{
@@ -1111,7 +1227,7 @@ function act(event){
    Object.assign(s,{cities:4,scenario:'network',banks:Math.max(8,s.banks),maxBanks:16,districtTarget:16});
    start();app.querySelector('[data-act="begin"]').focus({preventScroll:true});return
  }
- case 'resetopts':s=BW.clone(BW.defaults);stage='start';return start();
+ case 'resetopts':s=newCampaign();stage='start';return start();
  case 'begin':if(!isNet(s.mode)&&(readSlot()?.game||damaged))return dlg('Start a new campaign?','<p>The new campaign will replace your local autosave. You can keep a copy first.</p>',btn('previous','Export previous')+btn('newok','Start new campaign','primary'));return begin();
  case 'newok':box.close();return begin();
  case 'previous':{const old=readSlot();const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(old)],{type:'application/json'}));link.download='BranchWars-Backup.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000);return}
@@ -1131,6 +1247,14 @@ function act(event){
  case 'dismiss':return box.close();
  case 'help':return help();
  case 'page':return page(z);
+ case 'streetcity':city=+z;return navigate('street');
+ case 'streetdistrict':{
+   BranchMap.close(false);city=D(z).city;navigate('street');
+   return revealMapTarget($('#street-'+z),'center')
+ }
+ case 'cityplan':BranchMap.close(false);city=+z;return navigate('development');
+ case 'copycity':case 'undocity':return GrowthUI.update(g,b,plan,city,a==='copycity'?'copy':'undo',null,change);
+ case 'financialgroup':Board.openGroup(g,pid);return page('board');
  case 'pane':return navigate(z);
  case 'resetrates':{
    const pol={...plan.policy};
@@ -1173,8 +1297,13 @@ function act(event){
    $('.mapcard .pin.active')?.focus({preventScroll:true});
    return
  }
+ case 'pitchstreet':return change({pitch:plan.pitch===z?undefined:z});
  case 'pursue':return change({opportunity:plan.opportunity===z?undefined:z});
  case 'focus':return updatePolicy({focus:district});
+ case 'centerquote':{
+   officePicker(true);
+   return
+ }
  case 'branch':return officePicker();
  case 'branchok':return enqueue(z);
  case 'upjob':case 'downjob':case 'pausejob':case 'removejob':case 'cancelpaid':{
@@ -1228,7 +1357,9 @@ function act(event){
  }
 }
 function input(e){
- const el=e.target,key=el.dataset.key;if(!key||el.dataset.slider)return;
+ const el=e.target,key=el.dataset.key;
+ if(el.dataset.development)return GrowthUI.update(g,b,plan,city,el.dataset.development,el.value,change);
+ if(!key||el.dataset.slider)return;
  const [kind,k]=key.split('.');let v=el.type==='checkbox'?el.checked:el.type==='number'?Number(el.value):el.value;
  if(['bankname','badge','color'].includes(kind)){
    const i=Number(k),row=s.roster[i];
@@ -1278,6 +1409,7 @@ function input(e){
  if(kind==='rivalchart'){compareWith=v;return render()}
  if(kind==='trenddistrict'){district=v;city=D(v).city;return render()}
  if(kind==='city'){visitCity(+v);$('.mapcard [data-key="city"]')?.focus({preventScroll:true});return}
+ if(kind==='bid')return change({bidding:{...plan.bidding,[k]:v}});
  if(kind==='p')return updatePolicy({[k]:v});
  if(kind==='o'&&k==='invest'&&v==='audit')return change({remedy:undefined,invest:v});
  if(kind==='o')return change({[k]:(k==='hire'?+v:v)||undefined});
@@ -1297,6 +1429,7 @@ document.addEventListener('click',e=>{try{act(e)}catch(err){console.error(err);t
 document.addEventListener('change',e=>{try{input(e)}catch(err){console.error(err);toast(err.message)}});
 document.addEventListener('input',e=>{
  if(e.target.id==='finder')return findControls();
+ if($('#loanvalue')&&['amount','rate'].includes(e.target.id))$('#loanvalue').innerHTML=StreetUI.lending(b,plan,+$('#amount').value,+$('#rate').value,C(company).risk);
  if($('#installment')&&['offerterm','amount','rate'].includes(e.target.id)){
    const amount=+$('#amount').value;
    $('#installment').textContent='Estimated first payment '+money(Math.ceil(amount/Number($('#offerterm').value))+Math.round(amount*Number($('#rate').value)/1200))+'.';

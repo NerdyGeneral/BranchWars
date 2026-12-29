@@ -1,0 +1,96 @@
+"""Exercise the loan center from the portable file, with isolated saves."""
+import sys
+from pathlib import Path
+from playwright.sync_api import expect, sync_playwright
+
+GAME = (Path(__file__).resolve().parents[1] / 'BranchWars-Core-IIII.html').as_uri()
+
+
+def exercise(browser, width, height):
+    page = browser.new_page(viewport=dict(width=width, height=height), has_touch=width < 600)
+    errors = []
+    page.set_default_timeout(9000)
+    page.on('pageerror', lambda exc: errors.append(str(exc)))
+    box = page.locator('#box')
+
+    def click(key):
+        root = box if box.is_visible() else page
+        root.locator(f'[data-act="{key}"]:visible').first.click()
+
+    def check_width():
+        assert not errors, errors
+        assert page.evaluate("""()=>[document.documentElement,...document.querySelectorAll(
+          '.loan-stats,.loan-desk,.loan-site,.loan-training,.loan-warning,#box[open]'
+        )].every(e=>e.scrollWidth<=e.clientWidth+1)""")
+
+    def processing():
+        click('page:finance')
+        click('pane:processing')
+        check_width()
+
+    try:
+        page.goto(GAME)
+        # These underwriting and forecast amounts are the 4.3 opening portfolio.
+        click('edition:classic')
+        click('largemap')
+        click('begin')
+        click('pane:team')
+        click('pane:projects')
+        card = page.locator('.loan-training')
+        expect(card).to_contain_text('3.5%')
+        expect(card).to_contain_text('$350')
+        invest = page.locator('[data-key="o.invest"]')
+        invest.select_option('training')
+        expect(card).to_contain_text('Planned')
+        check_width()
+        click('review')
+        expect(box.locator('.loan-warning')).to_contain_text('$11,290 before $60,000 in one-time costs')
+        expect(box.locator('.loan-warning')).to_contain_text('−$48,710')
+        click('dismiss')
+        invest.select_option('')
+        processing()
+        stats = page.locator('.loan-stats strong')
+        expect(stats).to_have_text(['4', '+0', '4'])
+        page.locator('[data-key="build.district"]').select_option('d1')
+        click('centerquote')
+        expect(box).to_contain_text('$90,000')
+        check_width()
+        click('branchok:processing')
+        expect(page.locator('.loan-desk')).to_contain_text('1 queued')
+        for _ in range(2):
+            click('review')
+            click('submit')
+            page.locator('[data-act="review"]').first.wait_for()
+        processing()
+        expect(page.locator('.loan-site')).to_contain_text('Needs Lending')
+        click('staff')
+        expect(box.locator('.staff-places')).to_contain_text('0 / 3 bankers')
+        box.locator('[data-act="autostaff"][data-site]').click()
+        expect(box.locator('.auto-row')).to_contain_text('+2 loan slots')
+        box.locator('[data-auto-apply]').click()
+        click('dismiss')
+        expect(stats).to_have_text(['6', '+2', '6'])
+        check_width()
+        click('review')
+        click('submit')
+        page.reload()
+        click('resume')
+        processing()
+        expect(stats.nth(1)).to_have_text('+2')
+        assert not errors, errors
+        print('PASS', browser.browser_type.name, width, 'training, warnings, build, staff and reload')
+    finally:
+        if errors:
+            print(errors)
+        page.close()
+
+
+if __name__ == '__main__':
+    with sync_playwright() as pw:
+        for name in sys.argv[1:] or ['chromium']:
+            browser = getattr(pw, name).launch()
+            try:
+                for size in [(1440, 900), (390, 844), (320, 720)]:
+                    exercise(browser, *size)
+            finally:
+                browser.close()

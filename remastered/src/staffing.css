@@ -124,6 +124,22 @@
 }
 
 /* Assignment capacity is separate from office work and company service slots. */
+.loan-desk{align-items:start}
+.loan-desk .panel,.loan-training{min-width:0}
+.loan-training,.loan-stats{background:#edf6f2;border:1px solid #cfe4db;color:#125649;border-radius:12px;padding:14px}
+.loan-training{display:grid;gap:8px}
+.loan-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-inline:0}
+.loan-stats>div{display:grid;align-content:space-between;gap:7px;padding:0 12px;overflow-wrap:anywhere}
+.loan-stats>div+div{border-left:1px solid #c2dbd1}
+.loan-stats strong{font:700 26px Georgia,serif}
+.loan-stats small,.loan-training small{color:#34574f}
+.loan-site{padding:10px 0;border-top:1px solid var(--line);gap:8px}
+.loan-site small{display:block;margin-top:3px}
+.loan-history{background:#f5f8f7;border-radius:10px;padding:12px 14px;font-size:13px}
+.loan-history p{margin:6px 0 0}
+.loan-warning p{margin:5px 0}
+.loan-warning .chiprow{margin-top:10px}
+@media(max-width:540px){.loan-stats>div{padding:0 7px}.loan-training{padding:11px}.loan-site button{width:100%}}
 .staff-local,.staff-maptools,.staff-batch,.auto-filter,.staff-places{display:flex;align-items:center;gap:8px}
 .staff-tools{flex-wrap:wrap}
 .staff-batch{justify-content:space-between;margin:0 0 12px;background:#e7f5ef;padding:8px 12px;color:#075546;border-radius:10px;font-size:13px}
@@ -212,3 +228,25 @@
  #box:has(.staff-office,.auto-office) .dialoghead{position:static}
  #box:has(.staff-office,.auto-office) .dialogfoot{padding-block:6px}
 }
+
+/* Boomtowns · Payments Center */
+.pay44-metrics,.pay44-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:10px}
+.pay44-metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr))}
+.pay44-metrics>div{display:grid;gap:4px;border:1px solid var(--line);border-radius:10px;padding:10px;overflow-wrap:anywhere}
+.pay44-metrics b{font-size:18px;font-variant-numeric:tabular-nums}
+.pay44-metrics>div:last-child,.pay44-rewards{background:#e7f3ee;color:#10594e}
+.pay44-guide{margin:0;padding:0 0 0 10px;border-left:3px solid var(--green);font-size:14px}
+.pay44-site,.pay44-build,.pay44-rewards{display:flex;align-items:center;flex-wrap:wrap;gap:8px;justify-content:space-between}
+.pay44-site{padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.pay44-site small{display:block;margin-top:3px}
+.pay44-controls label,.pay44-build label{min-width:0}
+.pay44-controls select,.pay44-build select{width:100%;text-overflow:ellipsis}
+.pay44-build{align-items:end;margin-top:6px}
+.pay44-build label{flex:1 1 260px}
+.pay44-list{overflow:auto;max-height:345px}
+.pay44-report{font-size:13px;font-variant-numeric:tabular-nums;padding-block:8px;overflow:auto}
+.pay44-report>div{display:grid;grid-template-columns:1.5fr 1fr 1fr;min-width:260px;text-align:right;padding:5px 0}
+.pay44-report>div>:first-child{text-align:left}
+.pay44-report>div:last-child{font-weight:700;border-top:1px solid var(--line)}
+.pay44-rewards{padding:12px;border-radius:10px;font-size:14px}
+.pay44-rewards small{flex-basis:100%;color:#35574d}

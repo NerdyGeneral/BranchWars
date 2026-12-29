@@ -1,4 +1,6 @@
-# Branch Wars Core IIII 4.3 multiplayer
+# Branch Wars Core IIII 4.4 multiplayer
+
+Use this combined 4.4 build on every device. The host chooses whether to enable Main Street and financial groups. Room confirmations distinguish Main Street from earlier 4.4 campaigns. Restoring a 4.3 backup keeps the original rules. Rematches retain the room settings.
 
 Choose the same Core IIII build on each device. Only submitted plans are saved in a room. Review your plan before closing a browser. Unsubmitted drafts can be lost. A locked order stays committed through disconnects unless its owner successfully recalls it under the optional room rule. The next month starts when all active executives submit or the agreed deadline and grace period expire.
 

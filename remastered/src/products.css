@@ -19,3 +19,14 @@
 .local-deposit small{align-self:center}
 .local-deposit select{width:100%;min-width:0}
 @media(max-width:690px){.local-deposit{grid-template-columns:minmax(0,1fr)}}
+
+.card-plan .stack{gap:10px}
+.card-plan label.card-offer{padding:10px 12px;align-items:start;border:1px solid var(--line);border-radius:10px}
+.card-plan .card-offer.active{background:#edf7f2;border-color:var(--green)}
+.card-plan .card-offer b{color:var(--green)}
+.card-plan .card-offer small{display:block;margin-top:3px;font-weight:400;line-height:1.4}
+.card-plan .card-offer input{margin-top:3px;accent-color:var(--green)}
+.card-plan .bar{height:9px;margin-bottom:5px}
+.card-plan .kv{flex-wrap:wrap}
+.card-plan .kv b{margin-left:auto}
+.card-plan h4{margin:8px 0 0}

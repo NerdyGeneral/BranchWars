@@ -207,8 +207,8 @@ test('Overlapping districts survive acquisitions and colliding IDs are remapped 
 });
 
 
-test('All seven offices open on schedule, reach maturity, wear and accept targeted renovation',()=>{
- const types={satellite:1,retail:2,commercial:3,digital:2,private:3,flagship:3,hq:4};
+test('All eight offices open on schedule, reach maturity, wear and accept targeted renovation',()=>{
+ const types={satellite:1,retail:2,commercial:3,digital:2,private:3,flagship:3,hq:4,processing:2};
  assert.deepEqual(Object.keys(W.offices).sort(),Object.keys(types).sort());
  for(const [type,months] of Object.entries(types)){
    let g=fresh();

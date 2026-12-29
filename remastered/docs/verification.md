@@ -1,4 +1,17 @@
-# Core IIII 4.2 release checks
+# Core IIII 4.4 combined release checks
+
+## Boomtowns, Bankcards & Main Street
+
+The combined build passed 278 Node tests. Coverage includes direct and delegated lending, cash cushions, borrower limits, processing capacity, merchant pricing, district balances and the transition from a small shop to a named company.
+
+- Five 60-month simulations covered the community, regional, network and founder openings on one, two and four cities with up to 16 banks. Each month reconciled bank equity, loans, deposits and district jobs.
+- Six earlier saves covered 4.3 and 4.4 across all three map sizes. Each 24-month replay produced the same saved state as the corresponding earlier engine.
+- Chromium checks used the bundled game and local requests fulfilled in memory. At 1440, 768, 390 and 320 pixels wide, the Main Street flows covered prioritising a district, reviewing bids, reading processing income, changing cities and resuming. The map checks also exercised 568 × 320 landscape mode.
+- Browser imports of previous 4.3 and 4.4 exports preserved portfolios, bank policies, employees, the project queue and pending changes through settlement and reload.
+
+Run `npm run build` and `npm test` with Node 24. With Python Playwright and Chromium, run `python tests/main-street.py` and `python tests/growth44.py`. Use `CHROMIUM_PATH` for a system browser and `BW_SCREENSHOTS` for an existing screenshot directory.
+
+## Earlier Core IIII 4.2 release checks
 
 Tested locally on Windows with Node 24.18.1 and disposable browser profiles. Source and portable HTML are bundled together. The earlier Core III file remains separate.
 
@@ -8,7 +21,8 @@ All **120 Node tests** passed for 4.2 with `node --test tests/*.cjs`. The tests 
 
 | Restored feature | Evidence |
 | --- | --- |
-| Queues and office identity | `tests/works.cjs` checks the seven office types, payment, priority, pausing, capacity, renovation, wear, marketing, remediation after an exam, ownership changes, site limits, queue migration and a merger with overlapping districts. |
+| Loan processing and distress | `tests/processing.cjs` checks capacity, underwriting, funding, privacy and warning thresholds. `tests/processing.py` covers the portable build, staffing, monthly settlement and reload. |
+| Queues and office identity | `tests/works.cjs` checks the eight office types, payment, priority, pausing, capacity, renovation, wear, marketing, remediation after an exam, ownership changes, site limits, queue migration and a merger with overlapping districts. |
 | Staff and morale | `tests/people.cjs` checks positions, salary, promotions, morale limits, coverage and specialist effects. `tests/council.cjs` checks the preview against the posted morale and Journal when retention, board decisions and staff support overlap. |
 | Board and race | `tests/council.cjs` exercises both answers to all 26 questions, a missing seat, replay, the three raid types and defenses, all eight personal objectives, score components, victory rules, milestones and visibility. |
 | Products, strategy and opportunities | `tests/products.cjs`, `tests/strategy.cjs` and `tests/opportunities.cjs` cover unlocks, trial budgets, licensing, fee allocation, arrears, calendar effects, research benefits, customer awards and coverage warnings. |

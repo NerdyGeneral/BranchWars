@@ -1,0 +1,79 @@
+/* Room for the tenth department only in expansion campaigns. */
+@media(min-width:961px){
+ .game .rail.rail44 button{height:clamp(52px,calc(10vh - 14px),76px)}
+ .game .rail44+.main .shortcuts{grid-template-columns:repeat(7,minmax(0,1fr))}
+}
+@media(min-width:731px) and (max-width:960px){
+ .game .rail.rail44{grid-template-columns:repeat(10,minmax(0,1fr))}
+}
+@media(max-width:730px){
+ .game .rail.rail44 button:nth-child(9){grid-column:auto;flex-direction:column}
+}
+@media(max-width:960px){
+ .game .rail44+.main .shortcuts{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .game .rail44+.main .shortcuts button:nth-child(5){grid-column:span 2}
+}
+.rules44{display:grid;padding:12px 14px;gap:7px;background:#f6f9fc;border:1px solid #c7d6df;border-radius:12px}
+.rules44 .tabs{background:#e4ecee}
+.rules44 .tabs button{font-size:14px;padding:6px 16px}
+.rules44 .tabs button.on{background:var(--dark);color:white}
+.rules44 input{accent-color:var(--green)}
+.growth44{display:grid;gap:16px;min-width:0}
+.growth44>*{min-width:0}
+.growth-hero{display:flex;align-items:center;justify-content:space-between;gap:12px;border-radius:16px;padding:22px 28px;background:#123e42;color:white}
+.growth-hero .upper{color:#ffda90}
+.growth-hero h2{margin:5px 0}
+.growth-hero p{color:#e0f4ef;max-width:660px;line-height:1.55;margin:6px 0 14px}
+.growth-hero button{color:#104043;background:#ffdc95;border-color:#ffdc95}
+.growth-hero button:hover{background:#ffeaba}
+.growth-hero .district-art{width:clamp(100px,22%,236px);flex:none}
+.division-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.budget44{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;padding-block:12px}
+.budget44 div{flex:1 1 auto}
+.budget44 b{display:block;margin-top:3px}
+.budget44 .flat{color:var(--green)}
+@media(min-width:1101px){.division-grid.division-pairs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.division44{display:flex;gap:5px;flex-direction:column;min-width:0}
+.division44>h2{margin-bottom:0}
+.division44 p{color:var(--soft);line-height:1.55;font-size:13px;margin-bottom:8px}
+.division44 .bar{height:6px;margin-top:9px}
+.division-foot{margin-top:auto;display:flex;flex-wrap:wrap;gap:3px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:7px;font-weight:600}
+.division-foot button,.district44 button,.project-line44 button{padding:4px 0;min-height:32px;color:var(--green)}
+.policy44{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.policy44 label{align-content:space-between}
+.growth44 .between,.rules44 .between{flex-wrap:wrap;gap:8px}
+.growth44 .row{flex-wrap:wrap}
+.project44{display:flex;align-items:center;gap:12px;background:#f7faf8;border:1px solid var(--line);padding:14px;border-radius:12px}
+.project44 .stack{gap:6px;flex:1}
+.project44 h3{font-size:18px;line-height:1.4}
+.project-art{flex:0 1 24%}
+.project-line44{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);padding:10px 0;line-height:1.6}
+.project-line44 div{flex:1}
+.project-line44 .district-art{width:72px}
+.project-line44 button{max-width:35%;white-space:normal}
+.district44{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding-top:9px;margin-top:12px}
+.district44 .district-art{width:25%}
+.district44 h3{margin:2px 0}
+.district44 button{display:block;text-align:left}
+.district-art{display:block;width:100%;height:auto}
+.mapplot .landmark44{position:absolute;left:0;bottom:calc(var(--pitch)*.213);width:calc(var(--pitch)*.44);transform:translateX(-50%);padding:0;border:0;background:transparent;min-height:0;filter:drop-shadow(0 1px 1px #2744384a)}
+.mapplot .landmark44:hover,.mapplot .landmark44:focus-visible{filter:drop-shadow(0 0 4px #ffef9f)}
+.mapart[data-detail=compact] .landmark44{bottom:calc(var(--label)*.5 + var(--dot) + 3px);width:calc(var(--pitch)*.36)}
+.mapart[data-detail=overview] .landmark44{bottom:max(11px,calc(var(--pitch)*.21));width:calc(var(--pitch)*.43)}
+@media(max-width:1100px){
+ .division-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .project44{align-items:flex-start;gap:7px}
+}
+@media(max-width:730px){
+ .policy44{grid-template-columns:1fr}
+ .growth-hero{padding:16px;position:relative;display:block}
+ .growth-hero .district-art{position:absolute;bottom:9px;right:11px;width:78px}
+ .growth-hero p{margin-bottom:22px}
+ .growth-hero button{max-width:calc(100% - 88px)}
+ .division-grid{grid-template-columns:1fr}
+ .project-line44 .district-art{display:none}
+ .project-line44 button{font-size:12px}
+ .rules44 .tabs button{padding:5px 11px}
+ .project44{padding:11px}
+ .project-art{flex-basis:19%}
+}

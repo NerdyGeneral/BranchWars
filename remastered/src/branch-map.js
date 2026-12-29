@@ -213,6 +213,9 @@ function mount(node,identity,layout,district){
    art.insertAdjacentHTML('afterbegin',RegionArt.draw(world));
    land=art.firstElementChild;land.dataset.count=world.count;
  }else art.prepend(land);
+ // Keep the cached scenery, replacing only plots that now have a landmark.
+ const changed=new Set(Array.from(art.querySelectorAll('.landmark44'),el=>el.parentElement.dataset.district));
+ for(const old of land.querySelectorAll('[data-skyline]'))old.style.display=changed.has(old.dataset.skyline)?'none':'';
  if(fresh){
    view={zoom:1};
    const pitch=world.step*metrics().unit;

@@ -12,17 +12,25 @@ const offices={
  digital:{bankers:3,name:'Digital studio',build:95000,monthly:3400,retail:.32,commercial:5,time:2,load:1.25,slots:1,desc:'Digital capability increases local reach. One extra service slot.'},
  private:{bankers:3,name:'Wealth center',build:215000,monthly:7600,retail:.39,commercial:11,time:3,load:1.5,slots:1,desc:'Focus on advisory clients. Required for managed funds under classic research rules.'},
  flagship:{bankers:5,name:'Flagship',build:280000,monthly:9900,retail:.72,commercial:15,time:3,load:1.75,slots:3,desc:'Strong local reach. Three extra service slots and better retention.'},
+ processing:{backOffice:true,bankers:3,name:'Loan processing center',build:90000,monthly:3000,retail:0,commercial:0,time:2,load:1,slots:0,desc:'Back office for the whole bank. Each Lending banker here adds one monthly loan slot. Operations adds one more with Lending present. No local sales.'},
  hq:{bankers:6,name:'Regional HQ',build:355000,monthly:13500,retail:.78,commercial:18,time:4,load:2,slots:5,desc:'Five service slots and 0.75 extra project capacity across the bank.'}
 };
+// Keep the original catalog enumerable for legacy menus and save viewers.
+// Direct lookups also work for a center in an expansion save.
+const payments={backOffice:true,bankers:3,name:'Payments Center',build:60000,monthly:1800,retail:0,commercial:0,time:2,load:1,slots:0,desc:'Serves all cities. Each Business banker supports four enhanced merchants. Each Operations banker screens eight for fraud. No local sales.'};
+const classic={...offices},expanded={...offices,payments};
+const catalog=g=>g?.opts?.boomtowns===true?expanded:classic;
+Object.defineProperty(offices,'payments',{value:payments});
 // Banker places are independent of company service slots and construction capacity.
 const bankerCapacity=s=>(offices[s.type]?.bankers??3)+(s.level===2?2:0);
-const projects={...offices,
+const projects={...expanded,
  advertising:{name:'Advertising campaign',build:85000,time:2,load:1,desc:'Boost household appeal here for four months and gain two reputation.'},
  remediation:{name:'Compliance remediation',build:70000,time:2,load:1,desc:'Cut risk by 30 and attention by 20 at completion, after any exam that month.'}};
 const valid=(set,k)=>typeof k==='string'&&Object.hasOwn(set,k);
 const isOffice=k=>valid(offices,k);
 const siteId=w=>w?.site||w?.district;
 function init(b,g){
+ if(g?.opts?.boomtowns===true&&b.private)root.Payments44?.init(b);
  if(g?.opts?.regionalCosts)b.regionalCosts=true;
  else if(g)delete b.regionalCosts;
  b.queue??=[];b.workSerial??=0;b.siteSerial??=0;
@@ -60,6 +68,8 @@ function sites(b,p={}){
  }
  return list;
 }
+const customerFacing=s=>!offices[s.type]?.backOffice;
+const hasFrontOffice=(b,d)=>Object.entries(b.sites).some(([id,s])=>s.district===d&&customerFacing({type:b.facilities[id]}));
 const coverage=(b,p={})=>[...new Set(sites(b,p).map(x=>x.district))];
 const site=(b,id,p={})=>sites(b,p).find(s=>s.id===id);
 const resolve=(b,d,id)=>raw(b).find(s=>s.district===d&&(!id||s.id===id));
@@ -69,6 +79,7 @@ function appeal(b,d,key){
  for(const [id,s] of Object.entries(b.sites)){
    if(s.district!==d)continue;
    const t=b.facilities[id];
+   if(offices[t].backOffice)continue;
    values.push((offices[t][key]+(key==='retail'&&t==='digital'?b.digital*.0018:0))*score(s));
  }
  const remote=!values.length&&key==='retail'?NetworkOffice.files(b)*.0025:0;
@@ -126,6 +137,8 @@ function cost(b,p={}){
  return total+NetworkOffice.cost(b,p);
 }
 function validate(g,b,p){
+ if(g.opts.boomtowns!==true&&(p.office==='payments'||p.refit?.action==='payments'||
+    Array.isArray(p.works)&&p.works.some(j=>j?.type==='payments')))return 'Payments Centers require Boomtowns.';
  const platformIssue=NetworkOffice.validate(g,b,p);
  if(platformIssue)return platformIssue;
  const restriction=d=>{
@@ -226,8 +239,8 @@ function transfer(a,b,lot,q){
    if(!whole)q.newSite=target;
    erase(a,s.id);
  }
- if(whole){NetworkOffice.transfer(a,b);b.queue.push(...a.queue);a.queue=[]}
+ if(whole){NetworkOffice.transfer(a,b);root.Payments44?.transfer(a,b);b.queue.push(...a.queue);a.queue=[]}
  sync(a);sync(b);
 }
-root.Works={init,offices,projects,bankerCapacity,branchPrice,newRent,refitCost,siteId,sites,site,resolve,monthly,coverage,appeal,score,age,change,transfer,isOffice,limit,count,draft,cost,validate,capacity,schedule,stage,finish};
+root.Works={init,offices,catalog,customerFacing,hasFrontOffice,projects,bankerCapacity,branchPrice,newRent,refitCost,siteId,sites,site,resolve,monthly,coverage,appeal,score,age,change,transfer,isOffice,limit,count,draft,cost,validate,capacity,schedule,stage,finish};
 })(globalThis);

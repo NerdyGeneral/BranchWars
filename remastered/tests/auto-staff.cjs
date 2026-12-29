@@ -23,7 +23,7 @@ function roles(b,list){
 }
 
 test('Each office has its own limit, and expansion adds two places in both preview and settlement',()=>{
-  const limits={satellite:2,digital:3,private:3,retail:4,commercial:4,flagship:5,hq:6};
+  const limits={satellite:2,digital:3,private:3,retail:4,commercial:4,flagship:5,hq:6,processing:3};
   assert.deepEqual(Object.keys(Works.offices).sort(),Object.keys(limits).sort());
   for(const [type,max] of Object.entries(limits)){
     const {g,b,site,staff}=setup({scenario:'regional'});

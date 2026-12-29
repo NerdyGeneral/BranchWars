@@ -18,15 +18,31 @@ The first Core IIII build exposed headcount, balances and a risk number while dr
 | Operations → Careers & training | Select a person, assign an office or department, train, recruit or promote | Experience, pay, local reach and specialist benefits. Training reduces capacity for two months |
 | Operations → Delegation | Authorize managers and set per-loan, monthly and reserve limits | Managers operate within the approved budgets. Direct commitments still require cash, capital and staff |
 | Operations → Projects & offices | Prioritize or pause projects, advertise, audit, train, expand, renovate, convert or close an office | Capacity determines completion. Expansion improves local reach and adds two service slots when staffed |
-| Markets | Choose a green bank to assign staff. Queue any of seven office types or pursue a local opportunity | The office changes overhead and local bids. Customer awards can bring deposits, fee income or loyalty |
+| Markets | Choose a green bank to assign staff. Queue any of eight office types or pursue a local opportunity | The office changes overhead and local bids. Customer awards can bring deposits, fee income or loyalty |
 | Banking → Rates | Drag deposit, loan, growth or reserve sliders. Use the arrow keys or the minus and plus buttons | Rates move in 0.05 percentage point steps. A higher growth target makes room for more loans. A higher reserve keeps cash available |
 | Banking → Products | Choose household and business programs, license or build offers, target a district or audience, set premiums and renewals | Demand, funding cost, fee income and six-month CD maturities. In-house development requires Digital research |
+| Banking → Loan processing | See last month’s lending, check the limiting factors, add a processing center and assign staff | The center adds loan slots across the bank |
 | Banking → Loan mix | Select a preset or adjust the five loan shares. Enable collections | The shares apply to new routine loans. Direct issuance reserves 8% for credit cards under open product rules. Classic rules scale this share up to 8%. Separate company draws retain their own terms |
 | Banking → Credit cards & wealth | Stop issuing, use a partner or issue cards directly. Choose advice or managed funds | Fees, account growth, support costs and direct credit exposure. Managed funds require an office, specifically a wealth center under classic rules |
 | Banking → Loan portfolio and Financials | Review six balance groups and company loans, select a workout, inspect the income statement and three-month outlook | Existing company payments, collateral, cash and credit risk |
 | Compliance | Review files, improve monitoring, order an audit or request emergency board assistance | Risk before exam, project costs, supervision and access to expansion |
 | Strategy | Choose a bank identity, balance acquisition and retention, fund research, select operating models and specializations | District loyalty, coverage, product capability, cost and loss adjustments |
 | Standings and Journal | Compare scores and trends, order raids or defenses, track objectives and trace events to companies | Public performance and territory remain visible. Rival plans and private records stay hidden |
+
+## Loan processing and underwriting
+
+**Banking → Loan processing** shows the previous month’s household demand, funding and any money you could have lent with more slots. A company loan uses one slot. Household lending uses the remaining slots at up to $210,000 each. If demand is low or cash, capital or your retail budget already limits lending, a center can add expenses without increasing income.
+
+A **Loan processing center** costs $90,000 to build, takes two working months and costs $3,000 per month before modifiers. It uses one district site and has no storefront. Each Lending banker posted there adds one slot across the bank. One or more Operations bankers add **one** further slot if Lending is present. The two roles must be on site. HQ support cannot substitute. Use **Assign bankers → Auto-assign here** to fill those roles or post additional lenders manually. Each posting uses 25% of a banker’s month.
+
+**Underwriting training** under **Operations → Projects & offices** costs $60,000 per level. Each level reduces the base household loan loss factor by 3.5 percentage points, capped at 32% at level 10. Past-due charges and card disputes have separate rules. The saving shown is an estimate for this month’s existing book, not an immediate cash payment. Training also improves company bids and household appeal. At levels 3, 6 and 9 each Business banker gets one additional service slot. It does not add loan slots.
+
+**If you keep losing money**, open **Banking → Financials** and compare profit before projects with payroll, upkeep, funding costs and loan losses. **Review** flags low capital, debt, reserve shortfalls, staffing gaps and risky orders. Three consecutive monthly closes with any of the following conditions trigger receivership. One month clear of all four resets the count.
+
+- Capital ratio below 6%
+- Equity at or below zero
+- Debt greater than twice equity
+- Compliance risk of 95 or higher
 
 ## How to read risk
 
@@ -53,6 +69,7 @@ Select **Assign bankers** on the map, then choose the satellite by its office nu
 | Satellite | 2 | 4 | Retail |
 | Digital studio | 3 | 5 | Operations & Risk, Retail |
 | Wealth center | 3 | 5 | Retail, Business |
+| Loan processing center | 3 | 5 | Lending, Operations & Risk |
 | Full-service branch | 4 | 6 | Retail, Lending |
 | Commercial hub | 4 | 6 | Business, Lending |
 | Flagship | 5 | 7 | Retail, Business, Lending |
@@ -64,7 +81,7 @@ Auto-assign uses regional bankers in their current departments. It protects exis
 
 Use **Undo auto-assign** to remove the most recent batch from your plan. Any branch changes you made by hand afterward stay in place. Local saves remember this undo option until the month ends.
 
-Use **Manage office → Expand to level 2** to add two places. You can fill them in the same plan. Move staff out before converting to a smaller office or cancelling an expansion that you’ve filled. The first three bankers at a site provide the standard local reach bonus. The banker limit is separate from company service slots and project capacity.
+Use **Manage office → Expand to level 2** to add two places. You can fill them in the same plan. Move staff out before converting to a smaller office or cancelling an expansion that you’ve filled. The first three bankers at a customer-facing site provide the standard local reach bonus. The banker limit is separate from company service slots and project capacity.
 
 When you open an older save with an overfilled office, the game keeps bankers covering distinct suggested roles first. Extra bankers return to the regional team with their jobs and pay intact.
 

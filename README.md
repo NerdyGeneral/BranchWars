@@ -4,12 +4,14 @@ Turn-based banking strategy for solo and friend-versus-friend play.
 
 ## Remastered Edition
 
-[Core IIII 4.3](remastered/README.md) is a separate edition with configurable department
-managers, computer rivals that develop their banks and optional financial groups.
+[Core IIII 4.4 · Boomtowns, Bankcards & Main Street](remastered/README.md) brings
+district development, small business lending, merchant payments, credit cards,
+investments and insurance into one campaign. New games enable Main Street and
+financial groups by default. Existing saves keep their original rules.
 Download [the portable HTML](remastered/BranchWars-Core-IIII.html) or
 [the complete ZIP](remastered/BranchWars-Core-IIII.zip) and open
 **BranchWars-Core-IIII.html** in your browser. Use a Core IIII save and the same
-build as your multiplayer partners. See the [4.3 player guide](remastered/docs/4.3.md).
+build as your multiplayer partners. See the [4.4 player guide](remastered/docs/4.4.md).
 
 ## Play
 

@@ -87,7 +87,7 @@ function recall(r,pid,request,now=Date.now()){
  return plan;
 }
 function vote(r,pid,request,now=Date.now()){
- if(!r.g.over||r.g.id!==request?.game||request.build!==revision||!r.g.players.some(p=>p.id===pid))fail('Reopen the final report before voting.');
+ if(!r.g.over||r.g.id!==request?.game||!compatible(r.g,request.build)||!r.g.players.some(p=>p.id===pid))fail('Reopen the final report before voting.');
  r.votes=[...new Set([...(r.votes||[]),pid])];
  if(r.votes.length!==r.g.players.length)return false;
  const fresh=create(r.g.opts,now),match=(r.match||0)+1;
@@ -97,9 +97,13 @@ function vote(r,pid,request,now=Date.now()){
  Object.assign(r,fresh,{match,epochs:{},votes:[]});
  return true;
 }
-const revision='4.3';
+const revision='4.4';
+// Original campaigns retain their existing draft keys and can accept
+// confirmations from a 4.3 player. An expansion needs a 4.4 client.
+const edition=g=>g?.opts?.boomtowns&&g.opts.mainStreet?'4.4-MainStreet':revision;
+const compatible=(g,build)=>build===edition(g)||(!g?.opts?.boomtowns&&build==='4.3');
 function confirmSeat(r,pid,request,now=Date.now()){
-  if(request?.build!==revision||request.game!==r.g.id||request.month!==r.g.month)
+  if(!compatible(r.g,request?.build)||request.game!==r.g.id||request.month!==r.g.month)
     fail('Confirm the current month using the same Core IIII build.');
   if(!r.confirmed)return false;
   const seats=active(r.g);
@@ -120,10 +124,10 @@ function backup(r){
   if(game.privateSeat||game.version!==1||game.players.length<2)fail('A complete host campaign is required.');
   game.opts.mode='pass';game.opts.lobby=false;
   const pid=active(game).find(id=>!own(r.orders,id))||'p0';
-  return {type:'BW4',roomBuild:revision,game,pid,plan:{},locks:BW.clone(r.orders),handoff:true};
+  return {type:'BW4',roomBuild:edition(game),game,pid,plan:{},locks:BW.clone(r.orders),handoff:true};
 }
 function restore(file,mode,now=Date.now()){
-  if(file?.type!=='BW4'||!['hosted','github'].includes(mode)||file.roomBuild&&file.roomBuild!==revision)
+  if(file?.type!=='BW4'||!['hosted','github'].includes(mode)||file.roomBuild&&!compatible(file.game,file.roomBuild))
     fail('Select a compatible Core IIII host backup or Pass & Play file.');
   const g=file.game;
   if(g?.version!==1||g.privateSeat||g.over||g.opts?.mode!=='pass'||
@@ -146,7 +150,7 @@ function restore(file,mode,now=Date.now()){
   else r.due=deadline(game,now);
   return r;
 }
-const Room = {create, lock, advance, view, checkOrder, rand, confirmSeat, backup, restore, revision,recall,vote};
+const Room = {edition,create, lock, advance, view, checkOrder, rand, confirmSeat, backup, restore, revision,recall,vote};
 
 
 // Every participant has a distinct seat key. A shared repository carries opaque
@@ -291,7 +295,7 @@ async function sendGit(repo,link,packet,request){
     if(settled.receipt?.month!==request.month||settled.receipt.id!==request.id)fail('The host closed this month before your order arrived. Check the report.');
   }
 }
-const confirmation=p=>({build:revision,month:p.game.month,game:p.game.id});
+const confirmation=p=>({build:edition(p.game),month:p.game.month,game:p.game.id});
 const readyPath=pid=>'lobby/'+pid+'.json';
 async function confirmGit(repo,link,packet){
   if(!packet.lobby||packet.pid!==link.pid)fail('This seat is not awaiting confirmation.');
@@ -349,7 +353,7 @@ function retryStore(link,storage){
   const key='bw4.private.tab-draft';
   let change=0;
   function scope(packet){
-    return JSON.stringify([revision,version,packet.version,packet.game.version,
+    return JSON.stringify([packet.game.opts.boomtowns?edition(packet.game):'4.3',version,packet.version,packet.game.version,
       link.mode,link.mode==='github'?link.repo:serverUrl(link.server),link.room,link.pid,
       packet.game.id,packet.game.month,packet.match||0,packet.epochs?.[link.pid]||0]);
   }
@@ -808,7 +812,7 @@ function showLobby(s){
   const settings='<details><summary>Full campaign settings</summary>'+
     Object.entries(o).map(([k,v])=>'<div class="seatrow"><span>'+esc(k.replace(/[A-Z]/g,x=>' '+x.toLowerCase()))+
       '</span><span>'+esc(typeof v==='object'?Object.entries(v).map(([x,y])=>Array.isArray(v)?y:x+' '+y).join(', '):v)+'</span></div>').join('')+'</details>';
-  page(s,s.root,'Confirm the campaign','<p data-net-state>'+esc(detail(s))+'</p><p>Core IIII '+revision+' · '+esc(rules)+'</p>'+
+  page(s,s.root,'Confirm the campaign','<p data-net-state>'+esc(detail(s))+'</p><p>Core IIII '+edition(g)+' · '+(o.boomtowns?(o.mainStreet?'Boomtowns, Bankcards &amp; Main Street':'Boomtowns &amp; Bankcards'):'Original rules')+' · '+esc(rules)+'</p>'+
     '<p>'+esc(time)+'. The timer starts only after all active seats confirm.'+
     (s.mode==='github'?' The host must check the room to begin.':'')+'</p>'+names+settings+
     '<details '+(s.links&&pending?'open':'')+'><summary>Private invitations & resume codes</summary>'+ticket(s)+'</details>',

@@ -112,10 +112,13 @@
       const cost=b.products[key]===id?0:P.launches[key]?.[id]||0;
       const reason=P.validate(g,b,{...p,products:{[key]:id}});
       const status=cost?money(cost)+' setup':b.products[key]===id?'Current':'';
+      const note=key==='cards'&&g.opts?.boomtowns===true?
+        {partner:'Earn referral fees while a partner funds new balances and takes the credit risk.',
+         issued:'Earn fees and interest. Your bank funds new balances and absorbs defaults.',off:text.cards.off}[id]:text[key][id];
       return `<button type="button" style="display:block;text-align:left;padding:12px" class="choice ${selected?'on':''}"
         data-product-action="${key}:${id}" aria-pressed="${selected}" ${reason?'disabled':''}>
         <span class="between">${label}${status?'<small>'+status+'</small>':''}</span>
-        <span class="small" style="display:block;margin-top:4px;font-weight:400">${text[key][id]}</span>
+        <span class="small" style="display:block;margin-top:4px;font-weight:400">${note}</span>
         ${reason?'<span class="small bad">'+esc(reason)+'</span>':''}</button>`;
     }).join('');
   }
@@ -194,6 +197,58 @@
       '<div class="pricing-grid"><b>Month</b><b>Current</b><b>Plan</b><b>CDs due</b>'+r.rows.map(x=>'<span>M'+x.month+'</span><span>'+money(x.base)+'</span><span>'+money(x.draft)+'</span><span>'+money(x.due)+'</span>').join('')+'</div>'+
       '<small>Uses today’s balances and rolls scheduled launches, maturing CDs and renewals forward. Excludes debt interest and changes in deposits.</small>')+'</div>';
   }
+  function cardPlan(g,b,p,s,stats,flow,setup){
+    const P=root.Products,issued=s.cards==='issued',off=s.cards==='off',r=stats.cardStatement;
+    const pol={...b.policy,...p.policy},used=b.household.cards||0,free=Math.max(0,s.cardCap-used);
+    const notes={
+      cashback:'Local merchant partners attract more applicants.',
+      lowRate:'More customers carry a balance at a lower rate.',
+      premium:'Higher spending and support costs. Strongest in affluent districts. Customers pay $48 a year in $4 monthly installments.'
+    };
+    const offers=entries(P.cardOffers).map(([k,offer])=>{
+      const selected=s.cardOffers.includes(k);
+      const x=P.cardTerms(g,b,{...s,cardOffers:[k]},p).lineup[k];
+      const fee=pct(100*x.fee)+' fees'+(x.reward?' · '+pct(x.reward*100)+' rewards':'');
+      const rate=issued?' · '+pct(x.apr)+' APR':'';
+      return `<label class="card-offer ${selected?'active':''}">
+        <input type="checkbox" data-card-offer="${k}" ${selected?'checked':''} ${selected&&s.cardOffers.length===1?'disabled':''}>
+        <span><b>${offer.name}${rate}</b><small>${notes[k]}</small>
+        <small>${money(offer.spend)} typical spend · ${fee}</small></span></label>`;
+    }).join('');
+    const local=s.cardOffers.includes('cashback')?
+      `<small>${r.local} local merchant partner${r.local===1?'':'s'} · +${Math.min(6,r.local)*5}% Cashback application interest this month.</small>`:'';
+    const select=off?hint('Customers continue paying their existing balances. Switch on an issuer to sign up new cardholders.'):
+      `<div class="stack"><b>Card lineup</b>
+      <small>Offer one or more cards. Each customer uses one card. Each extra offer costs $900 a month.</small>
+      ${offers}${local}</div>
+      ${selector('cardIntake','New cardholders',s)}
+      <small>A retail banker signs up new cardholders. Promotion costs $1,800 monthly. Pausing keeps current accounts active.</small>`;
+    const bank=`<div class="stack">${choices('cards',g,b,p)}${select}</div>`;
+    const cap=`<label>Bank-wide limit on outstanding card debt ($)
+      <input id="card-cap" type="number" inputmode="numeric" min="0" max="${P.maxCardCap}" step="1" value="${s.cardCap}" data-product-field="cardCap"></label>
+      <div class="chiprow">${[0,1000000,5000000,10000000].map(n=>`<button type="button" data-card-cap="${n}">${n?'$'+n/1e6+'m':'Pause new credit'}</button>`).join('')}</div>
+      <div><div class="bar"><i style="width:${Math.min(100,100*used/Math.max(1,s.cardCap))}%"></i></div>
+        ${kv('Used today',money(used))}${kv('Free today',money(free))}</div>`;
+    const blocked=!pol.autoRetail?'Enable automatic retail lending.':!pol.lending?'Assign a lending banker.':
+      !pol.retailBudget?'Raise the retail lending budget.':b.compliance>=80?'Resolve compliance concerns.':'';
+    const policy=issued?hint(blocked||'Repayments free up room before new purchases. New credit shares the retail budget, loan processing, cash and capital with other loans.',!!blocked):
+      hint('The limit applies only to debt held by your bank. Existing balances stay on your books and keep their rates.');
+    const forecast=`<h4>Estimated this month</h4><div>
+      ${kv('Accounts now → next month',s.accounts.toLocaleString('en-US')+' → '+flow.accounts.toLocaleString('en-US'))}
+      ${kv('Cleared purchases',money(r.cleared))}
+      ${issued?kv('New credit requested',money(r.eligible))+kv('New credit funded',money(r.financed)):
+        !off?kv('Credit funded by partner',money(r.partnerFunded)):''}
+      ${kv('Closing card debt',money(r.closing))}
+      ${kv('Purchase fees and interest',money(r.fees-r.accountFees+r.interest))}
+      ${r.lineup.premium?kv('Premium account fees',money(r.accountFees)):''}
+      ${kv('Rewards',money(-r.rewards))}${kv('Support',money(-r.support))}
+      ${kv('Credit losses',money(-r.loss))}${kv('Monthly contribution',money(r.net))}
+      ${setup?kv('One-time setup',money(-setup)):''}</div>
+      ${r.declined?hint(money(r.declined)+' in purchases may be declined. '+(r.closing>=s.cardCap?'Check your limit before raising lending capacity.':'Check retail funding and processing capacity.'),true):''}
+      <small>Estimates use today’s balances and available staff. Other loan approvals can reduce funding. Contribution excludes setup, funding and shared overhead.</small>
+      <div class="chiprow"><button data-act="pane:loans">Loan mix</button><button data-act="pane:processing">Processing capacity</button></div>`;
+    return `<div class="g2 card-plan">${panel('Credit cards',bank)}${panel('Card balance limit',cap+policy+forecast)}</div>`;
+  }
   function cardResults(s){
     const r=s.statement;
     if(!r)return panel('Card statement','<p class="small">Your first statement will show purchases, payments, disputes and the amount your bank earned.</p>');
@@ -201,12 +256,20 @@
       kv('Principal received',money(r.paid))+kv('Merchant refunds',money(r.refund))+kv('Losses written off',money(r.loss))+
       kv('New revolving credit',money(r.financed))+kv('Closing bank credit',money(r.closing))+'</div>';
     const profit='<div>'+kv('Purchases',money(r.purchases))+kv('Reversals',money(r.reversed))+kv('Cleared purchases',money(r.cleared))+
+      (r.lineup?kv('Paid in full',money(r.paidInFull))+(r.program==='issued'?kv('Declined purchases',money(r.declined)):
+        r.program==='partner'?kv('Funded by partner',money(r.partnerFunded)):''):'')+
       kv('Disputes on bank balances',money(r.disputed))+kv('Dispute loss included in write-offs',money(r.denied))+
-      kv('Interest collected',money(r.interest))+kv('Interchange and referral fees',money(r.fees))+kv('Card support',money(r.costs))+
+      kv('Interest collected',money(r.interest))+kv('Interchange and referral fees',money(r.fees-(r.accountFees||0)))+
+      (r.lineup?.premium?kv('Premium account fees',money(r.accountFees)):'')+(r.lineup?kv('Rewards',money(-r.rewards))+kv('Card support',money(-r.support))+kv('Credit losses',money(-r.loss)):kv('Card support',money(r.costs)))+
       kv('Contribution',money(r.net))+kv('Cumulative contribution',money(s.cardLifetime))+'</div>';
+    const breakdown=r.lineup&&r.program!=='off'?'<details><summary>Results by card</summary>'+entries(r.lineup).map(([k,x])=>
+      '<h4>'+root.Products.cardOffers[k].name+' · '+x.accounts.toLocaleString('en-US')+' accounts</h4>'+
+      kv('Cleared purchases',money(x.cleared))+kv('Purchase fees',money(x.fees-x.accountFees))+
+      (x.accountFees?kv('Premium account fees',money(x.accountFees)):'')+kv('Rewards',money(-x.rewards))+
+      kv('Account support',money(-x.support))+kv('New credit',money(x.credit-x.declined))).join('')+'</details>':'';
     return '<div class="g2">'+panel('Statement · month '+r.month,movement+
       hint('Principal payments return cash. Only interest and fees count as income. Borrowers keep paying balances already held by your bank after an issuer switch.'))+
-      panel('Card results · '+root.Products.programs.cards[r.program],profit+
+      panel('Card results · '+root.Products.programs.cards[r.program],profit+breakdown+
       '<small>Contribution deducts bank credit losses and direct card expenses. Funding and shared overhead are separate.</small>')+'</div>';
   }
   function collections(g,b,p,s){
@@ -336,16 +399,16 @@
       !pol.retailBudget?'Raise the retail lending budget to make new loans.':b.compliance>=80?'Resolve compliance concerns to resume automatic lending.':'';
     const edit=`<div class="chiprow">${chips}${button('default','Use product default')}</div>
       ${gates.some(Boolean)?'<div class="hint small">Research unlocks more lending choices. Existing loans keep their terms. <button data-act="pane:research" class="flat">Research options</button></div>':''}
-      ${hint(s.cards==='issued'?'Cards may use up to '+pct(s.cardReserve)+' of new lending. Divide the remaining '+pct(100-s.cardReserve)+' below.':'Use the sliders to divide new lending. Each change keeps the total at 100%.')}
+      ${hint(g.opts?.boomtowns===true?'Set the mix for new term loans. Card purchases compete separately for retail funding and processing.':s.cards==='issued'?'Cards may use up to '+pct(s.cardReserve)+' of new lending. Divide the remaining '+pct(100-s.cardReserve)+' below.':'Use the sliders to divide new lending. Each change keeps the total at 100%.')}
       ${controls}
       <p class="small muted">The ±10 buttons trade up to ten points with the largest other unlocked group. Sliders redistribute proportionally. The displayed annual loss rates assume ordinary conditions. Company agreements are separate.</p>`;
-    const portfolio=P.types.map((k,i)=>kv(P.loans[k][0],money(b.household[k]||0)+' · '+(Math.round(P.shares(s)[i]*100)/100)+'%')).join('');
+    const portfolio=P.types.map((k,i)=>kv(P.loans[k][0],money(b.household[k]||0)+' · '+(g.opts?.boomtowns===true&&k==='cards'?'By demand':(Math.round(P.shares(s)[i]*100)/100)+'%'))).join('');
     const active=pol.lending&&s.collections;
     const expected=root.Econ.forecast(g,b,{...p,products:{...p.products,collections:false}}).income.losses;
     const collected=root.Econ.forecast(g,b,{...p,products:{...p.products,collections:true}}).income.losses;
     const interest=P.shares(s).reduce((n,w,i)=>n+w*P.newRate(b,P.types[i],rate,p)/100,0);
     const info=`<div class="stack">
-      ${panel('Current balances · new shares',`<div>${portfolio}${kv('Average rate on new loans',pct(interest))}</div>
+      ${panel('Current balances · new shares',`<div class="between"><b>${root.Econ.loanSlots(b,p)} loan slots</b><button data-act="pane:processing">Loan processing</button></div><div>${portfolio}${kv('Average rate on new loans',pct(interest))}</div>
         ${s.mix[2]>=40?hint('Consumer lending at 40% or above adds corporate attention.',true):''}
         ${(b.household.property||0)>b.loans*.20?hint('Commercial property exceeds 20% of all loans, increasing concentration losses in a downturn.',true):''}
         ${warning?hint(warning,true):hint('Existing loans keep their original rates and pay down over time. Changing these shares only affects new loans.')}`)}
@@ -366,7 +429,7 @@
       ${kv('Estimated fees',money(k==='cards'?stats.cardFees:stats.wealthFees))}
       ${kv('Monthly support',money(k==='cards'?stats.cardCost:stats.wealthCost))}</div>`;
     const count=n=>n.toLocaleString('en-US');
-    const card=`${choices('cards',g,b,p)}
+    const card=g.opts?.boomtowns===true?cardPlan(g,b,p,s,stats,f,setup('cards')):`${choices('cards',g,b,p)}
       <div>${kv('Card accounts today',count(s.accounts))}${kv('Projected next month',count(f.accounts))}${kv('Outstanding credit',money(b.household.cards||0))}</div>
       ${s.cards!=='off'?selector('cardIntake','New cardholders',s)+'<small>Promotion costs $1,800 a month. Pausing keeps current accounts active. New approvals need a retail banker.</small>':''}
       ${price('cards')}
@@ -379,6 +442,7 @@
     const advisory=panel('Advice by district',`<p class="small">Each district has a single pool of clients. Local wealth centers split the same fee. Remote clients can also receive advice.</p>
       <div>${g.districts.map(d=>{const row=f.byDistrict[d.id];return kv(district(g,d)+' · '+row.centers+' centers',money(row.assets)+' advised · '+money(row.fee)+' fees')}).join('')}</div>
       <small>${P.classic(g)?'Managed funds need a wealth center.':'Managed funds need an open office. A wealth center attracts more clients.'} Losing the last qualifying office switches the bank to advice.</small>`);
+    if(g.opts?.boomtowns===true)return card+cardResults(s)+'<div class="g2">'+panel('Wealth management',wealth)+advisory+'</div>';
     return `<div class="g2">${panel('Credit cards',card)}${panel('Wealth management',wealth)}</div>${cardResults(s)}${advisory}`;
   }
   function render(g,b,p={},pane) {
@@ -432,9 +496,22 @@
       patch(delta);
       if(focused&&el.id)document.getElementById(el.id)?.focus({preventScroll:true});
     };
+    all('[data-card-offer]',el=>el.onchange=()=>{
+      const keys=Object.keys(P.cardOffers).filter(k=>k===el.dataset.cardOffer?el.checked:s.cardOffers.includes(k));
+      patch({cardOffers:keys});
+    });
+    all('[data-card-cap]',el=>el.onclick=()=>patch({cardCap:Number(el.dataset.cardCap)}));
     all('[data-product-field]',el=>{
       const key=el.dataset.productField;
       el.onchange=()=>commit(el,{[key]:el.type==='checkbox'?el.checked:el.type==='range'?Number(el.value):el.value});
+      if(key==='cardCap')el.onchange=()=>{
+        if(!Number.isInteger(el.valueAsNumber)||el.valueAsNumber<0||el.valueAsNumber>P.maxCardCap){
+          el.value=s.cardCap;
+          root.UI.toast('Enter a whole dollar amount from $0 to $50 million.');
+          return;
+        }
+        commit(el,{cardCap:el.valueAsNumber});
+      };
       if(key==='premium')el.oninput=()=>{
         const bonus=Number(el.value);
         document.querySelector('[data-premium-label]').textContent='+'+pct(bonus/100);

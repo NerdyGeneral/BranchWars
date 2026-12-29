@@ -1,12 +1,28 @@
-# Branch Wars Remastered · Core IIII 4.3
+# Branch Wars Remastered · Core IIII 4.4
 
 Open **BranchWars-Core-IIII.html** in a desktop browser. Solo and Pass & Play run directly from the file. The artwork, rules and interface are embedded. No installation or account is required for local campaigns.
+
+## Boomtowns, Bankcards & Main Street
+
+A new 4.4 campaign includes small businesses by default. Open **Growth → Main Street** for district loans and merchants, **Operations → Auto-bidding** for standing instructions and **Growth → Merchant services** for your processing statement. [Read the Main Street guide](docs/main-street.md).
+
+Keep **Financial groups** selected to run your own investment and insurance companies. Clear **Main Street** to play the earlier 4.4 economy or pick **4.3** for the original rules. Existing saves keep their campaign settings.
+
+Open **Growth** to compare the divisions, set a strategy and lending cap for each city, or build a Payments Center. **Banking → Credit cards & wealth** controls card products and the bank-wide card debt ceiling. **Industry → Financial group** manages investments and insurance.
+
+[Read the 4.4 play guide](docs/4.4.md) for a first development, card statements, merchant staffing and how to protect capital.
 
 ## Play on the large map
 
 Choose **New campaign → Use large map → Start campaign**. The solo preset puts 12 of your branches and seven rival branches on one continuous map of four cities and 24 districts. Each human player starts with three full-service branches per city. You can build up to three sites in each district, including queued work. For a smaller opening, change **Region** or **Opening position**.
 
 Existing saves keep their cities, balances and branches. Export the old save before replacing your local autosave.
+
+## Loan processing and underwriting
+
+Open **Banking → Loan processing** to compare monthly loan slots with cash, capital and your retail budget. Check the previous month’s funded loans before spending. If capacity held lending back, choose a location and **Plan a center**. Once construction finishes, choose **Assign bankers → Auto-assign here**.
+
+**Operations → Projects & offices** shows how much the next $60,000 underwriting level could save on your current household loans this month. Check **Review** before paying for it. [See how the two choices work and what can cause receivership](docs/controls.md#loan-processing-and-underwriting).
 
 ## Assign bankers and move time
 
@@ -29,7 +45,7 @@ Read the [4.3 player guide and restoration notes](docs/4.3.md) for a first-month
 
 ## Retained from 4.2
 
-- **Markets → Build office** lets you put up to three offices in a district. Choose among seven types. The district pins show open and queued sites.
+- **Markets → Build office** lets you put up to three offices in a district. Choose among eight types. The district pins show open and queued sites.
 - **Operations → Projects & offices** shows the queue, available work capacity and delivery dates. Move a project earlier, pause it or cancel it. Manage each open site separately. Operations staffing, morale, specialist support, research and regional headquarters affect throughput.
 - **Operations → Bankers** shows current and projected morale, reasons for changes, team days and retention bonuses. Compare up to six hires in a month. **Careers & training** handles development and promotion.
 - **Setup → Simulation** sets construction speed, product unlocks, economic cycles, monthly board questions, raids and forced buyout victory. **Victory** includes classic rules, custom targets and eight personal objectives.
@@ -69,8 +85,9 @@ The default mandate is to reach $2 million of cumulative earnings or hold four d
 ## Campaign controls
 
 - **Markets** shows every city in the campaign, your district shares and active employers. A full-service branch has a base cost of $180,000 plus $6,200 a month. Satellites and digital studios cost less. Commercial hubs help win company contracts. Research can change these costs. A closure keeps digital service available.
+- **Growth** in 4.4 shows the group dashboard, city plans, the project pipeline, Main Street, merchant services and Payments Centers.
 - **Operations** controls hiring, allocation, delegation, project spending and focus. Releasing staff costs $6,000 per person and reduces reputation. Check coverage before cutting staff. A third missed service period can end a contract.
-- **Companies** separates payroll, merchant processing, deposits and borrowing. Each district has two named businesses. Their supply links and jobs affect household portfolios. Select a supplier or a report entry to investigate an event.
+- **Companies** separates payroll, merchant processing, deposits and borrowing. Each district starts with two named businesses. City projects and growing shops can add more. Their supply links and jobs affect household portfolios. Select a supplier or a report entry to investigate an event.
 - **Banking** includes Treasury orders, household loan mix, P&L, capital outlook and commercial workouts. Loan payments reduce principal once. The outlook assumes current rates, full funding of manual bids and scheduled payments. It excludes future automated lending, account moves, takeovers and shareholder actions.
 - **Compliance** explains risk, examinations, remediation and the board’s emergency capital offer.
 - **Strategy** covers bank identity, district loyalty, customer retention and six core research paths and eight advanced research families.
@@ -88,6 +105,11 @@ Choose **Online** for a persistent hosted game or LAN room, **GitHub** for Repos
 
 | File | Purpose |
 | --- | --- |
+| [4.4 expansion guide](docs/4.4.md) | Campaign settings, development, payments, card lending and financial groups |
+| src/development.js, src/payments44.js and src/groups44.js | City projects, merchant settlement and financial subsidiaries |
+| [Main Street guide](docs/main-street.md) | Local applications, automatic bids, merchant fees and promotions to Companies |
+| src/street.js, src/street-ui.js and src/street.css | District business pools, automatic bids, reporting and profitability previews |
+| src/growth-ui.js and src/growth.css | Financial group dashboard, city controls and landmarks |
 | [Economy guide](docs/economy.md) | Business cases, borrowing, household portfolios and bank risk |
 | [Industry guide](docs/industry.md) | Auctions, governance, careers and investor accounting |
 | [Earlier release checks](docs/verification.md) | Reproducible examples, test scope and limitations |

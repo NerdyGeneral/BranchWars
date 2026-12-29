@@ -84,19 +84,22 @@
     const total=(values,fn=x=>x)=>values.reduce((n,x)=>n+fn(x),0);
     const firms=g.companies.filter(c=>c.district===d.id&&c.status!=='Closed');
     const providers=['deposit','payroll','merchant'];
-    const contracts=bank=>total(firms,c=>providers.filter(k=>c[k]===bank).length);
-    const deposit=bank=>(d.deposits[bank]||0)+total(firms,c=>c.deposit===bank?c.cash:0);
+    const pool=d.small;
+    const contracts=bank=>total(firms,c=>providers.filter(k=>c[k]===bank).length)+
+      (pool?.accounts[bank]||0)+(pool?.merchants[bank]||0);
+    const deposit=bank=>(d.deposits[bank]||0)+(pool?.balances[bank]||0)+total(firms,c=>c.deposit===bank?c.cash:0);
     const cells=g.banks.filter(t=>t.active).map(t=>({id:t.id,households:d.households[t.id]||0,
       name:t.name,contracts:contracts(t.id),deposits:deposit(t.id)}));
     const openHouseholds=Math.max(0,d.population-total(cells,c=>c.households));
-    const openContracts=firms.length*3-total(cells,c=>c.contracts);
+    const pooledContracts=pool?root.Street.serviceTarget(pool,'accounts')+root.Street.serviceTarget(pool,'merchants'):0;
+    const openContracts=firms.length*3+pooledContracts-total(cells,c=>c.contracts);
     const openCompanyCash=total(firms,c=>!c.deposit?c.cash:0);
     const offices=localSites(b,p).filter(x=>x.district===d.id).length;
     return {cells,firms,offices,openHouseholds,openContracts,openCompanyCash,
       balances:total(cells,c=>c.deposits),income:total(firms,c=>c.revenue||0)};
   }
   function localSites(b,p={}){
-    if(root.Works?.sites)return root.Works.sites(b,p);
+    if(root.Works?.sites)return root.Works.sites(b,p).filter(root.Works.customerFacing);
     return root.People.offices(b,p).map(d=>({district:d,type:b.facilities?.[d]||'retail'}));
   }
 

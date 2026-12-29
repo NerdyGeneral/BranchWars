@@ -136,7 +136,8 @@
   function autoAssign(g,b,p,siteId,readonly,dialog,change,back,applied=false){
     const active=P.coverage(b,p),scope=list=>siteId?list.filter(s=>s.id===siteId):list;
     const before=scope(active),names=P.postNames(g,b,p,true);
-    const batch=autoRows(p),posts=applied?batch:P.autoPosts(b,p,{site:siteId});
+    const merchants=g.opts?.boomtowns===true?g.companies.filter(c=>c.status!=='Closed'&&c.merchant===b.id).length:0;
+    const batch=autoRows(p),posts=applied?batch:P.autoPosts(b,p,{site:siteId,merchants});
     const people={...p.people,posts:[...(p.people?.posts||[]),...posts]};
     const next=applied||!posts.length?p:{...p,people};
     const after=next===p?before:scope(P.coverage(b,next));
@@ -175,6 +176,8 @@
         <div class="auto-staff">${additions.map(x=>`<div class="good"><b>${applied?'✓': '+'} ${esc(x.name)}</b> · ${esc(roleName(x.team))}</div>`).join('')}
           ${current?`<small>${esc(current)}</small>`:''}
           ${needs.length?`<span class="warn">${full?'Full · Missing ':'Needs '}${roleLabels}</span>`:'<span class="good">✓ Roles covered</span>'}
+          ${s.type==='processing'?`<small>+${plural(s.loanBonus,'loan slot')}</small>`:''}
+          ${s.type==='payments'?`<small>${s.merchants} merchants · ${s.screening} fraud checks</small>`:''}
           ${s.help?'<small>HQ covers one role</small>':''}</div>
         <button class="auto-manage" data-act="staff" data-site="${esc(s.id)}" aria-label="Manage ${esc(names[s.id])}">Manage</button>
       </article>`;
@@ -382,11 +385,13 @@
           </div>
           <div class="staff-roles">${site.needed.map(k=>gaps(site).includes(k)?`<span class="warn">${esc(labels[k])} needed</span>`:
             `<span class="good">✓ ${esc(labels[k])}${site.missing.includes(k)?' via HQ':''}</span>`).join('')}</div>
+          ${site.type==='processing'?`<b>+${plural(site.loanBonus,'loan slot')} across the bank</b>`:''}
+          ${site.type==='payments'?`<b>${site.merchants} enhanced merchants · ${site.screening} fraud checks across all cities</b>`:''}
           ${help}${!site.room?'<small>Remove a banker'+(site.level===1?' or expand this branch':'')+' before adding someone else.</small>':''}
           <small class="staff-feedback" role="status"></small>
         </div>
         <div class="staff-local"><button class="primary" data-act="autostaff" data-site="${esc(site.id)}">Auto-assign here</button><button data-act="autostaff">All branches</button></div>
-        <p class="staff-intro">Branch duty uses <b>25%</b> each month. ${site.capacity>3?'The first three bankers give the standard reach bonus. ':''}Choose Remove to return a banker to the regional team.</p>
+        <p class="staff-intro">Branch duty uses <b>25%</b> each month. ${!Works.customerFacing(site)?Econ.offices[site.type].desc+' ':site.capacity>3?'The first three bankers give the standard reach bonus. ':''}Choose Remove to return a banker to the regional team.</p>
         ${readonly?'<p class="hint">This plan is closed.</p>':''}
         ${rows?`<div class="staff-filter"><input type="search" aria-label="Find a banker by name, department or branch" placeholder="Find a banker or department">
           <button data-st-undo${disabled(!undo||readonly)}>Undo last</button></div>

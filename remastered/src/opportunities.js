@@ -68,7 +68,7 @@
   }
   function score(b,o,p={}){
     const pol={...b.policy,...p.policy},d=o.d.id;
-    const sites=(root.Works?.sites(b,p)||root.People.sites(b,p)).filter(s=>s.district===d).length;
+    const sites=(root.Works?.sites(b,p)||root.People.sites(b,p)).filter(s=>s.district===d&&!root.Works?.offices[s.type]?.backOffice).length;
     const focused=pol.focus===d,team=root.People.counts(b,p)[o.role],e=root.Strategy.effects(b,p);
     const staff=root.People.effects(b,p);
     const services={...b.products,...p.products};
@@ -111,6 +111,7 @@
           ${focused?'<small>Focused</small>':`<button class="flat" data-act="pitchfocus:${esc(id)}">Focus here</button>`}</div>
           <h3>${esc(o.name)}</h3><b class="good">${reward(o,b,fmt)}</b>
           <small>${note(o,b,p)}</small>
+          ${root.Street?.enabled(g)?StreetUI.preview(g,b,p,o):''}
           ${problem?`<small class="warn">${esc(problem)}</small>`:
             `<small>${team} in ${o.team} · ${sites} office${sites===1?'':'s'} · ${morale} morale<br>Bid strength ${power.toFixed(1)} · ${o.driver}</small>`}
           <button data-act="pursue:${esc(id)}" class="${on?'secondary':''}" aria-pressed="${on}"
@@ -152,11 +153,12 @@
     const contests=offers(g).map(o=>({o,bidders:banks.filter(b=>{
       if(orders[b.id]?.opportunity!==o.d.id)return false;
       const blocked=shortage(g,b,o,{},room);
+      if(blocked&&root.Street?.enabled(g))Street.report(b,'skipped',o.name,blocked);
       if(blocked)ctx.log(o.name+' bid lapsed. '+blocked,b.id,'deal');
       return !blocked;
     })})).filter(x=>x.bidders.length);
     if(!contests.length)return slots;
-    for(const b of banks)if(!seats.has(b.id)&&!orders[b.id]?.opportunity){
+    for(const b of banks)if(!root.Street?.enabled(g)&&!seats.has(b.id)&&!orders[b.id]?.opportunity){
       const best=contests.filter(x=>!shortage(g,b,x.o,{},room))
         .sort((x,y)=>score(b,y.o).power-score(b,x.o).power)[0];
       if(best)best.bidders.push(b);
@@ -173,6 +175,7 @@
         const result=!won?'The customer declined your offer.':lead.b===b?
           'You won '+prize+(ranks.length>1?' against '+(ranks.length-1)+' rival bid'+(ranks.length>2?'s':''):'')+'. Reputation +3.':
           lead.b.name+' won the customer. Your bank received no award.';
+        if(root.Street?.enabled(g))Street.report(b,won&&lead.b===b?'won':'lost',o.name,result);
         ctx.log(label+'. '+result,b.id,'deal');
       }
     }
@@ -191,5 +194,5 @@
       ctx.log('Funded '+money(value)+' in '+d.name+' at '+rate.toFixed(2)+'%. Compliance risk +4.',b.id,'deal');
     }
   }
-  root.Opportunities={validate,summary,render,settle,fund,offers,score};
+  root.Opportunities={shortage,validate,summary,render,settle,fund,offers,score};
 })(globalThis);
