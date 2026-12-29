@@ -4,6 +4,7 @@ Uses a loopback URL fulfilled in memory so this works without a web server.
 """
 import os
 from pathlib import Path
+import ui45 as ui
 from playwright.sync_api import sync_playwright, expect
 
 GAME = Path(__file__).resolve().parents[1] / 'BranchWars-Core-IIII.html'
@@ -17,12 +18,10 @@ def exercise(browser, width, height):
     page.set_default_timeout(6000)
     url = 'http://localhost:3201/'
     page.route(url, lambda r: r.fulfill(path=GAME))
-    page.goto(url)
+    ui.open_game(page,url)
 
     def act(k):
-        box = page.locator('#box')
-        root = box if box.is_visible() else page
-        root.locator(f'[data-act="{k}"]:visible').first.click()
+        ui.action(page,k)
 
     def check(name):
         assert not errors, errors
@@ -35,21 +34,21 @@ def exercise(browser, width, height):
         act('review')
         expect(page.locator('#box [data-act="submit"]')).to_be_enabled()
         act('submit')
-        page.locator('[data-act="review"]').first.wait_for()
+        page.locator('.mapspace45').wait_for()
         assert not errors,errors
 
     def group():
-        act('page:growth')
+        act('pane:overview')
         act('financialgroup')
 
     try:
         check('opening')
         act('begin')
-        act('page:growth')
+        act('pane:overview')
         check('overview')
         act('pane:development')
-        page.locator('[data-development=role]').select_option('finance')
-        page.locator('[data-development=focus]').select_option('commercial')
+        ui.choose(page.locator('[data-development=role]'),'finance')
+        ui.choose(page.locator('[data-development=focus]'),'commercial')
         limit=page.locator('[data-development=cap]')
         limit.fill('360000')
         limit.press('Tab')
@@ -66,11 +65,12 @@ def exercise(browser, width, height):
         group()
         for kind in ['agency','brokerage']:
             page.locator(f'[data-ib="{kind}"]').click()
-        act('page:growth')
+        act('pane:overview')
         act('pane:payments')
         page.locator('[data-pay44-build]').click()
-        page.locator('[data-pay44=packs]').select_option('1')
-        page.locator('[data-pay44=fraud]').select_option('growth')
+        ui.topic(page,'Pricing, fraud & terminals')
+        ui.choose(page.locator('[data-pay44=packs]'),'1')
+        ui.choose(page.locator('[data-pay44=fraud]'),'growth')
         check('merchant')
         page.reload()
         act('resume')
@@ -80,10 +80,10 @@ def exercise(browser, width, height):
         act('dismiss')
         advance()
         group()
-        page.locator('#ibmode').select_option('underwrite')
-        page.locator('#ibline').select_option('Construction')
+        ui.choose(page.locator('#ibmode'),'underwrite')
+        ui.choose(page.locator('#ibline'),'Construction')
         page.locator('[data-ib="outreach"]').click()
-        page.locator('#ibmandate').select_option('Growth')
+        ui.choose(page.locator('#ibmandate'),'Growth')
         page.locator('[data-ib="rebalance"]').click()
         check('parents')
         advance()
@@ -121,7 +121,7 @@ def exercise(browser, width, height):
         page.reload()
         act('edition:classic')
         act('begin')
-        expect(page.locator('[data-act="page:growth"]')).to_have_count(0)
+        expect(page.locator('[data-act="pane:overview"]')).to_have_count(0)
         act('pane:loans')
         expect(page.locator('.main')).to_contain_text('Cards may use up to 8')
         advance()
@@ -130,13 +130,13 @@ def exercise(browser, width, height):
         page.reload()
         act('largemap')
         act('begin')
-        act('page:growth')
+        act('pane:overview')
         act('pane:development')
-        page.locator('[data-development=role]').select_option('finance')
+        ui.choose(page.locator('[data-development=role]'),'finance')
         act('copycity')
         act('cityplan:3')
         expect(limit).to_have_value('500000')
-        page.locator('[data-development=focus]').select_option('residential')
+        ui.choose(page.locator('[data-development=focus]'),'residential')
         act('cityplan:0')
         expect(page.locator('[data-development=focus]')).to_have_value('balanced')
         check('regional')
@@ -149,7 +149,7 @@ def exercise(browser, width, height):
 
 if __name__ == '__main__':
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'))
+        browser = ui.launch(pw.chromium)
         try:
             for dims in [(1440,960),(390,844),(320,720)]:
                 exercise(browser,*dims)

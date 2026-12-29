@@ -289,14 +289,16 @@
     }
     function jump(id){
       const target=document.getElementById(id);
+      UI.reveal?.(target);
       target.scrollIntoView({block:'start'});
-      target.querySelector('select:not(:disabled),input,button:not(:disabled)')?.focus({preventScroll:true});
+      target.querySelector('select:not([hidden]):not(:disabled),input,button:not(:disabled)')?.focus({preventScroll:true});
     }
     document.querySelectorAll('[data-st-jump]').forEach(el=>el.onclick=()=>jump(el.dataset.stJump));
     function refresh(key){
       form.innerHTML=editor(g,b,p,state,readonly);
+      UI.choices?.(form);
       const el=form.querySelector('[data-st="'+key+'"]'+(key==='units'?'[aria-pressed="true"]':''));
-      el?.focus({preventScroll:true});
+      (el?.hidden?el.nextElementSibling.querySelector('[aria-pressed=true]')||el.nextElementSibling:el)?.focus({preventScroll:true});
     }
     root.querySelectorAll('[data-st-person]').forEach(el=>el.onclick=()=>{
       ui.draft={id:el.dataset.stPerson,units:1};
@@ -401,7 +403,7 @@
     const root=document.querySelector('.staff-office'),box=root.closest('dialog');
     root.querySelector('select').onchange=e=>{
       office(g,b,p,e.target.value,readonly,dialog,change,back);
-      box.querySelector('#staffSite')?.focus({preventScroll:true});
+      box.querySelector('#staffSite + button, #staffSite + .choices45 [aria-pressed=true]')?.focus({preventScroll:true});
     };
     const list=root.querySelector('.staff-candidates');
     if(!list)return;

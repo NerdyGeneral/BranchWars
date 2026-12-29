@@ -767,7 +767,7 @@ async function peerReply(s,code,expect){
 }
 
 
-const style='<style>.netbox{max-width:740px;margin:0 auto;padding:clamp(12px,3vw,28px);color:var(--ink,#16393b);text-align:left}.netbox h2{margin:.2em 0 .4em}.netbox p{line-height:1.5;margin:8px 0 14px}.netbox label{display:block;margin:14px 0 4px}.netbox input,.netbox textarea{font:inherit;display:block;width:100%;border:1px solid #bbc9bf;padding:10px;border-radius:7px;background:#fff;color:#152f33;box-sizing:border-box}.netbox textarea{resize:vertical;font:12px/1.4 ui-monospace,monospace}.netbox .netline{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.netbox .netline>textarea{flex:1 1 180px}.netbox .netfooter{margin-top:15px}.netbox [data-net-error]{color:#a83c2d;overflow-wrap:anywhere;padding-top:6px}.netbox button{min-height:35px}.netbox details{margin-top:12px}.netbox summary{cursor:pointer;font-weight:600}.netbox .seatrow{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #cedbd7;font-size:14px;overflow-wrap:anywhere}.seatrow small{white-space:nowrap}.netbox li{margin-bottom:7px}.netbox [data-backup-summary]{overflow-wrap:anywhere}.netbox .netlabel{font-size:11px;font-weight:750;color:#407267;text-transform:uppercase;letter-spacing:.14em}.netdlg{width:min(94vw,740px);max-height:88vh;overflow:auto;border:0;padding:0;border-radius:16px;background:#faf9f3;box-shadow:0 18px 70px #0f362953}.netdlg::backdrop{background:#081e2ca3}</style>';
+const style='<style>.netbox{max-width:740px;margin:0 auto;padding:clamp(12px,3vw,28px);color:var(--ink,#16393b);text-align:left}.netbox h2{margin:.2em 0 .4em}.netbox p{line-height:1.5;margin:8px 0 14px}.netbox label{display:block;margin:14px 0 4px}.netbox input,.netbox textarea{font:inherit;display:block;width:100%;border:1px solid #bbc9bf;padding:10px;border-radius:7px;background:#fff;color:#152f33;box-sizing:border-box}.netbox textarea{resize:vertical;font:12px/1.4 ui-monospace,monospace}.netbox .netline{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.netbox .netline>textarea{flex:1 1 180px}.netbox .netfooter{margin-top:15px}.netbox [data-net-error]{color:#a83c2d;overflow-wrap:anywhere;padding-top:6px}.netbox button{min-height:35px}.netbox .seatrow{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #cedbd7;font-size:14px;overflow-wrap:anywhere}.seatrow small{white-space:nowrap}.netbox li{margin-bottom:7px}.netbox [data-backup-summary]{overflow-wrap:anywhere}.netbox .netlabel{font-size:11px;font-weight:750;color:#407267;text-transform:uppercase;letter-spacing:.14em}.netdlg{width:min(94vw,740px);max-height:88vh;overflow:auto;border:0;padding:0;border-radius:16px;background:#faf9f3;box-shadow:0 18px 70px #0f362953}.netdlg::backdrop{background:#081e2ca3}</style>';
 const title={hosted:'Hosted room',github:'GitHub Repository Link',peer:'Direct peer'};
 const btn=(id,label,primary=false)=>'<button type="button" class="btn '+(primary?'primary':'')+'" data-net="'+id+'">'+esc(label)+'</button>';
 const field=(id,label,placeholder='',type='text',val='')=>'<label for="nw-'+id+'">'+esc(label)+'</label><input id="nw-'+id+'" autocomplete="off" spellcheck="false" type="'+type+'" placeholder="'+esc(placeholder)+'" value="'+esc(val)+'">';
@@ -791,6 +791,36 @@ function download(name,content,type='application/json'){
   a.href=URL.createObjectURL(new Blob([content],{type}));
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
 }
+function lobbySettings(g){
+  const o=g.opts,heading=text=>'<h3>'+esc(text)+'</h3>';
+  const row=(name,value)=>'<div class="seatrow"><span>'+esc(name)+'</span><span>'+esc(value)+'</span></div>';
+  const labels={mainStreet:'Main Street',boomtowns:'City development & cards',groups:'Financial groups',recall:'Recall locked plans',
+    difficulty:'Computer rivals',regionalCosts:'Local rents and costs',staged:'Open offices in stages',covenants:'Funding and recovery limits',
+    policyRates:'Separate rate reviews',migration:'Household migration',lobby:'Confirm before starting',mode:'Play mode',
+    productRules:'Product access',contest:'Victory rules',personal:'Personal objective',climate:'Economic cycle',seed:'World seed',
+    boardCalls:'Board questions',districtTarget:'District target',months:'Consecutive months',lead:'Minimum lead',name:'Opening bank',
+    humans:'Human seats',maxBanks:'Bank limit',rule:'District rule',grace:'Grace period',absence:'Missed turns',requireAll:'Require every goal',
+    hostile:'Hostile takeovers',career:'Career changes',governance:'Shareholder rights',ownership:'Personal ownership'};
+  const capitalise=x=>String(x).replace(/^./,s=>s.toUpperCase());
+  function format(k,v){
+    if(typeof v==='boolean')return v?'On':'Off';
+    if(k==='personal')return Council.mandates[v]||capitalise(v);
+    if(k==='goals')return v.map(id=>BW.labels[id]).join(', ')||'None';
+    if(k==='duration')return v?v+' months':'No limit';
+    if(k==='deadline'||k==='grace')return v?v+' min':'Off';
+    if(k==='capital')return '$'+v.toLocaleString('en-US');
+    if(k==='lead')return v+' pp';
+    if(k==='mode')return title[v]||capitalise(v);
+    if(k==='absence')return ({wait:'Wait for all players',delegate:'Department limits',choice:'By player',ai:'Interim AI'})[v];
+    return capitalise(v);
+  }
+  const list=Object.entries(o).filter(([k])=>!['roster','targets','name'].includes(k))
+    .map(([k,v])=>row(labels[k]||capitalise(k.replace(/[A-Z]/g,x=>' '+x.toLowerCase())),format(k,v))).join('');
+  const banks=g.banks.map((bank,i)=>row('Bank '+(i+1),bank.name+(bank.badge?' · '+bank.badge:''))).join('');
+  const targets=Object.entries(o.targets||{}).filter(([k])=>o.goals.includes(k)&&k!=='survival')
+    .map(([k,v])=>row(BW.labels[k],(k==='earnings'?'$':'')+v.toLocaleString('en-US')+(['return','mandate'].includes(k)?'%':''))).join('');
+  return '<div class="netSettings45">'+heading('Banks')+banks+(targets?heading('Victory targets')+targets:'')+heading('Campaign settings')+list+'</div>';
+}
 function showLobby(s){
   const p=s.packet,g=p.game,o=g.opts;
   if(!p.lobby){
@@ -809,13 +839,12 @@ function showLobby(s){
       ({delegate:'department limits',choice:'each player’s selection',ai:'interim AI'})[o.absence];
   const rules=[o.cities*6+' districts',o.banks+' starting banks',o.duration?o.duration+' months':'No time limit',o.contest+' rules',
     (o.goals||[]).map(k=>BW.labels[k]).join(', ')].filter(Boolean).join(' · ');
-  const settings='<details><summary>Full campaign settings</summary>'+
-    Object.entries(o).map(([k,v])=>'<div class="seatrow"><span>'+esc(k.replace(/[A-Z]/g,x=>' '+x.toLowerCase()))+
-      '</span><span>'+esc(typeof v==='object'?Object.entries(v).map(([x,y])=>Array.isArray(v)?y:x+' '+y).join(', '):v)+'</span></div>').join('')+'</details>';
-  page(s,s.root,'Confirm the campaign','<p data-net-state>'+esc(detail(s))+'</p><p>Core IIII '+edition(g)+' · '+(o.boomtowns?(o.mainStreet?'Boomtowns, Bankcards &amp; Main Street':'Boomtowns &amp; Bankcards'):'Original rules')+' · '+esc(rules)+'</p>'+
+  const settings=lobbySettings(g);
+  const overview='<p data-net-state>'+esc(detail(s))+'</p><p>'+(o.boomtowns?'4.4':'4.3')+' campaign · '+(o.boomtowns?(o.mainStreet?'Boomtowns, Bankcards &amp; Main Street':'Boomtowns &amp; Bankcards'):'Original rules')+' · '+esc(rules)+'</p>'+
     '<p>'+esc(time)+'. The timer starts only after all active seats confirm.'+
-    (s.mode==='github'?' The host must check the room to begin.':'')+'</p>'+names+settings+
-    '<details '+(s.links&&pending?'open':'')+'><summary>Private invitations & resume codes</summary>'+ticket(s)+'</details>',
+    (s.mode==='github'?' The host must check the room to begin.':'')+'</p>'+names+
+    (s.links?'<p>Open <b>Private codes</b> to copy an invitation for each player.</p>':'');
+  page(s,s.root,'Confirm the campaign',[['Room',overview],['Settings',settings],['Private codes',ticket(s)]],
     (pending?btn('ready','Confirm settings',true):'')+btn('sync','Check room')+btn('back','Leave room'));
 }
 async function restoreInput(s,el){
@@ -827,8 +856,26 @@ async function restoreInput(s,el){
   return backup(r);
 }
 function page(s,el,headline,body,actions){
+  // A switch keeps connection fields and the private file input mounted.
+  // Polling a lobby must not jump back to its first view or lose the reading position.
+  const sections=Array.isArray(body)?body:[['Room',body]];
+  const previous=el.querySelector('.netbox h2')?.textContent===headline?el.querySelector('.netMain45:not([hidden])'):null;
+  const tab=previous?.getAttribute('aria-label'),offset=previous?.scrollTop||0;
+  const names=sections.map(([name])=>name);
+  const bar=names.length<2?'':'<nav class="tasks45 netTabs45" aria-label="Room views">'+
+    names.map(name=>'<button type="button">'+esc(name)+'</button>').join('')+'</nav>';
   el.innerHTML=style+'<div class="netbox panel"><div class="netlabel">Branch Wars &nbsp; / &nbsp; '+title[s.mode]+'</div><h2>'+esc(headline)+'</h2>'+
-    body+'<div class="netline netfooter">'+actions+'</div><div data-net-error role="alert"></div></div>';
+    bar+sections.map(([name,text])=>'<section class="netMain45" aria-label="'+esc(name)+'">'+text+'</section>').join('')+
+    '<div class="netline netfooter">'+actions+'</div><div data-net-error role="alert"></div></div>';
+  const tabs=el.querySelectorAll('.netTabs45 button'),panels=el.querySelectorAll('.netMain45');
+  function choose(i){
+    panels.forEach((panel,j)=>{panel.hidden=i!==j});
+    tabs.forEach((t,j)=>{if(i===j)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current')});
+  }
+  tabs.forEach((t,i)=>{t.onclick=()=>choose(i)});
+  const initial=Math.max(0,names.indexOf(tab));
+  choose(initial);
+  panels[initial].scrollTop=offset;
   const picker=el.querySelector('#nw-restore');
   if(picker)picker.onchange=async()=>{
     const text=el.querySelector('[data-backup-summary]'),button=el.querySelector('[data-net="connect"]');
@@ -994,7 +1041,7 @@ function open(mode,opts,api){
   const el=document.querySelector('#connections');
   const s=session={mode,root:el,api,opts};
   const createRoom=!!opts;
-  let body='',actions='';
+  let body='',actions='',instructions='';
   if(mode==='hosted'){
     const server=/^https?:$/.test(location.protocol)?location.origin:'http://127.0.0.1:8765';
     body=createRoom?
@@ -1007,11 +1054,12 @@ function open(mode,opts,api){
     body='<p>The host’s browser settles turns. Other players can close the game after submitting. The designated host can read every order.</p>'+
       (createRoom?field('repo','Private GitHub repository','owner/repository'):codeInput('Private seat code'))+
       field('token','Your own GitHub token','Session only','password')+
-      '<details open><summary>Connect to a private repository</summary><ol>'+
+      '<p>Use a private repository. Each player needs their own token with Contents read and write access to it.</p>';
+    instructions='<h3>Connect to a private repository</h3><ol>'+
       '<li>Use a private repository with an initial commit on its default branch. Invite each player with write access.</li>'+
       '<li>'+(createRoom?'Paste the GitHub repository URL or owner/repository.':'Use the seat code sent by the host.')+
       ' Every player needs their own token with Contents read and write for this repository. Tokens stay in memory.</li>'+
-      '<li>Keep your own resume code private. Save it before leaving. If a submission is interrupted, rejoin with the same browser and review the pending plan.</li></ol></details>';
+      '<li>Keep your own resume code private. Save it before leaving. If a submission is interrupted, rejoin with the same browser and review the pending plan.</li></ol>';
   }
   if(mode==='peer'){
     body='<p>Invite one other human player directly. Both browsers need a working WebRTC path. Keep the host’s window open. Use a hosted room if your networks cannot connect.</p>';
@@ -1022,11 +1070,13 @@ function open(mode,opts,api){
       actions=btn('answer','Generate answer',true);
     }
   }else actions=btn('connect',createRoom?'Create room':'Join or resume',true);
-  if(createRoom&&mode!=='peer')body+='<details><summary>Rehost a saved campaign</summary>'+
+  const panels=[['Connection',body]];
+  if(instructions)panels.push(['Instructions',instructions]);
+  if(createRoom&&mode!=='peer')panels.push(['Restore','<h3>Rehost a saved campaign</h3>'+
     '<p>Choose a trusted Core IIII host backup or unfinished Pass & Play file. Rehosting sends all private books and locked plans to this new room. The original stays separate.</p>'+
     '<label for="nw-restore">Private campaign file</label><input id="nw-restore" type="file" accept=".json,application/json">'+
-    '<p data-backup-summary role="status"></p>'+btn('clearFile','Clear selection')+'</details>';
-  page(s,el,createRoom?'Host a campaign':'Join a campaign',body,actions+btn('back','Back'));
+    '<p data-backup-summary role="status"></p>'+btn('clearFile','Clear selection')]);
+  page(s,el,createRoom?'Host a campaign':'Join a campaign',panels,actions+btn('back','Back'));
 }
 function manage(){
   const s=session;
@@ -1050,10 +1100,13 @@ function manage(){
     actions+=btn('recall','Recall my plan');
     decision='<p>Recall before settlement to edit your own orders. You must lock them again. The deadline stays the same.</p>';
   }
-  const archive=s.packet.pid==='p0'?'<details><summary>Host backup & recovery</summary>'+
+  const panels=[['Room','<p data-net-state>'+esc(detail(s))+'</p>'+decision]];
+  if(s.mode==='peer')panels[0][1]+=ticket(s);
+  else panels.push(['Private codes',ticket(s)]);
+  if(s.packet.pid==='p0')panels.push(['Backup','<h3>Host backup & recovery</h3>'+
     '<p>This private file contains every player’s financial records, objectives and locked plans. Keep it to yourself. It opens offline in Pass & Play or in a new hosted or GitHub room with fresh invitations. The original room keeps running.</p>'+
-    btn('backup','Download private backup')+'</details>':'';
-  page(s,d,'Campaign connection','<p data-net-state>'+esc(detail(s))+'</p>'+decision+ticket(s)+archive,actions);
+    btn('backup','Download private backup')]);
+  page(s,d,'Campaign connection',panels,actions);
   d.showModal();
 }
 root.Net={open,close,submit,manage,status,saveDraft,locked:()=>!!session?.packet?.locked,Room,Git};

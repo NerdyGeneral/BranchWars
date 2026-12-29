@@ -1,6 +1,7 @@
 """Browser regressions for the controls restored in 4.2. Optional prior 4.1 JSON path."""
 from pathlib import Path
 import tempfile,sys,json
+import ui45 as ui
 from playwright.sync_api import sync_playwright
 game=Path(__file__).resolve().parents[1]/'BranchWars-Core-IIII.html'
 folder=Path(tempfile.gettempdir())/'bw4-local-tests'
@@ -19,10 +20,9 @@ def exercise(browser,w):
     page.evaluate('scrollTo(0,0)')
     page.screenshot(full_page=True,path=folder/f'{w}-{name}.png')
  def click(key):
-    scope=page.locator('dialog') if page.locator('dialog').is_visible() else page
-    scope.locator(f'[data-act="{key}"]:visible').first.click()
+    ui.action(page,key)
  def select(key,value):
-    page.locator(f'[data-key="{key}"]').first.select_option(value)
+    ui.choose(page.locator(f'[data-key="{key}"]').first,value)
  def state():
     return page.evaluate("JSON.parse(localStorage.getItem('BranchWars.Remastered.IIII.1'))")
  def bank():
@@ -34,7 +34,7 @@ def exercise(browser,w):
     assert page.locator('[data-act="submit"]').is_enabled(),page.locator('dialog').inner_text()
     click('submit')
  try:
-    page.goto(game.as_uri())
+    ui.open_game(page,game.as_uri())
     click('setup:win')
     select('s.contest','classic')
     select('s.personal','people')
@@ -43,7 +43,7 @@ def exercise(browser,w):
     select('s.climate','variable')
     select('s.productRules','classic')
     page.locator('[data-key="s.raids"]').check()
-    page.locator('.st-setup summary').click()
+    assert page.locator('.st-setup .st-rates').is_visible()
     shot('simulation')
     click('begin')
     assert state()['game']['opts']['productRules']=='classic'
@@ -60,12 +60,14 @@ def exercise(browser,w):
     click('upjob:1')
     shot('queue')
     click('pane:team')
-    page.locator('[data-banker="care"]').select_option('bonus')
+    ui.topic(page,'Hiring & morale')
+    ui.choose(page.locator('[data-banker="care"]'),'bonus')
     shot('morale')
     click('page:strategy')
     click('pane:outlook')
     shot('outlook')
     click('page:rank')
+    ui.topic(page,'Competitive actions')
     assert 'Employer of Choice' in page.locator('body').inner_text()
     click('action:retentionDefense')
     shot('competition')
@@ -90,6 +92,7 @@ def exercise(browser,w):
     for i in range(2): finish()
     assert len(bank()['sites'])==3 and bank()['queue']==[]
     click('page:report')
+    click('page:history')
     select('chart','share')
     select('rivalchart','b1')
     select('display','bars')
@@ -114,9 +117,9 @@ def exercise(browser,w):
       file=Path(sys.argv[1])
       old=json.loads(file.read_text(encoding='utf-8-sig'))
       page.locator('#load').set_input_files(file)
-      page.locator('[data-act="import43"], .rail').first.wait_for(state='visible')
+      page.locator('[data-act="import43"], .shell45').first.wait_for(state='visible')
       if page.locator('[data-act="import43"]').is_visible():page.locator('[data-act="import43"]').click()
-      page.wait_for_selector('.rail')
+      page.wait_for_selector('.shell45')
       assert old['game']['banks'][0]['cash']==bank()['cash']
       assert bank()['people']['morale']==68 and bank()['queue']==[]
       click('review')
@@ -128,6 +131,6 @@ def exercise(browser,w):
     if errors: print(errors)
     page.close()
 with sync_playwright() as pw:
- b=pw.chromium.launch()
+ b=ui.launch(pw.chromium)
  for w in (1440,390,320):exercise(b,w)
  b.close()

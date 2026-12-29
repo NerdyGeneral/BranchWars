@@ -4,14 +4,15 @@ Turn-based banking strategy for solo and friend-versus-friend play.
 
 ## Remastered Edition
 
-[Core IIII 4.4 · Boomtowns, Bankcards & Main Street](remastered/README.md) brings
-district development, small business lending, merchant payments, credit cards,
-investments and insurance into one campaign. New games enable Main Street and
-financial groups by default. Existing saves keep their original rules.
-Download [the portable HTML](remastered/BranchWars-Core-IIII.html) or
-[the complete ZIP](remastered/BranchWars-Core-IIII.zip) and open
-**BranchWars-Core-IIII.html** in your browser. Use a Core IIII save and the same
-build as your multiplayer partners. See the [4.4 player guide](remastered/docs/4.4.md).
+[Core IIII 4.5](remastered/README.md) opens on the branch map with a financial
+panel. Compare a live plan with standing policies over one or three months,
+test a downside case, then compare actual results with your forecast and rival
+banks. Original and expanded campaigns keep their existing rules.
+
+Download [the playable HTML](remastered/BranchWars-Core-IIII.html) or
+[the complete ZIP](remastered/BranchWars-Core-IIII.zip). Open
+**BranchWars-Core-IIII.html** in your browser. Use the same build as your
+multiplayer partners. See the [illustrated 4.5 guide](remastered/docs/4.5.md).
 
 ## Play
 

@@ -512,7 +512,7 @@
   const arrearsEmpty=()=>({early:0,late:0,nonperforming:0,cured:0,losses:0,missed:0});
   // Applied to exposure, before past-due charges and card disputes.
   const trainingFactor=level=>max(.68,1-.035*level);
-  function run(d,b,slump,lossMultiplier=1) {
+  function run(d,b,slump,lossMultiplier=1,stress=1) {
     const source=b.private.book[d.id]||split(d.loans[b.id]||0,b.policy.loanRate);
     const next={},x={next,interest:0,loss:0,principal:0,remaining:0,late:0,arrears:arrearsEmpty()};
     const s=b.products||{},active=s.collections&&b.policy.lending>0,share=active?(s.collectionShare||0)/100:0;
@@ -530,7 +530,7 @@
       const performing=max(0,principal-late);
       const exposure=card?principal:sum(parts,([balance,,months,pace])=>balance*(1+(pace-50)/500)*(months>=terms[k]-2?1.08:1));
       const baseLoss=round((exposure*lossRate*risk+past90*.22)*collections);
-      let loss=min(principal,baseLoss);
+      let loss=min(principal,round(baseLoss*stress));
       const interest=round(performing*rate/1200);
       let payment=0;
       if(card){
@@ -538,7 +538,7 @@
         const disputed=round(principal*(.0005+(slump?.0003:0)));
         const refund=min(principal-loss,round(disputed*.75));
         const denied=min(principal-loss-refund,disputed-refund);
-        loss+=denied;
+        loss=min(principal-refund,round((baseLoss+denied)*stress));
         // Full payers, revolvers and minimum payers all service the opening statement.
         const paid=min(principal-loss-refund,round(performing*(slump?.06:.09)+minimum*.18));
         payment=paid+refund;

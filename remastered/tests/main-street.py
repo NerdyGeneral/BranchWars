@@ -1,5 +1,6 @@
 """Local browser check of the packaged Main Street build."""
 from pathlib import Path
+import ui45 as ui
 from playwright.sync_api import sync_playwright, expect
 import os, shutil
 snapshots=os.getenv('BW_SCREENSHOTS')
@@ -14,7 +15,7 @@ def run(browser,w):
  page.on('console',lambda m:errors.append(m.text) if m.type=='error' else None)
  box=page.locator('#box')
  def click(k):
-  (box if box.is_visible() else page).locator('[data-act="'+k+'"]:visible').first.click()
+  ui.action(page,k)
  def key(k):
   return page.locator('[data-key="'+k+'"]')
  def check(name):
@@ -24,7 +25,7 @@ def run(browser,w):
   assert 'undefined' not in page.locator('body').inner_text(),name
   if snapshots:page.screenshot(path=f'{snapshots}/{name}-{w}.png',full_page=True)
  try:
-  page.goto(url)
+  ui.open_game(page,url)
   expect(key('s.mainStreet')).to_be_checked()
   check('start')
   key('s.mainStreet').uncheck()
@@ -44,8 +45,8 @@ def run(browser,w):
   page.locator('#amount').fill('100000')
   expect(page.locator('#loanvalue')).to_contain_text('$667')
   click('pane:bidding')
-  key('bid.mode').select_option('growth')
-  key('bid.priority').select_option('loans')
+  ui.choose(key('bid.mode'),'growth')
+  ui.choose(key('bid.priority'),'loans')
   key('bid.risk').fill('52')
   key('bid.risk').press('Tab')
   check('manager')
@@ -57,7 +58,7 @@ def run(browser,w):
   click('review')
   expect(box).to_contain_text('Priority small business pitch')
   click('submit')
-  page.locator('[data-act="review"]').first.wait_for()
+  page.locator('.mapspace45').wait_for()
   click('page:desk')
   click('pane:bidding')
   expect(key('bid.risk')).to_have_value('52')
@@ -73,12 +74,13 @@ def run(browser,w):
   check('processing')
   page.reload()
   click('resume')
-  click('page:growth')
+  click('pane:overview')
   click('pane:street')
   expect(page.locator('.ms44-layout')).to_contain_text('Your small businesses')
   check('reload')
   click('page:desk')
   click('pane:team')
+  ui.topic(page,'Hiring & morale')
   page.locator('[data-banker="hire"]').first.click()
   click('review')
   expect(box).to_contain_text('Monthly break-even once open')
@@ -87,7 +89,7 @@ def run(browser,w):
   page.reload()
   click('largemap')
   click('begin')
-  click('page:growth')
+  click('pane:overview')
   click('pane:street')
   click('streetcity:3')
   expect(page.locator('.ms44-market')).to_have_count(6)
@@ -100,13 +102,14 @@ def run(browser,w):
   expect(page.locator('#street-d19')).to_contain_text('Undo priority pitch')
   check('regional')
   click('district:d19')
+  click('districtreport')
   click('streetdistrict:d19')
   expect(page.locator('#street-d19')).to_be_focused()
   click('pane:bidding')
-  key('bid.mode').select_option('manual')
-  click('page:growth')
+  ui.choose(key('bid.mode'),'manual')
+  click('pane:overview')
   click('pane:development')
-  page.locator('[data-development=role]').select_option('finance')
+  ui.choose(page.locator('[data-development=role]'),'finance')
   expect(page.locator('.project44').first).to_contain_text('Automatic bidding paused')
   check('paused')
   print('PASS',w,flush=True)
@@ -115,6 +118,6 @@ def run(browser,w):
   raise
  finally:page.close()
 with sync_playwright() as pw:
- browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or shutil.which('chromium'))
+ browser=ui.launch(pw.chromium)
  for w in (1440,768,390,320):run(browser,w)
  browser.close()

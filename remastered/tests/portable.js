@@ -2,15 +2,34 @@
 const pw=require(process.env.PLAYWRIGHT_PATH||'playwright-core'),assert=require('node:assert/strict'),path=require('node:path');
 const url=require('node:url').pathToFileURL(path.resolve(__dirname,'..','BranchWars-Core-IIII.html')).href;
 async function smoke(browserType){
- const b=await pw[browserType].launch(),e=[];
+ const b=await pw[browserType].launch(browserType==='chromium'?{executablePath:process.env.CHROMIUM_PATH}:{}),e=[];
  try{
   const page=await b.newPage({viewport:{width:1220,height:838}});page.setDefaultTimeout(5000);
   page.on('pageerror',err=>e.push(err.message));page.on('console',m=>{if(m.type()==='error')e.push(m.text())});
-  const button=k=>page.locator('[data-act="'+k+'"]:visible').first(),act=k=>button(k).click(),field=k=>page.locator('[data-key="'+k+'"]');
-  await page.goto(url);
-  await act('mode:pass');await field('s.cities').selectOption('2');
-  await act('setup:win');await field('s.rule').selectOption('majority');await act('begin');
-  await act('page:desk');await field('p.focus').selectOption('d3');
+  const button=k=>page.locator('[data-act="'+k+'"]:visible').first();
+ const act=async k=>{
+   if(!await button(k).count()&&/^(page|pane):/.test(k))await button('page:manage').click();
+   await button(k).click();
+ };
+ const field=k=>page.locator('[data-key="'+k+'"]');
+ const pick=async(k,v)=>{
+   const target=field(k),el=target.locator('xpath=following-sibling::*[1]');
+   const index=(await target.locator('option').evaluateAll(items=>items.map(x=>x.value))).indexOf(v);
+   if(await el.getAttribute('aria-haspopup')==='dialog'){
+     await el.click();
+     await page.locator('.pickerOptions45 button').nth(index).click();
+   }else await el.locator('button').nth(index).click();
+   if(k==='city')assert.equal(await page.locator('.pin.active').getAttribute('data-act'),'district:d'+Number(v)*6);
+   else assert.equal(await field(k).inputValue(),v);
+ };
+ if(process.env.BW_TEST_HTTP==='1'){
+   const address='http://localhost:3201/portable.html';
+   await page.route(address,r=>r.fulfill({path:require('node:url').fileURLToPath(url),contentType:'text/html'}));
+   await page.goto(address);
+ }else await page.goto(url);
+  await act('mode:pass');await pick('s.cities','2');
+  await act('setup:win');await pick('s.rule','majority');await act('begin');
+  await act('page:desk');await page.getByRole('button',{name:'Workload & coverage'}).click();await pick('p.focus','d3');
   await act('page:firms');await act('offer');await act('review');await act('submit');
   assert((await page.innerText('body')).includes('Player 2'));
   await act('take');await act('review');await act('submit');await act('take');
@@ -30,11 +49,11 @@ async function smoke(browserType){
    await act('pane:'+pane);
    assert(!/undefined|NaN/.test(await page.innerText('body')),'invalid Banking pane '+pane);
   }
-  await act('page:city');await field('city').selectOption('1');await act('district:d8');
+  await act('page:city');await pick('city','1');await act('district:d8');
   await page.reload();await act('resume');await act('take');
   assert((await page.innerText('body')).includes('Review M2'));
   await act('exit');await act('home');await act('mode:solo');
-  await act('setup:win');await field('s.rule').selectOption('lead');await act('setup:start');
+  await act('setup:win');await pick('s.rule','lead');await act('setup:start');
   await field('s.duration').fill('3');await field('s.duration').press('Tab');await act('begin');await act('newok');
   for(let i=0;i<3;i++){await act('review');await act('submit')}
   assert((await page.innerText('body')).includes('Final standings'));

@@ -2,6 +2,7 @@
 from pathlib import Path
 import sys
 
+import ui45 as ui
 from playwright.sync_api import expect, sync_playwright
 
 GAME = (Path(__file__).resolve().parents[1] / 'BranchWars-Core-IIII.html').as_uri()
@@ -19,14 +20,14 @@ def exercise(browser, width, height, cities):
     stage = page.locator('#map-window')
     frame = page.locator('.mapframe')
     art = page.locator('.mapart')
-    report = page.locator('.mapgrid aside')
+    report = page.locator('.districtGrid45 aside')
 
     def button(action):
         root = dialog if dialog.is_visible() else stage if stage.is_visible() else page
         return root.locator(f'[data-act="{action}"]:visible').first
 
     def click(action):
-        button(action).click()
+        ui.action(page,action)
 
     def save():
         return page.evaluate('k=>JSON.parse(BWStorage.unpack(localStorage.getItem(k)))', SLOT)
@@ -92,11 +93,11 @@ def exercise(browser, width, height, cities):
         assert zoom() > 200 and not dialog.is_visible()
 
     try:
-        page.goto(GAME)
+        ui.open_game(page,GAME)
         if cities == 4:
             click('largemap')
         elif cities == 2:
-            page.locator('[data-key="s.cities"]').select_option('2')
+            ui.choose(page.locator('[data-key="s.cities"]'),'2')
         click('begin')
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
         expect(art.locator('.pin')).to_have_count(6*cities)
@@ -137,7 +138,7 @@ def exercise(browser, width, height, cities):
         click('dismiss')
         assert save()['plan']['works'] == [dict(type='satellite', district='d0')]
         if cities > 1:
-            stage.locator('[data-key="city"]').select_option(str(cities-1))
+            ui.choose(stage.locator('[data-key="city"]'),str(cities-1))
             expect(stage.locator('.pin.active')).to_have_attribute('data-act', 'district:d'+str(6*cities-6))
         target = 'd'+str(6*cities-1)
         click('district:'+target)
@@ -165,7 +166,7 @@ def exercise(browser, width, height, cities):
         assert zoom() == 100
         page.keyboard.press('Escape')
         expect(stage).to_have_count(0)
-        expect(report.locator('h2')).to_have_text('County Seat')
+        expect(page.locator('.mapbrief h3')).to_contain_text('County Seat')
         click('expandmap')
         click('districtreport')
         expect(report).to_be_in_viewport()
@@ -173,13 +174,16 @@ def exercise(browser, width, height, cities):
         page.reload()
         click('resume')
         assert save()['district'] == target and save()['plan']['policy']['focus'] == target
+        click('page:city')
         expect(page.locator('.mapsite.queued')).to_have_count(1)
         click('review')
         click('submit')
         click('page:city')
         expect(art.locator('.mapsite.owned')).to_have_count(13 if cities == 4 else 2)
         expect(art.locator('.mapsite.queued')).to_have_count(0)
+        click('districtreport')
         expect(report.locator('svg.plot')).to_be_visible()
+        click('page:city')
         click('expandmap')
         fit()
         click('district:d0')
@@ -192,15 +196,15 @@ def exercise(browser, width, height, cities):
         employee = person.get_attribute('data-st-post')
         person.click()
         assert save()['plan']['people']['posts'] == [{'id': employee, 'site': selected}]
-        dialog.locator('#staffSite').select_option('d0')
+        ui.choose(dialog.locator('#staffSite'),'d0')
         expect(dialog.locator(f'[data-st-post="{employee}"]')).to_have_text('Move here')
-        dialog.locator('#staffSite').select_option(selected)
+        ui.choose(dialog.locator('#staffSite'),selected)
         expect(dialog.locator(f'[data-st-post="{employee}"]')).to_have_text('Remove')
         click('mapmanage:1')
         expect(stage).to_have_count(0)
         bank = save()['game']['banks'][0]
         site = next(k for k, s in bank['sites'].items() if s['district'] == 'd0' and bank['facilities'][k] == 'satellite')
-        expect(page.locator(f'[data-key="site.{site}"]')).to_be_focused()
+        expect(page.locator(f'[data-key="site.{site}"] + button')).to_be_focused()
         click('page:city')
         click('expandmap')
         expect(page.locator('.mapcard')).to_have_count(1)
@@ -213,7 +217,7 @@ def exercise(browser, width, height, cities):
 if __name__ == '__main__':
     with sync_playwright() as pw:
         for name in sys.argv[1:] or ['chromium']:
-            browser = getattr(pw, name).launch()
+            browser = ui.launch(getattr(pw, name))
             try:
                 for config in [(1440, 900, 4), (390, 844, 4), (320, 640, 2), (568, 320, 1)]:
                     exercise(browser, *config)

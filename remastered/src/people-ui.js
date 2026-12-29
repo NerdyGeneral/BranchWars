@@ -38,9 +38,9 @@
       <label>Support your team this month<select data-banker="care" ${!n?'disabled':''}>
       ${options({'':'No extra spending',day:'Team day · +4 morale · '+UI.money(n*P.care.day.cost),bonus:'Retention bonus · +6 morale · '+UI.money(n*P.care.bonus.cost)},taken||'')}</select></label>
       <p class="small">A team day takes 10% of staff project time. A bonus keeps everyone on duty. Work effort this month is ${Math.round(output*100)}% of normal.</p>
-      <details class="top"><summary>Workforce strength · ${P.workforce(b).toFixed(1)} / 50</summary>
+      <section class="art45 top"><h4>Workforce strength · ${P.workforce(b).toFixed(1)} / 50</h4>
       <p class="small">The current workforce rating gives 55% weight to morale and 45% to the share of trained specialists. Morale stays between 0 and 100. This month’s change affects customer bids and project capacity from next month.</p>
-      ${b.people.lastMorale?`<p class="small">Last month · ${b.people.lastMorale.before} → ${b.people.lastMorale.after} morale</p>`:''}</details>
+      ${b.people.lastMorale?`<p class="small">Last month · ${b.people.lastMorale.before} → ${b.people.lastMorale.after} morale</p>`:''}</section>
     </section>`;
   }
   function comparison(g,b,p) {
@@ -52,25 +52,17 @@
     for(const k of ['assign','posts'])if(baseline.people[k])baseline.people[k]=baseline.people[k].filter(x=>!newIds.has(x.id));
     for(const k of ['recruit','recruitId'])delete baseline.people[k];
     for(const k of roles.slice(0,3))baseline.policy[k]=existing.filter(x=>x.team===k).length;
-    const before=Econ.forecast(g,b,baseline),current=P.effects(b,baseline),work=P.counts(b,baseline);
+    const before=Outlook.estimate(g,b,baseline),current=P.effects(b,baseline),work=P.counts(b,baseline);
     const service=Econ.serviceSlots(b,baseline),loans=Econ.loanSlots(b,baseline),risk=Econ.riskReport(g,b,baseline).next;
-    const exposure=(v,k)=>v.reduce((a,x)=>a+(x[k][b.id]||0),0);
-    const share=exposure(g.districts,'households')/Math.max(1,g.districts.reduce((a,d)=>a+d.population,0));
-    const open=g.districts.reduce((a,d)=>a+Math.max(0,d.population-Object.values(d.households).reduce((n,h)=>n+h,0)),0);
-    const customers=g.districts.reduce((a,d)=>a+d.population,0)-open;
-    const switching=(customers*.029+open*.021)*6800;
     const budget=P.hireCost(b,group)+(p.people?.recruit?P.fees.recruit:0);
-    return `<details class="bw-compare top"><summary>${hires?'Compare assignments for '+hires+' new hire'+(hires===1?'':'s'):'Compare the next hire'}</summary>
+    return `<section class="art45 bw-compare top"><h4>${hires?'Compare assignments for '+hires+' new hire'+(hires===1?'':'s'):'Compare the next hire'}</h4>
       <div class="bw-departments top">${roles.map(role=>{
         const policy={...p.policy};
         for(const k of roles.slice(0,3))policy[k]=work[k]+(k===role?group:0);
         const people={...p.people,assign:[...(baseline.people.assign||[]),...joining.map(x=>({id:x.id,team:role}))]};
-        const plan={...p,hire:group,people,policy},after=Econ.forecast(g,b,plan),ef=P.effects(b,plan);
+        const plan={...p,hire:group,people,policy},after=Outlook.estimate(g,b,plan),ef=P.effects(b,plan);
         const delta=after.profit+after.cost-before.profit-before.cost;
-        // A comparison, not a peek at hidden competitors' pricing. Approximate
-        // market share with today's book and apply the retail appeal formula.
-        const weight=Math.pow(Math.max(.15,1+ef.retail-current.retail),2);
-        const deposits=share?Math.round(switching*(weight*share/(1-share+weight*share)-share)):0;
+        const deposits=(after.households||0)-(before.households||0);
         const projected=P.outlook(g,b,plan).after;
         const effect={
           retail:'+'+Math.round((ef.retail-current.retail)*100)+' household appeal points',
@@ -79,12 +71,12 @@
           operations:signs(+(Works.capacity(b,plan)-Works.capacity(b,baseline)).toFixed(2))+' project capacity · '+signs(Econ.riskReport(g,b,plan).next-risk)+' risk'
         }[role];
         return `<article><b>${labels[role]}</b><strong class="good small">${effect}</strong>
-          <p class="small">Monthly profit change <b>${money(delta)}</b><br>Deposit estimate <b>${share?money(deposits):'No history'}</b><br>
+          <p class="small">Monthly profit change <b>${money(delta)}</b><br>Deposit estimate <b>${money(deposits)}</b><br>
           Projected morale <b>${projected}</b><br>Payback <b>${delta>0?Math.ceil(budget/delta)+' mo':'No current surplus'}</b></p>
           <button data-banker="${hires?'moveHires':'hireInto'}" value="${role}">${hires?'Assign to':'Hire into'} ${labels[role]}</button></article>`;
       }).join('')}</div>
-      <p class="small top">${hires?'Your group costs':'One more regular hire costs'} ${money(budget)}. The profit and payback estimates use existing accounts, before new deals or one-time costs. Deposits illustrate a typical month with 2.9% switching, 2.1% of unbanked customers joining and $6,800 per account. Rival offers can change the result.</p>
-    </details>`;
+      <p class="small top">${hires?'Your group costs':'One more regular hire costs'} ${money(budget)}. Profit excludes one-time costs. Payback assumes this month’s expected benefit repeats. Deposit change includes estimated arrivals and application reviews. Rival offers can change the result.</p>
+    </section>`;
   }
 
   const changeText={suite:'Business suite',automation:'Office automation'};
@@ -119,14 +111,14 @@
       <p class="small">Applications per month ${ef.reviewFiles} → ${P.effects(b,offered).reviewFiles}. Company service slots ${Econ.serviceSlots(b,p)} → ${Econ.serviceSlots(b,offered)}.</p>
       ${button("acceptStaffing","Apply to this plan","primary")}`:'<p class="small">No further changes suggested. You can assign bankers at the top of this page.</p>'}
       ${undo?button("undoStaffing","Undo staffing suggestion"):""}
-      <details class="top" id="paidHelp" ${o.cover?"open":""}><summary>Hire temporary help</summary>
+      <section class="art45 top" id="paidHelp"><h4>Hire temporary help</h4>
       <p class="small">Outside help costs ${money(P.vendorRate)} for 25% of a month. It ends this month and uses none of your bankers’ time.</p>
       ${o.cover?`<div class="between hint">Vendor · ${taskLabel(o.cover)} · ${money(o.cover.units*P.vendorRate)} ${button("cancelCover","Remove help")}</div>`:
         `<div class="bw-hiring top"><label>Outside help<select id="bw-cover">${options(backup,"service")}</select></label>
         <label>Time and fee<select id="bw-price">${options(costs)}</select></label>${button("cover","Add help")}</div>`}
-      <details class="top"><summary>What 25% of a month adds</summary><div class="small top">${benefits}</div>
-      <p class="small">These are gains before the effect on the original department. New loans and service contracts still need a banker in the relevant team.</p></details>
-      </details>
+      <section class="art45 top"><h4>What 25% of a month adds</h4><div class="small top">${benefits}</div>
+      <p class="small">These are gains before the effect on the original department. New loans and service contracts still need a banker in the relevant team.</p></section>
+      </section>
       ${officeList.length?officePlans(g,b,p,officeList,labelsBySite):""}
       </section>`;
   }
@@ -139,7 +131,7 @@
     const balance={defer:'Defer · save $450 a month',standard:'Standard · normal cost',full:'Full · add $750 a month'};
     const upgrades=site.fit?{}:{...(!Works.customerFacing(site)?{}:{suite:'Business suite · $60,000'}),automation:'Automation · $45,000'};
     const available=current&&(!p.refit||Works.siteId(p.refit)!==site.id);
-    return `<details class="top" id="officePlans" ${job?'open':''}><summary>Office coverage, maintenance & improvements</summary>
+    return `<section class="art45 top" id="officePlans"><h4>Office coverage, maintenance & improvements</h4>
       <label class="top">Office<select data-banker="inspectSite" ${job?'disabled':''}>${options(choices,site.id)}</select></label>
       <p><b>${site.staff.length} / ${site.capacity} bankers</b> · ${esc(site.staff.map(x=>x.name).join(', ')||'No staff posted here')}. ${site.missing.length?'Suggested roles · '+site.missing.map(k=>labels[k]).join(', '):'All suggested roles covered.'}</p>
       ${site.help?`<p class="small">${esc(names[site.help])} supplies one missing role and adds 4 local reach points.</p>`:''}
@@ -152,7 +144,7 @@
       <p class="small">Each quarter, standard care costs 2 condition points, deferred care costs 5 and full care restores 1. Full care stops at 100%. Set a policy for one office each month.</p>
       <p class="small">One improvement per office. Installation halves local reach and uses 0.5 project capacity this month. ${!Works.customerFacing(site)?'Back offices cannot host a Business suite.':'A suite adds 3 slots with a Business banker and costs $1,450 monthly.'} Automation saves $1,200 monthly and handles 8 more applications at a staffed site. Converting the office removes the improvement.</p>
       <button data-act="staff" data-site="${esc(site.id)}">Assign bankers</button>
-    </details>`;
+    </section>`;
   }
   function leaders(g,b,p,x) {
     const {money,esc}=UI,state=P.project(b,p),heads=state.heads;
@@ -178,9 +170,9 @@
         ${qualified&&x.rank>=4&&active?.id!==x.id?`<label>Appoint ${esc(x.name)}<select id="bw-style">${options(P.leadership)}</select></label>${button('appoint',active?'Replace head · $22,000':'Appoint · $22,000','primary')}`:''}
         ${qualified&&active?.id!==x.id?button('deputy',state.deputies[selectedRole]===x.id?'Clear successor':'Name '+esc(x.name)+' as successor'):''}
         ${active?.id===x.id?button('stepDown','End appointment'):''}</div>`:''}
-      <details class="top"><summary>Responsibilities, pay and loyalty</summary>
+      <section class="art45 top"><h4>Responsibilities, pay and loyalty</h4>
       <p class="small">Appointment costs $22,000 plus $1,500 per month above normal pay. A mentor shortens a new course in their team to one month. A service leader adds 2 service slots and 12 application reviews. A controls specialist reduces compliance risk by 2 and credit losses by 4%.</p>
-      <p class="small">Unused skills, weak morale and bank distress erode loyalty. At 40 or less a leader gets an outside offer. A match costs $8,000 and raises monthly pay by $750. An unmatched leader leaves after the next month. Reassignment ends the appointment. A successor still needs your approval.</p></details>
+      <p class="small">Unused skills, weak morale and bank distress erode loyalty. At 40 or less a leader gets an outside offer. A match costs $8,000 and raises monthly pay by $750. An unmatched leader leaves after the next month. Reassignment ends the appointment. A successor still needs your approval.</p></section>
     </section>`;
   }
   function team(g,b,p,roster,readonly) {
@@ -200,7 +192,8 @@
     };
     const released=b.people.roster.filter(x=>!roster.some(y=>y.id===x.id));
     return `<div class="stack">
-      ${StaffingUI.planner(g,b,p,readonly)}
+      <div data-topic45="Assignments & time">${StaffingUI.planner(g,b,p,readonly)}</div>
+      <div data-topic45="Hiring & morale" class="stack">
       <div class="g2 bw-team" id="hiring">
       <section class="panel">
         <div class="between"><h3>Regular bankers</h3><span class="pill">${n} on staff</span></div>
@@ -220,10 +213,12 @@
       </section>
       ${morale(g,b,p,roster)}</div>
       <section class="panel bw-compare-panel">
-        <div class="between"><h3>Hiring impact</h3><b>${money(Econ.forecast(g,b,p).margin)} above minimum cash</b></div>
+        <div class="between"><h3>Hiring impact</h3><b>${money(Outlook.estimate(g,b,p).margin)} above minimum cash</b></div>
         ${comparison(g,b,p)||'<p>Undo releases to compare the next hire.</p>'}
       </section>
-      <section class="panel">
+      </div>
+      <div data-topic45="Workload & coverage" class="g2">
+      <div class="stack"><section class="panel">
         <div class="between"><h3>Department workload</h3><button data-st-jump="bankerList">Edit assignments</button></div>
         <div class="bw-departments top">${roles.map(k=>{
           const [help,status,warning]=rolesInfo[k];
@@ -238,11 +233,12 @@
         <div class="between top"><span>Project capacity · ${jobs.used.toFixed(2)} of ${jobs.cap.toFixed(2)} in use</span>
           <button data-act="pane:projects">View projects</button></div>
       </section>
-      ${workloads(g,b,p)}
       <section class="panel g2">
         <label>Market focus<select data-key="p.focus">${options(Object.fromEntries(g.districts.map(d=>[d.id,location(g,d.id)])),p.policy?.focus??b.policy.focus)}</select></label>
         <p>Your team concentrates on this district to attract households and improve company bids. Bankers can still serve other markets.</p>
-      </section>
+      </section></div>
+      ${workloads(g,b,p)}
+      </div>
     </div>`;
   }
   function development(x,p,roster) {
@@ -368,7 +364,7 @@
           const people=previewUndo.before;previewUndo=null;return change({people});
         }
         case 'inspectSite':
-          chosenSite=k;change({});document.querySelector('#officePlans').open=true;return;
+          chosenSite=k;change({});return;
         case 'applyOffice':{
           const site=document.querySelector('[data-banker="inspectSite"]').value;
           const maintenance=document.querySelector('#bw-maintain').value;

@@ -38,10 +38,10 @@
   }
   function climate(s){
     const mode=S.climateKey({opts:s}),fixed=['repeat','classic'].includes(mode);
-    return `<details class="st-setup"><summary>Preview base rates</summary>
+    return `<section class="st-setup"><h3>Preview base rates</h3>
       ${plot({opts:s,month:1,seed:s.seed})}
       <small>${fixed?'The calendar repeats on a fixed schedule. Change the economic cycle to vary its timing.':'The world seed sets the rate cycle and district events. Shuffling also changes the starting market.'}</small>
-      ${fixed?'':control('shuffleclimate','Shuffle world seed')}</details>`;
+      ${fixed?'':control('shuffleclimate','Shuffle world seed')}</section>`;
   }
   function news(g,b,p){
     const o=S.shock(g),d=g.districts[o.i],impact=S.localShock(g,d,b,p);
@@ -121,7 +121,7 @@
         </div>`;
       }).join('')}</div>
       <small>Green milestones are funded. Gold milestones are in this plan. Choose any milestone to inspect its cost and benefits.</small>
-      <details><summary>Active benefits across all paths</summary>
+      <section class="art45"><h4>Active benefits across all paths</h4>
         ${keys.map(k=>{
           const path=S.paths[k],q=S.progress(b,k);
           if(!q.at)return '';
@@ -131,7 +131,7 @@
           ${q.at>=2?row(path.routes[q.route][0],path.routes[q.route].slice(1,q.at>=3?3:2).map(describe).join(' · ')):''}</div>`;
         }).join('')||'<p>Fund tier 1 of a path to activate its first benefits.</p>'}
         ${S.combinations.filter(([,needs])=>S.unlocked(b,needs)).map(([n,,bonus])=>row(n,describe(bonus))).join('')}
-      </details>
+      </section>
     </section>`;
   }
   function tierDetails(g,b,p,q){
@@ -152,11 +152,11 @@
   }
   function loyaltyStats(g,b,p){
     const {money}=root.UI;
-    const f=S.customerForecast(g,b,p);
+    const f=S.customerForecast(g,b,p),expected=root.Outlook.estimate(g,b,p);
     return `<div>${row('Projected loyalty',f.total?percent(f.loyalty):'No households')+
       row('Estimated departures',f.left+' of '+f.total)+row('Monthly turnover',f.churn.toFixed(2)+'%')+
-      row('Deposits leaving',money(f.lost))+row('Estimated net household inflow',money(f.net))}</div>
-      <small>For comparison, assume your current market share, 2.9% turnover at rivals and $6,800 per incoming household. Events, competing rates and confidence can change actual results.</small>`;
+      row('Deposits leaving',money(expected.leaving??f.lost))+row('Expected net household inflow',money(expected.households??f.net))}</div>
+      <small>Estimates use your pricing and available staff, rival presence, 2.9% turnover at rivals and a $6,800 starting balance adjusted for your products. Events, competing rates and confidence can change actual results.</small>`;
   }
   function outlook(g,b,p){
     const {esc}=root.UI;
@@ -178,7 +178,7 @@
         <div class="g4">${Object.entries(S.identities).map(([key,[title,bonus]])=>choice('style',key,key===style,locked,key,
           `<span>${title}</span><small>${describe(bonus)}</small>`)).join('')}</div>
         <small>${hint} Higher appeal helps you win a larger share of new accounts.</small>
-        ${style==='Premium'&&(p.products?.wealth??b.products?.wealth)==='off'?'<div class="hint small">To benefit from Premium, open Banking → Credit cards &amp; wealth and offer advice or managed funds.</div>':''}
+        ${style==='Premium'&&(p.products?.wealth??b.products?.wealth)==='off'?'<div class="hint small">To benefit from Premium, open Customers → Cards &amp; wealth and offer advice or managed funds.</div>':''}
       </section>
       <div class="g2"><section class="panel">
         <h2>Customer loyalty</h2>
@@ -226,15 +226,14 @@
       ${q.at>=1?`${title('Specialization',2)}
       <div class="g2">${path.routes.map((values,i)=>q.at<2?btn('route',2,values,i):i===q.route?
         `<div><b>${values[0]}</b><br><small>Tier 2 · ${describe(values[1])}<br>Tier 3 · ${describe(values[2])}</small></div>`:'').join('')}</div>`:
-       `<details><summary>Preview tier 2 specializations</summary>${path.routes.map(([name,first,second])=>
-         `<p><b>${name}</b><br><small>Tier 2 · ${describe(first)}<br>Tier 3 · ${describe(second)}</small></p>`).join('')}</details>`}`;
+       `<section class="art45"><h4>Preview tier 2 specializations</h4>${path.routes.map(([name,first,second])=>
+         `<p><b>${name}</b><br><small>Tier 2 · ${describe(first)}<br>Tier 3 · ${describe(second)}</small></p>`).join('')}</section>`}`;
   }
   function research(g,b,p){
     const {money}=root.UI,path=S.paths[pathKey],q=S.progress(b,pathKey,p);
     const budget=keys.reduce((n,k)=>n+S.progress(b,k,p).fund,0);
     return `<div class="stack">
-      ${pathButtons(g,b,p)}
-      <div class="st-research">
+      <div class="st-research" data-topic45="Research funding">
         <section class="panel stack">
           <div class="between"><h2>Research</h2>${pill(money(budget)+' planned')}</div>
           <div class="st-paths">${keys.map(k=>{
@@ -257,7 +256,8 @@
           </div>`).join('')}</div>
         </section>
       </div>
-      <section class="panel"><h2>Research combinations</h2><p>Complete both requirements to earn an extra benefit automatically.</p>
+      <div data-topic45="Research tree">${pathButtons(g,b,p)}</div>
+      <section class="panel" data-topic45="Combinations"><h2>Research combinations</h2><p>Complete both requirements to earn an extra benefit automatically.</p>
         <div class="grid top">${S.combinations.map(([name,needs,bonus])=>
           `<div class="hint" data-st-combination="${name}" tabindex="-1"><div class="between"><h3>${name}</h3>${S.unlocked(b,needs)?pill('Active'):S.unlocked(b,needs,p)?pill('Planned'):''}</div>
           <p class="small">${describe(bonus)}</p><div class="chiprow">
@@ -297,7 +297,7 @@
     const current=order?'<div class="hint"><b>This month · '+A.nodes[order.id].name+'</b><div class="between">'+money(order.fund)+'<button data-st-clear="study">Remove funding</button></div></div>':'';
     const job=goal?'<div class="hint"><b>Research goal · '+A.nodes[goal].name+'</b><div class="chiprow"><button data-st-project="'+goal+'">Show route</button><button data-st-clear="goal">Clear goal</button></div></div>':'';
     const managerText=authority==='manual'?'You decide each month. Setting a goal does not spend cash.':
-      !pace?'The research budget is zero. Raise it in Delegation to allow proposals.':
+      !pace?'The research budget is zero. Raise it in Management → Managers to allow proposals.':
       'Research may '+(authority==='auto'?'spend':'suggest')+' up to '+money(pace)+' per month on this goal, subject to the bank’s limits.';
     const timeLine=route.ids.map(k=>'<li>'+A.nodes[k].name+' · '+money(A.nodes[k].price-A.paid(b,k))+'</li>').join('');
     const editor=next?'<div>'+row('Remaining route',money(route.cost))+row('Fastest at '+money(budget)+'/mo.',route.months+(route.months===1?' month':' months'))+'</div>'+
@@ -317,7 +317,7 @@
       '</div><div class="upper">Final project</div>'+project(5)+'</section>'+
       '<section class="panel stack study-plan"><div class="upper">Lowest remaining cost</div><h2>'+node.name+'</h2><p>'+how(node)+'</p>'+current+
       editor+job+'<small>'+managerText+' A saved advanced goal comes before the ordinary research queue. The route estimate starts before this month’s funding.</small>'+
-      '<div class="chiprow">'+control('pane:delegation','Delegation')+control('pane:research','Core research')+'</div></section>';
+      '<div class="chiprow">'+control('pane:managers','Managers')+control('pane:research','Core research')+'</div></section>';
     return '<div class="stack">'+head+'<div class="study-grid">'+pages+'</div>'+signals(g,b,p)+'</div>';
   }
   function signals(g,b,p){
@@ -386,15 +386,17 @@
     on('tier',key=>{
       const [k,i]=key.split(':');pathKey=k;milestone=+i;
       change({});
+      root.UI.reveal?.(el('.st-research'));
       el('.st-research .hint')?.scrollIntoView({block:'center'});
     });
     on('combo',name=>{
       const node=el('[data-st-combination="'+name+'"]');
-      node?.focus();node?.scrollIntoView({block:'center'});
+      root.UI.reveal?.(node);node?.focus();node?.scrollIntoView({block:'center'});
     });
     on('path',(k,btn)=>{
       const viaCombo=!btn.closest('.st-paths');
       pathKey=k;milestone=null;change({});
+      root.UI.reveal?.(el('.st-research'));
       if(viaCombo)el('.st-research')?.scrollIntoView({block:'center'});
     });
     const q=S.progress(b,pathKey,p);

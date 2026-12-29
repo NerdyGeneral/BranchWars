@@ -135,7 +135,7 @@ function validate(g,pid,plan){
 }
 function settle(state,plans={}){
  if(state.over||state.privateSeat)throw Error('This copy cannot advance.');
- const g=clone(state);Econ.upgrade(g);g.events=[];const ctx=context(g),byBank={},byPlayer={};
+ const g=clone(state);Econ.upgrade(g);g.events=[];const ctx=context(g),byBank={},byPlayer={},forecasts={};
  for(const b of g.banks)if(b.active)byBank[b.id]={ai:true};
  for(const id of players(g)){
    const p=g.players.find(x=>x.id===id),submitted=Object.hasOwn(plans,id);
@@ -148,9 +148,25 @@ function settle(state,plans={}){
     if(g.opts.absence==='ai'||(g.opts.absence==='choice'&&p.absence==='ai'))plan.ai=true;
     ctx.log((plan.ai?'Interim AI executive':'Departmental delegation')+' covered a missed turn.',p.bank);
    }
+   if(submitted&&p.bank){
+     // Capture the same seat-limited opening used by the planning UI. Forecasts
+     // are derived on the host, never read from a player's submitted orders.
+     const desk=view({...g,history:[]},id);
+     const bank=desk.banks.find(x=>x.id===p.bank);
+     const report=Outlook.snapshot(Outlook.project(desk,bank,plan));
+     if(report)forecasts[p.bank]={month:g.month,seat:id,...report};
+   }
    byPlayer[id]=plan;if(p.bank)byBank[p.bank]=plan;
  }
- Econ.step(g,byBank,ctx);Industry.step(g,byBank,ctx,byPlayer);Econ.upgrade(g);
+ Econ.step(g,byBank,ctx,forecasts);
+ for(const bank of g.banks){
+   const record=forecasts[bank.id];
+   if(!record)continue;
+   const bids=bank.private.bidReport;
+   if(Street.enabled(g)&&bids?.month===g.month)record.bids={won:bids.won,lost:bids.lost};
+   (bank.private.outlooks??=[]).push(record);
+ }
+ Industry.step(g,byBank,ctx,byPlayer);Econ.upgrade(g);
  const old=g.ranks;score(g,true);Council.buyout(g,byBank);
  for(const z of g.ranks) {
    const prev=old.find(r=>r.id===z.id);
@@ -170,6 +186,10 @@ function view(g,pid){
  const p=g.players.find(x=>x.id===pid);if(!p)throw Error('Unknown seat.');
  const v=clone(g),bank=p.bank,started=p.started||1;v.privateSeat=pid;Econ.upgrade(v);
  Industry.mask?.(v,pid);
+ const own=v.banks.find(z=>z.id===bank)?.private;
+ if(own?.outlooks)own.outlooks=own.outlooks.filter(x=>x.seat===pid&&x.month>=started);
+ // A vacancy or a new appointment must not expose the previous seat's quote.
+ if(own?.bridge&&!own.outlooks?.some(x=>x.month===g.month-1))delete own.bridge.forecast;
  for(const b of v.banks)if(b.id!==bank){for(const k of ['policy','income','household','cash','debt','securities','compliance','private','orders','people','products','strategy','controls','queue','siteSerial','workSerial'])delete b[k]}
  for(const c of v.companies)if(c.decline)c.decline=Object.fromEntries(Object.entries(c.decline).filter(([,id])=>id===bank));
  for(const other of v.players)if(other.id!==pid){for(const k of ['cash','wealth','portfolioValue','absence'])delete other[k]}

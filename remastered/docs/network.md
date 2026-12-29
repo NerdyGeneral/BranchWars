@@ -1,8 +1,10 @@
-# Branch Wars Core IIII 4.4 multiplayer
+# Branch Wars Core IIII 4.5 multiplayer
 
-Use this combined 4.4 build on every device. The host chooses whether to enable Main Street and financial groups. Room confirmations distinguish Main Street from earlier 4.4 campaigns. Restoring a 4.3 backup keeps the original rules. Rematches retain the room settings.
+Use the 4.5 build on every device and the host server. The room still identifies the 4.3 or 4.4 simulation rules separately. The host chooses whether to enable Main Street and financial groups. Room confirmations distinguish Main Street from earlier 4.4 campaigns. Restoring a 4.3 backup keeps the original rules. Rematches retain the room settings.
 
-Choose the same Core IIII build on each device. Only submitted plans are saved in a room. Review your plan before closing a browser. Unsubmitted drafts can be lost. A locked order stays committed through disconnects unless its owner successfully recalls it under the optional room rule. The next month starts when all active executives submit or the agreed deadline and grace period expire.
+Open **Settings** in a confirmation lobby to check all rules. **Private codes** holds your resume code and any invitations you control. After closing, **Results → Forecast history** shows the estimates for your submissions in this bank and tenure. A private estimate does not appear in other players’ comparisons.
+
+Only submitted plans are saved in a room. Review your plan before closing a browser. Unsubmitted drafts can be lost. A locked order stays committed through disconnects unless its owner successfully recalls it under the optional room rule. The next month starts when all active executives submit or the agreed deadline and grace period expire.
 
 | Mode | Who settles the month | When a player closes the game |
 | --- | --- | --- |
@@ -35,9 +37,9 @@ After the final report, every human seat can choose **Vote for a rematch** in th
 
 ## Back up or rehost a private campaign
 
-1. Open the connection button in the game. Only the host can choose **Host backup & recovery → Download private backup**. Ask everyone to wait while you export. An order arriving during the backup may be absent. The original room and its timer continue running.
+1. Open the connection button in the game. Only the host can choose **Backup → Download private backup**. Ask everyone to wait while you export. An order arriving during the backup may be absent. The original room and its timer continue running.
 2. Keep the JSON private. It contains every bank’s books and every locked plan at the time of export. It excludes seat credentials and GitHub tokens. **Open save** starts an independent offline Pass & Play copy.
-3. To continue online, choose **Online** or **GitHub**, then **Create room → Rehost a saved campaign**. Supply your trusted backup, or an unfinished Core IIII Pass & Play save with at least two human seats and no unsubmitted draft. The file must be smaller than 16 MB. Rehosting uses the saved month, rules, banks and locked plans. It sends all seats’ private information to the selected host.
+3. To continue online, choose **Online** or **GitHub**, then **Create room → Restore**. Supply your trusted backup, or an unfinished Core IIII Pass & Play save with at least two human seats and no unsubmitted draft. The file must be smaller than 16 MB. Rehosting uses the saved month, rules, banks and locked plans. It sends all seats’ private information to the selected host.
 4. Check the seat and locked-plan counts, then choose **Rehost saved campaign**. Share fresh invitations privately. Old codes still refer to the original room. All active players must confirm the restored rules before the timer starts. Completed orders carry over automatically. The two rooms remain independent, so agree which one to continue.
 
 ## Hosted room or LAN

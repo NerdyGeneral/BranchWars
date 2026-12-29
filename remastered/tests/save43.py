@@ -1,26 +1,29 @@
-"""Check the actual 4.2 export and 4.3 import with both games on disk."""
+"""Check a previous portable export against the current build with both games on disk."""
+import ui45 as ui
 from playwright.sync_api import sync_playwright
 import tempfile, json, sys
 from pathlib import Path
 here=Path(__file__).resolve().parents[1]
 new=here/'BranchWars-Core-IIII.html'
-old=Path(sys.argv[1]) if len(sys.argv)>1 else here.parent/'Archive 4.2'/'Core IIII'/new.name
+old=Path(sys.argv[1]).resolve() if len(sys.argv)>1 else here.parent/'Archive 4.2'/'Core IIII'/new.name
 slot='BranchWars.Remastered.IIII.1'
 with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
- b=pw.chromium.launch()
+ b=ui.launch(pw.chromium)
  p=b.new_page(viewport={'width':1340,'height':925})
  p.set_default_timeout(3600)
  errors=[]
  p.on('pageerror',lambda e:errors.append(str(e)))
  def click(k):
-    scope=p.locator('dialog') if p.locator('dialog').is_visible() else p
-    scope.locator(f'[data-act="{k}"]:visible').first.click()
- p.goto(old.as_uri())
+    ui.action(p,k)
+ ui.open_game(p,old.as_uri())
  click('begin');click('branch');click('branchok:commercial')
  click('review');click('submit')
- click('pane:pricing')
- p.locator('[data-key="p.depositRate"]').first.press('ArrowRight')
- save=Path(tmp)/'from42.json'
+ if p.locator('[data-act="pane:pricing"]:visible').count():
+    click('pane:pricing')
+ else:
+    click('page:finance')
+ p.locator('#rate-depositRate, [data-key="p.depositRate"]').first.press('ArrowRight')
+ save=Path(tmp)/'previous.json'
  with p.expect_download() as download:click('save')
  download.value.save_as(save)
  prior=json.loads(save.read_text('utf8'))
@@ -30,7 +33,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
  p=b.new_page()
  p.set_default_timeout(4000)
  p.on('pageerror',lambda e:errors.append(str(e)))
- p.goto(new.as_uri())
+ ui.open_game(p,new.as_uri())
  click('begin');click('exit');click('home')
  p.locator('#load').set_input_files(save)
  click('import43')
@@ -46,5 +49,5 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
  assert state['game']['banks'][0]['queue'][0]['progress']==2
  p.reload();click('resume');click('page:report')
  assert not errors,errors
- print('PASS 4.2 portable export -> 4.3 import, unchanged finances, products, people, policies, holdings, work queue, draft, settlement and reload')
+ print('PASS',old.name,'portable export -> 4.5 import, unchanged finances, products, people, policies, holdings, work queue, draft, settlement and reload')
  b.close()

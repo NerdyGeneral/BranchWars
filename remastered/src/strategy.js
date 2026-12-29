@@ -346,15 +346,17 @@
       (local?.006:0)-(flagship?.002:0)+pressure+sensitive;
     return Math.round(accounts*clamp(churn*effects(b,p).churn*localChurn(b,d.id),.005,.4));
   }
-  function customerForecast(g,b,p={}){
+  function customerForecast(g,b,p={},capture){
     const e=effects(b,p),rows=loyaltyOutlook(g,b,p);
     const canServe=b.staff+(p.hire||0)>0;
     const rate=p.policy?.depositRate??b.policy.depositRate;
+    const flows=[];
     let total=0,left=0,lost=0,weighted=0,intake=0;
     for(const {d,after} of rows){
       const n=d.households[b.id]||0,exits=departures(g,d,b,p);
       left+=exits;total+=n;weighted+=after*n;
-      lost+=n?Math.round(root.Products.liquid(d,b)*exits/n):0;
+      const out=n?Math.round(root.Products.liquid(d,b)*exits/n):0;
+      lost+=out;
       // Assume other banks sustain ordinary 2.9% turnover. Estimate the
       // addressable pool without accessing private competitor orders.
       const active=Object.values(d.households).reduce((a,v)=>a+v,0);
@@ -363,9 +365,13 @@
       const share=n/Math.max(active,1);
       const appeal=Math.max(.15,1+e.retail+(rate-2)*.13)**2*localAppeal(g,d,b);
       const captured=share*appeal/(1-share+share*appeal);
-      if(canServe)intake+=Math.round(available*captured*6800*e.deposit);
+      const fraction=capture?capture(d):captured;
+      const arrivals=canServe?Math.round(available*fraction):0;
+      const incoming=arrivals?Math.round(arrivals*6800*(capture?root.Products.weight(d,b):e.deposit)):0;
+      flows.push({exits,out,arrivals,incoming});
+      intake+=incoming;
     }
-    return {total,left,lost,intake,net:intake-lost,churn:total?100*left/total:0,loyalty:total?weighted/total:0};
+    return {flows,total,left,lost,intake,net:intake-lost,churn:total?100*left/total:0,loyalty:total?weighted/total:0};
   }
   function loyaltyOutlook(g,b,p={}){
     const missed=new Set();

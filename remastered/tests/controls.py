@@ -1,5 +1,6 @@
 """Exercise actual orders from the standalone HTML. Optional argument is a previous Core IIII save."""
 from pathlib import Path
+import ui45 as ui
 from playwright.sync_api import sync_playwright
 import sys,tempfile,json
 url=(Path(__file__).resolve().parent.parent/'BranchWars-Core-IIII.html').as_uri()
@@ -20,6 +21,7 @@ def check(browser,w):
         assert not ('NaN' in text or 'undefined' in text),name
         page.screenshot(full_page=True,path=out/f'{w}-{name}.png')
     def hit(v,key='act'):
+        if key=='act': return ui.action(page,v)
         page.locator(f'[data-{key}="{v}"]:visible').first.click()
     def navigate(tab):
         hit('page:'+tab)
@@ -43,14 +45,17 @@ def check(browser,w):
         assert round(n+.05,2)==float(field.input_value())
         assert page.locator('output[for="rate-'+k+'"]').inner_text()==f'{n+.05:.2f}%'
     try:
-        page.goto(url)
+        ui.open_game(page,url)
         hit('begin')
         shot('markets')
+        navigate('opportunities')
         page.locator('[data-act^="pursue:"]:enabled').first.click()
+        navigate('city')
         hit('district:d1')
         hit('branch')
         hit('branchok:satellite')
         navigate('desk')
+        ui.topic(page,'Hiring & morale')
         hit('hire','banker')
         assert state()['plan']['hire']==1
         section('careers')
@@ -64,10 +69,12 @@ def check(browser,w):
         drag('loanRate')
         page.get_by_role('button',name='Decrease loan rate').click()
         page.locator('#rate-growth').press('End')
+        section('treasury')
         page.locator('#rate-reserve').press('ArrowRight')
         shot('pricing')
         section('products')
         product('retail:rewards')
+        ui.topic(page,'Offers & catalog')
         product('license:cd')
         shot('deposits')
         section('loans')
@@ -75,6 +82,7 @@ def check(browser,w):
         shot('loans')
         section('cards')
         product('cards:partner')
+        ui.topic(page,'Wealth management')
         product('wealth:advice')
         shot('cards')
         section('portfolio')
@@ -113,13 +121,15 @@ def check(browser,w):
             assert bank['policy'][k]==before['policy'][k]
         navigate('desk')
         section('projects')
-        page.locator('[data-key="site.d0"]').select_option('expand')
+        ui.topic(page,'Existing offices')
+        ui.choose(page.locator('[data-key="site.d0"]'),'expand')
         assert state()['plan']['refit']==dict(district='d0',site='d0',action='expand')
         hit('review')
         hit('submit')
         assert state()['game']['banks'][0]['sites']['d0']['level']==2
         navigate('rank')
-        assert page.get_by_text('Rival intelligence',exact=True).is_visible()
+        ui.topic(page,'Rival intelligence')
+        assert page.get_by_role('heading',name='Rival intelligence').is_visible()
         shot('intel')
         if len(sys.argv)>1:
             old=Path(sys.argv[1])
@@ -127,9 +137,9 @@ def check(browser,w):
             hit('exit')
             hit('home')
             page.locator('#load').set_input_files(old)
-            page.locator('[data-act="import43"], .rail').first.wait_for(state='visible')
+            page.locator('[data-act="import43"], .shell45').first.wait_for(state='visible')
             if page.locator('[data-act="import43"]').is_visible():page.locator('[data-act="import43"]').click()
-            page.wait_for_selector('.rail')
+            page.wait_for_selector('.shell45')
             migrated=state()['game']
             for k in ['deposits','cash','loans','equity','earnings','staff']:
                 assert migrated['banks'][0][k]==v['game']['banks'][0][k]
@@ -144,7 +154,7 @@ def check(browser,w):
         if errors: print(errors)
         page.close()
 with sync_playwright() as pw:
-    browser=pw.chromium.launch()
+    browser=ui.launch(pw.chromium)
     for width in (1440,390):
         check(browser,width)
     browser.close()

@@ -91,7 +91,7 @@ function bidding(g,b,p,{inp,sel,check}){
  const x=config(b,p),pol=Econ.control(b,p),r=b.private.bidReport;
  const details=r?['won','lost','skipped'].map(status=>{
    const rows=r.rows.filter(z=>z.result===status);
-   return '<details><summary>'+r[status]+' '+status+'</summary><div class="ms44-outcomes">'+rows.map(z=>'<div><b>'+esc(z.name)+'</b><small>'+esc(z.why)+'</small></div>').join('')+'</div></details>';
+   return '<section class="art45"><h4>'+r[status]+' '+status+'</h4><div class="ms44-outcomes">'+rows.map(z=>'<div><b>'+esc(z.name)+'</b><small>'+esc(z.why)+'</small></div>').join('')+'</div></section>';
  }).join(''):'';
  return '<div class="ms44-layout"><section class="panel stack"><div class="between"><h3>Auto-bidding</h3>'+button('pane:street','Main Street')+'</div>'+
    '<p>Set the rules once. Your direct bids come first. Changes apply when you submit this month.</p>'+
@@ -109,7 +109,7 @@ function bidding(g,b,p,{inp,sel,check}){
    '<div class="chiprow">'+button('pane:delegation','Department limits')+button('pane:payments','Processing fees')+'</div></section>'+
    '<section class="panel stack"><div class="between"><h3>Bid report</h3><span class="pill">'+(r?'Month '+r.month:'Awaiting settlement')+'</span></div>'+
    (r?tile(metric('Submitted',r.won+r.lost),metric('Won',r.won),metric('Lost',r.lost),metric('Skipped',r.skipped))+
-    '<small>One district pitch can fund several small loans. Service renewals count as bids. Open a result to see why.</small>'+details:
+    '<small>One district pitch can fund several small loans. Service renewals count as bids. Results below include the reasons.</small>'+details:
     '<p>Review won, lost and skipped bids here after the first month.</p>')+
    '<div class="ms44-preview"><b>Estimated margin</b>'+line('Base small business rate',loanRate(b,p).toFixed(2)+'%')+
    line('Deposit cost',pol.depositRate.toFixed(2)+'%')+line('Spread',(loanRate(b,p)-pol.depositRate).toFixed(2)+' points')+'</div>'+

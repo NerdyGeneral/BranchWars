@@ -1,4 +1,10 @@
-# Branch Wars Remastered 4.3 visual guide
+# Branch Wars visual guides
+
+Download the [interactive 4.5 field guide](Branch-Wars-4.5-Field-Guide.html) and open it in a browser. All five steps and screenshots are in one file. Choose a second view above a screenshot or click to enlarge it.
+
+The [illustrated text version](../4.5.md) follows a deposit rate change through comparison, review and the map recap. It also shows how to track another bank.
+
+## Archived 4.3 visual guide
 
 Start with [How one month works](Branch-Wars-4.3-Game-Map.png) for the planning cycle. For the full walkthrough, [read the field guide as a PDF](Branch-Wars-4.3-Field-Guide.pdf) or [download the interactive HTML guide](Branch-Wars-4.3-Field-Guide.html) and open it in a browser.
 

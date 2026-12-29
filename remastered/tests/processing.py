@@ -1,6 +1,7 @@
 """Exercise the loan center from the portable file, with isolated saves."""
 import sys
 from pathlib import Path
+import ui45 as ui
 from playwright.sync_api import expect, sync_playwright
 
 GAME = (Path(__file__).resolve().parents[1] / 'BranchWars-Core-IIII.html').as_uri()
@@ -14,8 +15,7 @@ def exercise(browser, width, height):
     box = page.locator('#box')
 
     def click(key):
-        root = box if box.is_visible() else page
-        root.locator(f'[data-act="{key}"]:visible').first.click()
+        ui.action(page,key)
 
     def check_width():
         assert not errors, errors
@@ -29,29 +29,34 @@ def exercise(browser, width, height):
         check_width()
 
     try:
-        page.goto(GAME)
-        # These underwriting and forecast amounts are the 4.3 opening portfolio.
+        ui.open_game(page,GAME)
+        # Resolve the original 4.3 portfolio with the current shared forecast.
         click('edition:classic')
         click('largemap')
         click('begin')
         click('pane:team')
         click('pane:projects')
+        ui.topic(page,'Technology & training')
         card = page.locator('.loan-training')
         expect(card).to_contain_text('3.5%')
         expect(card).to_contain_text('$350')
         invest = page.locator('[data-key="o.invest"]')
-        invest.select_option('training')
+        ui.choose(invest,'training')
         expect(card).to_contain_text('Planned')
         check_width()
+        displayed = page.locator('.live45 button:first-child b').inner_text()
+        profit = int(displayed.replace('−', '-').replace('$', '').replace(',', ''))
+        assert -60000 < profit < 0
         click('review')
-        expect(box.locator('.loan-warning')).to_contain_text('$11,290 before $60,000 in one-time costs')
-        expect(box.locator('.loan-warning')).to_contain_text('−$48,710')
+        expect(box.locator('.close45 tbody tr:first-child td').first).to_have_text(displayed)
+        expect(box.locator('.loan-warning')).to_contain_text(f'${profit+60000:,} before $60,000 in one-time costs')
+        expect(box.locator('.loan-warning')).to_contain_text('leaving ' + displayed)
         click('dismiss')
-        invest.select_option('')
+        ui.choose(invest,'')
         processing()
         stats = page.locator('.loan-stats strong')
         expect(stats).to_have_text(['4', '+0', '4'])
-        page.locator('[data-key="build.district"]').select_option('d1')
+        ui.choose(page.locator('[data-key="build.district"]'),'d1')
         click('centerquote')
         expect(box).to_contain_text('$90,000')
         check_width()
@@ -60,7 +65,7 @@ def exercise(browser, width, height):
         for _ in range(2):
             click('review')
             click('submit')
-            page.locator('[data-act="review"]').first.wait_for()
+            page.locator('.mapspace45').wait_for()
         processing()
         expect(page.locator('.loan-site')).to_contain_text('Needs Lending')
         click('staff')
@@ -88,7 +93,7 @@ def exercise(browser, width, height):
 if __name__ == '__main__':
     with sync_playwright() as pw:
         for name in sys.argv[1:] or ['chromium']:
-            browser = getattr(pw, name).launch()
+            browser = ui.launch(getattr(pw, name))
             try:
                 for size in [(1440, 900), (390, 844), (320, 720)]:
                     exercise(browser, *size)

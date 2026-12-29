@@ -279,9 +279,9 @@ root.Managers={settings,modes,departments,validate,ai,propose,record,nextGoal};
 /* Receipts use opening choices and the resulting book. Only the current seat sees them. */
 (function(){
  const cash=x=>'$'+Math.round(x).toLocaleString('en-US');
- Managers.receipt=function(g,b,p,ctx){
+ Managers.receipt=function(g,b,p,ctx,forecast){
    const items=[];
-   const quote=Econ.moneyCost(b,p),income=Econ.forecast(g,b,p);
+   const quote=Econ.moneyCost(b,p),income=forecast?.expected[0]||Econ.forecast(g,b,p);
    const places=Object.fromEntries(g.districts.map(d=>[d.id,d.name]));
    const add=(what,value)=>items.push(what+' · '+value);
    if(p.hire)add(p.hire>0?'Recruitment':'Severance',cash(p.hire>0?People.hireCost(b,p.hire):-6000*p.hire));

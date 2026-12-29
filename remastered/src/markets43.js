@@ -168,16 +168,16 @@ function render(g,b,plan={}){
  const measured=root.Studies?.complete?.(b,'attribution');
  const impact=last?'<h3>Estimated results · M'+last.month+'</h3><small>'+esc(last.label)+'</small>'+
    kv('Spend',money(last.spent))+kv('Assisted openings',last.openings)+kv('New deposits assisted',money(last.balances))+
-   (measured?kv('Assisted applications',last.applications)+'<details><summary>Impact by market</summary>'+
-     last.markets.map(x=>kv(esc(place(g,x.id)),x.openings+' opened · '+money(x.balances))).join('')+'</details>':
+   (measured?kv('Assisted applications',last.applications)+'<section class="art45"><h4>Impact by market</h4>'+
+     last.markets.map(x=>kv(esc(place(g,x.id)),x.openings+' opened · '+money(x.balances))).join('')+'</section>':
       '<small>Research Campaign Attribution for applications and the district breakdown.</small>')+
    '<p>Marketing shares credit with rates, staffing and service. Estimates use the advertising share of base appeal. Deposits belong to customers. Check earnings separately.</p>'+
-   '<details><summary>Recent activity</summary>'+history.map(x=>kv('M'+x.month+' · '+money(x.spent),x.openings+' opened · '+money(x.balances))).join('')+'</details>':
+   '<section class="art45"><h4>Recent activity</h4>'+history.map(x=>kv('M'+x.month+' · '+money(x.spent),x.openings+' opened · '+money(x.balances))).join('')+'</section>':
    '<h3>Measure a campaign</h3><p>After settlement, compare the cost with estimated funded openings and deposits. Awareness fades each month after spending stops.</p>';
  const staged=chosen?'<div class="hint">'+esc(summary(g,b,plan)[0])+' <button id="m43undo" class="flat">Undo</button></div>':'';
- const migration=g.opts.migration?'<details class="panel"><summary>Local population changes</summary>'+
+ const migration=g.opts.migration?'<section class="art45 panel"><h4>Local population changes</h4>'+
    '<p>Persistent shifts in local jobs influence the number of households looking for an account. These changes leave existing contracts and deposits intact.</p>'+
-   g.districts.map(d=>kv(esc(place(g,d.id)),d.population.toLocaleString('en-US')+' households · '+((d.migration?.last||0)>0?'+':'')+(d.migration?.last||0))).join('')+'</details>':'';
+   g.districts.map(d=>kv(esc(place(g,d.id)),d.population.toLocaleString('en-US')+' households · '+((d.migration?.last||0)>0?'+':'')+(d.migration?.last||0))).join('')+'</section>':'';
  return '<div class="stack" id="m43"><div class="g2"><section class="panel stack"><h3>Advertising and sponsorship</h3>'+running+staged+
    (sponsor(current)?'<p>The exit fee is one quarter of unpaid sponsorship costs, capped at one monthly payment. A new campaign can begin after this one ends.</p>':
    select('Campaign','kind',campaigns,q.kind||'ad')+

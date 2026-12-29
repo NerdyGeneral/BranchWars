@@ -1,6 +1,7 @@
 """Portable file workflows using fresh local profiles only."""
 from pathlib import Path
 import tempfile, json
+import ui45 as ui
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
 target=(root/'BranchWars-Core-IIII.html').as_uri()
@@ -14,10 +15,9 @@ def exercise(browser,w):
  p.on('pageerror',lambda e:errors.append(str(e)))
  p.on('console',lambda msg:errors.append(msg.text) if msg.type=='error' else None)
  p.route('https://**/*',lambda r:r.abort())
- p.goto(target)
+ ui.open_game(p,target)
  def click(k):
-    scope=p.locator('dialog') if p.locator('dialog').is_visible() else p
-    scope.locator(f'[data-act="{k}"]:visible').first.click()
+    ui.action(p,k)
  def field(k):
     return p.locator(f'[data-key="{k}"]').first
  def check(label):
@@ -28,8 +28,8 @@ def exercise(browser,w):
  def read():return json.loads(p.evaluate('(k)=>localStorage.getItem(k)',slot))
  try:
     click('setup:world')
-    field('s.difficulty').select_option('expert')
-    field('s.productRules').select_option('classic')
+    ui.choose(field('s.difficulty'),'expert')
+    ui.choose(field('s.productRules'),'classic')
     field('s.policyRates').check()
     field('s.migration').check()
     check('settings')
@@ -37,27 +37,28 @@ def exercise(browser,w):
     field('s.groups').check()
     click('begin')
     check('first')
-    p.locator('#list43 summary').click()
-    field('rank43').select_option('contribution')
+    click('page:districts')
+    ui.choose(field('rank43'),'contribution')
     check('districts')
     click('help')
     p.locator('#finder').fill('department limits')
     click('pane:delegation')
-    p.locator('#budgets summary').click()
+    assert p.locator('#budgets').is_visible()
     field('p.serviceReserve').fill('3')
     field('p.serviceReserve').press('Tab')
     assert read()['plan']['policy']['serviceReserve']==3
-    field('authority.development').select_option('suggest')
-    field('authority.research').select_option('auto')
-    field('authority.staffing').select_option('auto')
-    field('authority.leadership').select_option('auto')
+    click('pane:managers')
+    ui.choose(field('authority.development'),'suggest')
+    ui.choose(field('authority.research'),'auto')
+    ui.choose(field('authority.staffing'),'auto')
+    ui.choose(field('authority.leadership'),'auto')
     field('ceiling.research').fill('50000')
     field('ceiling.research').press('Tab')
-    field('authority.research').scroll_into_view_if_needed()
+    field('ceiling.research').scroll_into_view_if_needed()
     check('authority')
     click('pane:research')
-    p.locator('#researchgoals summary').click()
-    field('goalpath').select_option('digital')
+    ui.topic(p,'Manager queue')
+    ui.choose(field('goalpath'),'digital')
     click('addgoal')
     check('queue')
     assert read()['plan']['mandates']['queue'][0]['path']=='digital'
@@ -67,18 +68,21 @@ def exercise(browser,w):
     click('pane:marketing')
     check('marketing')
     click('page:firms')
+    ui.topic(p,'Service contracts')
     click('support43:shift')
     click('support43:cover')
     assert read()['plan']['people']['shift']['from']=='retail'
     assert read()['plan']['people']['cover']=={'task':'service','units':1}
-    field('price.treasury').select_option('value')
-    p.locator('#offerterm').select_option('24')
+    ui.choose(field('price.treasury'),'value')
+    ui.topic(p,'Company & credit')
+    ui.choose(p.locator('#offerterm'),'24')
     click('offer')
     check('company')
-    click('page:finance')
-    field('o.funding').select_option('six')
-    field('shockRate').select_option('1')
-    field('shockOut').select_option('20')
+    click('pane:treasury')
+    ui.choose(field('o.funding'),'six')
+    ui.topic(p,'Maturities & stress tests')
+    ui.choose(field('shockRate'),'1')
+    ui.choose(field('shockOut'),'20')
     assert 'shockOut' not in read()['plan']
     check('rates')
     for k in ['products','cards','loans','accounts']:
@@ -88,7 +92,7 @@ def exercise(browser,w):
     check('industry')
     click('review')
     click('adopt:development')
-    p.locator('#undo43 summary').click()
+    assert p.locator('#undo43').is_visible()
     click('undo43:bids~1')
     check('review')
     assert read()['plan']['bids'][0]['service']=='treasury'
@@ -117,7 +121,7 @@ def exercise(browser,w):
     raise
  finally:p.close()
 with sync_playwright() as pw:
- browser=pw.chromium.launch()
+ browser=ui.launch(pw.chromium)
  try:
     for w in [1440,390,320]:exercise(browser,w)
  finally:browser.close()

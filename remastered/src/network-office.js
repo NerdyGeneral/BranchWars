@@ -100,7 +100,7 @@ function panel(b,p={}){
    '<label>Remote account service<select data-key="o.platform">'+
     options.map(([k,name])=>'<option value="'+k+'"'+((p.platform||'')===k?' selected':'')+'>'+name+'</option>').join('')+
    '</select></label><small>Optional. The normal digital upgrade stays available. Each Operations banker supports 20 extra application reviews per month, up to 40, and helps win remote customers. With no Operations staff, fees continue but extra service stops.</small>'+
-   '<details><summary>Compare costs and timing</summary><p>Licensing costs $30,000 plus $9,500 a month. It needs 0.25 project capacity for one month. Building costs $145,000 plus $2,250 a month. It needs 0.5 capacity for three months. Fees and service begin the following month. Monthly fees are before bank discounts.</p></details></section>';
+   '<section class="art45"><h4>Compare costs and timing</h4><p>Licensing costs $30,000 plus $9,500 a month. It needs 0.25 project capacity for one month. Building costs $145,000 plus $2,250 a month. It needs 0.5 capacity for three months. Fees and service begin the following month. Monthly fees are before bank discounts. From month 17 after ordering, building costs less in total if both projects progress on schedule. Licensing opens two months earlier.</p></section></section>';
 }
 root.NetworkOffice={factors,market,programs,cost,load,upkeep,files,validate,stage,finish,transfer,panel,summary};
 })(globalThis);

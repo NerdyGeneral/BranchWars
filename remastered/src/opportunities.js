@@ -46,7 +46,7 @@
   }
   const capacity=d=>Math.max(0,d.population-Object.values(d.households).reduce((t,n)=>t+n,0));
   function shortage(g,b,o,p={},room){
-    if(!root.People.counts(b,p)[o.role])return 'Assign a banker to '+o.team+' in Operations.';
+    if(!root.People.counts(b,p)[o.role])return 'Assign a banker to '+o.team+' in Network → Bankers.';
     if(o.kind==='loyalty'&&loyaltyGain(b,o)<=0)return 'Local loyalty is already at 100.';
     if(['deposit','wealth','payroll'].includes(o.kind)&&capacity(o.d)<=0&&!o.d.households[b.id])return 'This district has no unbanked households.';
     if(o.kind==='loan'){
@@ -118,9 +118,9 @@
             style="margin-top:auto" ${!on&&(problem||g.over)?'disabled':''}>${on?'Withdraw bid':p.opportunity?'Switch bid':'Pursue customer'}</button>
         </div>`;
       }).join('')}</div>
-      <details class="top"><summary class="small">How does bidding work?</summary>
+      <section class="art45 top"><h4>How does bidding work?</h4>
         <small>Focusing adds 4 points. A local office adds 3 and each additional office adds 1, up to 6. Competing bids gain up to 5 points from customer preferences. Highest score wins. A lone bid can be declined. Deposits bring matching cash and an obligation to the customer. Only fees add immediate income. Local opportunity loans use remaining capacity before routine lending.</small>
-      </details></section>`;
+      </section></section>`;
   }
   function award(b,o,room,slots){
     const s=b.strategy;

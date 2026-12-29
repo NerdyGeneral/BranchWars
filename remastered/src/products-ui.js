@@ -124,7 +124,7 @@
   }
   function fit(g,b,p,live,x){
     const P=root.Products,s={...P.options(b,p),cardReserve:P.reserveShare(g,b)},style=p.strategy?.style||b.style;
-    const forecast=root.Econ.forecast(g,b,p),base=root.Econ.forecast(g,b);
+    const forecast=root.Outlook.estimate(g,b,p),base=root.Outlook.estimate(g,b);
     const details={
       Community:'Relationship banking earns extra business service fees. Mortgage expertise improves new yields.',
       Commercial:'Company bids are stronger. Middle-market expertise improves new yields.',
@@ -169,10 +169,10 @@
       (pending>space?hint('Add retail bankers or prioritize applications. Files expire after three months or if the product closes.',true):'')+
       check('transfers',s.transfers,'Offer existing savers an upgrade')+
       '<small>Reserve a quarter of file capacity to offer the promoted account. Transfers increase loyalty and never count as new money. CDs stay locked.</small>'+
-      (pending?'<details><summary>Waiting by district</summary>'+g.districts.map(d=>{
+      (pending?'<section class="art45"><h4>Waiting by district</h4>'+g.districts.map(d=>{
         const q=queue.filter(x=>x.district===d.id);
         return q.length?kv(district(g,d),q.reduce((n,x)=>n+x.count,0)+' files · '+money(q.reduce((n,x)=>n+x.amount,0))):'';
-      }).join('')+'</details>':'');
+      }).join('')+'</section>':'');
     const sums=[0,0,0,0],offers={};
     for(const row of Object.values(s.balances||{}))for(const [id,n] of entries(row)){
       const [product,segment]=id.split('/');
@@ -182,8 +182,8 @@
       kv('Expired or no longer eligible',r.expired)+kv('New accounts funded',money(r.funded))+kv('Internal switches',r.converted+' · '+money(r.shifted))+
       kv('Household withdrawals',money(s.runoff))+kv('Other changes',money(s.organic-r.funded+s.runoff))+kv('Net change',money(s.organic))+
       kv('CDs released to available funds',money(r.released))+'</div>'+
-      '<details><summary>Flexible balances by product and audience</summary>'+entries(offers).map(([k,n])=>kv(P.offers[k][0],money(n))).join('')+
-      '<hr>'+sums.map((v,i)=>kv(P.segments[i],money(v))).join('')+'<small>Two views of the same funds. Existing unclassified deposits use the district audience mix.</small></details>':
+      '<section class="art45"><h4>Flexible balances by product and audience</h4>'+entries(offers).map(([k,n])=>kv(P.offers[k][0],money(n))).join('')+
+      '<hr>'+sums.map((v,i)=>kv(P.segments[i],money(v))).join('')+'<small>Two views of the same funds. Existing unclassified deposits use the district audience mix.</small></section>':
       '<p class="small">After the first month, compare applications, openings, account transfers, withdrawals and deposits by audience.</p>';
     return '<div class="g2">'+panel('Applications & upgrades',result)+panel('Last month · households',report)+'</div>';
   }
@@ -262,11 +262,11 @@
       kv('Interest collected',money(r.interest))+kv('Interchange and referral fees',money(r.fees-(r.accountFees||0)))+
       (r.lineup?.premium?kv('Premium account fees',money(r.accountFees)):'')+(r.lineup?kv('Rewards',money(-r.rewards))+kv('Card support',money(-r.support))+kv('Credit losses',money(-r.loss)):kv('Card support',money(r.costs)))+
       kv('Contribution',money(r.net))+kv('Cumulative contribution',money(s.cardLifetime))+'</div>';
-    const breakdown=r.lineup&&r.program!=='off'?'<details><summary>Results by card</summary>'+entries(r.lineup).map(([k,x])=>
+    const breakdown=r.lineup&&r.program!=='off'?'<section class="art45"><h4>Results by card</h4>'+entries(r.lineup).map(([k,x])=>
       '<h4>'+root.Products.cardOffers[k].name+' · '+x.accounts.toLocaleString('en-US')+' accounts</h4>'+
       kv('Cleared purchases',money(x.cleared))+kv('Purchase fees',money(x.fees-x.accountFees))+
       (x.accountFees?kv('Premium account fees',money(x.accountFees)):'')+kv('Rewards',money(-x.rewards))+
-      kv('Account support',money(-x.support))+kv('New credit',money(x.credit-x.declined))).join('')+'</details>':'';
+      kv('Account support',money(-x.support))+kv('New credit',money(x.credit-x.declined))).join('')+'</section>':'';
     return '<div class="g2">'+panel('Statement · month '+r.month,movement+
       hint('Principal payments return cash. Only interest and fees count as income. Borrowers keep paying balances already held by your bank after an issuer switch.'))+
       panel('Card results · '+root.Products.programs.cards[r.program],profit+breakdown+
@@ -282,11 +282,11 @@
     const due=m=>loans.reduce((v,x)=>v+(x[2]<=m?x[0]:0),0);
     return (s.collections?role+'<small>'+explain+'</small>'+amount+hint(slots+' base lending slots reserved. '+root.Econ.loanSlots(b,p)+' still available for new lending.'):'')+
       (r?'<div><h4>Last month · household arrears</h4>'+kv('Under 60 days',money(r.early))+kv('60–89 days',money(r.late))+kv('90+ days',money(r.nonperforming))+kv('Returned to good standing',money(r.cured))+kv('Losses',money(r.losses))+'</div>':'')+
-      (loans.length?'<details><summary>Remaining principal by maturity</summary>'+kv('Next 12 months',money(due(12)))+kv('13–36 months',money(due(36)-due(12)))+kv('More than 36 months',money(due(Infinity)-due(36)))+'<small>Grouped by final maturity. Each monthly batch keeps its rate and underwriting settings. Cards and individual company loans are separate.</small></details>':'');
+      (loans.length?'<section class="art45"><h4>Remaining principal by maturity</h4>'+kv('Next 12 months',money(due(12)))+kv('13–36 months',money(due(36)-due(12)))+kv('More than 36 months',money(due(Infinity)-due(36)))+'<small>Grouped by final maturity. Each monthly batch keeps its rate and underwriting settings. Cards and individual company loans are separate.</small></section>':'');
   }
   function marketOffers(g,b,p,s){
     const P=root.Products,live=P.promotion(b,p);
-    return '<details class="panel" id="deposit-exceptions"><summary>Local deposit offers · '+Object.keys(s.localOffers).length+' exceptions</summary>'+
+    return '<section class="art45 panel" id="deposit-exceptions"><h4>Local deposit offers · '+Object.keys(s.localOffers).length+' exceptions</h4>'+
       '<p class="small">Leave a district on the main offer, or pick one account, audience and bonus just for that district. This replaces the main promotion there. Advertising and sponsorships are separate.</p>'+
       g.districts.map(d=>{
         const local=s.localOffers[d.id],name=district(g,d),target=local?.offer||'';
@@ -297,7 +297,7 @@
           (local?select('audience','Audience',option('auto','Best fit',local.audience)+P.segments.map(k=>option(k,k,local.audience)).join(''))+
             select('premium','Annual bonus',[0,25,50,75].map(n=>option(n,signed(n),local.premium)).join('')):
             '<small>Follows main settings</small>')+'</div>';
-      }).join('')+'</details>';
+      }).join('')+'</section>';
   }
   function deposits(g,b,p) {
     const P=root.Products,s=P.options(b,p),x=P.effects(g,b,p);
@@ -327,7 +327,7 @@
       ${maturity(g,s)}
       ${check('renew',s.renew,'Renew maturing CDs where promoted')}
       <p class="small muted">Until maturity, CDs keep their original rate and cannot leave in a bank run. Other maturing balances return to regular deposits.</p>
-      ${locked?`<details><summary>CD maturity schedule</summary>${s.cds.slice().sort((a,b)=>a.due-b.due).map(t=>kv('Month '+t.due+' · '+district(g,g.districts.find(d=>d.id===t.district)),money(t.amount)+' · '+pct(t.rate))).join('')}</details>`:''}`;
+      ${locked?`<section class="art45"><h4>CD maturity schedule</h4>${s.cds.slice().sort((a,b)=>a.due-b.due).map(t=>kv('Month '+t.due+' · '+district(g,g.districts.find(d=>d.id===t.district)),money(t.amount)+' · '+pct(t.rate))).join('')}</section>`:''}`;
     const rows=entries(P.offers).map(([key,[name,segment,intake,balance,base,monthly]])=>{
       const owned=s.owned[key],selected=key===s.offer;
       const queued=s.order?.offer===key;
@@ -353,8 +353,11 @@
       ${kv('Monthly deposit product costs',money(x.platform))}
       ${x.royalty?kv('Included CD license runoff',money(x.royalty)):''}
       <p class="small muted">Each project needs an operations banker. You pay support on every product you keep, even when another is promoted. Building over a license keeps accounts active and ends the license fee when complete. Retiring a licensed CD leaves a 0.10% annual fee on protected balances until maturity.</p>`;
-    return `<div class="stack"><div class="g2">${panel('Household banking',choices('retail',g,b,p))}${panel('Business banking',choices('business',g,b,p))}</div>
-      <div class="g2">${panel('Deposit offer',market)}${panel('Product catalog',catalog)}</div>${marketOffers(g,b,p,s)}${bookAccounts(g,b,p,s)}${prices(g,b,p,s)}${fit(g,b,p,live,x)}</div>`;
+    return `<div class="stack"><div class="g2" data-topic45="Accounts & services">${panel('Household banking',choices('retail',g,b,p))}${panel('Business banking',choices('business',g,b,p))}</div>
+      <div class="g2" data-topic45="Offers & catalog">${panel('Deposit offer',market)}${panel('Product catalog',catalog)}</div>
+      <div data-topic45="Local offers">${marketOffers(g,b,p,s)}</div>
+      <div class="stack" data-topic45="Balances & applications">${bookAccounts(g,b,p,s)}</div>
+      <div class="stack" data-topic45="Pricing & fit">${prices(g,b,p,s)}${fit(g,b,p,live,x)}</div></div>`;
   }
 
   // Distribute the remainder proportionally and assign rounding cents by
@@ -404,8 +407,8 @@
       <p class="small muted">The ±10 buttons trade up to ten points with the largest other unlocked group. Sliders redistribute proportionally. The displayed annual loss rates assume ordinary conditions. Company agreements are separate.</p>`;
     const portfolio=P.types.map((k,i)=>kv(P.loans[k][0],money(b.household[k]||0)+' · '+(g.opts?.boomtowns===true&&k==='cards'?'By demand':(Math.round(P.shares(s)[i]*100)/100)+'%'))).join('');
     const active=pol.lending&&s.collections;
-    const expected=root.Econ.forecast(g,b,{...p,products:{...p.products,collections:false}}).income.losses;
-    const collected=root.Econ.forecast(g,b,{...p,products:{...p.products,collections:true}}).income.losses;
+    const expected=root.Outlook.estimate(g,b,{...p,products:{...p.products,collections:false}}).income.losses;
+    const collected=root.Outlook.estimate(g,b,{...p,products:{...p.products,collections:true}}).income.losses;
     const interest=P.shares(s).reduce((n,w,i)=>n+w*P.newRate(b,P.types[i],rate,p)/100,0);
     const info=`<div class="stack">
       ${panel('Current balances · new shares',`<div class="between"><b>${root.Econ.loanSlots(b,p)} loan slots</b><button data-act="pane:processing">Loan processing</button></div><div>${portfolio}${kv('Average rate on new loans',pct(interest))}</div>
@@ -442,7 +445,7 @@
     const advisory=panel('Advice by district',`<p class="small">Each district has a single pool of clients. Local wealth centers split the same fee. Remote clients can also receive advice.</p>
       <div>${g.districts.map(d=>{const row=f.byDistrict[d.id];return kv(district(g,d)+' · '+row.centers+' centers',money(row.assets)+' advised · '+money(row.fee)+' fees')}).join('')}</div>
       <small>${P.classic(g)?'Managed funds need a wealth center.':'Managed funds need an open office. A wealth center attracts more clients.'} Losing the last qualifying office switches the bank to advice.</small>`);
-    if(g.opts?.boomtowns===true)return card+cardResults(s)+'<div class="g2">'+panel('Wealth management',wealth)+advisory+'</div>';
+    if(g.opts?.boomtowns===true)return '<div class="stack" data-topic45="Credit cards">'+card+cardResults(s)+'</div><div class="g2" data-topic45="Wealth management">'+panel('Wealth management',wealth)+advisory+'</div>';
     return `<div class="g2">${panel('Credit cards',card)}${panel('Wealth management',wealth)}</div>${cardResults(s)}${advisory}`;
   }
   function render(g,b,p={},pane) {
@@ -460,10 +463,7 @@
       if(products.order?.method==='retire'&&products.order.offer===(products.offer||b.products.offer))delete products.order;
       const reason=P.validate(g,b,{...p,products});
       if(reason){root.UI.toast(reason);return}
-      const prior=document.getElementById('deposit-exceptions')?.open;
       change({products});
-      const current=document.getElementById('deposit-exceptions');
-      if(prior&&current)current.open=true;
     }
     const all=(query,fn)=>document.querySelectorAll(query).forEach(fn);
     all('[data-product-step]',el=>el.onclick=()=>{
@@ -476,6 +476,7 @@
       const policy={...p.policy,...numbers};
       for(const k of Object.keys(policy))if(policy[k]===b.policy[k])delete policy[k];
       change({policy:Object.keys(policy).length?policy:undefined});
+      root.UI.reveal?.(document.getElementById('rate-'+Object.keys(numbers)[0]));
       document.getElementById('rate-'+Object.keys(numbers)[0])?.scrollIntoView({block:'center'});
     });
     all('[data-product-company]',el=>el.onchange=()=>{

@@ -327,11 +327,14 @@ function render(g,b,p={}){
    ${ending?`<small>${ending} merchant contract${ending===1?'':'s'} set to end this month. The estimate excludes these fees.</small>`:''}
    ${shops?'<small>Center capacity and terminals serve named companies. Small firms use basic processing as a group. Pricing and fraud controls apply to both.</small>':''}
    ${s.missed?`<small class="warn">${s.missed} merchant contracts lack service coverage. Assign Business bankers to collect fees.</small>`:''}
+   <div class="stack" data-topic45="Centers & staff">
    <div class="between"><b>Payments Center</b><div class="chiprow"><button data-act="page:firms">Find merchants</button><button data-act="pane:projects">Projects &amp; offices</button></div></div>
    ${siteRows}
    ${plans.map(j=>`<div class="hint">${name(district(j.district))} · ${j.wait||'Opening in '+(b.instantBuild?1:2-j.progress)+' mo'} · ${j.id?'Funded':money(j.paid)+' planned'}</div>`).join('')}
-   ${!plans.length&&!sites.length?choose:`<details id="pay44-more"><summary>Add another center</summary>${choose}</details>`}
+   ${!plans.length&&!sites.length?choose:`<section class="art45" id="pay44-more"><h4>Add another center</h4>${choose}</section>`}
    <small>Three bankers per center, five when expanded. Each Business banker supports four merchants. Each Operations banker screens eight. Capacity is shared across all cities.</small>
+   </div>
+   <div class="stack" data-topic45="Pricing, fraud & terminals">
    <div class="pay44-controls">
      ${select('channel','Processing channel',channels)}
      ${select('tier',shops?'Bids, renewals & small firms':'Auto bids & renewals',prices)}
@@ -339,12 +342,13 @@ function render(g,b,p={}){
      ${select('packs','Buy in packs of four',packs,p.payments?.packs||0)}
    </div>
    <small>Secure screens every upgrade. Growth accepts more sales with higher chargebacks. Online checkout needs no terminal. Each active terminal costs ${money(terminalUpkeep)}/mo.</small>
-   <details id="pay44-fees"><summary>Processing statement · ${money(s.fees+(shops?.merchantFees||0))} estimated fees</summary>
+   </div>
+   <section class="art45" data-topic45="Processing statement" id="pay44-fees"><h4>Processing statement · ${money(s.fees+(shops?.merchantFees||0))} estimated fees</h4>
      ${statement}
      <p class="small">The estimate uses current sales and applies your bids and renewal prices when contracts reopen. ${shops?'The first two rows show upgraded sales. Bank fees already exclude network costs. Your standard share is 0.45% + 5¢ per payment, rising to 0.90% + 5¢ on upgraded sales.':'Standard fees are 0.22% of revenue plus 1.3% of enhanced sales before bonuses.'} Competitive cuts your share 20% to attract clients. Premium raises it 25%.</p>
      <small>Net includes 25% of posted salaries and center overhead already in your bank budget. Construction costs are separate.</small>
-   </details>
-   <details id="pay44-list"><summary>${shops?'Named companies':'Merchant coverage'} · ${s.contracts-s.enhanced-s.missed} basic · ${s.enhanced} upgraded</summary>
+   </section>
+   <section class="art45" data-topic45="Merchant coverage" id="pay44-list"><h4>${shops?'Named companies':'Merchant coverage'} · ${s.contracts-s.enhanced-s.missed} basic · ${s.enhanced} upgraded</h4>
     <div class="pay44-list">${rows.map(r=>{
       const c=firms.get(r.id),channel=r.suspended?'Missed service':r.terminal?(r.checkout?'Both':'Terminal'):r.checkout?'Online':'Basic';
       return `<div class="pay44-site"><div><button class="inlinelink" data-act="company:${esc(r.id)}">${esc(c.name)}</button>
@@ -352,7 +356,7 @@ function render(g,b,p={}){
        <div><b>${channel}${r.volume?(r.screened?' · Screened':' · Unscreened'):''}</b>
        <small>${shops?money(r.processed)+' processed':money(r.volume)+' enhanced'} · ${money(r.paid)} fees</small></div></div>`;
     }).join('')||'<small>Win your first contract in Companies.</small>'}</div>
-   </details>
+   </section>
    <div class="pay44-rewards"><b>Local Cashback</b><span>${b.private.localRewards||0} partner merchants</span>
     <small>Cashback cards and enhanced merchants match automatically in cities you serve. Last month your cardholders spent ${money(last?.localSpend||0)} locally. Your merchants accepted ${money(last?.matched||0)} from all participating banks.</small></div>
   </section>`;

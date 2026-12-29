@@ -109,7 +109,7 @@ function render(g,pid,plan={}){
    const policies=g.companies.flatMap(c=>Object.entries(c.register.cover).filter(([,p])=>p.bank===b.id).map(([k,x])=>kv(esc(c.name)+' · '+k,'M'+x.due+' · '+cash(I.commission(c,k)))));
    const summary='<section class="panel"><div class="between">'+label('Parent cash',cash(h.cash))+label('After staged spending',cash(h.cash-staged))+label('Group equity',cash(s.equity))+label('Last nonbank result',cash(h.income))+'</div>'+
      '<p>Each bank starts with '+cash(h.initial)+' of separate investor capital in its parent company. The bank, its parent and your own portfolio each have their own funds.</p>'+
-     banner(budget?'Managers may spend up to '+cash(budget)+' per month from parent cash to launch firms or renew licenses. Your own orders come first.':'Manual control. Set a budget in Operations → Delegation to let a manager launch firms and renew credentials.')+'</section>';
+     banner(budget?'Managers may spend up to '+cash(budget)+' per month from parent cash to launch firms or renew licenses. Your own orders come first.':'Manual control. Set a budget in Management → Limits &amp; budgets to let a manager launch firms and renew credentials.')+'</section>';
    function coverage(){
      const choice=orders.find(x=>x.type==='outreach')||{};
      const own=(choice.mode||a.mode)==='underwrite';
@@ -127,9 +127,9 @@ function render(g,pid,plan={}){
        '<label>Prioritize<select id="ibline">'+options(root.Groups44.lines,choice.kind||a.focus)+'</select></label></div>'+
        '<p class="small">An agency earns commissions while a carrier pays claims. Underwriting earns the premium and reserves the full payout limit. A change applies to new and renewing policies. A construction focus holds space for the next project.</p>'+
        '<div class="row">'+btn('outreach','Apply strategy','primary')+btn('renew','Renew 12 months · $4,000')+'</div>'+
-       '<details class="top"><summary>Policy limits and renewals</summary>'+contracts.join('')+
+       '<section class="art45 top"><h4>Policy limits and renewals</h4>'+contracts.join('')+
        '<p class="small">Coverage lasts up to six months. Business disruptions, layoffs in a downturn and construction delays can trigger claims. Switch to commissions and let existing risks expire before closing.</p>'+
-       btn('withdrawAgency','Close agency','',a.reserve>0)+'</details></section>';
+       btn('withdrawAgency','Close agency','',a.reserve>0)+'</section></section>';
    }
    function portfolio(){
      const choice=orders.find(x=>x.type==='rebalance')||{};
@@ -156,17 +156,17 @@ function render(g,pid,plan={}){
        '<small>Minimum cash targets are 40% for Income, 25% for Balanced and 10% for Growth. Securities can take time to mature.</small>'+
        '<label class="top"><input id="ibretirement" type="checkbox" '+((choice.retirement??m.retirement)?'checked':'')+'> Compete for employer retirement plans</label>'+
        '<div class="row top">'+btn('rebalance','Apply strategy','primary')+btn('cashout','Return free cash to deposits')+'</div>'+
-       '<details class="top"><summary>Holdings, maturities and employer plans</summary>'+
+       '<section class="art45 top"><h4>Holdings, maturities and employer plans</h4>'+
        '<p class="small">Client shares carry no takeover votes. Six-month city bonds repay principal with a coupon tied to project performance. Retirement savings stay in custody when an employer switches providers.</p>'+
        schedules+equity+plans+
-       '<p>Closing transfers client assets to an independent custodian and returns operating cash to the parent.</p>'+btn('withdrawBroker','Close investment firm')+'</details></section>';
+       '<p>Closing transfers client assets to an independent custodian and returns operating cash to the parent.</p>'+btn('withdrawBroker','Close investment firm')+'</section></section>';
    }
    const agency=o.boomtowns&&a?coverage():'<section class="panel"><div class="between"><h3>Insurance agency</h3><span class="pill">'+(a?a.until<=g.month?'Renew now':'Open':'Available')+'</span></div>'+
      (a?kv('Operating cash',cash(a.cash))+kv('Active policies',policies.length+' / 9')+kv('Last commission less payroll',cash(a.earned-(a.expense||0)))+
      kv('Credentials due','M'+a.until)+kv('Policies renewing this month',a.next||0)+
      '<p>Property, liability and benefits policies compete for nine slots. Each policy lasts six months. An expired license releases all clients.</p>'+
      '<label>Prioritize this line<select id="ibline">'+options(I.insuranceKinds,a.focus)+'</select></label><div class="row top">'+btn('outreach','Set focus')+btn('renew','Renew 12 months · $4,000',a.until<=g.month+1?'primary':'')+'</div>'+
-     '<details class="top"><summary>Renewals and monthly commissions</summary>'+policies.join('')+'<p>Closing sends agency cash to the parent and releases clients for fresh bids.</p>'+btn('withdrawAgency','Close agency')+'</details>':
+     '<section class="art45 top"><h4>Renewals and monthly commissions</h4>'+policies.join('')+'<p>Closing sends agency cash to the parent and releases clients for fresh bids.</p>'+btn('withdrawAgency','Close agency')+'</section>':
      (o.boomtowns?'<p>Start with commissions from up to nine policies, then choose whether to underwrite claims. Payroll costs $1,800 a month.</p>':'<p>Compete to insure employers. A producer can service nine policies. Earn more than $1,800 a month in commissions to cover payroll.</p>')+kv('Setup and first credentials','$12,000')+kv('Operating cash','$30,000')+btn('agency','Launch agency · $42,000','primary full',h.cash<42000))+'</section>';
    const broker=o.boomtowns&&m?portfolio():'<section class="panel"><div class="between"><h3>Investment firm</h3><span class="pill">'+(m?'Open':'Available')+'</span></div>'+
      (m?kv('Operating cash',cash(m.cash))+kv('Fees less custody costs',cash(m.earned-(m.expense||0)))+kv('Client assets · held separately',cash(s.client))+
@@ -178,8 +178,8 @@ function render(g,pid,plan={}){
      '<small>Income keeps at least 40% liquid, Balanced 25% and Growth 10%. Notes remain invested until maturity.</small>'+
      '<label class="top">Custody<select id="ibcustody"><option value="independent">Independent · 0.95% annual fee · $900/mo</option><option value="internal" '+(m.custody==='internal'?'selected':'')+'>In-house · 1.25% annual fee · $1,300/mo</option></select></label>'+
      '<div class="row top">'+btn('rebalance','Apply mandate','primary')+btn('cashout','Return free cash to deposits')+'</div>'+
-     '<details class="top"><summary>Upcoming maturities and closure</summary>'+m.notes.map(x=>kv('M'+x.due,cash(x.amount))).join('')+
-     '<p>Closing transfers client property to an independent custodian. Operating cash returns to the parent.</p>'+btn('withdrawBroker','Close investment firm')+'</details>':
+     '<section class="art45 top"><h4>Upcoming maturities and closure</h4>'+m.notes.map(x=>kv('M'+x.due,cash(x.amount))).join('')+
+     '<p>Closing transfers client property to an independent custodian. Operating cash returns to the parent.</p>'+btn('withdrawBroker','Close investment firm')+'</section>':
      (o.boomtowns?'<p>Manage household savings and employer retirement plans. Transfers from customer savings reduce bank deposits and cash. Your starting fee covers custody at about $1.14m in client assets.</p>':
      '<p>A separate investment firm earns fees on money clients move out of savings. At the starting fee it needs about $1.14m under management to cover custody costs.</p>')+
      kv('Launch fee','$12,000')+kv('Operating cash','$50,000')+btn('brokerage','Launch firm · $62,000','primary full',h.cash<62000))+'</section>';
@@ -187,11 +187,11 @@ function render(g,pid,plan={}){
      '<p>The bank can send retained profits up to 3% of equity while protecting reserves and capital. Incoming funds are available next month.</p>'+
      '<label>Amount ($)<input id="ibmove" type="number" min="1" value="'+Math.min(25000,s.limit||h.cash)+'"></label>'+
      '<div class="row top">'+btn('remit','Send to parent','',!s.limit)+btn('support','Send to bank','',!h.cash)+'</div>'+
-     (o.ownership?'<details class="top"><summary>Retire outside shares</summary><p>Buy back up to 5% each month from the public using parent funds. A share issue or dividend uses the same capital decision.</p>'+
-     kv('Opening price',cash(issuer.lastPrice))+'<label>Shares<input id="ibretire" type="number" min="1" value="10"></label>'+btn('repurchase','Stage buyback','full top')+'</details>':'')+'</section>';
+     (o.ownership?'<section class="art45 top"><h4>Retire outside shares</h4><p>Buy back up to 5% each month from the public using parent funds. A share issue or dividend uses the same capital decision.</p>'+
+     kv('Opening price',cash(issuer.lastPrice))+'<label>Shares<input id="ibretire" type="number" min="1" value="10"></label>'+btn('repurchase','Stage buyback','full top')+'</section>':'')+'</section>';
    const report='<section class="panel"><h3>Group statement</h3>'+kv('Bank equity',cash(b.equity))+kv('Parent cash',cash(h.cash))+kv('Operating companies',cash(s.subs))+kv('Employer shares',cash(s.companies))+kv('Acquisition debt',cash(-s.borrowed))+kv('Combined equity',cash(s.equity))+
      '<p class="small">Transfers inside the group cancel out. Client assets stay outside equity. Employer holdings use the latest quote.</p>'+
-     (h.history.length?'<details><summary>Nonbank returns and closing cash</summary>'+h.history.map(v=>kv('M'+v.month,cash(v.profit)+' · '+cash(v.closing))).join('')+'</details>':'')+'</section>';
+     (h.history.length?'<section class="art45"><h4>Nonbank returns and closing cash</h4>'+h.history.map(v=>kv('M'+v.month,cash(v.profit)+' · '+cash(v.closing))).join('')+'</section>':'')+'</section>';
    const jobs='<section class="panel"><h3>Integration</h3><p>One spare construction slot and $600 of parent cash advance one project each month. Debt continues during a pause.</p>'+
      h.jobs.map(x=>kv(esc(x.name),x.left+' mo left')).join('')+(h.jobs.length?btn('pauseDeal',h.pause?'Resume integration':'Pause integration','full top'):'<small>No pending integration work.</small>')+
      h.debts.map(x=>kv(esc(x.name)+' · 8% loan',cash(x.balance)+' left')).join('')+'</section>';
@@ -318,6 +318,7 @@ function bind(g,pid,plan,update){
  function switchFirm(id){
    cursor.set(pageKey(g,p)+':firm',id);
    area.outerHTML=render(g,pid,plan);
+   root.UI.choices?.(document.getElementById('ib-panel'));
    bind(g,pid,plan,update);
  }
  if($('firm')){
@@ -357,6 +358,7 @@ function bind(g,pid,plan,update){
    if(op==='tab'){
      cursor.set(pageKey(g,pid),id);
      area.outerHTML=render(g,pid,plan);
+   root.UI.choices?.(document.getElementById('ib-panel'));
      bind(g,pid,plan,update);
      return
    }

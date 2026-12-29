@@ -76,7 +76,7 @@ function tile(title,metric,sub,action,detail){
 function overview(g,b,p){
   const group=b.private.group,stats=group?Industry.groupStats(g,b):null;
   const broker=group?.brokerage,agency=group?.agency;
-  const street=Street.enabled(g),available=street?Econ.forecast(g,b,p).lending:null;
+  const street=Street.enabled(g),available=street?Outlook.commitment(g,b,p).lending:null;
   const used=b.household.cards||0,card=b.products,cap=p.products?.cardCap??card.cardCap;
   const projects=g.development.projects.filter(q=>q.status==='building');
   const loans=g.loans.filter(l=>l.projectCity!==undefined&&l.bank===b.id);
@@ -108,7 +108,7 @@ function overview(g,b,p){
 }
 function proposals(g,b,p,i,disabled){
   const v=policy(b,p,i),used=exposure(g,b,i),left=max(0,v.cap-used),r=g.development.rounds[i];
-  const last=b.private.cityReport[i],f=Econ.forecast(g,b,p),pol=Econ.control(b,p);
+  const last=b.private.cityReport[i],f=Outlook.commitment(g,b,p),pol=Econ.control(b,p);
   const slots=Econ.loanSlots(b,p)-(p.bids||[]).filter(o=>o.service==='loan'&&o.amount).length;
   const bids=r.offers.map(q=>{
     const d=place(g,q.district),anchor=firm(g,q.company);
@@ -130,7 +130,7 @@ function proposals(g,b,p,i,disabled){
     '<div class="policy44">'+field('Participation','role',roles,v.role,disabled)+field('Investment priority','focus',Object.fromEntries(Object.entries(programs).map(([k,a])=>[k,a[0]])),v.focus,disabled)+
     '<label>Maximum project loans ($)<input data-development="cap" type="number" min="0" max="50000000" step="10000" value="'+v.cap+'" '+disabled+'></label></div>'+
     '<small>'+programs[v.focus][1]+' '+(v.role==='service'?'Compete for services without lending. Your priority strengthens matching bids.':v.role==='observe'?'Skip automatic bids for projects and their new service contracts.':'The best eligible proposal receives your bid. Existing lending limits still apply.')+'</small>'+
-    (v.role!=='observe'&&!pol.autoService?'<div class="hint alert small">Automatic service bids are off. Enable them in Operations → Delegation to compete for new contracts.</div>':'')+
+    (v.role!=='observe'&&!pol.autoService?'<div class="hint alert small">Automatic service bids are off. Enable them in Management → Limits &amp; budgets to compete for new contracts.</div>':'')+
     '<div class="between"><b>'+money(used)+' outstanding</b><span>'+money(left)+' available</span></div>'+meter(used,v.cap)+
     '<div class="between"><small>'+(used>v.cap?'New loans paused until the balance falls below your cap.':'Principal repayments free up space. The cap never sets cash aside.')+'</small>'+
     '<div class="row">'+(g.opts.cities>1?button('copycity','Apply to all cities','flat'):'')+(p.development?.[i]?button('undocity','Undo','flat'):'')+'</div></div></section>'+

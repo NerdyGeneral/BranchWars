@@ -1,4 +1,28 @@
-# Core IIII 4.4 combined release checks
+# Branch Wars Remastered release checks
+
+## Core IIII 4.5 · Planning, workspaces and results
+
+The 4.5 interface runs on both original and expanded campaigns. Forecasts simulate one bank using information available to its seat. Accuracy depends on customer choices, competing orders and economic events.
+
+| Check | Result |
+| --- | --- |
+| Automated tests | 292 Node tests passed. The 14 planning tests include cash reconciliation, private history, stressed losses, pricing, manager costs, bid shares, credit limits and compressed saves. |
+| Settlement comparison | Six campaigns, 12 months each, matched the prior 4.4 source at `286cb2f`. The comparison ignores the session ID, private forecast fields, forecast wording and the renamed banker destination. It compares new events, financial results, orders and the rest of the saved state after each month. |
+| Long campaigns | Three original simulations ran for 120, 120 and 240 months. Three expanded runs covered 120, 60 and 60 months. All 720 months reconciled assets with liabilities and equity, deposits with customer balances and loans with principal. The largest configuration had 24 districts and 16 banks. |
+| Browser navigation | At 1366 × 768 and 390 × 844, the expanded campaign exposed 37 tasks and 38 task views. The monthly path also passed at 320 × 640. Tests cover editing and undoing rates, map zoom, approvals, Review, the map recap, saved estimates, sortable bank comparisons and private metrics. |
+| Multiplayer | Two isolated browser profiles used the local room server to confirm settings, submit different orders, download a private backup, settle and verify the forecast for each seat. Pass & Play also covered a two-city handoff and campaign finish. |
+| Upgrades | The portable 4.3 and 4.4 exports retained policies, balances, offices, work queues, staff, products and the unsent draft through import. Settlement and reload passed. |
+| Field guide | Checked all five steps, alternate images and enlargement at desktop and phone widths. The [walkthrough](4.5.md) uses the actual seed 4167 result. |
+
+The browser checks used Chromium with desktop and touch-sized viewports. The standalone checks served the bundled bytes in memory. The hosted multiplayer test ran the bundled server on loopback in a disposable directory. The tests did not require an external room, repository credentials or a public server.
+
+### Repeat the checks
+
+Use Node 24 in the `remastered` directory. Run `node build.cjs`, `node --test tests/*.cjs`, `node tests/long.js` and `node tests/long.js --expanded`. The optional `node tests/replay45.js /path/to/old/remastered/src` command takes a separate copy of the prior source.
+
+With Python Playwright, run `python tests/workspaces45.py` and `python tests/multiplayer45.py`. Pass each prior HTML file to `python tests/save43.py` separately. Set `CHROMIUM_PATH` for a system browser and `BW_TEST_HTTP=1` if the browser restricts local files. With Playwright Core, `node tests/portable.js chromium` covers Pass & Play. The [complete test folder](../tests/) includes the map, staff, loan processing, campaign setup and expansion workflows.
+
+## Core IIII 4.4 combined release checks
 
 ## Boomtowns, Bankcards & Main Street
 

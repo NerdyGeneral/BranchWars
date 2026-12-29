@@ -88,10 +88,10 @@ function plans(g,b,p){
  ];
  if(ordinary(b))candidates.push(['repay','Pay down debt','Replace the Treasury order with a payment of up to $250,000.',{funding:'repay',advance:undefined}]);
  if(b.securities)candidates.push(['sell','Free up cash','Replace the Treasury order with a sale of up to $250,000. Fixed holdings can realize losses.',{funding:'sell'}]);
- const baseline=root.Econ.forecast(g,b,p);
+ const baseline=root.Outlook.estimate(g,b,p);
  return candidates.map(([id,name,info,patch])=>{
    const trial={...p,...patch},reason=root.Econ.validate(g,b,trial);
-   const f=reason?baseline:root.Econ.forecast(g,b,trial);
+   const f=reason?baseline:root.Outlook.estimate(g,b,trial);
    return {id,name,info,patch,reason,margin:f.margin,profit:f.profit,change:f.margin-baseline.margin};
  });
 }
@@ -129,8 +129,8 @@ function render(g,b,p){
  return '<div class="g2 top"><section class="panel stack"><h3>'+lender+'</h3><p class="small">Get cash at month-end. It cannot fund today’s bids or purchases. A shortfall at repayment may trigger emergency borrowing.</p>'+advance+line+
    '</section><section class="panel stack"><div class="between"><h3>Recovery options</h3>'+
    (revert(g,b,p)?'<button type="button" data-rescue="undo">Undo recovery plan</button>':'')+'</div>'+
-   '<small>Preview a change before staging it. The forecast excludes future automatic loans and customer moves. You can undo the change until you edit the same settings or leave this session.</small>'+
-   '<details id="recoveryChoices"><summary>Compare plans</summary><div class="stack top">'+cards+'</div></details></section></div>';
+   '<small>Preview a change before staging it. Estimates include this month’s customer movement and automatic loans. You can undo the change until you edit the same settings or leave this session.</small>'+
+   '<section class="art45" id="recoveryChoices"><h4>Compare plans</h4><div class="stack top">'+cards+'</div></section></section></div>';
 }
 function paymentText(o){
  return 'Month '+o.due+' repayment · '+money(o.total)+' including '+money(o.interest)+' interest.';
@@ -156,8 +156,6 @@ function bind(g,b,p,change){
    if(!patch)return;
    if(id==='undo')undo=null;
    change(patch);
-   const panel=document.getElementById('recoveryChoices');
-   if(panel)panel.open=true;
  };
 }
 root.Recovery={ordinary,face,flow,quote,interest,validate,close,check,transfer,status,plans,stage,revert,render,bind};
