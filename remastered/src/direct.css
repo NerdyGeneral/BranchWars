@@ -1,0 +1,81 @@
+/* Fixed Direct pairing and connection panels */
+.startActions45:has([data-act="join"]){display:flex;gap:8px}
+.startActions45:has([data-act="join"]) button{flex:1;min-width:0}
+#connections .netbox.directPair{height:min(716px,calc(100dvh - 24px));padding:clamp(14px,2.1vw,26px)}
+.netbox.directPair h2{margin:3px 0 12px}
+.directRoles{display:flex;gap:5px;border-radius:11px;background:#edf3f0;padding:4px}
+.directRoles button{flex:1;min-width:0;border-color:transparent;color:#385764;background:transparent}
+.directRoles button[aria-current]{background:white;border-color:#b9d8ca;opacity:1;color:#006655;box-shadow:0 1px 3px #14463812}
+.directIntro{margin:16px 0 10px}
+.netbox .directIntro h3{font-size:21px;margin:4px 0;overflow-wrap:anywhere}
+.netbox .directIntro p,.directOption small,.directSave small{color:#435f68;line-height:1.45;font-size:14px;margin:3px 0}
+.netbox.directPair textarea{resize:none;min-height:60px;line-height:1.35;padding:9px}
+.netbox.directPair label{font-size:14px;font-weight:750;margin-top:10px}
+.netbox.directPair #nw-out{background:#f2f7f4;color:#264952;border-color:#cddecf}
+.directOut button{margin:7px 6px 0 0}
+dialog.netdlg .netbox:has(.directRoom){height:min(570px,86dvh)}
+dialog.netdlg .netbox.directPair{height:min(664px,86dvh)}
+.netbox .netfooter [data-net="rejoin"]{border-color:#a0cfc0;color:#006454}
+.directOption,.directSave,.directComposer{display:flex;align-items:center;gap:12px;min-width:0}
+.directOption,.directSave{margin-top:15px;padding:12px 0 0;border-top:1px solid var(--line)}
+.directOption button,.directSave button{flex:none}
+.directOption small{font-size:13px}
+.directSave{justify-content:space-between;overflow-wrap:anywhere}
+.directSave small{display:block}
+.directRoom{background:#e8f5ef;border-radius:10px;color:#0c534b;padding:14px}
+.directRoom strong{display:block;line-height:1.5;margin-top:4px;overflow-wrap:anywhere}
+[data-direct-note]:not(:empty){font-weight:650;color:#006655;padding-top:12px;overflow-wrap:anywhere}
+.netbox [data-net="hosted"]{margin-left:auto}
+.netbox [data-net-error]{font-size:14px;line-height:1.4}
+.netMain45[aria-label="Chat"]:not([hidden]){display:flex;flex-direction:column;gap:10px}
+[data-chat-log]{flex:1;min-height:90px;overflow:auto;display:flex;flex-direction:column;gap:9px}
+.directBubble{border-radius:12px 12px 12px 2px;background:#edf3f5;align-self:flex-start;padding:9px 13px;max-width:88%;overflow-wrap:anywhere}
+.directBubble.mine{border-radius:12px 12px 2px 12px;background:#dff3e9;align-self:flex-end}
+.directBubble b{display:block;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:#24544f;margin-bottom:2px}
+.directComposer input{min-width:0;flex:1}
+.directComposer button{flex:none;white-space:nowrap}
+.directPair [data-net-error]:not(:empty){background:#fff2e9;border-radius:8px;padding:10px 12px;margin-top:8px}
+.directPair .directNotice{border:1px solid #f2d7b4;background:#fff9eb;padding:16px;border-radius:10px;margin-top:16px}
+.directPair .directNotice h3{margin-top:0}
+.directPair .directNotice p{color:#593e20}
+.netbox .directBank{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:12px 4px}
+.directBank strong{overflow-wrap:anywhere}
+.directBank small{font-size:12px;display:block;color:#48626a}
+.directBank>span:last-child{margin-left:auto;font-weight:700;font-size:13px;color:#2e545f;flex:none}
+.directBank>span.done{color:#006652}
+.directComposer input:focus-visible{outline-offset:0}
+.directPair .directOut button{white-space:nowrap}
+.topbar .tools45 button.directStatus{font-size:12px;gap:7px;white-space:nowrap;border-color:#fff4}
+.directStatus:before{content:"";width:8px;height:8px;border-radius:50%;background:#75e2b4}
+.directStatus.linkWarning:before{background:#ffbb73}
+.directStatus .i,[data-net-compact]{display:none}
+@media(max-width:1240px){
+ .directStatus [data-net-label]{display:none}
+ .directStatus [data-net-compact]{display:inline}
+ .shell45:has(.directStatus) .logo .edition{display:none}
+}
+@media(max-width:1060px){
+ .shell45:has(.directStatus) .when45 span{display:none}
+ .shell45:has(.directStatus) .when45{margin-left:0;padding-left:9px}
+}
+@media(max-width:540px){
+ .shell45:has(.directStatus) .logo{display:none}
+ .shell45:has(.directStatus) .when45{padding:0}
+ .shell45:has(.directStatus) .topbar .tools45{gap:3px}
+ .shell45 .topbar .tools45 button.directStatus{font-size:11px;padding:6px;gap:4px}
+ .directOption{flex-wrap:wrap;gap:4px}
+ .directOption small{font-size:12px}
+ .directRoles button,.startActions45:has([data-act="join"]) button,.directOut button{font-size:13px;padding-inline:7px}
+ .netbox.directPair [data-net="hosted"]{margin-left:0}
+ .netbox.directPair .netfooter{gap:5px}
+ .netbox.directPair .netfooter button{font-size:12px;padding-inline:5px}
+ .directIntro{margin-top:12px}
+ .netbox.directPair h2{margin-bottom:8px}
+ .netbox.directPair button{min-height:39px}
+ .directRoles button{min-height:40px}
+ .netbox .netTabs45:has(button:nth-child(4)) button{font-size:12px;padding-inline:4px}
+}
+@media(max-width:365px){
+ .shell45:has(.directStatus) .when45{font-size:11px}
+ .directStatus:before{display:none}
+}

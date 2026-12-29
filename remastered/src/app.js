@@ -44,7 +44,7 @@ function brands(){
 }
 const scenarios={community:'Community bank',founder:'Founder',regional:'Regional bank',network:'Branch network',turnaround:'Turnaround',sandbox:'Custom sandbox'};
 const briefs={community:'Your first branch has an established customer base. Keep local employers loyal while expanding across the river.',founder:'Start with capital and a clean slate. Hire a team and build trust before your first contracts come due.',regional:'Take the helm of three offices. Balance the needs of a growing loan book against your expansion plans.',network:'Run three branches in every city. Drag the map to explore your network and choose where to build next.',turnaround:'A strained balance sheet and compliance problems await. Restore confidence before your next examination.',sandbox:'Set your opening capital, rivals and rules. Leave objectives unchecked and choose unlimited play for an open-ended campaign.'};
-const modeLabels={solo:'Solo',pass:'Pass & Play',hosted:'Online',github:'GitHub',peer:'Direct'},modes={solo:['person','Manage one bank against AI rivals. Play and save offline.'],pass:['people','Share this device. Each executive locks a private plan before passing control.'],hosted:['cloud','Persistent online or LAN room. A running room server processes turns and deadlines.'],github:['github','Exchange orders in a GitHub repository. The host’s browser processes months when available.'],peer:['peer','Two players connect directly. Keep both browsers open through settlement.']};
+const modeLabels={solo:'Solo',pass:'Pass & Play',hosted:'Online',github:'GitHub',peer:'Direct'},modes={solo:['person','Manage one bank against AI rivals. Play and save offline.'],pass:['people','Share this device. Each executive locks a private plan before passing control.'],hosted:['cloud','Persistent online or LAN room. A running room server processes turns and deadlines.'],github:['github','Exchange orders in a GitHub repository. The host’s browser processes months when available.'],peer:['peer','Two players on one network. Exchange private codes or use a shared folder.']};
 const rules={classic:'At least 55% share',leader:'Largest market share',majority:'Absolute majority',lead:'Minimum lead',proportional:'Proportional points'};
 const isNet=m=>['github','hosted','peer'].includes(m);
 const presets={custom:'Custom goals',classic:'Classic',financial:'Financial powerhouse',dominance:'Domination',survival:'Survival',sandbox:'Sandbox'};
@@ -226,7 +226,7 @@ function start(){
  const previous=$('.setupFields45'),y=previous?.dataset.stage===stage?previous.scrollTop:0;
  const focus=document.activeElement?.dataset.choice45;
  s=BW.cleanOpts(s);const a=readSlot(),m=s.mode,remote=isNet(m),n=s.cities*6,settings={start:'Campaign',banks:'Banks',win:'Victory',world:'Simulation',control:'Ownership',room:'Turns'};
- const info=`<div class="detail"><span class="upper">Play mode</span><div class="modes">${Object.entries(modes).map(([k,[i]])=>btn('mode:'+k,icon(i)+modeLabels[k],'choice '+(m===k?'on':''))).join('')}</div><div class="between modehelp"><small class="grow">${modes[m][1]}</small>${remote?btn('join','Join room','flat'):''}</div></div>`;
+ const info=`<div class="detail"><span class="upper">Play mode</span><div class="modes">${Object.entries(modes).map(([k,[i]])=>btn('mode:'+k,icon(i)+modeLabels[k],'choice '+(m===k?'on':''))).join('')}</div><div class="between modehelp"><small class="grow">${modes[m][1]}</small>${m==='peer'?btn('resetopts','Reset settings','flat'):remote?btn('join','Join room','flat'):''}</div></div>`;
  const large=s.cities===4&&s.scenario==='network';
  const setup=`<div class="rules44">
    <div class="between"><div><div class="upper">Campaign rules · both use the 4.5 interface</div><h3>${s.boomtowns?'Boomtowns &amp; Bankcards':'Original campaign'}</h3></div>
@@ -272,7 +272,7 @@ function start(){
  ${a?.game?`<div class="between panel resume45"><div><div class="upper">Last local campaign</div><h3>${esc(a.game.opts.name)} · Month ${+a.game.month}</h3></div>${btn('resume','Continue '+icon('chev'),'primary')}</div>`:''}
  <section class="setupbox"><div class="poster"><div class="posterart"></div><div class="posterbody"><div class="upper">Remastered Edition　 /　 Core IIII</div><h1>${esc(s.name)}</h1><div class="row chiprow">${tag(s.cities===1?BW.cities[0]:s.cities+' cities')+tag(n+' districts')+tag(s.banks+' banks')}</div><p class="top">${briefs[s.scenario]}</p><p class="small"><b>Mandate</b> · ${s.goals.map(k=>BW.labels[k]).join(s.requireAll?' + ':' or ')||'Open play'}</p></div></div>
  <div class="setupform"><div class="between"><h2>New campaign</h2>${tag(modeLabels[m])}</div>${tabs(settings,stage,'setup')}<div class="setupFields45" data-stage="${stage}">${stage==='start'?info+setup:stage==='banks'?brands():stage==='win'?victory:stage==='world'?world:stage==='control'?owner:room}</div>
- <div class="between startActions45">${btn('resetopts','Reset settings','flat')+btn('begin',(remote?'Create room':'Start campaign')+icon('chev'),'primary big')}</div></div></section></main>`;
+ <div class="between startActions45">${m==='peer'?btn('begin','Host game','primary')+btn('join','Join game')+(DirectStore.list().length?btn('resumePeer','Resume'):''):btn('resetopts','Reset settings','flat')+btn('begin',(remote?'Create room':'Start campaign')+icon('chev'),'primary big')}</div></div></section></main>`;
  const fields=$('.setupFields45');
  Workspace.choices(fields);
  fields.scrollTop=y;
@@ -323,9 +323,10 @@ function enterLocal(){
  if(handoff){BranchMap.reset();app.innerHTML=`<div class="topbar">${logo}</div><main class="panel handoff"><div class="upper">Private handoff　 /　 Month ${G.month}</div><h2>${esc(G.players.find(x=>x.id===pid)?.name)}</h2><p>Pass this device to the next executive. Their plan stays hidden until they take over.</p>${btn('take','Open my desk '+icon('chev'),'primary big top')}</main>`;saveLocal();return}
  g=BW.view(G,pid);render();window.scrollTo(0,0);saveLocal();
 }
-function openNet(join){
+function openNet(join,role){
  network=true;app.hidden=true;connect.hidden=false;
- Net.open(s.mode,join?null:BW.clone(s),{toast,close:home,enter:(view,id,recovered)=>{const fresh=!g||g.month!==view.month||pid!==id||!!recovered||g.id!==view.id;
+ Net.open(s.mode,join&&s.mode!=='peer'?null:BW.clone(s),{toast,close:home,role:role||(join?'guest':'host'),
+  hosted:guest=>{home();s.mode='hosted';s.humans=2;openNet(guest)},enter:(view,id,recovered)=>{const fresh=!g||g.month!==view.month||pid!==id||!!recovered||g.id!==view.id;
  pid=id;g=view;Econ.upgrade(g);network=true;connect.hidden=true;app.hidden=false;box.close();locked=!!Net.locked?.();
  if(fresh){plan=recovered||{};tab=g.over?'rank':'city';journal=0}
  render();if(fresh)window.scrollTo(0,0)}});
@@ -417,7 +418,7 @@ function render(){
    compare:()=>Planner.compare(g,b,plan,compareSpan,scenario45),past:()=>Planner.past(g,b),
    rivals:showRivals,history:()=>trendView(false),branches:branchPerformance,manage:()=>ws.directory,
    strategy,compliance,desk,firms:companies,finance,rank,report,board:()=>Board.render(g,pid,plan)})[tab]();
- const tools=network?btn('connection',icon('peer')+'<span class="hideMd">'+esc((Net.status?.()||'Connected').slice(0,45))+'</span>'):icbtn('save','save','Export local save');
+ const tools=network?btn('connection',icon('peer')+'<span data-net-label aria-live="polite" class="hideMd">'+esc(Net.status()||'Connected')+'</span>'+(o.mode==='peer'?'<span data-net-compact aria-live="polite"></span>':''),o.mode==='peer'?'directStatus':''):icbtn('save','save','Export local save');
  const close=end?btn('page:rank','Final standings','primary'):!p.active?(watching?btn('observe','Watch next month','primary'):btn('page:board','Spectating','primary')):btn('review',(locked?'Plan locked':('Review M'+g.month))+' '+icon(locked?'clock':'chev'),'primary',closed);
  const status=end?`<div class="finish45"><strong>${esc(g.over.title)}</strong> ${esc(g.over.reason)}</div>`:locked?'<div class="finish45">Your plan is locked. Waiting for the other banks.</div>':'';
  const name=esc(b?.name||p.name);
@@ -453,6 +454,7 @@ function render(){
  Workspace.topics(app);
  Workspace.choices(app);
  Workspace.restore(app,ws.route);
+ if(network)Net.refresh();
 }
 function page(to,keepPane=false){box.close();if(!keepPane)pane='';tab=to;render();window.scrollTo(0,0);saveLocal()}
 function pickCase(){
@@ -1394,6 +1396,7 @@ function help(topic='month'){
  <div class="chiprow">${link('page:board','Ownership')+link('page:rivals','Compare banks')+link('page:rank','Standings')}</div>`,
  saves:`<h3>Save and return</h3>
  <p>Local play remembers your latest campaign in this browser when storage is available. Export a JSON save before changing devices or replacing the campaign. Open save restores it. Older campaigns keep their rules and start recording forecasts at their next submitted month.</p>
+ <p><b>Direct</b> uses two private codes. The host sends an invite, the guest sends a reply and the host connects. Use the connection button for chat, plan status and Rejoin. The host can name each checkpoint and return through <b>Direct → Resume</b>. Exchange fresh codes after reloading.</p>
  <p>Pass &amp; Play files contain all seats’ locked orders. Share only with trusted participants. In a GitHub room, the host processes months when available. Hosted rooms use their deadline rules.</p>
  ${g&&!network?btn('save','Export save'):''}`
  };
@@ -1422,6 +1425,7 @@ function act(event){
  case 'previous':{const old=readSlot();const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(old)],{type:'application/json'}));link.download='BranchWars-Backup.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000);return}
  case 'load':return $('#load').click();
  case 'join':return openNet(true);
+ case 'resumePeer':return openNet(false,'resume');
  case 'connection':return Net.manage();
  case 'hideguide':setPref('hideGuide',true);return render();
  case 'import43':if(incoming){const file=incoming;incoming=null;const before=readSlot();try{return restore(file)}catch(error){if(before)restore(before);throw error}}return;
@@ -1429,7 +1433,7 @@ function act(event){
  case 'exportall':box.close();return saveLocal(true);
  case 'resume':return restore(readSlot());
  case 'take':handoff=false;return enterLocal();
- case 'exit':return dlg('Return to campaign menu?',network?'<p>Keep your private invitation or recovery details to rejoin. Closing a direct connection can interrupt play.</p>':'<p>Your local game is saved on this device when browser storage is available. Download a separate copy to keep it.</p>',btn('dismiss','Stay')+btn(network?'connection':'save',network?'Room details':'Export save')+(network?'':btn('restart','Restart campaign'))+btn('home','Return to menu','primary'));
+ case 'exit':return dlg('Return to campaign menu?',network&&g?.opts.mode==='peer'?'<p>Leaving disconnects both players and clears your unsent tab draft. The host can resume the saved checkpoint and send a fresh invite. Locked plans stay committed.</p>':network?'<p>Keep your private invitation or recovery details to rejoin.</p>':'<p>Your local game is saved on this device when browser storage is available. Download a separate copy to keep it.</p>',btn('dismiss','Stay')+btn(network?'connection':'save',network?'Room details':'Export save')+(network?'':btn('restart','Restart campaign'))+btn('home','Return to menu','primary'));
  case 'restart':if(!network&&G)return dlg('Restart from month one?','<p>Keep this seed and campaign settings. Restarting will replace your autosave and clear all local orders.</p>',btn('dismiss','Cancel')+btn('save','Export save')+btn('restartok','Restart from M1','primary'));return;
  case 'restartok':if(network||!G)return;s=BW.clone(G.opts);box.close();district='d0';company='c3';city=0;filter='all';journal=0;pane='';rival='';compareWith='';chart='profit';return begin();
  case 'home':return home();

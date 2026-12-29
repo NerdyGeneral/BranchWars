@@ -15,7 +15,6 @@ const rand = n => b64(crypto.getRandomValues(new Uint8Array(n))).replace(/\+/g,'
 const pidOK = p => /^p(?:0|[1-9][0-9]?)$/.test(p);
 const own=(o,k)=>Object.hasOwn(o,k);
 const active = g => g.over ? [] : BW.players(g);
-const delay = ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function deadline(g, now) {
   const o=g.opts;
   return g.over||o.absence==='wait'||!(o.deadline>0) ? 0 : now+60000*Number(o.deadline);
@@ -350,11 +349,12 @@ async function gitBackup(repo,link){
 // Single encrypted tab record. Bind it to the authenticated seat and rules.
 // No invitations, seat secrets, tokens or other players' plans are persisted.
 function retryStore(link,storage){
-  const key='bw4.private.tab-draft';
+  const key=link.mode==='peer'?'bw4.direct.tab-draft':'bw4.private.tab-draft';
   let change=0;
   function scope(packet){
     return JSON.stringify([packet.game.opts.boomtowns?edition(packet.game):'4.3',version,packet.version,packet.game.version,
-      link.mode,link.mode==='github'?link.repo:serverUrl(link.server),link.room,link.pid,
+      link.mode,link.mode==='peer'?packet.game.players.find(p=>p.id===link.pid)?.bank:
+        link.mode==='github'?link.repo:serverUrl(link.server),link.room,link.pid,
       packet.game.id,packet.game.month,packet.match||0,packet.epochs?.[link.pid]||0]);
   }
   function open(packet){
@@ -401,7 +401,7 @@ function warnStorage(s){
 }
 function saveDraft(plan){
   const s=session,p=s?.packet;
-  if(!s||!p||s.mode==='peer'||s.sending||p.locked||p.game.over||p.lobby)return;
+  if(!s||!p||s.sending||p.locked||p.game.over||p.lobby)return;
   if(!s.retry){warnStorage(s);return}
   if(!plan||!Object.keys(plan).length){s.pendingOrder=null;clearSaved(s);return}
   const text=JSON.stringify(plan);
@@ -488,8 +488,7 @@ async function syncGit(repo,link,observe=false){
 const Git={repository,createGit,sendGit,syncGit,confirmGit,gitBackup,retryStore,repoName,recallGit,voteGit};
 
 
-// Direct peer mode uses browser WebRTC data channels. Each connection exchanges
-// an offer and answer over the players' preferred private messaging channel.
+// Hosted rooms and repository seats retain their BW4 invitations.
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function encodeInvite(obj){return 'BW4.'+b64(encoder.encode(JSON.stringify(obj)));}
 function parseInvite(input){
@@ -527,7 +526,7 @@ function close(){
   session=null;
   clearSaved(s);
   clearInterval(s.timer);
-  s.pc?.close();
+  s.direct?.stop();
   if(s.pending){clearTimeout(s.pending.timer);s.pending.reject(Error('Peer left.'));}
   s.dialog?.remove();
   if(s.root)s.root.replaceChildren();
@@ -560,8 +559,8 @@ function accept(s,packet){
   s.packet=packet;
   s.note='';
   s.lastSeen=Date.now();
-  if(s.mode!=='peer'&&(packet.locked||packet.game.over||old&&(old.game.id!==packet.game.id||old.game.month!==packet.game.month||
-     old.epochs?.[old.pid]!==packet.epochs?.[packet.pid]))){
+  if(packet.locked||packet.game.over||old&&(old.game.id!==packet.game.id||old.game.month!==packet.game.month||
+     old.epochs?.[old.pid]!==packet.epochs?.[packet.pid])){
     s.pendingOrder=null;s.recovered=null;clearSaved(s);
   }
   if(old?.lobby&&!s.entered&&JSON.stringify(old.lobby)!==JSON.stringify(packet.lobby)){
@@ -571,14 +570,33 @@ function accept(s,packet){
     s.dialog?.close();enter(s);
     if(rematch)s.api.toast('All players agreed. The rematch has begun.');
   }
-  const onScreen=s.dialog?.querySelector('[data-net-state]')||s.root.querySelector('[data-net-state]');
   s.warned=false;
-  if(onScreen)onScreen.textContent=detail(s);
+  refreshStatus(s);
+}
+// Refresh the labels only. A lock or heartbeat must never replace an active input.
+function refreshStatus(s){
+  if(!isLive(s)||!s.packet)return;
+  const label=status();
+  const el=document.querySelector('[data-act="connection"]');
+  if(el){
+    const compact=s.direct?.compact()||label;
+    const full=el.querySelector('[data-net-label]');
+    const small=el.querySelector('[data-net-compact]');
+    if(full&&full.textContent!==label)full.textContent=label;
+    if(small&&small.textContent!==compact)small.textContent=compact;
+    el.title=label;
+    el.setAttribute('aria-label',label+' · Campaign connection');
+    el.classList.toggle('linkWarning',!!s.direct&&!s.direct.connected());
+  }
+  const onScreen=s.dialog?.querySelector('[data-net-state]')||s.root.querySelector('[data-net-state]');
+  if(onScreen&&onScreen.textContent!==detail(s))onScreen.textContent=detail(s);
+  if(onScreen)s.direct?.updateRoom();
 }
 function status(){
   const s=session,p=s?.packet;
   if(!p)return '';
-  const label={hosted:'Room',github:'GitHub',peer:'Peer'}[s.mode];
+  if(s.direct)return s.direct.status();
+  const label={hosted:'Room',github:'GitHub'}[s.mode];
   if(s.note)return label+' · Reconnect';
   if(p.lobby)return label+' · '+p.lobby.length+'/'+p.count+' confirmed';
   if(s.pendingOrder&&!s.sending)return label+' · Unsent plan';
@@ -588,6 +606,7 @@ function status(){
 function detail(s){
   const p=s.packet;
   if(!p)return '';
+  if(s.direct)return status();
   const due=p.due ? ' • Deadline '+new Date(p.due).toLocaleString()+' + '+p.game.opts.grace+' min grace' : ' • Waiting for all players';
   const waiting=p.game.players.filter(x=>x.active&&!p.submitted?.includes(x.id)).map(x=>x.name);
   return status()+' • Month '+p.game.month+(p.game.over||p.lobby?'':due)+
@@ -661,112 +680,78 @@ async function submit(plan){
       sharePeer(s);
     }else{
       await new Promise((resolve,reject)=>{
-        if(s.channel?.readyState!=='open')return reject(Error('Reconnect to the host before submitting.'));
-        s.pending={resolve,reject,timer:setTimeout(()=>{s.pending=null;reject(Error('Waiting for host receipt. Reconnect or retry.'));},15000)};
-        peerSend(s,{request:req});
+        if(!s.direct.connected())return reject(Error('Reconnect to the host before submitting.'));
+        s.pending={resolve,reject,month,id:req.id,timer:setTimeout(()=>{s.pending=null;reject(Error('Waiting for host receipt. Reconnect or retry.'));},15000)};
+        s.direct.send({request:req});
       });
     }
     s.pendingOrder=null;
   }finally{
     s.sending=false;
+    if(s.direct)refreshStatus(s);
     if(s.mode==='github')sync(s);
   }
 }
-// Peer packets are split below conservative RTCDataChannel message limits.
-function peerSend(s,packet){
-  const ch=s.channel;
-  if(ch?.readyState!=='open')return;
-  const encoded=b64(encoder.encode(JSON.stringify(packet)));
-  s.sendQueue=(s.sendQueue||Promise.resolve()).then(async()=>{
-    for(let i=0;i<encoded.length;i+=12000) {
-      while(ch.readyState==='open'&&ch.bufferedAmount>256000)await delay(25);
-      if(ch.readyState!=='open')return;
-      ch.send((i+12000>=encoded.length?'!':'+')+encoded.slice(i,i+12000));
-    }
-  }).catch(()=>{s.note='Peer connection interrupted.';});
+// The guest receives only their seat and their own tab recovery key. The host
+// keeps both keys in its private checkpoint, outside of the simulation.
+async function receiveSeat(s,packet,key){
+  if(!isLive(s))return;
+  if(!s.packet&&key){
+    try{
+      s.retry=retryStore({mode:'peer',room:packet.game.id,pid:packet.pid,key},sessionStorage);
+      const saved=await s.retry.load(packet);
+      if(!isLive(s)||s.packet)return;
+      if(saved?.draft)s.recovered=saved.plan;
+      else if(saved)s.pendingOrder=saved;
+    }catch{warnStorage(s)}
+  }
+  if(!isLive(s))return;
+  accept(s,packet);
+  if(!s.entered)enter(s);
 }
 function sharePeer(s){
   if(!isLive(s))return;
-  if(s.channel?.readyState==='open')peerSend(s,{packet:view(s.r,'p1')});
-  accept(s,view(s.r,'p0'));
-  try{ localStorage.setItem('bw4.peer.host',JSON.stringify(s.r)); }
-  catch{if(!s.storageWarning){s.storageWarning=true;s.api.toast('No local peer backup available. Keep this window open.');}}
+  const r=s.r;
+  s.direct.checkpoint();
+  if(s.direct.connected())s.direct.send({packet:view(r,'p1'),draftKey:r.directKeys.p1});
+  return receiveSeat(s,view(r,'p0'),r.directKeys.p0);
 }
-function prepareChannel(s,ch){
-  s.channel=ch;
-  const finish=(err)=>{
-    if(!s.pending)return;
-    clearTimeout(s.pending.timer);
-    err?s.pending.reject(Error(err)):s.pending.resolve();
-    s.pending=null;
-  };
-  let frame='';
-  ch.onopen=()=>{
-    if(!isLive(s))return;
-    s.note='';
-    if(s.r){sharePeer(s);if(!s.entered)enter(s);}
-    s.dialog?.close();
-    watch(s);
-  };
-  ch.onclose=()=>{
-    if(!isLive(s)||s.channel!==ch)return;
-    s.note='Peer disconnected. Exchange new connection codes to reconnect.';
-    s.api.toast(s.note);
-    finish(s.note);
-  };
-  ch.onmessage=e=>{
-    if(!isLive(s)||s.channel!==ch)return;
-    try{
-      if(typeof e.data!=='string')return;
-      frame+=e.data.slice(1);
-      if(frame.length>(s.r?1024*1024:32*1024*1024)){frame='';fail('Oversized peer packet.');}
-      if(e.data[0]!== '!')return;
-      const raw=frame;frame='';
-      const msg=JSON.parse(decoder.decode(bytes(raw)));
+function finishPeer(s,error){
+  if(!s.pending)return;
+  clearTimeout(s.pending.timer);
+  error?s.pending.reject(Error(error)):s.pending.resolve();
+  s.pending=null;
+}
+function directPlay(s){
+  return Direct.create(s,{btn,esc,page,manage,create,rand,detail,
+    live:()=>isLive(s), refresh:()=>refreshStatus(s),
+    encode:msg=>b64(encoder.encode(JSON.stringify(msg))),
+    decode:data=>JSON.parse(decoder.decode(bytes(data))),
+    linked:()=>{
+      if(s.r)sharePeer(s);
+      watch(s);
+    },
+    lost:()=>finishPeer(s,'Connection interrupted. Rejoin to check the host receipt.'),
+    async receive(msg){
       if(s.r){
         if(!msg.request)return;
         lock(s.r,'p1',msg.request);
         advance(s.r);
-        sharePeer(s);
+        await sharePeer(s);
       }else{
-        if(msg.error){finish(msg.error);return;}
-        if(msg.packet?.pid!=='p1'||msg.packet.game?.privateSeat!=='p1')fail('Invalid peer view.');
-        accept(s,msg.packet);
-        if(!s.entered)enter(s);
-        if(s.pending&&(msg.packet.locked||msg.packet.game.month>s.pendingOrder.month))finish();
+        if(msg.error){finishPeer(s,String(msg.error));return}
+        const p=msg.packet;
+        if(p?.pid!=='p1'||p.game?.privateSeat!=='p1')fail('Invalid peer view.');
+        await receiveSeat(s,p,msg.draftKey);
+        const sent=s.pending;
+        if(sent&&(p.locked||p.game.month>sent.month)){
+          const same=p.receipt?.id===sent.id&&p.receipt?.month===sent.month;
+          if(!same&&p.locked&&s.packet===p)enter(s);
+          finishPeer(s,same?'':'The host already accepted another plan. Check the current month.');
+        }
       }
-    }catch(e){if(s.r)peerSend(s,{error:e.message});else finish(e.message);}
-  };
+    }});
 }
-function newPeer(s){
-  if(typeof RTCPeerConnection==='undefined')fail('WebRTC is unavailable. Try a hosted room.');
-  s.pc?.close();
-  s.pc=new RTCPeerConnection({iceServers:[]});
-  s.pc.ondatachannel=e=>prepareChannel(s,e.channel);
-  s.pc.onconnectionstatechange=()=>{
-    if(isLive(s)&&s.pc.connectionState==='failed')s.api.toast('A direct connection failed. Try a hosted room.');
-  };
-  return s.pc;
-}
-async function description(pc,type) {
-  await pc.setLocalDescription(type==='offer'?await pc.createOffer():await pc.createAnswer());
-  for(let n=0;n<60 && pc.iceGatheringState!=='complete';n++)await delay(100);
-  return encodeInvite({mode:'peer',type,sdp:pc.localDescription.sdp});
-}
-async function peerOffer(s){
-  const pc=newPeer(s);
-  prepareChannel(s,pc.createDataChannel('bw4'));
-  return description(pc,'offer');
-}
-async function peerReply(s,code,expect){
-  const x=parseInvite(code);
-  if(x?.mode!=='peer'||x.type!==expect||typeof x.sdp!=='string')fail('Expected a direct peer '+expect+' code.');
-  const pc=expect==='offer'?newPeer(s):s.pc;
-  await pc.setRemoteDescription({type:expect,sdp:x.sdp});
-  if(expect==='offer')return description(pc,'answer');
-}
-
-
 const style='<style>.netbox{max-width:740px;margin:0 auto;padding:clamp(12px,3vw,28px);color:var(--ink,#16393b);text-align:left}.netbox h2{margin:.2em 0 .4em}.netbox p{line-height:1.5;margin:8px 0 14px}.netbox label{display:block;margin:14px 0 4px}.netbox input,.netbox textarea{font:inherit;display:block;width:100%;border:1px solid #bbc9bf;padding:10px;border-radius:7px;background:#fff;color:#152f33;box-sizing:border-box}.netbox textarea{resize:vertical;font:12px/1.4 ui-monospace,monospace}.netbox .netline{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.netbox .netline>textarea{flex:1 1 180px}.netbox .netfooter{margin-top:15px}.netbox [data-net-error]{color:#a83c2d;overflow-wrap:anywhere;padding-top:6px}.netbox button{min-height:35px}.netbox .seatrow{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #cedbd7;font-size:14px;overflow-wrap:anywhere}.seatrow small{white-space:nowrap}.netbox li{margin-bottom:7px}.netbox [data-backup-summary]{overflow-wrap:anywhere}.netbox .netlabel{font-size:11px;font-weight:750;color:#407267;text-transform:uppercase;letter-spacing:.14em}.netdlg{width:min(94vw,740px);max-height:88vh;overflow:auto;border:0;padding:0;border-radius:16px;background:#faf9f3;box-shadow:0 18px 70px #0f362953}.netdlg::backdrop{background:#081e2ca3}</style>';
 const title={hosted:'Hosted room',github:'GitHub Repository Link',peer:'Direct peer'};
 const btn=(id,label,primary=false)=>'<button type="button" class="btn '+(primary?'primary':'')+'" data-net="'+id+'">'+esc(label)+'</button>';
@@ -776,7 +761,6 @@ function copyBox(label,code){
   return '<label>'+esc(label)+'</label><div class="netline"><textarea spellcheck="false" aria-label="'+esc(label)+'" rows="2" readonly>'+esc(code)+'</textarea>'+btn('copy','Copy')+btn('saveCode','Save code')+'</div>';
 }
 function ticket(s){
-  if(s.mode==='peer')return s.r?'<p>The host keeps a local checkpoint for this direct game. Send a new offer to reconnect your opponent.</p>':'<p>Disconnect and join with a fresh offer to reconnect.</p>';
   const seats=s.links||[s.link];
   return '<p class="muted">Keep your own code to resume after closing the game. Each invitation controls one seat. Send a guest only their own code.</p>'+
     seats.map(x=>{
@@ -871,6 +855,7 @@ function page(s,el,headline,body,actions){
   function choose(i){
     panels.forEach((panel,j)=>{panel.hidden=i!==j});
     tabs.forEach((t,j)=>{if(i===j)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current')});
+    s.direct?.showTab(names[i],el);
   }
   tabs.forEach((t,i)=>{t.onclick=()=>choose(i)});
   const initial=Math.max(0,names.indexOf(tab));
@@ -906,6 +891,7 @@ function page(s,el,headline,body,actions){
     const label=target.textContent;
     target.textContent='Working…';
     try{
+      if(s.direct&&!['copy','saveCode','backup','observe'].includes(op))return await s.direct.action(op,el,target,read);
       switch(op){
         case 'copy':{
           const t=target.parentElement.querySelector('textarea');
@@ -916,7 +902,7 @@ function page(s,el,headline,body,actions){
         }
         case 'saveCode':{
           const box=target.parentElement.querySelector('textarea');
-          const item=parseInvite(box.value);
+          const item=s.direct?{}:parseInvite(box.value);
           download('BranchWars-private-'+(item.pid||'peer')+'-'+(item.room||'connection')+'.txt',box.value,'text/plain');
           break;
         }
@@ -1006,29 +992,6 @@ function page(s,el,headline,body,actions){
           }else enter(s);
           break;
         }
-        case 'resumePeer':
-        case 'offer':{
-          if(op==='resumePeer'){
-            const r=JSON.parse(localStorage.getItem('bw4.peer.host')||'null');
-            if(!r||r.version!==version||r.g?.opts?.mode!=='peer')fail('No local host checkpoint in this browser.');
-            s.r=r;
-          }
-          if(!s.r)s.r=create({...s.opts,mode:'peer',humans:2,absence:'wait',deadline:0,grace:0});
-          const offer=await peerOffer(s);
-          page(s,el,'Connect your opponent',copyBox('1 · Send this private offer to the other player',offer)+codeInput('2 · Paste their answer here'),
-            btn('accept','Connect',true)+btn(s.entered?'dismiss':'back',s.entered?'Close':'Back'));
-          break;
-        }
-        case 'answer':{
-          const answer=await peerReply(s,read('code'),'offer');
-          page(s,el,'Return this answer',copyBox('Send the answer to the host',answer)+'<p>Keep this window open while the host connects. The campaign will open automatically.</p>',btn('back','Back'));
-          break;
-        }
-        case 'accept':{
-          await peerReply(s,read('code'),'answer');
-          error.style.color='#176053';error.textContent='Connecting…';
-          break;
-        }
       }
     }catch(e){
       error.textContent=e.name==='OperationError'?'Could not open this private view. Check your invitation.':e.message;
@@ -1040,6 +1003,10 @@ function open(mode,opts,api){
   if(!own(title,mode))return api.toast('Unknown connection type.');
   const el=document.querySelector('#connections');
   const s=session={mode,root:el,api,opts};
+  if(mode==='peer'){
+    s.direct=directPlay(s);
+    return s.direct.open(api.role||(opts?'host':'guest'));
+  }
   const createRoom=!!opts;
   let body='',actions='',instructions='';
   if(mode==='hosted'){
@@ -1061,18 +1028,10 @@ function open(mode,opts,api){
       ' Every player needs their own token with Contents read and write for this repository. Tokens stay in memory.</li>'+
       '<li>Keep your own resume code private. Save it before leaving. If a submission is interrupted, rejoin with the same browser and review the pending plan.</li></ol>';
   }
-  if(mode==='peer'){
-    body='<p>Invite one other human player directly. Both browsers need a working WebRTC path. Keep the host’s window open. Use a hosted room if your networks cannot connect.</p>';
-    if(createRoom){
-      actions=btn('offer','Generate offer',true)+btn('resumePeer','Resume last hosted peer game');
-    }else{
-      body+=codeInput('Paste a private offer from the host');
-      actions=btn('answer','Generate answer',true);
-    }
-  }else actions=btn('connect',createRoom?'Create room':'Join or resume',true);
+  actions=btn('connect',createRoom?'Create room':'Join or resume',true);
   const panels=[['Connection',body]];
   if(instructions)panels.push(['Instructions',instructions]);
-  if(createRoom&&mode!=='peer')panels.push(['Restore','<h3>Rehost a saved campaign</h3>'+
+  if(createRoom)panels.push(['Restore','<h3>Rehost a saved campaign</h3>'+
     '<p>Choose a trusted Core IIII host backup or unfinished Pass & Play file. Rehosting sends all private books and locked plans to this new room. The original stays separate.</p>'+
     '<label for="nw-restore">Private campaign file</label><input id="nw-restore" type="file" accept=".json,application/json">'+
     '<p data-backup-summary role="status"></p>'+btn('clearFile','Clear selection')]);
@@ -1081,14 +1040,15 @@ function open(mode,opts,api){
 function manage(){
   const s=session;
   if(!s?.packet)return;
+  s.direct?.leftDialog();
   s.dialog?.remove();
   const d=s.dialog=document.createElement('dialog');
   d.className='netdlg';
   document.body.appendChild(d);
-  d.onclose=()=>d.remove();
+  d.onclose=()=>{if(s.dialog===d)s.direct?.leftDialog();d.remove()};
   let actions=btn('dismiss','Return to bank',true);
   if(s.mode!=='peer')actions+=btn('sync','Check room');
-  else if(s.r)actions+=btn('offer','Reconnect opponent');
+  else actions+=btn('rejoin','Rejoin');
   if(s.packet.pid==='p0'&&!s.packet.count&&!s.packet.game.over)actions+=btn('observe','Watch next AI month');
   const packet=s.packet;
   let decision='';
@@ -1101,14 +1061,15 @@ function manage(){
     decision='<p>Recall before settlement to edit your own orders. You must lock them again. The deadline stays the same.</p>';
   }
   const panels=[['Room','<p data-net-state>'+esc(detail(s))+'</p>'+decision]];
-  if(s.mode==='peer')panels[0][1]+=ticket(s);
+  if(s.direct)s.direct.panels(panels);
   else panels.push(['Private codes',ticket(s)]);
   if(s.packet.pid==='p0')panels.push(['Backup','<h3>Host backup & recovery</h3>'+
     '<p>This private file contains every player’s financial records, objectives and locked plans. Keep it to yourself. It opens offline in Pass & Play or in a new hosted or GitHub room with fresh invitations. The original room keeps running.</p>'+
     btn('backup','Download private backup')]);
   page(s,d,'Campaign connection',panels,actions);
   d.showModal();
+  s.direct?.afterManage(d);
 }
-root.Net={open,close,submit,manage,status,saveDraft,locked:()=>!!session?.packet?.locked,Room,Git};
+root.Net={open,close,submit,manage,status,saveDraft,refresh:()=>session&&refreshStatus(session),locked:()=>!!session?.packet?.locked,Room,Git};
 })(globalThis);
 

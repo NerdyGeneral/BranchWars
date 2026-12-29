@@ -11,11 +11,11 @@ Only submitted plans are saved in a room. Review your plan before closing a brow
 | Pass & Play | The local browser | Use the local game save. |
 | Hosted room or LAN | The Node room process | The server keeps the seat and previously submitted orders. Timed turns can progress with every browser closed. |
 | GitHub Repository Link | The host browser | Accepted orders and the last completed game stay in a private repository. The host must reopen to advance. |
-| Direct peer | The inviting browser | The host can issue another offer or resume the last local direct campaign. |
+| Direct peer | The inviting browser | The host can send a new invite or resume a named checkpoint. A shared folder can reconnect open games automatically. |
 
 ## Recover a draft after refreshing the tab
 
-Online and GitHub games can keep a private copy of your unsent draft in that browser tab. If you reload, choose **Join room** and re-enter your own seat code in the same tab. GitHub players must also re-enter their own token. The current draft reopens for review. The game never submits it automatically.
+Online, GitHub and Direct games can keep a private copy of your unsent draft in that browser tab. After a reload in Online or GitHub, choose **Join room** and re-enter your own seat code in the same tab. In Direct, resume the host checkpoint or join that campaign again with a fresh invite in the same tab. Both players need the updated game for Direct draft recovery. GitHub players must also re-enter their own token. The current draft reopens for review. The game never submits it automatically.
 
 This is temporary recovery. Leaving the game, clearing the plan, a successful lock, or switching seats, campaigns or months clears the draft. Closing the tab can erase it. It cannot follow you to another browser. The tab record contains encrypted instructions and no password, token or seat key. It stays separate from local saves and host backups.
 
@@ -85,14 +85,34 @@ An unavailable host delays settlement. If a deadline passes with the host away, 
 
 ## Direct peer
 
-This two-human option can include AI banks. Start on two browsers where WebRTC can establish a direct connection. There is no relay service. Send codes through a private channel.
+[Open the illustrated pairing and recovery guide](visual-guide/Direct-Play.html).
 
-1. The host generates an offer, sends it to the guest, and leaves the connection screen open.
-2. The guest chooses join, pastes the offer and returns the answer.
-3. The host pastes the answer and connects. Both players enter when the data channel opens.
-4. If the connection drops, the host uses the connection dialog to issue another offer. The guest leaves and joins again with that fresh offer. If the host closed the browser, use the option to resume the last hosted direct game and exchange fresh codes. The host browser remembers one direct game at that address when local storage is available. Launching another connected campaign replaces that checkpoint.
+Two people can play alongside AI banks. Both devices must have a working browser-to-browser WebRTC route. There is no relay or account. The host processes turns, so keep the host window open. Choose the same build on both devices and share codes privately with someone you trust. A code can reveal network details and grant access to the guest seat.
 
-The host's local checkpoint includes both players' books. Avoid shared browser profiles. If the browsers cannot establish a direct connection, use a LAN or hosted room.
+### Pair with private codes
+
+1. Both players open **Direct**. The host configures the campaign and selects **Host game**. The game checks for a local route and prepares an invite.
+2. The host chooses **Copy invite** and sends it privately. The guest chooses **Join game**, pastes the invite and selects **Make reply**.
+3. The guest chooses **Copy reply** and sends it back. The host pastes that reply and chooses **Connect**. The map opens for each bank.
+4. If either player needs a replacement, select **New invite** on the host and repeat the exchange. A reply works only with its matching invite. Save code downloads a private text copy for transfer. It is not a permanent seat key.
+
+Direct accepts pasted line breaks. A guest can still reply to an older BW4 Direct invite. Use the latest build on both devices for short codes, chat and draft recovery. Other room types retain their own BW4 codes.
+
+If Direct finds no usable local route, try another browser or check the local network before selecting **Retry**. If the host has already pasted the reply, wait for the connection message. The host sees troubleshooting help after about 12 seconds and the guest after 45 seconds. Guest Wi-Fi isolation or browser restrictions can prevent direct connections. **Hosted room** opens Online setup for a running Branch Wars server. It does not upload or transfer a campaign.
+
+### Play and reconnect
+
+The connection button shows the link state and how many active players have locked a plan. Open **Room** to see the two banks and whose plan is still open. **Away** means the other page is hidden. An unsteady link can recover. Only the host’s receipt confirms a lock. **Chat** keeps up to 60 messages in each window. Chat disappears on reload and stays out of backups and the folder.
+
+If the link drops, open the connection button on each device and choose **Rejoin**. The host sends a fresh invite and the guest returns a new reply. Leave the campaign open while reconnecting. The game preserves unfinished work in memory, and a matching encrypted tab draft can also recover after refresh. A locked plan stays locked. The game never submits a recovered draft automatically.
+
+After reloading, the host chooses **Direct → Resume** and picks a saved campaign. The guest uses **Direct → Join game**. The host can use **Checkpoint** in the connection window to name the campaign. This browser keeps separate local checkpoints for different campaigns, including the old single host save. Avoid running the same campaign in two host tabs. The host checkpoint contains both players’ books and locked orders. Keep this profile private. Download a private **Backup** before moving the file, changing browsers or clearing storage.
+
+### Optional shared folder
+
+On supported browsers, both players can choose **Use shared folder** in place of copying codes. Grant read/write access to the same dedicated directory, shared only by these two players. Use one directory per game. The two BranchWars-Direct JSON files exchange one-time connection details. No chat, bank books or orders go into them. Connected games retire the codes. Files from an interrupted exchange can remain, so keep the folder private.
+
+Leave both pages open for automatic reconnection. After a reload or permissions change, choose the folder again. If needed, choose **Retry** or return to manual codes. This option still needs a direct network route. It cannot advance turns while the host is away.
 
 ## Verification
 

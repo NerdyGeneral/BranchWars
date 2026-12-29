@@ -114,6 +114,10 @@ The browser keeps one local autosave when storage permits. Use the **download ar
 
 Choose **Online** for a persistent hosted game or LAN room, **GitHub** for Repository Link, or **Direct** for a two-person browser connection. Read the [multiplayer guide](docs/network.md) before hosting or sharing seat invitations. The optional Node service uses a private directory and listens on loopback by default. Each GitHub participant needs their own repository access. The host must be present to process GitHub turns.
 
+### Two-player Direct setup
+
+Open the [illustrated Direct guide](docs/visual-guide/Direct-Play.html) for both players. Select **Direct → Host game** to send a private invite. The guest selects **Join game**, pastes the invite and returns a reply. Paste it on the host and select **Connect**. Use the connection button for chat, each bank’s lock status and **Rejoin**. The host can name a checkpoint and return through **Direct → Resume**. A trusted shared folder can exchange the two codes automatically in supported browsers. Both options need a working direct network route.
+
 ## Project files
 
 | File | Purpose |
@@ -135,6 +139,7 @@ Choose **Online** for a persistent hosted game or LAN room, **GitHub** for Repos
 | src/core.js | Monthly orchestration, visibility, saves and victory evaluation |
 | src/app.js, src/board.js, src/game.css and src/city.svg | Executive interface and campaign artwork |
 | src/region-art.js, src/branch-map.js and src/branch-map.css | Regional landscape, map navigation and marker styles |
+| src/direct*.js and src/direct.css | Private Direct pairing, WebRTC, optional folder exchange, chat and named host checkpoints |
 | src/net.js and server.cjs | Browser connections, shared room logic and persistent server |
 | build.cjs | Packages source files into the portable HTML |
 
@@ -151,6 +156,6 @@ node tests/long.js --expanded
 
 For a parity check against a separate copy of the 4.4 source, run `node tests/replay45.js /path/to/prior/remastered/src`.
 
-The optional browser tests need Playwright with matching browser binaries. Run `python tests/workspaces45.py` for the monthly workflow and navigation checks. Run `python tests/multiplayer45.py` for a local two-seat hosted game. Set `BW_SCREENSHOTS` to an output directory to capture key screens. Set `CHROMIUM_PATH` to use a local Chromium executable. Set `BW_TEST_HTTP=1` to route the same standalone file bytes in memory in browsers that block direct local files. Run `python tests/browser.py` for desktop and phone-size Chromium screenshots. Run `python tests/map.py chromium firefox webkit` to check dragging, wheel and pinch zoom, city selection, construction, saved focus and navigation to an individual office. Run `python tests/staffing.py chromium firefox webkit` to check branch assignments, time previews, undo, autosave and the next month. Use `python tests/controls.py` for daily banking and `python tests/restored.py` for the retained 4.2 workflows. The two scripts optionally take a local Core IIII 4.0 or 4.1 JSON save respectively to check migration. Run `node tests/portable.js chromium firefox webkit` with a local playwright-core installation or a PLAYWRIGHT_PATH pointing to it. These tests use disposable browser profiles.
+The optional browser tests need Playwright with matching browser binaries. Run `python tests/workspaces45.py` for the monthly workflow and navigation checks. Run `python tests/multiplayer45.py` for a local two-seat hosted game and `python tests/direct.py` for the Direct workflow with a simulated channel and folder. Set `BW_SCREENSHOTS` to an output directory to capture key screens. Set `CHROMIUM_PATH` to use a local Chromium executable. Set `BW_TEST_HTTP=1` to route the same standalone file bytes in memory in browsers that block direct local files. Run `python tests/browser.py` for desktop and phone-size Chromium screenshots. Run `python tests/map.py chromium firefox webkit` to check dragging, wheel and pinch zoom, city selection, construction, saved focus and navigation to an individual office. Run `python tests/staffing.py chromium firefox webkit` to check branch assignments, time previews, undo, autosave and the next month. Use `python tests/controls.py` for daily banking and `python tests/restored.py` for the retained 4.2 workflows. The two scripts optionally take a local Core IIII 4.0 or 4.1 JSON save respectively to check migration. Run `node tests/portable.js chromium firefox webkit` with a local playwright-core installation or a PLAYWRIGHT_PATH pointing to it. These tests use disposable browser profiles.
 
 The game uses fictional dollar amounts, simplified capital rules, one share class and synthetic company data. Figures settle to whole dollars. Exact outcomes depend on the seed, bids and policies.

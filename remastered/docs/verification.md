@@ -1,5 +1,18 @@
 # Branch Wars Remastered release checks
 
+## Core IIII 4.5 · Direct multiplayer update
+
+The updated suite passed 310 Node tests, including 18 dedicated to Direct codes, shared folders, tab drafts and checkpoints. Use `node build.cjs` before testing the standalone game.
+
+| Check | Result |
+| --- | --- |
+| Invite size | With the same Chromium descriptions and one test route, the two examples fell from 844 and 888 characters to 175 and 185. Length depends on network and browser. Full session descriptions round-trip, including extension fields. |
+| Browser pairing | `python tests/direct.py` ran two isolated Chromium profiles at 1366 × 768 and 390 × 844. The test replaces the data channel and directory picker, then plays the packaged game. It covers no-route retry, stale and wrapped codes, chat, live locks, draft recovery, replacement while connected, host restart, prompt settlement, folder code retirement and automatic reconnection. |
+| Native data channel | `node tests/direct-native.js` uses the optional `@roamhq/wrtc` package (tested with 0.10.0) on the Node module path. Two real WebRTC peers on one computer transferred a 461.5 kB payload, rejected an outdated reply, switched channels during play and detected a disconnect. No package is needed for the game. |
+| Hosted rooms | `python tests/multiplayer45.py` passed at 1366 × 768 and 320 × 640, including two seats, private invitations, confirmation, order submission, backup and the rehost form. |
+
+Native Chromium on the test computer offered no usable route. It displayed retry and hosted-room options without issuing a code. No physical two-device LAN, third-party folder sync service or operating-system permission prompt was tested.
+
 ## Core IIII 4.5 · Planning, workspaces and results
 
 The 4.5 interface runs on both original and expanded campaigns. Forecasts simulate one bank using information available to its seat. Accuracy depends on customer choices, competing orders and economic events.
