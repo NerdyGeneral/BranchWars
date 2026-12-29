@@ -28,7 +28,7 @@ function comparable(g){
  });
  return JSON.stringify({...g,banks,id:null,history:g.history.slice(-1)},(k,v)=>{
    if((k==='why'||k==='text')&&typeof v==='string')return v
-     .replace(/ in (Network|Operations) → Bankers\./,' in Operations.')
+     .replace(/ in (?:(?:Network|Operations) → )?Bankers\./,' in Operations.')
      .replace(/Digital platform(?= · | tier [1-4]\b)/g,'Digital software')
      .replace(/Forecast profit [^·]+ · actual/,'Forecast profit · actual');
    return v;

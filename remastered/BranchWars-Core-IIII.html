@@ -187,17 +187,12 @@ input.st-range{display:block;cursor:pointer;background:transparent;border:0;padd
  .st-family .flat{padding:4px;font-size:12px}
 }
 
-.study-families,.study-grid{display:grid;gap:12px;grid-template-columns:repeat(4,minmax(0,1fr))}
-.study-grid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start}
-.study-grid .st-choice,.study-families .st-choice{display:flex;min-width:0;width:100%;white-space:normal;overflow-wrap:anywhere}
-.study-families .st-choice{justify-content:space-between;font-size:14px}
+.study-grid{display:grid;gap:12px;align-items:start}
+.study-grid .st-choice{display:flex;min-width:0;width:100%;white-space:normal;overflow-wrap:anywhere}
 .study-grid .st-choice strong{font-size:15px}
 .study-grid .bar .st-add{background:#c88227}
-.study-grid .g2>.stack{align-content:start}
 .study-route{font-size:14px;margin:0;padding-left:22px;line-height:1.65}
 .study-grid .panel{min-width:0}
-@media(max-width:1130px){.study-families{grid-template-columns:repeat(2,minmax(0,1fr))}.study-grid .g2{grid-template-columns:1fr}}
-@media(max-width:850px){.study-grid{grid-template-columns:minmax(0,1fr)}.study-families .st-choice{font-size:13px}.study-families{gap:7px}}
 
 
 /* Executive controls */
@@ -714,7 +709,27 @@ html:has(#map-window[open]){overflow:hidden}
 .pay44-controls select,.pay44-build select{width:100%;text-overflow:ellipsis}
 .pay44-build{align-items:end;margin-top:6px}
 .pay44-build label{flex:1 1 260px}
-.pay44-list{overflow:auto;max-height:345px}
+.merchantDesk45{display:grid;align-items:start;gap:18px;grid-template-columns:minmax(0,1.14fr) minmax(0,1fr)}
+.merchantDesk45>*{min-width:0}
+.merchantDesk45 .pay44-controls{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.merchantDesk45 .pay44-controls>label:nth-child(-n+2){grid-column:1/-1}
+.merchantDesk45 .pay44-controls .choices45{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(92px,100%),1fr))}
+.merchantDesk45 .pay44-controls .choices45 button{padding:7px;font-size:13px;min-width:0;white-space:normal}
+.pay44-controls .packs45{display:grid;grid-template-columns:1fr 68px;align-items:center;gap:3px 8px}
+.packs45 input{grid-row:1/3;grid-column:2;width:100%;padding:8px}
+.packs45 span,.packQuote45{font-size:12px;line-height:1.4}
+.packs45 span{color:#476570;font-weight:500}
+.packQuote45{grid-column:1/-1;color:#006151;font-weight:700}
+.paymentCenters45{padding-top:12px;border-top:1px solid var(--line)}
+.merchantDesk45 .pay44-build label{flex:1 1 196px}
+.merchantDesk45 .pay44-build button{font-size:13px}
+.pay44-report>div:first-child{position:sticky;top:0;background:white}
+@media(max-width:1130px){.merchantDesk45 .pay44-controls{grid-template-columns:1fr}}
+@media(max-width:900px){
+ .merchantDesk45{grid-template-columns:minmax(0,1fr)}
+ .merchantDesk45 .pay44-controls .choices45{grid-template-columns:repeat(auto-fit,minmax(min(76px,100%),1fr))}
+ .merchantDesk45 .pay44-controls>label:first-child .choices45{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 .pay44-report{font-size:13px;font-variant-numeric:tabular-nums;padding-block:8px;overflow:auto}
 .pay44-report>div{display:grid;grid-template-columns:1.5fr 1fr 1fr;min-width:260px;text-align:right;padding:5px 0}
 .pay44-report>div>:first-child{text-align:left}
@@ -846,19 +861,41 @@ body:has(.shell45){overflow:hidden}
 .when45 span{font-size:13px;color:#ccdedf}
 .topCompare45{gap:9px;min-height:40px}
 #count45{color:white;background:#FFFFFF1F;min-width:21px;border-radius:7px;padding:3px 6px;font-size:12px}
-/* Departments stay put while the task list changes. Only the current task
-   owns a view switch, so the workspace never has stacked tab bars. */
-.desk45{display:grid;grid-template-columns:clamp(176px,14vw,210px) minmax(0,1fr);min-height:0;min-width:0}
-.rail45{display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0;padding:var(--edge) 10px;background:white;border-right:1px solid var(--line);overflow:auto;scrollbar-width:thin}
-.departments45,.tasks45{display:grid;gap:2px}
-.rail45 button{font-size:14px;font-weight:600;color:#304e5b;justify-content:flex-start;text-align:left;gap:11px;padding:8px 12px;border:0;border-radius:5px;min-width:0}
-.rail45 button .i{width:19px;height:19px;flex:none}
+/* A permanent list of direct destinations. The directory stays reachable
+   below the shortcuts at small viewport heights and with large text. */
+.desk45{display:grid;grid-template-columns:clamp(190px,15vw,220px) minmax(0,1fr);min-height:0;min-width:0}
+.rail45{display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0;padding:10px 9px;background:white;border-right:1px solid var(--line)}
+.shortcuts45{overflow-y:auto;min-height:0;scrollbar-width:thin;padding:3px;overscroll-behavior:contain}
+.pinset45{display:grid;gap:2px}
+.pinset45+.pinset45{margin-top:11px;padding-top:9px;border-top:1px solid #e0e9e6}
+.pinset45 h3{margin:0 0 3px 10px;font-weight:700;line-height:1.45;font-family:inherit;font-size:11px;color:#527079;text-transform:uppercase;letter-spacing:.09em}
+.rail45 button{font-size:13px;min-height:37px;font-weight:550;color:#294956;justify-content:flex-start;text-align:left;gap:10px;padding:7px 10px;border:0;border-radius:5px;min-width:0}
+.rail45 button .i{width:18px;height:18px;flex:none;color:#50717b}
 .rail45 button:hover{background:#f0f6f3;color:#005549}
-.departments45 button[aria-current]{color:white;background:var(--dark)}
-.tasks45{border-top:1px solid var(--line);padding-top:12px}
-.tasks45 button{font-size:13px;font-weight:500;min-height:34px}
-.tasks45 button[aria-current],.mobile45 button.on{color:#005b4c;background:#e3f3ec;box-shadow:inset 3px 0 var(--green);font-weight:700}
-.rail45 .allTasks45{margin-top:auto;color:var(--green)}
+.rail45 button[aria-current]{color:white;background:var(--dark)}
+.rail45 button[aria-current] .i{color:var(--gold)}
+.mobile45 button.on{color:#005b4c;background:#e3f3ec;font-weight:700}
+.rail45 .allTasks45{margin-top:auto;flex:none;color:#075c52;border:1px solid #d2e0db}
+.allTasks45 kbd{margin-left:auto;font-size:12px;line-height:1;border:1px solid #cfddda;border-radius:4px;padding:2px 6px}
+.shell45 .return45{max-width:200px;min-width:54px;gap:6px;justify-content:flex-start;padding:6px 10px;font-size:13px}
+.return45 .i{transform:rotate(180deg);flex:none;width:16px}
+.return45>span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+@media(max-width:1300px){
+ .shell45 .topbar:has(.return45) .edition{display:none}
+ .shell45 .return45{max-width:165px}
+ .return45 span span{display:none}
+}
+@media(max-width:1170px){
+ .shell45 .topbar:has(.return45) .logo{display:none}
+}
+@media(max-width:700px){
+ .shell45 .return45{max-width:115px;flex:1;gap:3px;font-size:12px;padding:5px;min-height:33px}
+ .return45 .i{width:14px}
+}
+@media(max-width:355px){
+ .shell45 .return45{min-width:35px;max-width:86px;padding-inline:2px;flex-direction:column;gap:0;font-size:10px}
+ .return45>span{max-width:100%}
+}
 .main.workbody45{gap:10px;min-height:0;min-width:0;padding:var(--edge)}
 .work45{flex:1;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;scrollbar-color:#abcbc2 transparent;scrollbar-width:thin;display:flex;flex-direction:column;gap:13px;scroll-padding-block:10px;padding:1px 3px 3px 1px}
 .work45>*{flex:none;min-width:0}
@@ -951,7 +988,11 @@ body:has(.shell45){overflow:hidden}
 .brief45 .guide43 button{font-size:12px;min-height:29px}
 .brief45 .danger45{background:#fff0d6;padding:8px}
 .districtGrid45{display:grid;grid-template-columns:minmax(0,1fr) 335px;gap:14px;align-items:start}
-.districtGrid45 #list43 .scroll{max-height:49vh}
+.work45 .districtGrid45 #list43 .scroll,.work45 .staff-list,.work45 #st-outlook{max-height:none}
+.work45 .staff-list,.work45 #st-outlook{overflow:visible}
+.companyList45 .detail{display:grid;gap:3px}
+.companyList45 .listbtn{width:100%;text-align:left}
+.work45 .chooseCompany45{display:none}
 .districtGrid45 aside>div+div{margin-top:14px}
 .planning45{display:grid;grid-template-columns:minmax(0,1.34fr) minmax(340px,1fr);gap:14px;align-items:start}
 .planning45>*{min-width:0}
@@ -969,7 +1010,15 @@ body:has(.shell45){overflow:hidden}
 .onlyChoice45{display:block;color:#304e5b;font-size:14px;font-weight:500;line-height:1.4}
 .choices45 button:hover{background:#dcefe8}
 select[hidden][data-enhanced]{display:none!important}
-.numbers45{overflow:auto;min-width:0;max-width:100%;scrollbar-width:thin;max-height:58vh}
+.numbers45{overflow-x:auto;min-width:0;max-width:100%;scrollbar-width:thin}
+.work45 .numbers45:has(.compare45){overflow:visible}
+.work45 .scroll,.work45 .st-ledger,.work45 .bw-roster{max-height:none}
+.work45 .scroll{overflow-y:visible}
+.work45 .snapshot45>.between{position:sticky;top:0;z-index:4;background:white;padding-bottom:5px;box-shadow:0 -8px white}
+.snapshot45 .compare45 thead th{top:var(--compare-top,0px)}
+.work45[data-route="page:compare"]{scroll-padding-top:calc(var(--compare-top,0px) + 34px)}
+.work45:focus{outline:none}
+.work45 [tabindex="-1"]:focus-visible{outline:2px solid #186b80;outline-offset:-2px}
 .table45{min-width:0;width:100%;font-size:13px;border-spacing:0;border-collapse:separate;font-variant-numeric:tabular-nums}
 .table45 td,.table45 th{text-align:right;white-space:nowrap;padding:9px 8px;border:0;border-bottom:1px solid #e2ebe6;vertical-align:middle}
 .table45 tbody th{color:var(--ink);text-transform:none;font-weight:500;font-size:13px;letter-spacing:normal;background:white}
@@ -982,7 +1031,7 @@ select[hidden][data-enhanced]{display:none!important}
 .table45 tbody tr:hover>*{background:#f3f8f6}
 .compare45 tbody tr:nth-child(-n+3)>*{background:#f1f9f4;font-weight:600}
 .compare45 td:nth-child(3){font-weight:650;color:#006350}
-.numbers45:has(.banks45){max-height:38vh}
+
 .banks45 .flat,.pickBank45{font-size:13px;min-height:28px;padding:2px 0}
 .banks45 td{padding-block:6px}
 .pickBank45{border:0;background:none;opacity:1!important}
@@ -1023,7 +1072,7 @@ select[hidden][data-enhanced]{display:none!important}
  .pricegrid .ratecontrol+.ratecontrol{padding-top:8px}
 }
 @media(max-width:1100px){
- .desk45{grid-template-columns:158px minmax(0,1fr)}
+ .desk45{grid-template-columns:176px minmax(0,1fr)}
  .mapspace45 .mapgrid{grid-template-columns:minmax(0,1fr) 282px;gap:10px}
  .districtGrid45{grid-template-columns:minmax(0,1fr) 280px}
  .rail45{padding-inline:6px}
@@ -1100,7 +1149,6 @@ select[hidden][data-enhanced]{display:none!important}
  .table45 td,.table45 th{padding:8px 4px}
  .numbers45{max-height:none}
  .compare45{font-size:11px}
- .snapshot45 .numbers45{max-height:min(44dvh,370px)}
  .table45 tr>:first-child{white-space:normal;overflow-wrap:anywhere;min-width:74px}
  .table45 tbody td:first-child .pickBank45{max-width:118px;white-space:normal;overflow-wrap:anywhere;text-align:left}
  .table45 tbody th:first-child{min-width:88px}
@@ -1220,7 +1268,7 @@ select[hidden][data-enhanced]{display:none!important}
 
 @media(min-width:901px) and (max-height:740px){
  .rail45{gap:8px;padding-block:8px}
- .tasks45{padding-top:8px}
+ .pinset45+.pinset45{padding-top:5px;margin-top:5px}
  .rail45 button{min-height:30px;padding-block:6px}
 }
 .work45 [data-topic45][hidden]{display:none!important}
@@ -1228,28 +1276,27 @@ select[hidden][data-enhanced]{display:none!important}
 .work45 .panel .art45:not(.panel){padding:11px 0 0}
 .work45 .officials .assigned45{grid-template-columns:repeat(auto-fit,minmax(min(315px,100%),1fr))}
 @media(min-width:901px){
- .work45>.pair45{flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch}
- .work45>.pair45>*{max-height:100%;overflow:auto;scrollbar-width:thin;min-height:0;overscroll-behavior:contain;scrollbar-color:#aacbc1 transparent}
- .work45>.pair45>.stack>*{flex:none}
+ .work45>.pair45{align-items:start}
+ .work45>.pair45>*{min-height:0;min-width:0}
  .work45>.pair45>.panel{align-content:start}
  .clients45{grid-template-columns:minmax(0,1.45fr) minmax(278px,1fr)}
- .clients45 .detail{overflow:visible;max-height:none!important}
+ .clients45 .client45,.companyList45{position:sticky;top:var(--inspector-top,0)}
  .clients45 .contractline{display:grid;grid-template-columns:1fr 1fr;align-items:start}
  .clients45 .contractline .chiprow{grid-column:1/-1}
  .work45:has(.clients45) .pagehead{display:flex;flex-flow:row wrap;align-items:center}
  .work45:has(.clients45) .pagehead label{display:flex;align-items:center;gap:13px}
  .work45 .districtGrid45{grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr)}
- .work45 .districtGrid45 aside{max-height:65dvh;overflow:auto;scrollbar-width:thin}
+ .work45 .districtGrid45 aside{max-height:none}
  .work45 .districtGrid45 .scroll{scrollbar-width:thin}
  .work45 .districtGrid45 .scroll table{min-width:0}
- .work45 .staff-list{max-height:clamp(210px,100dvh - 520px,525px)}
 }
 @media(max-width:900px){
  .topics45{gap:0}
  .topics45 button{font-size:13px;min-width:0;padding:6px;flex:auto}
  .work45 .g2.clients45{grid-template-columns:minmax(0,1fr)}
- .clients45>.panel:last-child{order:-1}
- .clients45 .detail{max-height:148px!important;overflow:auto}
+ .work45 .chooseCompany45{display:inline-flex}
+ .work45:has(.clients45) .pagehead{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+ .work45:has(.clients45) .pagehead .upper{display:none}
 }
 @media(max-width:540px){
  .topics45 button{font-size:12px;padding-inline:2px;min-height:38px}
@@ -1270,9 +1317,45 @@ select[hidden][data-enhanced]{display:none!important}
 #box:has(.review45) .dialogfoot{padding:13px max(22px,calc((100vw - 1340px)/2));background:white;align-items:center}
 #box:has(.review45) .dialogfoot button.flat{margin-right:auto}
 #box:has(.review45) .dialogbody{padding:16px max(20px,calc((100vw - 1340px)/2));overflow:auto}
-.review45{display:grid;grid-template-columns:1fr 1fr;gap:16px;height:100%;min-height:0}
-.review45>div{overflow:auto;scrollbar-width:thin;min-height:0;min-width:0;padding:2px}
-.review45>div>*{flex:none;border-radius:13px}
+.review45{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.review45>div{min-width:0;padding:2px}
+#undo43 h3{margin:0}
+#undo43 .between{padding-bottom:10px}
+#undo43 p{font-size:14px}
+.order45{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;gap:14px;border-top:1px solid var(--line);padding:13px 0}
+.order45:last-child{padding-bottom:1px}
+.order45 b{font-size:15px;color:var(--ink)}
+.order45 small{display:block;line-height:1.5;font-size:13px;color:#405f6a;margin-top:2px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.orderActions45{display:flex;gap:6px}
+.orderActions45 button{font-size:13px;min-height:35px;padding:7px 11px}
+.orderActions45 button:first-child{background:#e7f5ef;color:#005749;border-color:#c1e1d6}
+.orderActions45 button:first-child:hover{background:#d3ebdf}
+.commit45{display:flex;gap:10px;align-items:center;font-size:13px;margin-right:10px;font-variant-numeric:tabular-nums}
+.commit45 strong{font-size:17px}
+#box:has(.review45) .dialogbody{overflow-anchor:none;scroll-padding:16px}
+#box:has(.review45) .dialogfoot{flex-wrap:nowrap}
+#box:has(.review45) .dialogfoot button{white-space:nowrap}
+@media(max-width:670px){
+ .review45>div>.boardcall.needsAnswer45{order:-2}
+ .review45 #undo43{order:-1}
+ .review45 #undo43 .pill{font-size:11px}
+ .order45{gap:8px}
+ .orderActions45{gap:4px}
+ .orderActions45 button{min-height:40px;padding:7px 9px}
+ .commit45{flex-direction:column;align-items:flex-end;gap:0;margin-right:auto;font-size:10px}
+ .commit45 strong{font-size:14px}
+ #box:has(.review45) .dialogfoot button[data-act="dismiss"]{display:none}
+}
+@media(max-width:371px){
+ .orderActions45{display:grid;gap:4px}
+ .orderActions45 button{min-height:36px}
+ .order45{gap:13px}
+ .order45 small{font-size:12px}
+}
+@media(max-width:410px){
+ #box:has(.review45) .dialogfoot button .i{display:none}
+}
+.review45>div>*{flex:none;border-radius:6px}
 .review45 .panel{box-shadow:none}
 .review45 .numbers45{max-height:none}
 .review45 .close45 tbody tr:first-child>*{color:#005640;background:#e4f5ed;font-weight:700;font-size:16px}
@@ -1283,7 +1366,9 @@ select[hidden][data-enhanced]{display:none!important}
 .review45 .boardcall .g2{align-items:stretch}
 .review45 .boardcall .remedy{padding:12px}
 @media(max-width:900px){
- .review45{display:flex;flex-direction:column;gap:10px;height:auto}
+ .review45{display:flex;flex-direction:column;align-items:stretch;gap:10px;height:auto}
+ .review45>div>*{min-width:0}
+ .review45 [role=alert]{order:-3}
  .review45>div{display:contents}
  #box:has(.review45) .dialogbody{padding:10px}
  #box:has(.review45) .dialoghead{padding:9px 13px}
@@ -1320,9 +1405,7 @@ select[hidden][data-enhanced]{display:none!important}
 .path45 .numbers45{max-height:none}
 .path45 .table45 td,.path45 .table45 th{padding:9px 5px}
 @media(min-width:901px){
- .work45>.pair45>.snapshot45{display:grid;grid-template-rows:auto auto minmax(150px,1fr) auto;align-content:stretch;gap:11px}
- .work45>.pair45>.snapshot45:has(.hint){grid-template-rows:auto auto minmax(130px,1fr) auto auto}
- .snapshot45 .numbers45{max-height:none}
+ .work45>.pair45>.snapshot45{gap:11px}
  .snapshot45 .assumptions45{padding-top:8px}
  .snapshot45 .choices45 button{padding-inline:9px}
 }
@@ -1640,25 +1723,21 @@ dialog.netdlg .netbox{height:min(490px,86dvh)}
 /* Research paths are an index. Budgets, lock-in terms and the selected
    feature stay together, including when a project is opened from Upgrades. */
 .st-paths{gap:0}
-.st-paths .st-choice,.study-families .st-choice{border:0;border-radius:0;background:white;box-shadow:none;gap:5px;font-size:14px;justify-content:center;padding:10px;border-bottom:1px solid var(--line)}
-.st-paths .st-choice:hover,.study-families .st-choice:hover{background:#f3f8f6}
-.st-paths .st-choice[aria-pressed=true],.study-families .st-choice[aria-pressed=true]{box-shadow:inset 3px 0 var(--green);background:#e8f5f0;color:var(--green)}
+.st-paths .st-choice{border:0;border-radius:0;background:white;box-shadow:none;gap:5px;font-size:14px;justify-content:center;padding:10px;border-bottom:1px solid var(--line)}
+.st-paths .st-choice:hover:hover{background:#f3f8f6}
+.st-paths .st-choice[aria-pressed=true][aria-pressed=true]{box-shadow:inset 3px 0 var(--green);background:#e8f5f0;color:var(--green)}
 .st-paths .st-choice .bar{height:4px}
-.st-paths .st-choice small:first-of-type:not(:only-child){flex:none;white-space:nowrap}
+.st-paths .st-choice .between small{flex:none;white-space:nowrap}
 .st-paths .st-choice>small{line-height:1.35;font-size:12px}
 .work45 .stack.researchEditor45{gap:12px}
 .researchEditor45 .hint{padding:0;border:0;background:none}
 .researchEditor45 .hint.stack{gap:6px}
-.researchEditor45 h2,.study-plan h2,.studyHead45 h2,.studyTree45 h2{font-family:inherit;font-size:19px;line-height:1.25}
+.researchEditor45 h2,.study-plan h2,.studyTree45 h2{font-family:inherit;font-size:19px;line-height:1.25}
 .researchLock45{display:flex;align-items:baseline;gap:3px 10px;flex-wrap:wrap;padding:9px 12px;background:#fcf5e5;color:#68440c;border-left:3px solid #bc7d22;font-size:13px}
 .researchLock45 small{color:inherit}
 .researchEditor45 .st-choice{padding:10px}
 .researchEditor45 .st-choice strong{font-size:14px}
 .researchEditor45 .st-dollars{margin:6px 0}
-.work45 .studyHead45{gap:8px;padding:12px 16px}
-.studyHead45 .study-families{gap:2px}
-.studyHead45 .study-families .st-choice{justify-content:space-between;align-items:center;flex-direction:row;gap:6px;min-height:36px}
-.study-families .st-choice small{white-space:nowrap}
 .studyJump45{display:none}
 .study-grid .stack{gap:10px}
 .study-grid .st-choice{gap:3px;padding:9px 10px;line-height:1.3}
@@ -1667,19 +1746,15 @@ dialog.netdlg .netbox{height:min(490px,86dvh)}
 .study-grid .upper{font-size:12px;letter-spacing:0;text-transform:none;font-weight:600}
 .study-grid .hint{background:#f6faf9;border:0}
 .study-grid .panel{min-height:0}
-@media(min-width:901px){
- .work45>.study-grid.pair45{min-height:300px}
- .work45>.study-grid.pair45>.stack>*{flex:none}
-}
 @media(max-width:900px){
- .studyHead45 .study-families{grid-template-columns:repeat(2,minmax(0,1fr))}
- .study-grid .study-plan{order:-1}
- .studyJump45{display:inline-flex;padding:4px 5px;font-size:13px}
+ .digitalDesk45 .study-plan{order:-1}
+ .studyIndex45 .study-plan{scroll-margin-top:6px}
+ .studyJump45{display:inline-flex;padding:4px 5px;font-size:13px;min-height:38px}
  .study-grid,.st-research{grid-template-columns:minmax(0,1fr)}
  .st-research .st-paths{grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}
  .st-paths .st-choice>small{display:none}
- .work45 .st-research .panel,.work45 .studyHead45{gap:7px}
- .st-paths .st-choice,.studyHead45 .study-families .st-choice{font-size:12px;padding:7px;min-height:39px}
+ .work45 .st-research .panel{gap:7px}
+ .st-paths .st-choice{font-size:12px;padding:7px;min-height:39px}
  .study-grid .study-plan h2{font-size:16px}
  .study-grid .study-plan .between{gap:5px}
  .study-grid .study-plan p,.study-grid .study-plan small,.study-grid .study-route{font-size:13px}
@@ -1692,10 +1767,67 @@ dialog.netdlg .netbox{height:min(490px,86dvh)}
  .platform45>.between{min-height:40px}
  .platform45>.between>strong{text-align:right}
 
- .work45 .studyHead45,.work45 .study-grid .panel{padding:9px}
- .studyHead45 .study-families .st-choice{padding:7px 6px}
+ .work45 .study-grid .panel{padding:9px}
  .st-paths .st-choice .between{flex-wrap:nowrap}
  .researchEditor45 .chiprow button{font-size:12px;padding:8px}
+}
+
+/* The selected project and its funding share one desktop surface. On a
+   phone the editor comes first, with a direct jump to the project list. */
+.projectLine45 .studyLink45{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:43px;text-align:left;color:#006352;border:1px solid #c7ddd5;background:#eff8f3;padding:6px 10px;font-size:13px}
+.studyLink45 strong{font-variant-numeric:tabular-nums;white-space:nowrap}
+.studyLink45 small{font-size:12px;font-weight:450}
+.projectLine45 .studyLink45:hover{background:#e1f1ea}
+.researchBooks45{display:grid;gap:4px;font-size:13px}
+.researchBooks45 button{display:flex;justify-content:space-between;align-items:center;text-align:left;font-size:13px;background:#edf7f3;color:#005d4d;padding:8px 10px;min-width:0}
+.researchBooks45 small{color:#496775}
+.study-grid.studyIndex45{grid-template-columns:minmax(0,1.15fr) minmax(345px,1fr);align-items:start;gap:15px}
+.study-grid.digitalDesk45{grid-template-columns:minmax(300px,1fr) minmax(0,1.6fr);align-items:start;gap:15px}
+.work45 .studyFind45{display:grid;gap:9px;position:sticky;top:0;background:white;z-index:3;border-bottom:1px solid var(--line);box-shadow:0 -15px white;padding:5px 0 12px}
+.studyFind45 input{width:100%;min-width:0}
+.studyFind45 small{font-size:13px}
+.studyList45 h3{font-family:inherit;color:#476471;font-weight:700;font-size:13px;margin:12px 0 4px}
+.studyList45 section:first-child h3{margin-top:0}
+.study-grid .studyItem45{position:relative;display:grid;gap:5px;width:100%;min-width:0;justify-content:stretch;border-radius:0;box-shadow:none;border:none;border-top:1px solid #d8e6e1;padding:11px 10px}
+.studyItem45>.bar{position:absolute;bottom:1px;left:10px;right:10px;height:3px}
+.studyItem45 .between{display:flex;flex-wrap:wrap;gap:3px 8px}
+.study-grid .studyItem45 strong{font-size:14px}
+.studyItem45 .between b{font-size:12px;color:#315764;font-weight:600;font-variant-numeric:tabular-nums}
+.study-grid .studyItem45 small{font-size:13px;line-height:1.4;color:#405f68;white-space:normal}
+.studyList45 [hidden]{display:none!important}
+.study-grid .studyItem45[aria-pressed=true]{background:#e4f3eb;color:#005c4e;box-shadow:inset 3px 0 var(--green)}
+.study-grid .studyItem45:hover{background:#eff7f5}
+.studyMetrics45,.fund45 output,.researchBooks45 b{font-variant-numeric:tabular-nums}
+.studyMetrics45 .kv{font-size:14px;padding:7px 0}
+.study-plan .fund45{background:#edf6f3;border-left:3px solid var(--green)}
+.fund45 output{font-size:18px;font-weight:700;color:var(--green)}
+.fund45 label{display:inline;margin:0}
+.nextStudy45>small{display:block;margin-top:3px}
+.study-plan .study-route li{margin:0}
+.study-plan .study-route .flat{font-size:13px;padding:3px;min-height:28px}
+.study-plan .study-route .flat:hover{text-decoration:underline}
+.study-grid .study-plan>small{font-size:13px}
+.study-grid .study-plan .hint.alert{background:#fff2d9;border-left:3px solid #bd7f18}
+@media(min-width:901px){
+ .studyIndex45>.study-plan,.digitalDesk45>.studyTree45,.st-research:not(.digitalDesk45)>.panel:first-child{position:sticky;top:var(--inspector-top,0)}
+ .work45 .studyIndex45>.study-plan{gap:10px}
+ .studyIndex45 .study-route{display:flex;flex-wrap:wrap;list-style:none;gap:4px 10px;padding:0;margin:2px 0}
+ .studyIndex45 .study-route li+li::before{content:'→ ';color:#45626b}
+}
+@media(max-width:900px){
+ .study-grid.studyIndex45,.study-grid.digitalDesk45{grid-template-columns:minmax(0,1fr)}
+ .digitalDesk45 .researchEditor45{order:-1}
+ .digitalDesk45 .st-paths{grid-template-columns:minmax(0,1fr)}
+ .study-grid .studyItem45>small{display:block}
+ .studyFind45 small{font-size:12px}
+ .study-grid .study-plan .upper{font-size:12px}
+ .study-plan .fund45 .chiprow button{font-size:13px;padding:7px 9px}
+}
+@media(max-width:430px){
+ .projectLine45 .studyLink45{display:grid;gap:4px;justify-items:start}
+ .study-plan .fund45 .chiprow{gap:4px}
+ .study-plan .fund45 .chiprow button{padding:7px;font-size:12px}
+ .study-plan .studyMetrics45 .kv{font-size:13px}
 }
 
 /* Fixed Direct pairing and connection panels */
@@ -4146,7 +4278,7 @@ dialog.netdlg .netbox.directPair{height:min(664px,86dvh)}
   }
   const capacity=d=>Math.max(0,d.population-Object.values(d.households).reduce((t,n)=>t+n,0));
   function shortage(g,b,o,p={},room){
-    if(!root.People.counts(b,p)[o.role])return 'Assign a banker to '+o.team+' in Operations → Bankers.';
+    if(!root.People.counts(b,p)[o.role])return 'Assign a banker to '+o.team+' in Bankers.';
     if(o.kind==='loyalty'&&loyaltyGain(b,o)<=0)return 'Local loyalty is already at 100.';
     if(['deposit','wealth','payroll'].includes(o.kind)&&capacity(o.d)<=0&&!o.d.households[b.id])return 'This district has no unbanked households.';
     if(o.kind==='loan'){
@@ -6175,7 +6307,7 @@ function render(g,b,p={}){
  const options=(names,value)=>Object.entries(names).map(([k,v])=>
    `<option value="${k}"${k===String(value)?' selected':''}>${v}</option>`).join('');
  const select=(k,label,names,value=x[k])=>`<label>${label}<select data-pay44="${k}">${options(names,value)}</select></label>`;
- const packs=Object.fromEntries(Array.from({length:13},(_,n)=>[n,n?'+'+n*packSize+' terminals · '+money(packPrice*n):'No new terminals']));
+ const packs=p.payments?.packs||0;
  const metric=(label,value,sub)=>`<div><small>${label}</small><b>${value}</b><small>${sub}</small></div>`;
  const guide=!s.contracts?'Bid for merchant contracts in Companies. Each uses one ordinary Business service slot.':
    x.channel==='basic'?'Basic processing stays available at every branch. Select a channel to upgrade your merchants.':
@@ -6211,32 +6343,42 @@ function render(g,b,p={}){
     ${columns.map(([label,value])=>`<div><span>${label}</span><span>${last?money(value(last)):'—'}</span><span>${money(value(s))}</span></div>`).join('')}</div>`;
  return `<section id="pay44" class="panel stack">
    <div class="between"><h3>Merchant services</h3><span class="pill">${counts}</span></div>
-   ${street?StreetUI.processor(b,p):''}
    <div class="pay44-metrics">
      ${metric('Upgraded',s.enhanced+' / '+s.capacity,'Business capacity')}
      ${metric('Screened',s.screened+' / '+s.screening,'Operations capacity')}
      ${metric('In use',s.used+' / '+s.terminals,'Terminals')}
      ${metric(shops?'Est. combined net':'Est. net',money(net),money(sales)+' processed')}
    </div>
-   <p class="pay44-guide">${guide}</p>
-   ${ending?`<small>${ending} merchant contract${ending===1?'':'s'} set to end this month. The estimate excludes these fees.</small>`:''}
-   ${shops?'<small>Center capacity and terminals serve named companies. Small firms use basic processing as a group. Pricing and fraud controls apply to both.</small>':''}
-   ${s.missed?`<small class="warn">${s.missed} merchant contracts lack service coverage. Assign Business bankers to collect fees.</small>`:''}
-   <div class="stack" data-topic45="Centers & staff">
-   <div class="between"><b>Payments Center</b><div class="chiprow"><button data-act="page:firms">Find merchants</button><button data-act="pane:projects">Projects &amp; offices</button></div></div>
+   <div data-topic45="Pricing & staff" class="merchantDesk45">
+    <div class="stack">
+     <div class="pay44-controls">
+       ${select('channel','Processing channel',channels)}
+       ${select('tier',shops?'Pricing for renewals, bids & small firms':'Pricing for renewals & bids',prices)}
+       ${select('fraud','Fraud policy',policies)}
+       <label class="packs45">Terminal packs
+         <input id="packCount45" type="number" min="0" max="12" step="1" value="${packs}" data-pay44="packs">
+         <span>${packSize} for ${money(packPrice)} each pack</span>
+         <output for="packCount45" class="packQuote45">${packs*packSize} terminals · ${money(packPrice*packs)} once</output>
+       </label>
+     </div>
+     <small>Secure screens each upgrade. Growth accepts more sales with higher chargebacks. Online checkout needs no terminal. Each active terminal costs ${money(terminalUpkeep)}/mo.</small>
+     <div class="stack paymentCenters45">
+   <div class="between"><b>Payments Center</b><div class="chiprow"><button data-act="page:firms">Find merchants</button><button data-act="queue45">Construction</button></div></div>
    ${siteRows}
    ${plans.map(j=>`<div class="hint">${name(district(j.district))} · ${j.wait||'Opening in '+(b.instantBuild?1:2-j.progress)+' mo'} · ${j.id?'Funded':money(j.paid)+' planned'}</div>`).join('')}
    ${!plans.length&&!sites.length?choose:`<section class="art45" id="pay44-more"><h4>Add another center</h4>${choose}</section>`}
    <small>Three bankers per center, five when expanded. Each Business banker supports four merchants. Each Operations banker screens eight. Capacity is shared across all cities.</small>
    </div>
-   <div class="stack" data-topic45="Pricing, fraud & terminals">
-   <div class="pay44-controls">
-     ${select('channel','Processing channel',channels)}
-     ${select('tier',shops?'Bids, renewals & small firms':'Auto bids & renewals',prices)}
-     ${select('fraud','Fraud policy',policies)}
-     ${select('packs','Buy in packs of four',packs,p.payments?.packs||0)}
-   </div>
-   <small>Secure screens every upgrade. Growth accepts more sales with higher chargebacks. Online checkout needs no terminal. Each active terminal costs ${money(terminalUpkeep)}/mo.</small>
+    </div>
+    <div class="stack">
+   <p class="pay44-guide">${guide}</p>
+   ${ending?`<small>${ending} merchant contract${ending===1?'':'s'} set to end this month. The estimate excludes these fees.</small>`:''}
+   ${shops?'<small>Center capacity and terminals serve named companies. Small firms use basic processing as a group. Pricing and fraud controls apply to both.</small>':''}
+   ${s.missed?`<small class="warn">${s.missed} merchant contracts lack service coverage. Assign Business bankers to collect fees.</small>`:''}
+     ${street?StreetUI.processor(b,p):''}
+   <div class="pay44-rewards"><b>Local Cashback</b><span>${b.private.localRewards||0} partner merchants</span>
+    <small>Cashback cards and enhanced merchants match automatically in cities you serve. Last month your cardholders spent ${money(last?.localSpend||0)} locally. Your merchants accepted ${money(last?.matched||0)} from all participating banks.</small></div>
+    </div>
    </div>
    <section class="art45" data-topic45="Processing statement" id="pay44-fees"><h4>Processing statement · ${money(s.fees+(shops?.merchantFees||0))} estimated fees</h4>
      ${statement}
@@ -6252,8 +6394,7 @@ function render(g,b,p={}){
        <small>${shops?money(r.processed)+' processed':money(r.volume)+' enhanced'} · ${money(r.paid)} fees</small></div></div>`;
     }).join('')||'<small>Win your first contract in Companies.</small>'}</div>
    </section>
-   <div class="pay44-rewards"><b>Local Cashback</b><span>${b.private.localRewards||0} partner merchants</span>
-    <small>Cashback cards and enhanced merchants match automatically in cities you serve. Last month your cardholders spent ${money(last?.localSpend||0)} locally. Your merchants accepted ${money(last?.matched||0)} from all participating banks.</small></div>
+
   </section>`;
 }
 function bind(g,b,p,change,readonly){
@@ -6261,13 +6402,19 @@ function bind(g,b,p,change,readonly){
  const panel=document.getElementById('pay44');
  if(!panel)return;
  if(readonly){
-   for(const el of panel.querySelectorAll('select,[data-pay44-build]'))el.disabled=true;
+   for(const el of panel.querySelectorAll('select,input,[data-pay44-build]'))el.disabled=true;
    return;
  }
  const commit=patch=>{
    const error=Econ.validate(g,b,{...p,...patch});
    if(error){change({});UI.toast(error);return}
    change(patch);
+ };
+ const amount=panel.querySelector('#packCount45');
+ if(amount?.tagName==='INPUT')amount.oninput=()=>{
+   const n=amount.valueAsNumber;
+   panel.querySelector('.packQuote45').textContent=Number.isInteger(n)&&n>=0&&n<=12?
+     (n*packSize)+' terminals · '+UI.money(n*packPrice)+' once':'Choose 0 to 12 packs.';
  };
  for(const el of panel.querySelectorAll('[data-pay44]'))el.onchange=()=>{
    const key=el.dataset.pay44,settings={...p.payments},value=key==='packs'?Number(el.value):el.value;
@@ -6278,7 +6425,7 @@ function bind(g,b,p,change,readonly){
  const add=panel.querySelector('[data-pay44-build]');
  if(add)add.onclick=()=>commit(build(b,p,panel.querySelector('[data-pay44-location]').value));
 }
-root.Payments44={init,policy,prices,tier,cost,capacity,book,validate,summary,prepare,transfer,settle,forecast,ai,render,bind};
+root.Payments44={init,policy,channels,policies,prices,tier,cost,capacity,book,validate,summary,prepare,transfer,settle,forecast,ai,render,bind};
 })(globalThis);
 
 ;
@@ -9660,7 +9807,7 @@ function render(g,pid,plan={}){
    const policies=g.companies.flatMap(c=>Object.entries(c.register.cover).filter(([,p])=>p.bank===b.id).map(([k,x])=>kv(esc(c.name)+' · '+k,'M'+x.due+' · '+cash(I.commission(c,k)))));
    const summary='<section class="panel"><div class="between">'+label('Parent cash',cash(h.cash))+label('After staged spending',cash(h.cash-staged))+label('Group equity',cash(s.equity))+label('Last nonbank result',cash(h.income))+'</div>'+
      '<p>Each bank starts with '+cash(h.initial)+' of separate investor capital in its parent company. The bank, its parent and your own portfolio each have their own funds.</p>'+
-     banner(budget?'Managers may spend up to '+cash(budget)+' per month from parent cash to launch firms or renew licenses. Your own orders come first.':'Manual control. Set a budget in Operations → Limits &amp; budgets to let a manager launch firms and renew credentials.')+'</section>';
+     banner(budget?'Managers may spend up to '+cash(budget)+' per month from parent cash to launch firms or renew licenses. Your own orders come first.':'Manual control. Set the financial group budget in Managers to let a manager launch firms and renew credentials.')+'</section>';
    function coverage(){
      const choice=orders.find(x=>x.type==='outreach')||{};
      const own=(choice.mode||a.mode)==='underwrite';
@@ -9842,13 +9989,39 @@ function render(g,pid,plan={}){
    (tab==='Market'?market():tab==='Investments'?shares():tab==='Governance'?governance():tab==='Financial group'?groupDesk():tab==='Employers'?employers():career())+'</div>';
 }
 
-function bind(g,pid,plan,update){
+function bind(g,pid,plan,update,edit){
  const area=document.querySelector('#ib-panel');if(!area)return;
  const p=g.players.find(x=>x.id===pid),b=bank(g,p.bank),
        $=id=>area.querySelector('#ib'+id),I=root.Industry,esc=root.UI.esc,
        market=b&&selected(g,p)==='Market',owned=market?I.inventory(g,b):[];
  const orders=plan.industry||[];
  area.closest('.work45').dataset.view=selected(g,p);
+ // Restore the staged quote before calculating previews or enhancing
+ // selects. Selecting an order must never submit a replacement.
+ if(edit){
+   const set=(id,value)=>{
+     const input=$(id);
+     if(!input||value===undefined)return;
+     if(input.type==='checkbox')input.checked=value;else input.value=value;
+   };
+   switch(edit.type){
+     case 'buy':case 'sell':set('issuer',edit.target);set('units',edit.units);break;
+     case 'buyStake':case 'sellStake':set('quantity',edit.units);set('limit',edit.rate);break;
+     case 'control':set('control',edit.rate);set('borrow',edit.borrow);break;
+     case 'respond':set('tender',edit.units);break;
+     case 'support':case 'remit':set('move',edit.amount);break;
+     case 'outreach':set('line',edit.kind);set('mode',edit.mode);break;
+     case 'rebalance':
+       set('mandate',edit.kind);set('custody',edit.custody);set('buffer',edit.buffer);
+       set('fee',edit.fee);set('retirement',edit.retirement);break;
+     case 'repurchase':set('retire',edit.units);break;
+     case 'takeover':set('target',edit.target);break;
+     case 'list':{
+       const i=owned.findIndex(l=>Object.entries(edit.lot).every(([k,v])=>l[k]===v));
+       if(i>=0)set('lot',i);break;
+     }
+   }
+ }
  function send(next){
    const problem=I.validate(g,p,{industry:next});
    if(problem){root.UI.toast(problem);return}
@@ -9861,7 +10034,7 @@ function bind(g,pid,plan,update){
  }
  function targetPreview(){
    const target=bank(g,$('target').value);
-   $('hostile').value=Math.ceil(Math.max(1,target.equity*1.18));
+   $('hostile').value=edit?.type==='takeover'&&edit.target===target.id?edit.price:Math.ceil(Math.max(1,target.equity*1.18));
    const notice=()=>{
     const margin=b.cash-Number($('hostile').value)-I.reserve(b);
     $('terms').textContent='Book equity '+cash(target.equity)+' · minimum '+cash(I.floorBid('bank',target.equity))+' · '+cash(margin)+' above your cash floor before operations.'+(margin<0?' Secure funding before bidding.':'');
@@ -9893,7 +10066,10 @@ function bind(g,pid,plan,update){
      $('control').oninput=$('borrow').onchange=preview;preview();
    }
  }
- if($('buffer'))$('buffer').oninput=()=>$('bufferValue').value=$('buffer').value+'%';
+ if($('buffer')){
+   $('buffer').oninput=()=>$('bufferValue').value=$('buffer').value+'%';
+   $('buffer').oninput();
+ }
  if($('issuer')){$('issuer').onchange=orderPreview;$('units').oninput=orderPreview;orderPreview()}
  if($('lot')){$('lot').onchange=lotPreview;lotPreview()}
  if($('target')){$('target').onchange=targetPreview;targetPreview()}
@@ -9908,6 +10084,7 @@ function bind(g,pid,plan,update){
       (overlap?'All three office slots are taken here.':margin<0?'This bid leaves a '+cash(-margin)+' reserve gap. Arrange funding.':capacity<0?'Capital is tight. Consider issuing shares.':'The bank will recheck cash and capital at closing.');
     output.classList.toggle('bad',margin<0||overlap||capacity<0);
    };
+   if(edit?.type==='bid'&&edit.id===input.dataset.ibcost)input.value=edit.price;
    input.oninput()
  }
  for(const button of area.querySelectorAll('[data-ib]'))button.onclick=()=>{
@@ -9950,7 +10127,15 @@ function bind(g,pid,plan,update){
 function openGroup(g,pid){
  cursor.set(pageKey(g,pid),'Financial group');
 }
-root.Board={render,bind,openGroup};
+function selection(g,p){
+ return {name:selected(g,p),firm:cursor.get(pageKey(g,p.id)+':firm')};
+}
+function select(g,pid,{name,firm}){
+ const key=pageKey(g,pid);
+ cursor.set(key,name);
+ if(name==='Employers')cursor.set(key+':firm',firm);
+}
+root.Board={render,bind,openGroup,selection,select};
 })(globalThis);
 
 
@@ -12074,7 +12259,7 @@ root.Net={open,close,submit,manage,status,saveDraft,refresh:()=>session&&refresh
         <div class="g4">${Object.entries(S.identities).map(([key,[title,bonus]])=>choice('style',key,key===style,locked,key,
           `<span>${title}</span><small>${describe(bonus)}</small>`)).join('')}</div>
         <small>${hint} Higher appeal helps you win a larger share of new accounts.</small>
-        ${style==='Premium'&&(p.products?.wealth??b.products?.wealth)==='off'?'<div class="hint small">To benefit from Premium, open Customers → Cards &amp; wealth and offer advice or managed funds.</div>':''}
+        ${style==='Premium'&&(p.products?.wealth??b.products?.wealth)==='off'?'<div class="hint small">To benefit from Premium, open Cards &amp; wealth and offer advice or managed funds.</div>':''}
       </section>
       <div class="g2"><section class="panel">
         <h2>Customer loyalty</h2>
@@ -12125,22 +12310,11 @@ root.Net={open,close,submit,manage,status,saveDraft,refresh:()=>session&&refresh
        `<section class="art45"><h4>Preview tier 2 specializations</h4>${path.routes.map(([name,first,second])=>
          `<p><b>${name}</b><br><small>Tier 2 · ${describe(first)}<br>Tier 3 · ${describe(second)}</small></p>`).join('')}</section>`}`;
   }
-  function research(g,b,p){
+  function research(g,b,p,editorOnly=false){
     const {money}=root.UI,path=S.paths[pathKey],q=S.progress(b,pathKey,p);
     const budget=keys.reduce((n,k)=>n+S.progress(b,k,p).fund,0);
-    return `<div class="st-research pair45" data-topic45="Research funding">
-        <section class="panel stack">
-          <div class="between"><h2>Research</h2>${pill(money(budget)+' planned')}</div>
-          <div class="st-paths">${keys.map(k=>{
-            const prog=S.progress(b,k,p);
-            return `<button class="st-choice" data-st-path="${k}" aria-pressed="${k===pathKey}">
-              <span class="between"><b>${S.paths[k].name}</b><small>${prog.next}/4</small></span>
-              ${meter(prog.paid,S.paths[k].costs[3],prog.fund)}
-              <small>${prog.fund?money(prog.fund)+' planned':S.paths[k].goal}</small></button>`;
-          }).join('')}</div>
-        </section>
-        <section class="panel stack researchEditor45">
-          <div class="between"><h2>${path.name}</h2>${pill(money(q.paid)+' invested')}</div>
+    const editor=`<section class="panel stack researchEditor45">
+          <div class="between"><h2>${path.name}</h2>${editorOnly?'<button class="flat studyJump45" data-act="digitalList">Projects</button>':pill(money(q.paid)+' invested')}</div>
           ${tierDetails(g,b,p,q)}
           ${q.at<2?`<div class="researchLock45"><b>Tier ${q.at+1} locks ${q.at?path.routes[q.route][0]:path.models[q.model][0]}</b>
             <small>${q.at?describe(path.routes[q.route][1]):describe(path.models[q.model][1])}</small></div>`:''}
@@ -12152,7 +12326,26 @@ root.Net={open,close,submit,manage,status,saveDraft,refresh:()=>session&&refresh
             <span><b>${i+1} · ${name}</b><br><small>${describe(bonus)}${pathKey==='digital'?' · +10 reviews/mo'+(!i?' · Develop products in-house':''):''}</small></span>
             <b class="${i<q.next?'good':''}">${i<q.at?'Active':i<q.next?'Planned':money(path.costs[i]-(path.costs[i-1]||0))}</b>
           </div>`).join('')}</div>
+        </section>`;
+    if(editorOnly)return editor;
+    const advanced=p.strategy?.study;
+    return `<div class="st-research pair45" data-topic45="Research funding">
+        <section class="panel stack">
+          <div class="between"><h2>Research</h2>${pill(money(budget+(advanced?.fund||0))+' planned')}</div>
+          <div class="researchBooks45">
+            ${row('Core funding',money(budget))}
+            <button data-act="pane:studies"><span>Advanced research</span><b>${money(advanced?.fund||0)} →</b></button>
+            ${advanced?'<small>'+root.Studies.nodes[advanced.id].name+'</small>':''}
+          </div>
+          <div class="st-paths">${keys.map(k=>{
+            const prog=S.progress(b,k,p);
+            return `<button class="st-choice" data-st-path="${k}" aria-pressed="${k===pathKey}">
+              <span class="between"><b>${S.paths[k].name}</b><small>${prog.next}/4</small></span>
+              ${meter(prog.paid,S.paths[k].costs[3],prog.fund)}
+              <small>${prog.fund?money(prog.fund)+' planned':S.paths[k].goal}</small></button>`;
+          }).join('')}</div>
         </section>
+        ${editor}
       </div>
       <div data-topic45="Research tree">${pathButtons(g,b,p)}</div>
       <section class="panel" data-topic45="Combinations"><h2>Research combinations</h2><p>Complete both requirements to earn an extra benefit automatically.</p>
@@ -12163,24 +12356,32 @@ root.Net={open,close,submit,manage,status,saveDraft,refresh:()=>session&&refresh
         </div>
       </section>`;
   }
-  let family='network',selected=null,owner=null;
+  let selected=null,owner=null;
+  const searches=new WeakMap();
   function nextDigitalStudy(b,p){
     const a=root.Studies,ids=a.trees.digital;
     const targets=[p.strategy?.study?.id,a.target(b,p)];
     return targets.find(id=>ids.includes(id)&&!a.complete(b,id))||
       ids.find(id=>a.available(b,id)&&a.paid(b,id))||ids.find(id=>a.available(b,id))||ids.at(-1);
   }
-  function openDigital(g,b,p,view){
-    if(view==='research'){pathKey='digital';milestone=null;return}
-    owner=[g.id,g.privateSeat,b.id].join('/');
-    selected=nextDigitalStudy(b,p);
+  function selection(){return {pathKey,milestone,selected}}
+  function select(g,b,state){
+    if(!b)return;
+    const seat=[g.id,g.privateSeat,b.id].join('/');
+    if(owner!==seat){owner=seat;selected=null;pathKey='network';milestone=null}
+    if(keys.includes(state.pathKey)){
+      pathKey=state.pathKey;
+      milestone=state.milestone??null;
+    }
+    if(state.selected===null||Object.hasOwn(root.Studies.nodes,state.selected))selected=state.selected;
   }
-  function advanced(g,b,p){
+  function openDigital(g,b,p,view){
+    select(g,b,view==='research'?{pathKey:'digital'}:{selected:nextDigitalStudy(b,p)});
+  }
+  function advanced(g,b,p,editorOnly=false){
     const A=root.Studies,{money}=root.UI;
     if(!A)return '<section class="panel">Advanced research is unavailable.</section>';
-    // Reset the selected goal when the next executive takes the device.
-    const seat=[g.id,g.privateSeat,b.id].join('/');
-    if(owner!==seat){owner=seat;selected=null}
+    select(g,b,{});
     const order=p.strategy?.study,goal=A.target(b,p);
     const ids=Object.keys(A.nodes),done=ids.filter(id=>A.complete(b,id)).length;
     const total=ids.reduce((v,id)=>v+A.paid(b,id),0);
@@ -12188,48 +12389,106 @@ root.Net={open,close,submit,manage,status,saveDraft,refresh:()=>session&&refresh
     const authority=manager?.mode||'manual';
     const pace=authority==='manual'?A.monthly:Math.min(A.monthly,manager.budget);
     const id=selected||order?.id||goal||'marketPlanning',node=A.nodes[id];
-    family=node.key;
-    const path=A.trees[family],title=A.families[family];
-    const how=q=>[q.note,Object.keys(q.effect).some(k=>['review','cure','advisers'].includes(k))?'':describe(q.effect)].filter(Boolean).join(' ');
-    const short={network:'Network',digital:'Digital systems',commercial:'Commercial',operations:'Operations',
-      acquisition:'Acquisitions',risk:'Risk & capital',marketing:'Marketing',wealth:'Wealth'};
-    const overview=Object.entries(A.families).map(([key,labels])=>{
-      const ready=A.trees[key].filter(id=>A.complete(b,id)).length;
-      return `<button class="st-choice" data-st-family="${key}" aria-label="${labels[0]}" aria-pressed="${key===family}">
-        <b>${short[key]}</b><small>${ready}/6</small></button>`;
-    }).join('');
-    function project(i){
-      const child=A.nodes[path[i]],paid=A.paid(b,child.id),funded=order?.id===child.id?order.fund:0;
-      const flag=A.complete(b,child.id)?'Complete':A.complete(b,child.id,p)?'Finishes this month':!A.available(b,child.id)?'Prerequisite needed':money(child.price-paid-funded)+' left';
-      return '<button class="st-choice" data-st-project="'+child.id+'" aria-pressed="'+(id===child.id)+'"><span class="between"><strong>'+child.name+'</strong><i></i></span><small>'+how(child)+'</small>'+meter(paid,child.price,funded)+'<small>'+flag+'</small></button>';
-    }
+    const family=node.key;
     const budget=pace||A.monthly,route=A.route(b,id,budget),next=route.ids[0],cap=next?A.limit(b,next):0;
     const plan=order&&order.id===next?order.fund:0;
-    const current=order?'<div class="hint"><b>This month · '+A.nodes[order.id].name+'</b><div class="between">'+money(order.fund)+'<button data-st-clear="study">Remove funding</button></div></div>':'';
-    const job=goal?'<div class="hint"><b>Research goal · '+A.nodes[goal].name+'</b><div class="chiprow"><button data-st-project="'+goal+'">Show route</button><button data-st-clear="goal">Clear goal</button></div></div>':'';
-    const managerText=authority==='manual'?'You decide each month. Setting a goal does not spend cash.':
-      !pace?'The research budget is zero. Raise it in Operations → Managers to allow proposals.':
-      'Research may '+(authority==='auto'?'spend':'suggest')+' up to '+money(pace)+' per month on this goal, subject to the bank’s limits.';
-    const timeLine=route.ids.map(k=>'<li>'+A.nodes[k].name+' · '+money(A.nodes[k].price-A.paid(b,k))+'</li>').join('');
-    const editor=next?'<div>'+row('Remaining route',money(route.cost))+row('Fastest at '+money(budget)+'/mo.',route.months+(route.months===1?' month':' months'))+'</div>'+
-      '<ol class="study-route">'+timeLine+'</ol>'+
-      '<div class="hint stack"><b>Next · '+A.nodes[next].name+'</b>'+
-      '<div><div class="between"><label for="study-fund">This month</label><output id="study-amount" for="study-fund">'+money(plan)+'</output></div>'+
-      '<input id="study-fund" data-next="'+next+'" type="range" min="0" max="'+cap+'" step="'+(cap%1000||plan%1000?1:1000)+'" value="'+plan+'" class="st-range"></div>'+
-      '<div class="chiprow"><button data-st-part="'+next+'">Fund '+money(Math.min(cap,25000))+'</button>'+
-      '<button class="primary" data-st-max="'+next+'">'+(order&&order.id!==next?'Replace plan':'Fund')+' · '+money(cap)+'</button></div>'+
-      '<small>Only one advanced project can receive funding each month. Partial progress carries over. Funding here replaces this month’s advanced research order.</small></div>'+
-      (goal!==id?'<button data-st-goal="'+id+'">Set this as the research goal</button>':''):'<div class="hint">Complete. The benefits are active every month.</div>';
-    const head='<section class="panel stack studyHead45"><div class="between"><h2>Advanced research</h2>'+pill(done+' of 48 · '+money(total)+' invested')+'</div>'+
-      '<small>Finish the foundation, then either route to open the final project. Both routes can be funded.</small>'+
-      '<div class="study-families">'+overview+'</div></section>';
-    const pages='<section class="panel stack studyTree45"><div class="between"><h2>'+title[0]+'</h2><button class="flat studyJump45" data-st-jump="plan">Funding</button></div><div class="upper">Foundation</div>'+project(0)+
-      '<div class="g2">'+[1,3].map((i,j)=>'<div class="stack"><div class="upper">'+title[j+1]+'</div>'+project(i)+project(i+1)+'</div>').join('')+
-      '</div><div class="upper">Final project</div>'+project(5)+'</section>'+
-      '<section class="panel stack study-plan"><div class="between"><h2>'+node.name+'</h2><button class="flat studyJump45" data-st-jump="tree">View projects</button></div><p>'+how(node)+'</p>'+current+
-      editor+job+'<small>'+managerText+' A saved advanced goal comes before the ordinary research queue. The route estimate starts before this month’s funding.</small>'+
-      '<div class="chiprow">'+control('pane:managers','Managers')+control('pane:research','Core research')+(family==='digital'?control('upgrades','Back to projects'):'')+'</div></section>';
-    return head+'<div class="study-grid pair45">'+pages+'</div>'+signals(g,b,p);
+    const replacing=order&&next&&order.id!==next;
+    const current=replacing?`<div class="hint alert">${money(order.fund)} planned for
+        <button class="flat" data-st-project="${order.id}">${A.nodes[order.id].name}</button>.
+        Funding here replaces that order.</div>`:'';
+    const job=goal?`<div class="between"><small>Goal · ${A.nodes[goal].name}</small><button class="flat" data-st-clear="goal">Clear goal</button></div>`:'';
+    const managerText=authority==='manual'?'You decide each month. A goal alone spends nothing.':
+      !pace?'The research budget is zero. Raise it in Managers to allow proposals.':
+      'Managers may '+(authority==='auto'?'spend':'suggest')+' up to '+money(pace)+' per month on this goal, subject to the bank’s limits.';
+    const steps=route.ids.map(k=>`<li><button class="flat" data-st-project="${k}">${A.nodes[k].name}</button> · ${money(A.nodes[k].price-A.paid(b,k))}</li>`).join('');
+    const first=A.nodes[next],locked=next&&next!==id;
+    const editor=next?`
+      <div class="studyMetrics45">
+        ${row(locked?'Cost including prerequisites':'Remaining before this month',money(route.cost))}
+        ${row('Fastest at '+money(budget)+'/mo',route.months+(route.months===1?' month':' months'))}
+      </div>
+      ${locked?`<div class="nextStudy45"><b>Fund ${first.name} first</b><small>${studyEffect(first)}</small>
+        <ol class="study-route">${steps}</ol></div>`:''}
+      ${current}
+      <div class="hint stack fund45">
+        <div class="between"><label for="study-fund">This month${locked?' · '+first.name:''}</label>
+          <output id="study-amount" for="study-fund">${money(plan)}</output></div>
+        <input id="study-fund" data-next="${next}" type="range" min="0" max="${cap}" step="${cap%1000||plan%1000?1:1000}" value="${plan}" class="st-range">
+        <div class="chiprow">
+          <button data-st-clear="study" ${plan?'':'disabled'}>Clear</button>
+          ${cap>25000?`<button data-st-part="${next}" aria-pressed="${plan===25000}">${replacing?'Replace':'Set'} ${money(25000)}</button>`:''}
+          <button class="primary" data-st-max="${next}" ${plan===cap?'disabled':''}>${plan===cap?'Planned':replacing?'Replace':'Fund'} · ${money(cap)}</button>
+        </div>
+        <small>One advanced project per month. Partial funding carries forward. Core software has a separate budget.</small>
+      </div>
+      ${goal!==id?`<button data-st-goal="${id}">Set as research goal</button>`:''}`:
+      '<div class="hint">Complete. The benefits are active every month.</div>';
+    const detail=`<section class="panel stack study-plan" tabindex="-1">
+      <div class="between"><span class="upper">${A.families[family][0]} · ${branchLabel(node)}</span>
+        <button class="flat studyJump45" data-st-jump="tree">${editorOnly?'Digital projects':'Project list'}</button></div>
+      <h2>${node.name}</h2><p>${studyEffect(node)}</p>
+      ${editor}${job}<small>${managerText} Advanced goals take priority over the core queue.</small>
+      <div class="chiprow">${control('pane:managers','Managers')}${control('pane:research','Core research')}
+        ${family==='digital'?control('upgrades','Back to projects'):''}</div>
+    </section>`;
+    if(editorOnly)return detail;
+    const query=searches.get(p)||'';
+    return `<div class="study-grid studyIndex45">
+      <section class="panel stack studyTree45">
+        <div class="studyFind45">
+          <div class="between"><h2>Advanced research</h2>${pill(done+' of '+ids.length+' · '+money(total)+' invested')}</div>
+          <input type="search" aria-label="Find advanced projects" id="study-search" autocomplete="off"
+            placeholder="Search projects, benefits or cost" value="${root.UI.esc(query)}">
+          <small>Finish a foundation, then either route to unlock the final project.</small>
+        </div>
+        <div class="studyList45">${Object.keys(A.families).map(key=>studyGroup(b,p,key,id)).join('')}
+          <p class="emptyStudy45" hidden>No matching projects. Try a benefit like “overhead”.</p>
+        </div>
+      </section>${detail}
+    </div>${signals(g,b,p)}`;
+  }
+  function branchLabel(node){
+    return !node.index?'Foundation':node.index===5?'Final project':root.Studies.families[node.key][node.index<3?1:2];
+  }
+  function studyEffect(node){
+    const noteOnly=Object.keys(node.effect).some(k=>['review','cure','advisers'].includes(k));
+    return [node.note,noteOnly?'':describe(node.effect)].filter(Boolean).join(' ');
+  }
+  function studyGroup(b,p,key,active,digital=false){
+    const A=root.Studies,{money}=root.UI,order=p.strategy?.study;
+    const projects=A.trees[key].map(id=>{
+      const node=A.nodes[id],paid=A.paid(b,id),fund=order?.id===id?order.fund:0;
+      const status=A.complete(b,id)?'Active':fund?money(fund)+' planned':
+        !A.available(b,id)?'Locked · '+money(node.price):money(node.price-paid)+(paid?' left':'');
+      const attrs=digital?'data-act="software:'+id+'"':'data-st-project="'+id+'"';
+      return `<button class="st-choice studyItem45" ${attrs} aria-pressed="${id===active}">
+        <span class="between"><strong>${node.name}</strong><b>${status}</b></span>
+        <small>${studyEffect(node)}</small>
+        ${paid||fund?meter(paid,node.price,fund):''}</button>`;
+    }).join('');
+    return `<section data-study-group="${key}"><h3>${A.families[key][0]}</h3>${projects}</section>`;
+  }
+  // Digital projects use the same editors as Research. Switching the
+  // highlighted item leaves both independent funding orders untouched.
+  function digitalDesk(g,b,p,view){
+    const A=root.Studies,{money}=root.UI,core=view==='research',q=S.progress(b,'digital',p);
+    const order=p.strategy?.study,amount=order&&A.nodes[order.id].key==='digital'?order.fund:0;
+    const next=nextDigitalStudy(b,p),total=q.fund+amount;
+    return `<div class="digitalDesk45 study-grid st-research" data-topic45="Digital projects">
+      <section class="panel stack studyTree45">
+        <div class="between"><h2>Digital projects</h2>${pill(money(total)+' planned')}</div>
+        <div class="st-paths">
+          <button data-act="software:research" data-st-path="digital" class="st-choice studyItem45" aria-pressed="${core}">
+            <span class="between"><strong>Digital software</strong><b>${q.fund?money(q.fund)+' planned':q.at===4?'Active':money(q.limit)+' left'}</b></span>
+            <small>${q.at===4?'All four tiers complete':S.paths.digital.tiers[q.at][0]+' · +10 reviews/mo'}</small>
+          </button>
+        </div>
+        <div class="studyList45">${studyGroup(b,p,'digital',core?null:selected,true)}</div>
+        <div class="chiprow"><button data-act="software:studies" data-st-family="digital" aria-pressed="${!core}">${p.strategy?.study?.id===next?'Planned project':A.complete(b,next)?'Final project':'Next available'}</button>
+        ${control('pane:studies','All advanced projects')}</div>
+      </section>
+      ${core?research(g,b,p,true):advanced(g,b,p,true)}
+    </div>`;
   }
   function signals(g,b,p){
     const A=root.Studies,ads=b.products.adReport||{};
@@ -12249,13 +12508,49 @@ root.Net={open,close,submit,manage,status,saveDraft,refresh:()=>session&&refresh
   function bindStudies(g,b,p,update,change,on,el){
     const A=root.Studies;
     if(!A)return;
-    const show=id=>{selected=id;family=A.nodes[id].key;change({})};
+    const show=id=>{
+      if(el('.digitalDesk45')&&A.nodes[id].key!=='digital')return root.UI.openStudy(id);
+      selected=id;
+      change({});
+      const editor=el('.study-plan');
+      if(matchMedia('(max-width:900px)').matches){
+        editor.focus({preventScroll:true});editor.scrollIntoView({block:'start'});
+      }
+    };
+    const search=el('#study-search');
+    if(search){
+      const filter=()=>{
+        const words=search.value.toLowerCase().trim().split(/\s+/);
+        let found=0;
+        for(const group of document.querySelectorAll('[data-study-group]')){
+          const label=group.querySelector('h3').textContent.toLowerCase();
+          let n=0;
+          for(const item of group.querySelectorAll('.studyItem45')){
+            const node=A.nodes[item.dataset.stProject];
+            const name=label+' '+item.textContent.toLowerCase()+' '+node.price+' '+branchLabel(node).toLowerCase();
+            item.hidden=!words.every(term=>name.includes(term));
+            if(!item.hidden)n++;
+          }
+          group.hidden=!n;found+=n;
+        }
+        el('.emptyStudy45').hidden=!!found;
+      };
+      search.oninput=()=>{searches.set(p,search.value);filter();el('.work45').scrollTop=0};
+      search.onkeydown=event=>{
+        if(event.key==='Enter'&&!event.isComposing){
+          event.preventDefault();
+          el('.studyItem45:not([hidden])')?.click();
+        }
+      };
+      filter();
+    }
     on('jump',key=>{
       const target=el(key==='plan'?'.study-plan':'.studyTree45');
-      target.querySelector('button')?.focus({preventScroll:true});
-      target.scrollIntoView({block:'start'});
+      const active=target.querySelector('.studyItem45:not([hidden])[aria-pressed=true]');
+      const focus=active||target.querySelector('input[type=search],button:not([hidden])');
+      focus?.focus({preventScroll:true});
+      (active||target).scrollIntoView({block:active?'center':'start'});
     });
-    on('family',key=>show(A.trees[key].find(id=>A.available(b,id))||A.trees[key][5]));
     on('project',id=>{
       show(id);
     });
@@ -12274,7 +12569,7 @@ root.Net={open,close,submit,manage,status,saveDraft,refresh:()=>session&&refresh
     if(pane==='outlook')return;
     const el=q=>document.querySelector(q);
     const on=(key,f)=>document.querySelectorAll('[data-st-'+key+']').forEach(btn=>{
-      btn.onclick=()=>f(btn.getAttribute('data-st-'+key),btn);
+      if(!btn.dataset.act)btn.onclick=()=>f(btn.getAttribute('data-st-'+key),btn);
     });
     const update=(patch,focus)=>{
       const strategy={...p.strategy,...patch};
@@ -12307,6 +12602,7 @@ root.Net={open,close,submit,manage,status,saveDraft,refresh:()=>session&&refresh
     });
     on('combo',name=>{
       const node=el('[data-st-combination="'+name+'"]');
+      if(!node&&el('.digitalDesk45'))return root.UI.combination(name);
       root.UI.reveal?.(node);node?.focus();node?.scrollIntoView({block:'center'});
     });
     on('path',(k,btn)=>{
@@ -12343,7 +12639,7 @@ root.Net={open,close,submit,manage,status,saveDraft,refresh:()=>session&&refresh
     };
     fund.onchange=()=>planProject({fund:amount()},!amount(),'#st-fund');
   }
-  root.StrategyUI={describe,openDigital,nextDigitalStudy,market,climate,render:(g,b,p,pane)=>pane==='studies'?advanced(g,b,p):pane==='identity'?identity(g,b,p)+signals(g,b,p):pane==='outlook'?economy(g,b,p):research(g,b,p),bind};
+  root.StrategyUI={studyEffect,digitalDesk,selection,select,describe,openDigital,nextDigitalStudy,market,climate,render:(g,b,p,pane)=>pane==='studies'?advanced(g,b,p):pane==='identity'?identity(g,b,p)+signals(g,b,p):pane==='outlook'?economy(g,b,p):research(g,b,p),bind};
 })(globalThis);
 
 ;
@@ -12787,7 +13083,11 @@ root.Net={open,close,submit,manage,status,saveDraft,refresh:()=>session&&refresh
     };
   }
 
-  globalThis.StaffingUI={planner,bind,office,postOptions,autoAssign,undoAuto,autoIds,restoreAuto};
+  function filter(p,value){
+    if(value!==undefined)view(p).query=value;
+    return view(p).query;
+  }
+  globalThis.StaffingUI={filter,planner,bind,office,postOptions,autoAssign,undoAuto,autoIds,restoreAuto};
 })();
 
 ;
@@ -13233,7 +13533,7 @@ root.Net={open,close,submit,manage,status,saveDraft,refresh:()=>session&&refresh
       el[el.tagName==='SELECT'?'onchange':'onclick']=()=>handle(el);
     });
   }
-  globalThis.PeopleUI={render,bind};
+  globalThis.PeopleUI={render,bind,select:id=>{selected=id},selection:()=>selected};
 })();
 
 ;
@@ -14387,7 +14687,7 @@ function proposals(g,b,p,i,disabled){
     '<div class="policy44">'+field('Participation','role',roles,v.role,disabled)+field('Investment priority','focus',Object.fromEntries(Object.entries(programs).map(([k,a])=>[k,a[0]])),v.focus,disabled)+
     '<label>Maximum project loans ($)<input data-development="cap" type="number" min="0" max="50000000" step="10000" value="'+v.cap+'" '+disabled+'></label></div>'+
     '<small>'+programs[v.focus][1]+' '+(v.role==='service'?'Compete for services without lending. Your priority strengthens matching bids.':v.role==='observe'?'Skip automatic bids for projects and their new service contracts.':'The best eligible proposal receives your bid. Existing lending limits still apply.')+'</small>'+
-    (v.role!=='observe'&&!pol.autoService?'<div class="hint alert small">Automatic service bids are off. Enable them in Operations → Limits &amp; budgets to compete for new contracts.</div>':'')+
+    (v.role!=='observe'&&!pol.autoService?'<div class="hint alert small">Automatic service bids are off. Enable them in All tasks → Limits &amp; budgets to compete for new contracts.</div>':'')+
     '<div class="between"><b>'+money(used)+' outstanding</b><span>'+money(left)+' available</span></div>'+meter(used,v.cap)+
     '<div class="between"><small>'+(used>v.cap?'New loans paused until the balance falls below your cap.':'Principal repayments free up space. The cap never sets cash aside.')+'</small>'+
     '<div class="row">'+(g.opts.cities>1?button('copycity','Apply to all cities','flat'):'')+(p.development?.[i]?button('undocity','Undo','flat'):'')+'</div></div></section>'+
@@ -15079,8 +15379,10 @@ function software(b,p){
   <div class="between"><h3>Digital software</h3>${btn('software:research',q.at===4?'View research':'Choose & fund','flat')}</div>
   <p>Each tier adds 10 base application reviews per month. Research has its own budget.</p>
   <div>${research}</div>
-  <div class="between studyLink45">${btn('software:studies','Advanced digital systems','flat')}
-  <small>${left>0?Studies.nodes[advanced].name+' · '+money(left)+' left':Studies.complete(b,advanced)?'All six complete':Studies.nodes[advanced].name+' planned'}</small></div>
+  <button class="studyLink45" data-act="software:studies"><span>${Studies.nodes[advanced].name}
+   <small>Advanced systems · ${StrategyUI.studyEffect(Studies.nodes[advanced])}</small></span>
+   <strong>${left>0?money(left)+' left':Studies.complete(b,advanced)?'All six complete':'Planned'} →</strong>
+  </button>
  </section>`;
 }
 function platform(g,b,p,closed){
@@ -15150,6 +15452,300 @@ return {render,training,office,refit,summary};
 };
 
 ;
+/* Review is an index of individual draft orders, not a second copy of the
+   budget. An order owns its label, its exact editor and its reversible change.
+   These descriptors live in the UI only and are never saved or sent. */
+globalThis.createOrderUI=function(ui){
+'use strict';
+const {money,where,services,officeName,officeWork,servicePrices,Projects,rateText}=ui;
+const pane=name=>'pane:'+name, page=name=>'page:'+name;
+// Values are put inside double-quoted selectors. IDs in the simulation
+// are short strings, including colons on generated office keys.
+const attr=value=>String(value).replace(/["\\]/g,'\\$&');
+const field=k=>'[data-key="'+attr(k)+'"]';
+const empty=o=>Object.keys(o).length?o:undefined;
+const without=(obj,key)=>{
+ const next={...obj};delete next[key];return empty(next);
+};
+const omit=(items,i)=>{
+ const next=items.filter((_,j)=>j!==i);return next.length?next:undefined;
+};
+const named=k=>k.replace(/([A-Z])/g,' $1').replace(/^./,c=>c.toUpperCase());
+const policies={
+ depositRate:'Deposit rate',loanRate:'Loan rate',growth:'Household appetite',reserve:'Cash minimum',
+ limit:'Commercial approval limit',autoTreasury:'Treasury sales',autoService:'Service bidding',
+ autoRetail:'Household lending',serviceReserve:'Service slots protected',focus:'Market focus',
+ commercialBudget:'Commercial budget',retailBudget:'Household budget',groupBudget:'Financial group budget',
+ treasuryBudget:'Treasury budget',retail:'Retail bankers',service:'Service bankers',lending:'Credit analysts'
+};
+const treasury={borrow:'Borrow',repay:'Repay debt',sell:'Sell securities',invest:'Invest at floating rate',six:'Invest for 6 months',long:'Invest for 24 months'};
+const staffKeys=['retail','service','lending'];
+const productNames={cards:'Card issuing',cardIntake:'Card applications',wealth:'Wealth management',retail:'Household banking',business:'Business banking',offer:'Deposit offer',scope:'Deposit market',audience:'Deposit audience',premium:'Promotional rate',mix:'Loan mix',onboarding:'Application review',renew:'CD renewals',order:'Product development',transfers:'Upgrade campaign',recovery:'Recovery policy',collectionShare:'Collections time',collections:'Collections',prices:'Account rates',localOffers:'Local offers',cardOffers:'Card lineup',cardCap:'Card balance limit'};
+function rows(g,b,p){
+ const list=[],area=id=>where(g.districts.find(d=>d.id===id)),firm=id=>g.companies.find(c=>c.id===id);
+ const add=(id,title,detail,dest,undo)=>{
+   const [key,i]=id.split('~');
+   list.push({id,title,detail,dest,undo:undo||(()=>({[key]:i===undefined?undefined:
+     Array.isArray(p[key])?omit(p[key],+i):without(p[key],i)}))});
+ };
+ const go=(route,view,target,extra)=>({route,view,target,...extra});
+ const here=target=>({target});
+ const project=target=>go(pane('projects'),'Technology & training',target);
+ const queue=target=>go(pane('projects'),'Construction',target);
+ const cash=target=>go(pane('treasury'),'Cash & lending room',target);
+ const company=(id,credit,target)=>go(page('firms'),credit?'Company & credit':'Service contracts',target,{company:id});
+ const note=(module,patch)=>module.summary(g,b,patch).join(' · ');
+ if(p.response)add('response','Board response',p.response==='defer'?'Defer decision':Council.event(b)[p.response==='a'?3:4],here('.boardcall'));
+ if(p.invest){
+   const titles={digital:'Digital capability',training:'Underwriting training',marketing:'Short ad',audit:'Compliance audit'};
+   add('invest',titles[p.invest],Projects.summary(g,b,p).replace(/^Project · /,''),project('.projectChoices45 [aria-pressed=true]'));
+ }
+ if(p.platform)add('platform','Remote account service',note(NetworkOffice,p),project('.platformChoices45 [aria-pressed=true]'));
+ const strategy=p.strategy||{};
+ for(const [key,order] of Object.entries(strategy.research||{})){
+   const path=Strategy.paths[key],q=Strategy.progress(b,key,p);
+   const detail=note(Strategy,{strategy:{research:{[key]:order}}}).replace('Research · '+path.name+' · ','')||
+     'Model · '+path.models[q.model][0]+' · '+money(q.fund)+' planned';
+   add('research~'+key,path.name,detail,go(pane('research'),'Research funding','#st-fund',{research:{pathKey:key}}),()=>{
+     const research=without(strategy.research,key);
+     return {strategy:research?{...strategy,research}:without(strategy,'research')};
+   });
+ }
+ if(strategy.study){
+   const {id,fund}=strategy.study,node=Studies.nodes[id];
+   const effect=node.note||StrategyUI.describe(node.effect);
+   add('strategy~study',node.name,money(fund)+' once · '+(Studies.complete(b,id,p)?'Completes this month':'Partial funding')+' · '+effect,
+     go(pane('studies'),null,'#study-fund',{research:{selected:id}}));
+ }
+ if(strategy.studyGoal!==undefined){
+   const id=strategy.studyGoal||b.strategy.studyGoal;
+   add('strategy~studyGoal','Advanced research goal',(strategy.studyGoal?Studies.nodes[id].name:'Clear goal')+' · No direct funding',
+     go(pane('studies'),null,'.study-plan',{research:{selected:id}}));
+ }
+ for(const key of ['mix','style'])if(strategy[key]!==undefined)
+   add('strategy~'+key,key==='style'?'Bank identity':'Customer retention',note(Strategy,{strategy:{[key]:strategy[key]}})||String(strategy[key]),
+     go(pane('identity'),null,key==='style'?'[data-st-style][aria-pressed=true]':'#st-mix'));
+ if(p.branch)add('branch',b.branches.includes(p.branch)?'Close office':'Open '+Econ.offices[p.office||'retail'].name,area(p.branch),queue(field('build.district')),()=>({branch:undefined,office:undefined}));
+ if(p.refit){
+   const id=Works.siteId(p.refit);
+   add('refit',officeName(Works.site(b,id)),officeWork(p.refit.action),go(pane('projects'),'Existing offices',field('site.'+id)));
+ }
+ if(p.works){
+   // Funded jobs are standing work. Only new jobs and changes to the
+   // standing queue belong in the draft, even when the queue is empty.
+   const baseline=Works.draft(b,{}),jobs=Works.schedule(b,p).list;
+   const same=(l,r)=>l.length===r.length&&l.every((v,i)=>v.id===r[i].id&&!!v.paused===!!r[i].paused);
+   const update=items=>({works:same(items,baseline)?undefined:items});
+   const funded=p.works.filter(j=>j.id);
+   for(const [i,j] of p.works.entries()){
+     if(j.id)continue;
+     const item=jobs[i];
+     add('works~'+i,Works.projects[item.type].name,area(item.district)+' · '+money(item.paid)+' once · '+(item.wait||'Working'),
+       queue('[data-act="pausejob:'+i+'"]'),()=>update(p.works.filter((_,n)=>n!==i)));
+   }
+   if(!same(baseline,funded)){
+     const removed=b.queue.filter(j=>!funded.some(x=>x.id===j.id)).map(j=>'Cancel '+Works.projects[j.type].name+' in '+area(j.district));
+     const changes=funded.filter(j=>!!j.paused!==!!baseline.find(o=>o.id===j.id)?.paused).map(j=>{
+       const old=b.queue.find(o=>o.id===j.id);return (j.paused?'Pause ':'Resume ')+Works.projects[old.type].name+' in '+area(old.district);
+     });
+     add('works','Construction schedule',[...removed,...changes].join(' · ')||'Change priority of funded projects',queue('.workitem'),()=>{
+       const next=baseline.slice(),restored=[];
+       for(const j of p.works)restored.push(j.id?next.shift():j);
+       return update(restored.concat(next));
+     });
+   }
+ }
+ for(const [key,v] of Object.entries(p.policy||{})){
+   if(staffKeys.includes(key)&&(p.people?.assign?.length||p.hire))continue;
+   const detail=key==='focus'?area(v):typeof v==='boolean'?v?'Enabled':'Disabled':key==='limit'||key.endsWith('Budget')?money(v):
+     ['loanRate','depositRate','growth','reserve'].includes(key)?v+'%':String(v);
+   const dest=key==='focus'?go(page('city'),null,'.mapfocus',{district:v}):
+     ['loanRate','depositRate','growth'].includes(key)?go(pane('pricing'),'Rates & comparison','#rate-'+key):
+     key==='reserve'?cash('#rate-reserve'):staffKeys.includes(key)?go(pane('team'),'Assignments & time'):
+     go(pane(key==='groupBudget'?'managers':'delegation'),null,field('p.'+key));
+   add('policy~'+key,policies[key]||named(key),detail,dest);
+ }
+ for(const [k,v] of Object.entries(p.mandates||{})){
+   const label=k==='queue'?'Research queue':k==='floor'?'Extra cash protection':Managers.departments[k][0];
+   const detail=k==='queue'?v.length+' goals':k==='floor'?money(v):Managers.modes[v.mode]+(v.budget!==undefined?' · '+money(v.budget):'');
+   add('mandates~'+k,label,detail,k==='queue'?go(pane('research'),'Manager queue','#researchgoals'):
+      go(pane('managers'),null,field(k==='floor'?'mandate.floor':'authority.'+k)));
+ }
+ if(p.hold)add('hold','Pause managers','This month only',here('.managerReview45'));
+ if(p.fallback)add('fallback','If you miss the deadline',p.fallback==='ai'?'Interim AI executive':'Department managers',go(pane('delegation'),null,field('o.fallback')));
+ if(p.statement)add('statement','Public announcement',p.statement,here(field('o.statement')));
+ if(p.hire||p.people){
+   const o=p.people||{},roster=People.project(b,p).roster;
+   const original=new Map(b.people.roster.map(x=>[x.id,x])),byId=new Map(roster.map(x=>[x.id,x]));
+   const team=(target,view='Assignments & time')=>go(pane('team'),view,target);
+   const sites=People.postNames(g,b,p);
+   // Department totals are the simulation's representation of the roster,
+   // not extra orders. Keep other departments and unrelated edits intact.
+   function staffing(people,staff){
+     const policy={...p.policy};
+     for(const k of staffKeys){
+       const n=staff.filter(x=>x.team===k).length;
+       if(n===b.policy[k])delete policy[k];else policy[k]=n;
+     }
+     return {people:empty(people),policy:empty(policy)};
+   }
+   if(p.hire){
+     const hiring=p.hire>0,hires=roster.filter(x=>!original.has(x.id));
+     const people=hiring?hires:b.people.roster.filter(x=>!byId.has(x.id));
+     const names=people.map(x=>x.name+' · '+People.teams[x.team]).join(', ');
+     const related=hires.some(x=>o.posts?.some(t=>x.id===t.id)||o.shift?.id===x.id);
+     add('hire',(hiring?'Hire ':'Release ')+Math.abs(p.hire)+' staff',names+(hiring?'':' · −1 reputation')+(related?' · Undo also removes new hires’ assignments.':''),
+       team('#hiring','Hiring & morale'),()=>{
+         const next={...o};
+         delete next.recruit;delete next.recruitId;
+         for(const k of ['assign','posts'])if(next[k]){
+           next[k]=next[k].filter(t=>original.has(t.id));if(!next[k].length)delete next[k];
+         }
+         if(next.shift?.id&&!original.has(next.shift.id))delete next.shift;
+         if(!original.size)delete next.care;
+         return {...staffing(next,b.people.roster.map(x=>byId.get(x.id)||x)),hire:undefined};
+       });
+   }
+   for(const key of ['posts','assign']){
+     for(const [i,x] of (o[key]||[]).entries()){
+       const person=byId.get(x.id),post=key==='posts',old=original.get(x.id);
+       // Training moves the banker as part of the course. It cannot
+       // independently be undone as a change of department.
+       if(!post&&(!old&&p.hire||o.train?.id===x.id))continue;
+       const next=post?sites[x.site]||'Regional team':People.teams[x.team];
+       const target='[data-banker="'+(post?'post':'department')+'"][data-person="'+attr(x.id)+'"]';
+       add('people~'+key+'-'+i,person?.name||'Banker',(post?'Branch · ':'Department · ')+next,team(target),()=>{
+         const people={...o,[key]:omit(o[key],i)};
+         if(!people[key])delete people[key];
+         if(post||!old)return {people:empty(people)};
+         return staffing(people,roster.map(y=>y.id===x.id?{...y,team:old.team}:y));
+       });
+     }
+   }
+   const staff={
+     train:['Training','careers','.bw-careers>section:last-child'],promote:['Promotion','careers','.bw-careers>section:last-child'],
+     recruit:['Specialist','careers','section:has([data-banker="cancelRecruit"])'],lead:['Leadership','careers','.bw-heads'],
+     shift:['Banker time','team','#workTransfers'],cover:['Temporary help','team','#paidHelp','Workload & coverage'],
+     care:['Team morale','team','#hiring','Hiring & morale'],office:['Office coverage','team','#officePlans','Workload & coverage']
+   };
+   for(const [k,[title,route,target,view]] of Object.entries(staff))if(o[k]){
+     const person=k==='promote'?o[k]:o[k].id;
+     const info={...p,hire:Math.max(0,p.hire||0),people:{[k]:o[k],recruitId:o.recruitId}};
+     const detail=People.summary(g,b,info).join(' · ');
+     add('people~'+k,title,detail,go(pane(route),view||(route==='team'?'Assignments & time':null),target,{person}),()=>{
+       const people={...o};delete people[k];if(k==='recruit')delete people.recruitId;
+       if(k==='train'&&original.has(person)){
+         const rest=people.assign?.filter(x=>x.id!==person);
+         if(rest?.length)people.assign=rest;else delete people.assign;
+         return staffing(people,roster.map(x=>x.id===person?original.get(person):x));
+       }
+       return {people:empty(people)};
+     });
+   }
+ }
+ for(const [i,q] of (p.bids||[]).entries()){
+   const credit=q.service==='loan';
+   const details=credit?q.amount?money(q.amount)+' at '+rateText('quote',q.rate??Econ.control(b,p).loanRate)+' for '+(q.term||36)+' months':'Decline':
+      q.leave?'End at renewal':servicePrices[q.price||'standard'];
+   add('bids~'+i,firm(q.company).name,services[q.service]+' · '+details,
+     company(q.company,credit,credit?'#amount':g.opts.advanced?field('price.'+q.service):'[data-act="service:'+q.service+'"]'));
+ }
+ for(const [key,value] of Object.entries(p.products||{})){
+   if(key==='services'){
+     for(const [id,service] of Object.entries(value))
+       add('service~'+id,firm(id).name,Products.plans[service][0]+' service plan',company(id,false,'[data-product-company="'+id+'"]'),()=>{
+         const services=without(value,id);
+         return {products:services?{...p.products,services}:without(p.products,'services')};
+       });
+     continue;
+   }
+   if(key==='localOffers'||key==='prices'){
+     // The products engine submits all district exceptions and account
+     // spreads together. Review only the ones changed this month.
+     const prior=b.products[key]||{},local=key==='localOffers';
+     const pct=n=>(n>0?'+':'')+(n/100).toFixed(2)+'%';
+     const changed=(id,next)=>local?next?.offer!==prior[id]?.offer||next?.audience!==prior[id]?.audience||
+       next?.premium!==prior[id]?.premium:(next||0)!==(prior[id]||0);
+     const ids=new Set([...Object.keys(prior),...Object.keys(value)]);
+     for(const id of ids){
+       const next=value[id];
+       if(!changed(id,next))continue;
+       const title=local?area(id)+' · Deposit offer':Products.offers[id][0]+' rate';
+       const detail=local?(next?Products.offers[next.offer][0]+' · '+(next.audience==='auto'?'Best fit':next.audience)+' · '+pct(next.premium):'Use the main offer'):
+         'Rate adjustment · '+pct(prior[id]||0)+' → '+pct(next||0);
+       const target=local?'[data-local-field="offer"][data-local-district="'+attr(id)+'"]':'[data-product-price="'+attr(id)+'"]';
+       add(key+'~'+id,title,detail,go(pane('products'),local?'Local offers':'Pricing & fit',target),()=>{
+         const restored={...value};
+         if(Object.hasOwn(prior,id))restored[id]=prior[id];else delete restored[id];
+         const other=[...ids].some(k=>changed(k,restored[k]));
+         return {products:other?{...p.products,[key]:restored}:without(p.products,key)};
+       });
+     }
+     continue;
+   }
+   const cards=['cards','cardOffers','cardCap','cardIntake','wealth'].includes(key);
+   const route=cards?'cards':key==='mix'?'loans':['collections','recovery','collectionShare'].includes(key)?'portfolio':'products';
+   const view=cards?(key==='wealth'?'Wealth management':'Credit cards'):
+     ['onboarding','transfers'].includes(key)?'Balances & applications':
+     ['order','offer','scope','audience','premium','renew'].includes(key)?'Offers & catalog':'Accounts & services';
+   const target=Object.hasOwn(Products.programs,key)?'[data-product-action="'+key+':'+value+'"]':({
+     mix:'#loan-mix-0',cardOffers:'[data-card-offer]',order:'.kv:has([data-product-action="undo"])'
+   })[key]||'[data-product-field="'+key+'"]';
+   const item={products:{[key]:value}};
+   const detail=key==='offer'?Products.offers[value][0]:key==='scope'?(value==='all'?'All districts':area(value)):
+     key==='audience'?(value==='auto'?'Best fit':value):key==='premium'?'+'+(value/100).toFixed(2)+'% bonus':
+     note(Products,item)||'Keep current choice';
+   add('products~'+key,productNames[key]||named(key),detail,go(pane(route),view,target));
+ }
+ if(p.bidding){
+   const x=Street.config(b,p);
+   add('bidding','Automatic bidding',Street.modes[x.mode]+' · '+Street.goals[x.priority]+' · max risk '+x.risk+' · '+x.spread+' point spread · '+money(x.cushion)+' cushion',go(pane('bidding')));
+ }
+ if(p.pitch){
+   const d=g.districts.find(d=>d.id===p.pitch);
+   add('pitch','Priority small business pitch',area(p.pitch),go(pane('street'),null,'#street-'+p.pitch,{city:d.city}));
+ }
+ for(const [city,v] of Object.entries(p.development||{}))
+   add('development~'+city,BW.cities[city]+' development',note(Development,{development:{[city]:v}}),go(pane('development'),null,'[data-development="role"]',{city:+city}));
+ for(const [key,value] of Object.entries(p.payments||{})){
+   const title={channel:'Processing channel',tier:'Merchant pricing',fraud:'Fraud policy',packs:'Card terminals'}[key];
+   const names={channel:Payments44.channels,tier:Payments44.prices,fraud:Payments44.policies};
+   const detail=names[key]?.[value]||note(Payments44,{payments:{[key]:value}})||'No new terminals';
+   add('payments~'+key,title,detail,go(pane('payments'),'Pricing & staff','[data-pay44="'+key+'"]'));
+ }
+ if(p.opportunity)add('opportunity','Customer pitch',note(Opportunities,p),go(page('opportunities'),null,'[data-act="pursue:'+p.opportunity+'"]'));
+ if(p.marketing)add('marketing','Marketing',note(Markets43,p),go(pane('marketing')));
+ if(p.remedy)add('remedy','Compliance',Econ.remedies[p.remedy].name,go(page('compliance'),'Risk & corrective actions','[data-act="remedy:'+p.remedy+'"]'));
+ if(p.aid)add('aid','Rescue capital','$250,000 with six months of supervision',go(page('compliance'),'Board assistance & exams','[data-act="aid"]'));
+ if(p.contest){
+   const action=Council.actions[p.contest.type],rival=g.banks.find(q=>q.id===p.contest.target);
+   add('contest',action[0],money(action[1])+(action[3]&&rival?' · '+rival.name:''),go(page('rank'),'Competitive actions','[data-act="action:'+p.contest.type+'"]'));
+ }
+ if(p.advance)add('advance','One-month advance',money(p.advance),go(pane('treasury'),'Funding & recovery','#outsideAdvance'));
+ if(p.funding)add('funding','Treasury',treasury[p.funding]||p.funding,cash(field('o.funding')));
+ if(p.workout)add('workout','Loan '+p.workout.loan,named(p.workout.action),go(pane('portfolio'),null,field('work.'+p.workout.loan)));
+ for(const [i,o] of (p.industry||[]).entries()){
+   const employer=['review','buyStake','sellStake','control','respond','delay','payout'].includes(o.type);
+   const name=employer?'Employers':Industry.isGroup(o)?'Financial group':
+     ['buy','sell'].includes(o.type)?'Investments':['list','takeover','bid'].includes(o.type)?'Market':
+     ['apply','found'].includes(o.type)?'Career':'Governance';
+   const control=({remit:'move',support:'move',repurchase:'retire',outreach:'line',rebalance:'mandate',buyStake:'quantity',
+     sellStake:'quantity',control:'control',respond:'tender',list:'lot',takeover:'hostile',buy:'units',sell:'units'})[o.type];
+   const op=o.type==='vote'?(o.yes?'yes:':'no:')+o.id:o.type==='director'?(o.candidate==='Growth'?'growth':'steward'):
+     ['recall','apply'].includes(o.type)?o.type+':'+o.target:o.type;
+   // A yes/no decision has no number to edit. Focus its container, so
+   // keyboard navigation cannot accidentally issue or remove an order.
+   const target=control?'#ib'+control:o.type==='bid'?'[data-ibcost="'+attr(o.id)+'"]':
+     'section:has([data-ib="'+attr(op)+'"])';
+   const board={name,firm:employer?o.target:undefined};
+   add('industry~'+i,name,Industry.title(g,o),go(page('board'),name,target,{board,boardOrder:o}));
+ }
+ return list;
+}
+return {rows};
+};
+
+;
 /* Task routes, keyboard position and controls for the game shell. */
 globalThis.createWorkspace=function(UI){
 'use strict';
@@ -15159,28 +15755,45 @@ const page=k=>'page:'+k,part=k=>'pane:'+k;
 function navigation(g,b,tab,pane,{active,watching,closed}){
  const books=!!g.opts.boomtowns,street=Street.enabled(g);
  const groups=[
-  ['Map','city',page('city'),[[page('city'),'Branch map'],[page('districts'),'Districts'],[page('opportunities'),'Opportunities'],books&&[part('development'),'City development'],books&&[part('overview'),'Divisions']]],
-  ['Finance','bank',page('finance'),[[part('pricing'),'Rates & growth'],[part('treasury'),'Treasury'],[part('loans'),'Loan mix'],[part('processing'),'Loan processing'],[part('underwriting'),'Underwriting'],[part('portfolio'),'Portfolio & collections'],[page('compliance'),'Capital & risk'],[part('accounts'),'Statements'],[page('compare'),'Compare plan']]],
-  ['Customers','companies',page('firms'),[[page('firms'),'Companies'],[part('products'),'Deposit products'],street&&[part('street'),'Main Street'],[part('cards'),'Cards & wealth'],books&&[part('payments'),'Merchant services']]],
-  ['Operations','people',page('desk'),[[part('team'),'Bankers'],[part('careers'),'Careers & training'],[part('projects'),'Offices & projects'],[page('branches'),'Branch performance'],[part('delegation'),'Limits & budgets'],[part('managers'),'Managers'],street&&[part('bidding'),'Auto-bidding']]],
-  ['Strategy','path',b?page('strategy'):page('board'),[[part('identity'),'Bank identity'],[part('research'),'Research'],[part('studies'),'Advanced research'],[part('marketing'),'Marketing'],[part('outlook'),'Economy'],[page('board'),'Ownership & career']]],
-  ['Results','chart',page('report'),[[page('report'),'Monthly report'],b&&[page('past'),'Forecast history'],b&&[page('history'),'Trends'],b&&[page('rivals'),'Compare banks'],[page('rank'),'Standings']]]
- ].map(([label,glyph,to,list])=>({label,glyph,to,list:list.filter(Boolean)}));
+  ['Map','city',[[page('city'),'Branch map'],[page('districts'),'Districts'],[page('opportunities'),'Opportunities'],books&&[part('development'),'City development'],books&&[part('overview'),'Divisions']]],
+  ['Finance','bank',[[part('pricing'),'Rates & growth'],[part('treasury'),'Treasury'],[part('loans'),'Loan mix'],[part('processing'),'Loan processing'],[part('underwriting'),'Underwriting'],[part('portfolio'),'Portfolio & collections'],[page('compliance'),'Capital & risk'],[part('accounts'),'Statements'],[page('compare'),'Compare plan']]],
+  ['Customers','companies',[[page('firms'),'Companies'],[part('products'),'Deposit products'],street&&[part('street'),'Main Street'],[part('cards'),'Cards & wealth'],books&&[part('payments'),'Merchant services']]],
+  ['Operations','people',[[part('team'),'Bankers'],[part('careers'),'Careers & training'],[part('projects'),'Projects'],[page('branches'),'Branch performance'],[part('delegation'),'Limits & budgets'],[part('managers'),'Managers'],street&&[part('bidding'),'Auto-bidding']]],
+  ['Strategy','path',[[part('identity'),'Bank identity'],[part('research'),'Research'],[part('studies'),'Advanced research'],[part('marketing'),'Marketing'],[part('outlook'),'Economy'],[page('board'),'Ownership & career']]],
+  ['Results','chart',[[page('report'),'Monthly report'],b&&[page('past'),'Forecast history'],b&&[page('history'),'Trends'],b&&[page('rivals'),'Compare banks'],[page('rank'),'Standings']]]
+ ].map(([label,glyph,list])=>({label,glyph,list:list.filter(Boolean)}));
  const route=['finance','desk','growth','strategy'].includes(tab)?part(pane):page(tab);
- const group=groups.find(q=>q.list.some(([a])=>a===route));
  const blocked=a=>!b&&!['page:report','page:rank','page:board'].includes(a);
- const departments=groups.map(q=>`<button data-act="${q.to}" ${q===group?'aria-current="true"':''} ${blocked(q.to)?'disabled':''}>${icon(q.glyph)}${q.label}</button>`).join('');
- const tasks=group?`<nav class="tasks45" aria-label="${group.label} tasks">${group.list.map(([a,k])=>`<button ${a===route?'aria-current="page"':''} data-act="${a}" ${blocked(a)?'disabled':''}>${esc(k)}</button>`).join('')}</nav>`:'';
- const nav=`<nav class="departments45" aria-label="Bank departments">${departments}</nav>${tasks}${btn(page('manage'),icon('grid')+'All tasks','allTasks45')}`;
- const directory=`<div class="taskSearch45"><h2>All tasks</h2><input type="search" placeholder="Search tasks or features" aria-label="Search tasks or features" id="taskSearch"></div>
+ // Shortcuts always lead to a task. Departments are headings in the index,
+ // never buttons that open an unrelated first item on the player's behalf.
+ const names=new Map(groups.flatMap(q=>q.list));
+ const title=names.get(route)||'All tasks';
+ const pinned=[
+   ['Bank',[[page('city'),'city'],[part('pricing'),'trend'],[part('treasury'),'bank'],[part('loans'),'book']]],
+   ['Customers',[[page('firms'),'companies'],books&&[part('payments'),'terminal'],[part('cards'),'card']]],
+   ['Operations',[[part('team'),'people'],[part('projects'),'project'],[part('research'),'path'],[part('managers'),'desk']]],
+   ['Results',[[page('report'),'chart'],[page('rivals'),'compare'],!b&&[page('board'),'person'],!b&&[page('rank'),'award']]]
+ ];
+ const shortcuts=pinned.map(([name,items])=>{
+   const links=items.filter(item=>item&&!blocked(item[0])).map(([key,glyph,label])=>{
+     const act=key===part('pricing')?page('finance'):key;
+     return `<button data-act="${act}" ${route===key?'aria-current="page"':''}>${icon(glyph)}<span>${esc(label||names.get(key))}</span></button>`;
+   }).join('');
+   return links?'<div class="pinset45"><h3>'+name+'</h3>'+links+'</div>':'';
+ }).join('');
+ const nav=`<nav class="shortcuts45" aria-label="Bank tasks">${shortcuts}</nav>
+ <button data-act="page:manage" class="allTasks45" aria-keyshortcuts="/" ${tab==='manage'?'aria-current="page"':''}>${icon('grid')}All tasks <kbd>/</kbd></button>`;
+ const directory=`<div class="taskSearch45"><h2>All tasks</h2><input type="search" placeholder="Search tasks or features" aria-label="Search tasks or features" id="taskSearch" value="${esc(query)}" autocomplete="off"></div>
   <div class="directory45">${groups.map(({label,glyph,list})=>`<section><h3>${icon(glyph)} ${label}</h3>${list.map(([a,k])=>btn(a,esc(k),'',blocked(a))).join('')}</section>`).join('')}</div>
   <div class="taskMatches45" aria-live="polite" hidden></div>`;
  const finish=g.over?['page:rank','award','Final']:watching?['observe','clock','Advance']:!active?['page:board','desk','Spectate']:['review','clock',closed?'Locked':'Review'];
- const mobile=[['page:city','city','Map'],['page:finance','bank','Finance'],['page:manage','grid','All tasks'],['page:report','chart','Results'],finish];
- const dock=mobile.map(([a,k,t],i)=>btn(a,icon(k)+t,(i===0&&group===groups[0]||i===1&&group===groups[1]||i===3&&group===groups[5]||i===2&&![groups[0],groups[1],groups[5]].includes(group))?'on':'',(!b&&i<2)||(a==='review'&&closed))).join('');
- return {nav,directory,dock,route};
+ const mobile=[['page:city','city','Map'],['page:finance','bank','Rates'],['page:manage','grid','All tasks'],['page:report','chart','Results'],finish];
+ const dock=mobile.map(([a,k,t],i)=>btn(a,icon(k)+t,(i===0&&tab==='city'||i===1&&pane==='pricing'||i===3&&tab==='report'||i===2&&tab==='manage')?'on':'',(!b&&i<2)||(a==='review'&&closed))).join('');
+ const last=trail.at(-1);
+ const back=last?`<button class="return45" data-act="back45" aria-label="Back to ${esc(last.label)}" title="Back to ${esc(last.label)} (Esc)">${icon('chev')}<span><span>Back to </span>${esc(last.label)}</span></button>`:'';
+ return {nav,directory,dock,route,title,back};
 }
-function searchTasks(host,entries){
+function searchTasks(host,entries,projects){
  const search=host.querySelector('#taskSearch');
  if(!search)return;
  const results=host.querySelector('.taskMatches45'),all=host.querySelector('.directory45');
@@ -15191,21 +15804,58 @@ function searchTasks(host,entries){
    if(!names.has(key))names.set(key,name);
  }
  search.oninput=()=>{
-   const q=search.value.trim().toLowerCase();
+   query=search.value;
+   const q=query.trim().toLowerCase();
    const words=q.split(/\s+/);
    all.hidden=!!q;results.hidden=!q;
-   results.innerHTML=q?[...index].filter(([,entry])=>words.every(w=>entry.toLowerCase().includes(w))).map(([key])=>
-     btn(key,esc(names.get(key))+icon('chev'),'listbtn')).join('')||'<p>No matches. Try a shorter search.</p>':'';
+   const matches=phrase=>words.every(w=>phrase.toLowerCase().includes(w));
+   const hits=[...index].filter(([,entry])=>matches(entry)).map(([key])=>[key,names.get(key)]);
+   // If a player types a project name, skip both the research family
+   // and the task index. Keep broad searches like "digital" short.
+   if(q.length>=3&&(!hits.length||words.length>1)){
+     for(const [id,node] of Object.entries(projects||{}))if(matches(node.name)){
+       hits.push([node.key==='digital'?'software:'+id:'study45:'+id,node.name+' · Advanced research']);
+     }
+   }
+   results.innerHTML=q?hits.map(([key,label])=>btn(key,esc(label)+icon('chev'),'listbtn')).join('')||
+     '<p>No matches. Try a shorter search.</p>':'';
    host.querySelector('.work45').scrollTop=0;
  };
+ if(query)search.oninput();
  search.onkeydown=e=>{
-   if(e.key==='Enter'&&search.value.trim())results.querySelector('button')?.click();
+   if(e.key==='Enter'&&search.value.trim()&&!e.isComposing){
+     e.preventDefault();
+     const first=results.querySelector('button');
+     first?.focus({preventScroll:true});first?.click();
+   }
  };
 }
 // A redraw can replace every element after one edit. Save only visible panes
 // within the current view. Match them by landmark, independent of hidden views.
-const positions=new Map(),selected=new Map(),railPositions=new Map();
-let scope='',lastRoute='';
+const positions=new Map(),selected=new Map();
+let scope='',lastRoute='',query='',railOffset=0;
+const trail=[];
+function reset(key=''){
+ scope=key;lastRoute='';query='';railOffset=0;
+ trail.length=0;positions.clear();selected.clear();
+}
+function visit(host,context,review){
+ const root=host.querySelector('.work45');
+ if(!root||!context)return;
+ const {route,view,title}=root.dataset;
+ const label=review?'Review':route==='page:manage'&&query?'Search results':
+   route==='pane:projects'?(view==='Digital projects'?'Digital projects':'Projects'):title;
+ trail.push({route,view,label,context,query,review});
+ if(trail.length>30)trail.shift();
+}
+function back(){
+ const prev=trail.pop();
+ if(prev){
+   query=prev.query;
+   if(prev.view)selected.set(prev.route,prev.view);
+ }
+ return prev;
+}
 const panes='.scroll,.numbers45,.brief45,.pair45>*,.staff-list,.detail,.districtGrid45 aside,.st-paths';
 function mark(el){
  if(!el)return '';
@@ -15227,12 +15877,12 @@ function positionKey(root){
  return root.dataset.route+'~'+(root.dataset.view||'');
 }
 function capture(host,key){
- if(scope!==key){scope=key;positions.clear();selected.clear();railPositions.clear();lastRoute='';return}
+ if(scope!==key){reset(key);return}
  const root=host.querySelector('.work45');
  if(!root)return;
  lastRoute=root.dataset.route;
- const rail=host.querySelector('.rail45');
- if(rail)railPositions.set(lastRoute,rail.scrollTop);
+ const rail=host.querySelector('.shortcuts45');
+ if(rail)railOffset=rail.scrollTop;
  const el=document.activeElement,selector=host.contains(el)?mark(el):'';
  const offsets=new Map();
  let anchor=null;
@@ -15244,11 +15894,31 @@ function capture(host,key){
  }
  positions.set(positionKey(root),{offsets,selector,anchor,idx:selector?[...host.querySelectorAll(selector)].indexOf(el):-1});
 }
-function restorePosition(host,route,switching=false){
+// The forecast heading wraps differently with large fonts and narrow
+// screens. Place the table headers directly below it in the same scroller.
+const inspectors='.studyIndex45>.study-plan,.digitalDesk45>.studyTree45,.st-research:not(.digitalDesk45)>.panel:first-child,.clients45 .client45,.companyList45';
+const compareSize=typeof ResizeObserver==='function'?new ResizeObserver(rows=>{
+ const root=rows[0]?.target.closest('.work45');
+ if(!root?.isConnected)return;
+ const heading=root.querySelector('.snapshot45>.between');
+ if(heading)root.style.setProperty('--compare-top',heading.offsetHeight+'px');
+ // Pin a short inspector at the top. For taller ones let the entire panel
+ // pass through the viewport before pinning its last controls at the bottom.
+ for(const panel of root.querySelectorAll(inspectors)){
+   panel.style.setProperty('--inspector-top',Math.min(0,root.clientHeight-panel.offsetHeight-5)+'px');
+ }
+}):null;
+function restorePosition(host,route,switching=false,returning=false){
  const root=host.querySelector('.work45');
  if(!root)return;
- const rail=host.querySelector('.rail45');
- if(rail&&railPositions.has(route))rail.scrollTop=railPositions.get(route);
+ compareSize?.disconnect();
+ const heading=root.querySelector('.snapshot45>.between');
+ if(heading)compareSize?.observe(heading);
+ const panels=root.querySelectorAll(inspectors);
+ if(panels.length)compareSize?.observe(root);
+ for(const panel of panels)compareSize?.observe(panel);
+ const rail=host.querySelector('.shortcuts45');
+ if(rail)rail.scrollTop=railOffset;
  const pos=positions.get(positionKey(root));
  if(!pos)return;
  const targets=paneMap(root);
@@ -15256,7 +15926,7 @@ function restorePosition(host,route,switching=false){
    const offset=pos.offsets.get(id);
    if(offset){node.scrollLeft=offset[0];node.scrollTop=offset[1]}
  }
- if(switching||route!==lastRoute||!pos.selector||document.querySelector('dialog[open]'))return;
+ if(switching||(!returning&&route!==lastRoute)||!pos.selector||document.querySelector('dialog[open]'))return;
  const focus=host.querySelectorAll(pos.selector)[pos.idx];
  if(!focus?.getClientRects().length)return;
  const pane=targets.get(pos.anchor?.id);
@@ -15268,7 +15938,7 @@ function restorePosition(host,route,switching=false){
 const narrow={
  'Technology & training':'Upgrades','Construction':'Build','Existing offices':'Offices',
  'Assignments & time':'Assignments','Hiring & morale':'Hiring','Workload & coverage':'Coverage',
- 'Centers & staff':'Centers','Pricing, fraud & terminals':'Pricing','Processing statement':'Statement','Merchant coverage':'Coverage',
+ 'Pricing & staff':'Pricing & staff','Processing statement':'Statement','Merchant coverage':'Coverage',
  'Accounts & services':'Plans','Offers & catalog':'Offers','Local offers':'Local','Balances & applications':'Activity','Pricing & fit':'Pricing',
  'Research funding':'Funding','Research tree':'Tree','Combinations':'Combos','Manager queue':'Queue',
  'Rates & comparison':'Rates','Pricing presets':'Presets','Wealth management':'Wealth','Credit cards':'Cards',
@@ -15277,10 +15947,13 @@ const narrow={
  'Profit & cash':'Profit','Original forecast':'Forecast','Income & balances':'Balances','News & orders':'News',
  'Regional influence':'Region','Rival intelligence':'Rivals','Competitive actions':'Actions','Victory progress':'Goals'
 };
-function topics(host){
+function topics(host,view,fallback){
  const root=host.querySelector('.work45'),route=root.dataset.route;
  const groups=[...root.querySelectorAll('[data-topic45]')];
- if(groups.length<2)return;
+ if(groups.length<2){
+   if(groups.length)root.dataset.view=groups[0].dataset.topic45;
+   return;
+ }
  const bar=document.createElement('nav');
  bar.className='topics45';bar.setAttribute('aria-label','Task views');
  root.before(bar);
@@ -15310,7 +15983,31 @@ function topics(host){
    button.onclick=()=>choose(i);
    bar.append(button);
  }
- choose(Math.max(0,groups.findIndex(n=>n.dataset.topic45===selected.get(route))),true);
+ choose(Math.max(0,groups.findIndex(n=>n.dataset.topic45===(view||selected.get(route)||fallback))),true);
+}
+// A link can point to a specific field, including an enhanced select. Give
+// keyboard focus to that field without opening its picker or spending money.
+function locate(host,selector){
+ const root=host.querySelector('.work45,.dialogbody');
+ let node=root?.querySelector(selector);
+ if(!node)return;
+ reveal(node);
+ if(node.closest('.staff-row[hidden]')){
+   const search=root.querySelector('.staff-planner .staff-filter input');
+   if(search){search.value='';search.dispatchEvent(new Event('input'))}
+ }
+ if(node.hidden&&node.dataset.enhanced){
+   const control=node.nextElementSibling;
+   node=control?.querySelector('button[aria-pressed=true]:enabled')||control?.querySelector('button:enabled')||control;
+ }
+ if(!node?.getClientRects().length)return;
+ if(node.disabled)node=node.closest('section,.panel')||node;
+ if(!node.matches('button,input,textarea,a,[tabindex]'))node.tabIndex=-1;
+ const editor=node.closest('.study-plan,.researchEditor45');
+ if(editor&&matchMedia('(max-width:900px)').matches)editor.scrollIntoView({block:'start'});
+ node.scrollIntoView({block:'nearest',inline:'nearest'});
+ if(node.getBoundingClientRect().height>root.clientHeight)node.scrollIntoView({block:'start'});
+ node.focus({preventScroll:true});
 }
 function reveal(node){
  const panel=node?.closest('[data-topic45]');
@@ -15411,7 +16108,7 @@ function choices(host){
    select.addEventListener('change',sync);
  }
 }
-return {navigation,searchTasks,capture,restore:restorePosition,choices,topics,reveal};
+return {navigation,searchTasks,capture,restore:restorePosition,choices,topics,reveal,visit,back,reset,locate,previous:()=>trail.at(-1)};
 };
 
 ;
@@ -15422,6 +16119,10 @@ const money=(n=0)=>Number.isFinite(n)?(n<0?'−':'')+'$'+Math.round(Math.abs(n))
 let ttl;const toast=t=>{let el=$('#toast');(box.open?box:$('#map-window[open]')||document.body).append(el);el.textContent=t;clearTimeout(ttl);ttl=setTimeout(()=>{el.textContent=''},3800)};
 globalThis.UI={esc,money,pct,bank,toast};
 const icons={
+ project:'M3 20V9h6v11m0 0V4h6v16m0 0v-7h6v7M2 20h20M5 6l4-4',
+ terminal:'M5 3h14v18H5zM8 6h8v5H8zM8 14h1m3 0h1m3 0h.1M8 17h1m3 0h1m3 0h.1',
+ card:'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm-2 5h20M6 15h4',
+ compare:'M3 21V9h7v12M14 21V3h7v18M2 21h20',
  grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
  undo:'M8 5 3 10l5 5M3 10h11a7 7 0 0 1 7 7v2',
  expand:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
@@ -15489,7 +16190,7 @@ function managersView(){
 function managementReview(proposal){
  const rules=authority(),enabled=Object.values(Managers.departments).length&&Object.keys(Managers.departments).some(k=>rules[k]?.mode&&rules[k].mode!=='manual');
  if(!enabled&&!Street.enabled(g)&&!g.opts.boomtowns)return '';
- return '<section class="hint stack"><div class="between"><h3>Manager decisions</h3>'+btn('hold',plan.hold?'Resume this month':'Pause for this month')+'</div>'+
+ return '<section class="hint stack managerReview45"><div class="between"><h3>Manager decisions</h3>'+btn('hold',plan.hold?'Resume this month':'Pause for this month')+'</div>'+
  (plan.hold?'Department actions and automatic city financing are paused. Main Street also pauses new automatic bids. Household lending, existing contracts and cash policies remain separate.':
  proposal.results.map(row=>'<div class="between"><div><b>'+esc(row.text)+'</b><br><small>'+money(row.cost)+' · '+esc(row.blocked|| (row.applied?'Included automatically':'Waiting for approval'))+'</small></div>'+
  (row.blocked?'':row.applied?tag('Included'):btn('adopt:'+row.key,'Approve'))+'</div>').join('')||'<small>No additional work proposed this month. A research queue stops after its final goal.</small>')+
@@ -15565,29 +16266,46 @@ function contracts(c){
  (unpaid?kv('Overdue fees',money(unpaid)):'')+
  (records.length?'<section class="art45"><h4>Your service history</h4>'+records.slice(-12).reverse().map(x=>kv('M'+x.month+' · '+services[x.service],x.retained?'Retained':'Won')).join('')+'</section>':'')+'</div>';
 }
-function undoRows(){
- const lines=[];
- const add=(k,i,title)=>lines.push('<div class="between"><span>'+esc(title)+'</span>'+btn('undo43:'+k+'~'+i,'Undo','flat')+'</div>');
- for(const [key,v] of Object.entries(plan)){
-  if(key==='bids')v.forEach((z,i)=>add(key,i,C(z.company).name+' · '+services[z.service]));
-  else if(key==='industry')v.forEach((z,i)=>add(key,i,Industry.title(g,z)));
-  else if(key==='development')Object.keys(v).forEach(i=>add(key,i,BW.cities[i]+' development'));
-  else if(['policy','mandates'].includes(key))Object.keys(v).forEach(i=>add(key,i,Managers.departments[i]?.[0]||i.replace(/([A-Z])/g,' $1')));
-  else if(key==='strategy'&&v.research){for(const x of Object.keys(v.research))add('research',x,Strategy.paths[x].name);if(v.style||v.mix!==undefined)add('strategy','all','All strategy edits')}
-  else if(key!=='office')add(key,'all',({development:'City development',payments:'Merchant services',works:'Project queue changes',people:'Staffing instructions',products:'Product changes',refit:'Office change',response:'Board response',hold:'Manager pause',hire:'Hiring changes',opportunity:'Customer pitch',pitch:'Main Street pitch',bidding:'Automatic bidding settings',invest:'Development project',remedy:'Compliance action',funding:'Treasury order',branch:'Office order',workout:'Loan workout',aid:'Board rescue',contest:'Competitive action',statement:'Announcement'})[key]||key);
- }
- return lines.length?'<section class="art45" id="undo43"><h4>Undo an instruction</h4>'+lines.join('')+'<small>Related instructions are checked again before settlement.</small></section>':'';
+function draftRows(){return Orders.rows(g,b,plan)}
+function instructionList(rows){
+ const count=rows.length;
+ return `<section class="panel" id="undo43" aria-label="Your instructions">
+ <div class="between"><h3>${count?'Your instructions':'Standing instructions'}</h3>${count?tag(count+' pending'):''}</div>
+ ${rows.map(row=>{
+   const action=(key,verb)=>`<button data-act="${key}:${esc(row.id)}" aria-label="${verb} ${esc(row.title)}">${verb}</button>`;
+   return `<div class="order45" data-order="${esc(row.id)}"><div><b>${esc(row.title)}</b><small>${esc(row.detail)}</small></div>
+    <div class="orderActions45">${action('edit45','Edit')}${action('undo43','Undo')}</div></div>`;
+ }).join('')||'<p>Managers will continue with existing policies.</p>'}
+ </section>`;
 }
-function undo43(z){
- const [key,i]=z.split('~'),v=plan[key],patch={};
- if(key==='research'){
-   const strategy={...plan.strategy,research:{...plan.strategy.research}};delete strategy.research[i];if(!Object.keys(strategy.research).length)delete strategy.research;patch.strategy=Object.keys(strategy).length?strategy:undefined;
- }else if(i==='all'){patch[key]=undefined;if(key==='branch')patch.office=undefined}
- else if(Array.isArray(v)){const next=v.filter((_,j)=>j!==+i);patch[key]=next.length?next:undefined}
- else {const next={...v};delete next[i];patch[key]=Object.keys(next).length?next:undefined}
- change(patch);review();
+function editOrder(id){
+ const entry=draftRows().find(row=>row.id===id);
+ if(!entry)return review();
+ const {route,view,target,research,person,board,...state}=entry.dest;
+ if(!route)return Workspace.locate(box,target);
+ if(state.district){district=state.district;city=D(district).city}
+ if(state.city!==undefined)city=state.city;
+ if(state.company){company=state.company;filter='all'}
+ if(research)StrategyUI.select(g,b,research);
+ if(person)PeopleUI.select(person);
+ if(board)Board.select(g,pid,board);
+ const [kind,key]=route.split(':'),options={view,target,boardOrder:state.boardOrder,edit:id,start:true};
+ if(research?.pathKey==='digital'||Studies.trees.digital.includes(research?.selected))
+   navigate('projects',{...options,projectFocus:research.pathKey?'research':'studies'});
+ else if(kind==='pane')navigate(key,options);
+ else page(key,false,options);
 }
-
+function undo43(id){
+ const rows=draftRows(),index=rows.findIndex(row=>row.id===id);
+ if(index<0||locked||g.over||submitting)return;
+ const state=reviewPosition('undo43:'+id),entry=rows[index],patch=entry.undo();
+ change(patch);
+ const next=draftRows();
+ // Keep keyboard users on a safe action. A second Enter must never
+ // accidentally delete the next order after a list contracts.
+ state.focus=next.length?'edit45:'+next[Math.min(index,next.length-1)].id:'dismiss';
+ review(state);
+}
 function competition(){
  if(!b)return '';
  const rivals=g.banks.filter(q=>q.active&&q.id!==b.id);
@@ -15625,7 +16343,7 @@ function competition(){
 function boardChoice(){
  if(!b||g.opts.boardCalls==='off')return '';
  const [,title,body,left,right]=Council.event(b);
- return `<section class="boardcall stack">
+ return `<section class="boardcall stack${g.opts.boardCalls==='required'&&!plan.response?' needsAnswer45':''}">
  <div class="between"><span class="upper">Board question</span>${tag(g.opts.boardCalls==='required'?'Response required':'Optional')}</div>
  <h3>${esc(title)}</h3><p>${esc(body)}</p>
  <div class="g2">${['a','b'].map((key,i)=>btn('answer:'+key,`<span>${esc(i?right:left)}<small>${esc(Council.describe(Council.answer(b,{response:key})))}</small></span>`,'remedy '+(plan.response===key?'selected':''))).join('')}</div>
@@ -15695,7 +16413,7 @@ function start(){
  fields.scrollTop=y;
  if(focus)fields.querySelector('[data-choice45="'+CSS.escape(focus)+'"]')?.focus({preventScroll:true});
 }
-function home(){box.close();BranchMap.reset();if(network)Net.close();network=false;G=null;g=null;b=null;p=null;locked=false;locks={};handoff=false;pid='p0';tab='city';district='d0';company='c3';city=0;filter='all';stage='start';plan={};journal=0;connect.hidden=true;app.hidden=false;start()}
+function home(){projectFocus='';Workspace.reset();box.close();BranchMap.reset();if(network)Net.close();network=false;G=null;g=null;b=null;p=null;locked=false;locks={};handoff=false;pid='p0';tab='city';district='d0';company='c3';city=0;filter='all';stage='start';plan={};journal=0;connect.hidden=true;app.hidden=false;start()}
 // BW.settle replaces G on a close. Do not recompress the same completed months
 // for each slider step, task switch or pass-and-play seat.
 const saveFrames=new WeakMap();
@@ -15733,7 +16451,7 @@ function restore(data){
  }
  const desk=BW.view(x,data.pid),owner=desk.banks.find(t=>t.id===incomingPlayer.bank);
  if(owner){Econ.forecast(desk,owner,data.plan||{});if(data.plan?.mandates&&Managers.validate(desk,owner,data.plan))throw Error('Check the department instructions in this save.')}
- G=x;pid=data.pid;plan=data.plan||{};StaffingUI.restoreAuto(plan,data.autoPostIds);locks=data.locks||{};district=data.district||'d0';company=data.company||'c3';tab=data.tab||'city';pane=data.pane||'';city=+data.city||0;handoff=G.opts.mode==='pass'&&!G.over;network=false;box.close();enterLocal();
+ projectFocus='';Workspace.reset();G=x;pid=data.pid;plan=data.plan||{};StaffingUI.restoreAuto(plan,data.autoPostIds);locks=data.locks||{};district=data.district||'d0';company=data.company||'c3';tab=data.tab||'city';pane=data.pane||'';city=+data.city||0;handoff=G.opts.mode==='pass'&&!G.over;network=false;box.close();enterLocal();
  if(moved&&!handoff)toast('A branch exceeded its new limit. Extra bankers returned to the regional team. Everyone stayed employed.');
 }
 function enterLocal(){
@@ -15748,7 +16466,7 @@ function openNet(join,role){
  if(fresh){plan=recovered||{};tab=g.over?'rank':'city';journal=0}
  render();if(fresh)window.scrollTo(0,0)}});
 }
-function begin(){if(isNet(s.mode))return openNet(false);G=BW.create(s);pid='p0';locks={};plan={};tab='city';handoff=false;enterLocal()}
+function begin(){Workspace.reset();if(isNet(s.mode))return openNet(false);G=BW.create(s);pid='p0';locks={};plan={};tab='city';handoff=false;enterLocal()}
 // A draft belongs to one seat and one month. Keep a short undo history in memory,
 // including the auto-assignment markers that are deliberately absent from orders.
 const undoHistory=new WeakMap();
@@ -15805,12 +16523,15 @@ const Planner=createPlanningUI({esc,money,pct,short,btn,kv,nfmt,icon,sel});
 const Workspace=createWorkspace({btn,icon,esc});
 UI.choices=Workspace.choices;
 UI.reveal=Workspace.reveal;
+UI.combination=name=>navigate('research',{view:'Combinations',target:'[data-st-combination="'+CSS.escape(name)+'"]'});
+UI.openStudy=id=>{StrategyUI.select(g,b,{selected:id});navigate('studies',{target:'.study-plan',start:true})};
 const outlook=(draft=plan,months=1)=>Planner.read(g,b,draft,months);
 const expected=(draft=plan)=>Planner.row(outlook(draft));
 const ledger=(draft=plan)=>outlook(draft).committed;
 let compareSpan=1,scenario45='expected',ranking45={sort:'profit',descending:true};
-const planCount=()=>Object.entries(plan).reduce((n,[k,v])=>n+(v&&typeof v==='object'?Object.keys(v).length:v!==undefined?1:0),0);
-function render(){
+const planCount=()=>draftRows().length;
+let deskContext;
+function render(options={}){
  if(!g)return;
  p=g.players.find(x=>x.id===pid);b=B(p.bank);
  if(!b&&!['board','rank','report','manage'].includes(tab))tab='board';
@@ -15822,9 +16543,10 @@ function render(){
  const o=g.opts,end=!!g.over,closed=locked||submitting||end;
  if(sections[tab]&&!Object.hasOwn(sections[tab],pane))pane=Object.keys(sections[tab])[0];
  const watching=!p.active&&!network&&!BW.players(G).length;
- const ws=Workspace.navigation(g,b,tab,pane,{active:p.active,watching,closed});
  clearTimeout(priceTimer);dragSource=null;
+ if(b)StrategyUI.select(g,b,{});
  Workspace.capture(app,g.id+'~'+pid+'~'+b?.id+'~'+g.month);
+ const ws=Workspace.navigation(g,b,tab,pane,{active:p.active,watching,closed});
  const showRivals=()=>{
    const other=g.banks.find(x=>x.active&&x!==b&&x.id===compareWith)||g.banks.find(x=>x.active&&x!==b);
    compareWith=other?.id||'';
@@ -15838,27 +16560,28 @@ function render(){
  const tools=network?btn('connection',icon('peer')+'<span data-net-label aria-live="polite" class="hideMd">'+esc(Net.status()||'Connected')+'</span>'+(o.mode==='peer'?'<span data-net-compact aria-live="polite"></span>':''),o.mode==='peer'?'directStatus':''):icbtn('save','save','Export local save');
  const close=end?btn('page:rank','Final standings','primary'):!p.active?(watching?btn('observe','Watch next month','primary'):btn('page:board','Spectating','primary')):btn('review',(locked?'Plan locked':('Review M'+g.month))+' '+icon(locked?'clock':'chev'),'primary',closed);
  const status=end?`<div class="finish45"><strong>${esc(g.over.title)}</strong> ${esc(g.over.reason)}</div>`:locked?'<div class="finish45">Your plan is locked. Waiting for the other banks.</div>':'';
- const name=esc(b?.name||p.name);
+ const name=esc(b?.name||p.name),count=planCount();
  app.innerHTML=`<div class="shell45${tab==='city'?' atmap45':''}">
- <header class="topbar gaming">${logo}<div class="when45"><b>Month ${monthly()}${o.duration?' / '+o.duration:''}</b><span>${esc(g.phase)} · ${g.baseRate.toFixed(2)}%</span></div>
+ <header class="topbar gaming">${logo}${ws.back}<div class="when45"><b>Month ${monthly()}${o.duration?' / '+o.duration:''}</b><span>${esc(g.phase)} · ${g.baseRate.toFixed(2)}%</span></div>
  <div class="row tools45">${!end?'<button title="Undo last change" aria-label="Undo last change" class="square" data-act="undo45" '+(closed||!undoHistory.get(plan)?.length?'disabled':'')+'>'+icon('undo')+'</button>':''}${tools+icbtn('help','help','Game guide')+icbtn('exit','home','Campaign menu')}</div>
- ${b&&!end?btn('page:compare',icon('trend')+' Compare plan <span id="count45">'+planCount()+'</span>','topCompare45'):''}${close}</header>
+ ${b&&!end?btn('page:compare',icon('trend')+' Compare plan <span id="count45">'+count+'</span>','topCompare45'):''}${close}</header>
  <main class="desk45">
  <aside class="rail45">${ws.nav}</aside>
  <div class="main workbody45">
  ${status}${saveWarning&&!network?'<div id="saveFailed" class="hint alert">Autosave unavailable. '+btn('save','Export')+'</div>':''}
  ${b&&tab!=='city'&&!end?`<section class="pulse45">
  <div class="title45"><b>${name}</b></div><div id="quick45" aria-live="polite">${Planner.quick(g,b,plan)}</div>
- ${btn('confirmclear','Reset plan','flat',closed||!planCount())}</section>`:''}
- <div class="work45 ${tab==='city'?'mapspace45':''}" data-route="${ws.route}">${content}</div>
+ ${btn('confirmclear','Reset plan','flat',closed||!count)}</section>`:''}
+ <div class="work45 ${tab==='city'?'mapspace45':''}" data-route="${ws.route}" data-title="${esc(ws.title)}" aria-label="${esc(ws.title)}" tabindex="-1">${content}</div>
  </div></main><nav class="mobile45" aria-label="Quick navigation">${ws.dock}</nav></div>`;
  BranchMap.mount(app.querySelector('.mapcard'),g.id+'~'+pid+'~'+b?.id,
    tab==='city'?RegionArt.layout(g.opts.cities):null,district);
  if(tab==='growth'&&pane==='payments')Payments44.bind(g,b,plan,change,locked||!!g.over);
- if(tab==='board')Board.bind(g,pid,plan,change);
+ if(tab==='board')Board.bind(g,pid,plan,change,options.boardOrder);
  if(tab==='desk'&&['team','careers'].includes(pane))PeopleUI.bind(g,b,plan,pane,change,locked||!!g.over);
  if(tab==='finance'&&pane==='treasury')Recovery.bind(g,b,plan,change);
  if(tab==='finance'||tab==='firms')ProductsUI.bind(g,b,plan,tab==='firms'?'firms':pane,change);
+ if(tab==='desk'&&pane==='projects'&&projectFocus)StrategyUI.bind(g,b,plan,projectFocus,change);
  if(tab==='strategy'&&pane==='marketing')Markets43.bind(g,b,plan,change);
  else if(tab==='strategy')StrategyUI.bind(g,b,plan,pane,change);
  for(const table of app.querySelectorAll('.scroll table')){
@@ -15867,13 +16590,40 @@ function render(){
    table.classList.add('responsive');
    for(const row of table.rows)for(const cell of row.cells)if(cell.tagName==='TD')cell.dataset.title=cols[cell.cellIndex];
  }
- if(tab==='manage')Workspace.searchTasks(app,b?directory.filter(([,,rule])=>!rule||g.opts[rule]):[]);
- Workspace.topics(app);
+ if(tab==='manage')Workspace.searchTasks(app,b?directory.filter(([,,rule])=>!rule||g.opts[rule]):[],b?Studies.nodes:{});
+ Workspace.topics(app,options.view,pane==='projects'&&(plan.works||b?.queue?.length)?'Construction':null);
  Workspace.choices(app);
- Workspace.restore(app,ws.route);
+ Workspace.restore(app,ws.route,false,options.returning);
+ deskContext={tab,pane,projectFocus,district,city,company,filter,journal,compareSpan,scenario45,chart,compareWith,ranking45,
+    research:StrategyUI.selection(),person:PeopleUI.selection(),board:Board.selection(g,p)};
+ if(options.start)app.querySelector('.work45').scrollTop=0;
+ if(options.target)Workspace.locate(app,options.target);
+ if(options.enter&&tab==='manage')$('#taskSearch').focus({preventScroll:true});
+ if(options.enter&&!options.target&&document.activeElement===document.body)app.querySelector('.work45').focus({preventScroll:true});
  if(network)Net.refresh();
 }
-function page(to,keepPane=false){box.close();if(!keepPane)pane='';tab=to;render();saveLocal()}
+// A detour keeps UI state only. Returning never replays an order or rolls
+// back a draft. The trail is scoped to this bank, seat and month.
+function page(to,keepPane=false,options={}){
+ const origin=box.open&&box.querySelector('.review45')?reviewPosition(options.edit&&'edit45:'+options.edit):null;
+ if(origin||deskContext?.tab!==to||keepPane&&deskContext?.pane!==pane||options.detour)
+   Workspace.visit(app,deskContext&&{...deskContext,staffQuery:StaffingUI.filter(plan)},origin);
+ box.close();if(!keepPane)pane='';tab=to;projectFocus=options.projectFocus||'';
+ render({...options,enter:true});saveLocal();
+}
+function goBack(){
+ const prev=Workspace.back();
+ if(!prev)return;
+ const state=prev.context;
+ ({tab,pane,projectFocus,district,city,company,filter,journal,compareSpan,scenario45,chart,compareWith,ranking45}=state);
+ StrategyUI.select(g,b,state.research);
+ PeopleUI.select(state.person);
+ StaffingUI.filter(plan,state.staffQuery);
+ Board.select(g,pid,state.board);
+ render({view:prev.view,returning:true});saveLocal();
+ if(prev.review)review(prev.review);
+ else if(document.activeElement===document.body)app.querySelector('.work45').focus({preventScroll:true});
+}
 function pickCase(){
  const x=policy(),f=expected(),open=g.companies.filter(c=>c.request>x.limit&&!bid(c.id,'loan')&&c.status!=='Closed').sort((a,b)=>b.request-a.request);
  const lapse=g.companies.find(c=>['deposit','payroll','merchant','treasury'].some(k=>c[k]===b.id&&c.misses?.[k]>=1));
@@ -15905,7 +16655,26 @@ function openingLesson(){
  ][g.month-1];
  return '<section class="guide43 between"><div class="grow"><div class="upper">Opening guide · '+g.month+' of 3</div><b>'+title+'</b><p class="small">'+text+'</p></div><div class="chiprow">'+btn(destination,action)+btn('hideguide','Hide guide','flat')+'</div></section>';
 }
+// Name the controls people actually search for. These results take a
+// player directly to that view, even if a different one was used last.
+const directViews={
+ fees:['payments','Processing statement','Processing statement and network fees','chargebacks transaction cost merchant','boomtowns'],
+ merchant:['payments','Merchant coverage','Merchant coverage and contracts','payments terminals','boomtowns'],
+ fraud:['payments','Pricing & staff','Merchant pricing and fraud controls','payments secure processing online checkout','boomtowns','[data-pay44="fraud"]'],
+ terminals:['payments','Pricing & staff','Order card terminals','terminal packs merchant payments','boomtowns','#packCount45'],
+ wealth:['cards','Wealth management','Wealth management and managed funds','investments advice'],
+ offers:['products','Offers & catalog','Deposit offers and product catalog','promotions license renew CDs rates'],
+ local:['products','Local offers','Local deposit offers by district','bonus exceptions'],
+ accounts:['products','Balances & applications','Account applications and balances','review capacity onboarding upgrades'],
+ queue:['research','Manager queue','Research manager queue','goals automatic funding'],
+ tree:['research','Research tree','Research tree and unlocks','tiers prerequisites'],
+ offices:['projects','Existing offices','Existing offices and branch expansion','refit expand move close upgrades capacity'],
+ coverage:['team','Workload & coverage','Banker workload and coverage','temporary help overtime maintenance'],
+ recovery:['treasury','Funding & recovery','Emergency funding and recovery','one month advance rescue liquidity'],
+ stress:['treasury','Maturities & stress tests','Maturities and stress tests','cash shortfall']
+};
 const directory=[
+ ...Object.entries(directViews).map(([key,[,,title,words,rule]])=>[title,'jump45:'+key,rule,words]),
  ['Compare my live plan with standing policies, forecast and downside','page:compare'],
  ['Set deposit and loan rates or change loan growth','pane:pricing'],
  ['Manage cash reserves, borrowing, Treasury and securities','pane:treasury'],
@@ -15918,11 +16687,11 @@ const directory=[
  ['Move banker time or change departments','pane:team'],['Hire regular bankers or improve morale','hirestaff'],
  ['Promote a specialist or appoint a department head','pane:careers'],['Review estimated branch performance','page:branches'],
  ['Set department limits, budgets or pause routine lending','pane:delegation'],['Approve suggestions and pause manager orders','pane:managers'],
- ['Build a branch or reorder the construction queue','pane:projects'],
+ ['Build a branch or reorder the construction queue','queue45'],
  ['Digital capability, remote service & immediate projects','upgrades',null,'account upgrades platform underwriting training guide audit compliance short ad advertising marketing'],
  ['Improve digital software and mobile banking','software:research',null,'features online onboarding automation'],
  ['Advanced digital systems','software:studies',null,'features self-service online onboarding automation analytics'],
- ['Build a Digital studio in one district','queue45',null,'digital centers centres studios local reach'],
+ ['Build a Digital studio in one district','studio45',null,'digital centers centres studios local reach'],
  ['Applications, savings, product prices and CDs','pane:products'],['Credit cards, statements and wealth','pane:cards'],
  ['Set loan mix and eligibility','pane:loans'],['Collections, late loans and workouts','pane:portfolio'],
  ['How much can I lend? Loan processing center, staffing and capacity','pane:processing'],['Underwriting training and payback','pane:underwriting'],
@@ -16184,10 +16953,10 @@ const sections={
  finance:{pricing:'Rates',treasury:'Treasury',products:'Products',loans:'Loan mix',processing:'Loan processing',cards:'Credit cards & wealth',portfolio:'Loan portfolio',accounts:'Financials'},
  strategy:{identity:'Bank identity',research:'Research',marketing:'Marketing',studies:'Advanced research',outlook:'Economy'}
 };
-let pane='';
-function navigate(k){
+let pane='',projectFocus='';
+function navigate(k,options={}){
  const section=Object.keys(sections).find(page=>Object.hasOwn(sections[page],k));if(!section)return;
- pane=k;page(section,true);
+ pane=k;page(section,true,options);
 }
 function strategy(){
  if(pane==='marketing')return Markets43.render(g,b,plan);
@@ -16315,11 +17084,12 @@ const Projects=createProjectUI({btn,esc,money,kv,where,outlook});
 function desk(){
  const x=policy();
  if(pane==='team'||pane==='careers')return PeopleUI.render(g,b,plan,pane,locked||!!g.over);
+ if(pane==='projects'&&projectFocus)return StrategyUI.digitalDesk(g,b,plan,projectFocus);
  if(pane==='bidding')return StreetUI.bidding(g,b,plan,{inp,sel,check});
  if(pane==='managers')return managersView()+managementReview(outlook().proposal);
  if(pane==='underwriting')return `<div class="planning45"><section class="panel stack"><h2>Underwriting</h2>${Projects.training(g,b,plan)}
  <div class="chiprow">${btn('train45',plan.invest==='training'?'Undo training':'Train · '+money(Econ.immediate.cost),'primary',locked||g.over||b.training>=10||!!(plan.invest&&plan.invest!=='training'))+btn('upgrades','Other projects')+btn('pane:processing','Loan processing')}</div>
- ${plan.invest&&plan.invest!=='training'?'<small>Another immediate project is selected. Change it in Offices &amp; projects first.</small>':''}
+ ${plan.invest&&plan.invest!=='training'?'<small>Another immediate project is selected. Change it in Projects first.</small>':''}
  <p>Training reduces losses on household balances. Processing centers increase capacity to serve additional demand.</p></section>
  ${Planner.capacity(g,b,outlook())}</div>`;
  if(pane==='delegation')return `<div class="g2">
@@ -16343,8 +17113,8 @@ function desk(){
  <div class="chiprow">${btn('pane:pricing','Set rates')+btn('pane:loans','Adjust loan mix')+btn('page:compliance','Check risk')}</div>
  </section>`;
  const roster=People.project(b,plan).roster;
- return `<div data-topic45="Construction">${queuePanel()}</div>
- ${Projects.render(g,b,plan,locked||!!g.over)}
+ return `${Projects.render(g,b,plan,locked||!!g.over)}
+ <div data-topic45="Construction">${queuePanel()}</div>
  <div data-topic45="Existing offices"><section class="panel officeBook45">
  <div class="between"><h2>Branch network</h2>${btn('autostaff','Auto-assign bankers')}</div>
  <p>One office change per month. Expansion adds two places and 25% base upkeep. Renovation restores condition. Conversion resets age and level.</p>
@@ -16372,7 +17142,8 @@ function bidImpact(c,amount){
 function companies(){
  const c=C(company),d=D(c.district),x=policy(),items=g.companies.filter(q=>filter==='all'||filter==='open'&&q.request||filter==='client'&&(['deposit','payroll','merchant','treasury'].some(k=>q[k]===b.id)||g.loans.some(l=>l.company===q.id&&l.bank===b.id))||filter==='due'&&q.due<=g.month&&q.status!=='Closed'),supplier=C(c.supplier),l=bid(c.id,'loan');
  const amt=l?.amount||c.request;
- return `${hdr('Commercial relationships','Companies',sel('filter','View',{'all':'All businesses','open':'Credit requests',client:'Your clients',due:'Renewals due'},filter))}
+ const filters=sel('filter','View',{'all':'All businesses','open':'Credit requests',client:'Your clients',due:'Renewals due'},filter);
+ return `${hdr('Commercial relationships','Companies',btn('choosecompany','Choose company','chooseCompany45'))}
  ${Street.enabled(g)?StreetUI.links(g,b,plan):''}
  <div class="g2 pair45 clients45">
  <div class="client45 stack"><section class="panel stack" data-topic45="Company & credit"><div class="between"><div class="upper">${esc(c.sector)} · ${esc(d.name)}</div>${tag(c.status,c.risk>=60?'warn':'')}</div><h2>${esc(c.name)}</h2>
@@ -16392,7 +17163,9 @@ function companies(){
  ${ProductsUI.service(g,b,plan,c)}<h3>Independent contracts</h3><small>Next review M${c.due}. A direct offer prompts an early comparison with the current provider.</small>
  ${servicePreview()}${contracts(c)}
  ${btn('district:'+d.id,'Inspect district '+icon('chev'),'flat')}`}</section></div>
- <section class="panel stack"><div class="between"><h3 id="directory45">Company directory</h3>${tag(items.length+' firms')}</div><div class="scroll detail" style="max-height:74vh">${items.map(q=>btn('company:'+q.id,`<span>${esc(q.name)}<br><small>${esc(where(D(q.district)))}</small></span>${tag(q.request?short(q.request):q.status,q.request?'warn':'')}`,'listbtn '+(q.id===c.id?'on':''))).join('')||'<p>No matching firms this month.</p>'}</div></section>
+ <section class="panel stack companyList45" tabindex="-1"><div class="between"><h3 id="directory45">Company directory</h3>${tag(items.length+' firms')}</div>
+ ${filters}
+ <div class="detail">${items.map(q=>btn('company:'+q.id,`<span>${esc(q.name)}<br><small>${esc(where(D(q.district)))}</small></span>${tag(q.request?short(q.request):q.status,q.request?'warn':'')}`,'listbtn '+(q.id===c.id?'on':''))).join('')||'<p>No matching firms this month.</p>'}</div></section>
  </div>`
 }
 function book(title,rows){return `<section class="panel"><h3>${title}</h3>${rows.map(([k,v])=>kv(k,typeof v==='string'?v:money(v))).join('')}</section>`}
@@ -16671,6 +17444,7 @@ function report(){
  ${b?btn('page:history','Trend charts')+btn('page:rivals','Compare banks'):''}
  ${b?btn('page:city','Return to branch map '+icon('chev'),'primary'):btn('page:board','Career options','primary')}</div></div>`
 }
+const Orders=createOrderUI({money,where,officeName,officeWork,servicePrices,services,Projects,rateText});
 function reviewHealth(f,orders){
  const risk=Econ.riskReport(g,b,orders),notes=[],past=Econ.distressReasons(b,Econ.capital(b));
  if(b.distress&&past.length)notes.push('Last close · '+past.join(', ')+'.');
@@ -16692,60 +17466,17 @@ function reviewHealth(f,orders){
  ${notes.map(n=>'<p class="small">'+esc(n)+'</p>').join('')}
  <div class="chiprow">${btn('pane:accounts','Statements')+btn('page:compliance','Compliance')}</div></div>`
 }
-function review(){
+function reviewPosition(focus=document.activeElement?.dataset.act){
+ const body=box.querySelector('.dialogbody'),node=focus&&box.querySelector('[data-act="'+CSS.escape(focus)+'"]');
+ const index=node?[...box.querySelectorAll('.order45')].indexOf(node.closest('.order45')):-1;
+ return {scroll:body?.scrollTop||0,focus,index,top:index<0?null:node.getBoundingClientRect().top};
+}
+function review(saved){
  const err=BW.validate(g,pid,plan),proposal=b?outlook().proposal:{plan,results:[]};
- const f=b&&expected(),x=policy(),orders=[];
- if(plan.branch)orders.push((b.branches.includes(plan.branch)?'Close office':'Open '+Econ.offices[plan.office||'retail'].name.toLowerCase())+' · '+where(D(plan.branch)));
- if(plan.refit)orders.push(officeName(Works.site(b,Works.siteId(plan.refit)))+' · '+officeWork(plan.refit.action));
- if(plan.works){
-   for(const [i,j] of jobs().entries())orders.push((i+1)+' · '+Works.projects[j.type].name+' · '+where(D(j.district))+' · '+(j.wait||'Working')+' · '+(j.id?'funded':money(j.paid)));
-   for(const j of b.queue)if(!plan.works.some(t=>t.id===j.id))orders.push('Cancel funded '+Works.projects[j.type].name+' · '+where(D(j.district)));
- }
- if(plan.hire)orders.push(plan.hire<0?'Release '+(-plan.hire)+' staff · −1 reputation':'Hire '+plan.hire+' staff');
- if(b)for(const module of [People,Products,Strategy,Opportunities,Markets43,NetworkOffice,Development,Payments44])orders.push(...module.summary(g,b,plan));
- if(plan.remedy)orders.push('Compliance · '+Econ.remedies[plan.remedy].name);
- if(plan.aid)orders.push('Request rescue capital · $250,000 with six months of supervision');
- if(plan.contest)orders.push(Council.actions[plan.contest.type][0]+(Council.actions[plan.contest.type][3]?' · '+B(plan.contest.target).name:''));
- if(plan.invest&&b)orders.push(Projects.summary(g,b,plan));
- if(plan.advance)orders.push('One-month advance · '+money(plan.advance));
- if(plan.funding)orders.push('Treasury · '+plan.funding);
- if(plan.workout)orders.push('Loan '+plan.workout.loan+' · '+plan.workout.action);
- if(plan.policy)for(const [k,v] of Object.entries(plan.policy)){
- const title={retail:'Retail bankers',focus:'Market focus',growth:'Household appetite',autoTreasury:'Treasury sales',serviceReserve:'Service slots protected',autoService:'Service bidding',autoRetail:'Household lending',service:'Service bankers',lending:'Credit analysts',limit:'Approval limit',reserve:'Cash minimum',commercialBudget:'Commercial budget',retailBudget:'Household budget',groupBudget:'Financial group budget',treasuryBudget:'Treasury budget',depositRate:'Deposit rate',loanRate:'Loan rate'}[k]||k;
- orders.push(title+' · '+(k==='focus'?where(D(v)):typeof v==='boolean'?v?'enabled':'disabled':(k==='limit'||k.endsWith('Budget'))?money(v):['loanRate','depositRate','growth','reserve'].includes(k)?v+'%':v))}
- if(plan.bidding&&b){
-   const x=Street.config(b,plan);
-   orders.push('Auto-bidding · '+Street.modes[x.mode]+' · '+Street.goals[x.priority]+' · max risk '+x.risk+' · '+x.spread+' point spread · '+money(x.cushion)+' cushion');
- }
- if(plan.pitch)orders.push('Priority small business pitch · '+where(D(plan.pitch)));
- for(const q of plan.bids||[])orders.push(C(q.company).name+' · '+services[q.service]+(q.service==='loan'?q.amount?' · '+money(q.amount)+' at '+rateText('quote',q.rate??x.loanRate)+' for '+(q.term||36)+' months':' declined':q.leave?' · End at renewal':q.price?' · '+servicePrices[q.price]:''));
- for(const o of plan.industry||[])orders.push('Ownership · '+Industry.title(g,o));
- if(plan.mandates)for(const [key,value] of Object.entries(plan.mandates))orders.push(key==='floor'?'Extra cash cushion · '+money(value):key==='queue'?'Research queue · '+value.length+' goals':Managers.departments[key][0]+' · '+Managers.modes[value.mode]+(value.budget?' · '+money(value.budget):''));
- const links=new Map();
- if(b){
-   if(plan.platform||plan.branch||plan.works||plan.invest||plan.refit||b.queue.length)links.set('pane:projects','Offices & projects');
-   if(plan.invest==='training')links.set('pane:underwriting','Underwriting');
-   if(plan.hire||plan.people||plan.policy)links.set('pane:team','Bankers');
-   if(plan.policy){links.set('pane:pricing','Rates');links.set('pane:delegation','Limits & budgets')}
-   if(plan.products){links.set('pane:products','Products');links.set('pane:loans','Loan mix');links.set('pane:cards','Cards & wealth')}
-   if(plan.development)links.set('pane:development','City development');
-   if(plan.payments)links.set('pane:payments','Merchant services');
-   if(plan.marketing)links.set('pane:marketing','Marketing');
-   if(plan.strategy){links.set('pane:identity','Identity');links.set('pane:research','Research')}
-   if(plan.bidding)links.set('pane:bidding','Auto-bidding');
-   if(plan.pitch)links.set('pane:street','Main Street');
-   if(plan.opportunity)links.set('page:opportunities','Opportunities');
-   if(plan.policy?.focus)links.set('page:city','Branch map');
-   if(plan.contest)links.set('page:rank','Standings');
-   if(plan.aid||plan.remedy||plan.invest==='audit')links.set('page:compliance','Capital & risk');
-   if(plan.workout)links.set('pane:portfolio','Loan portfolio');
-   if(plan.funding)links.set('pane:treasury','Treasury');
-   for(const q of plan.bids||[])links.set('company:'+q.company,C(q.company).name);
- }
- if(plan.industry?.length)links.set('page:board','Ownership');
+ const f=b&&expected(),x=policy(),orders=draftRows();
+ const required=b&&g.opts.boardCalls==='required'&&!plan.response;
  const missed=b&&g.companies.filter(c=>c.status!=='Closed'&&c.request>x.limit&&!bid(c.id,'loan'));
- const prior=box.open?[...box.querySelectorAll('.review45>div,.dialogbody')].map(node=>node.scrollTop):[];
- const focus=box.open?document.activeElement?.dataset.act:null;
+ const {scroll=0,focus,index=-1,top}=saved||(box.open?reviewPosition():{});
  dlg('Review month '+g.month,`<div class="review45">
  <div class="stack">
  ${err?'<div class="hint alert" role="alert">'+esc(err)+'</div>':''}
@@ -16755,21 +17486,33 @@ function review(){
  ${b&&g.opts.boomtowns&&!err?GrowthUI.review(g,b,proposal.plan,ledger()):''}
  </div>
  <div class="stack">
- ${boardChoice()}
+ ${required?boardChoice():''}
+ ${instructionList(orders)}
+ ${required?'':boardChoice()}
  ${b&&!err?managementReview(proposal):''}
  ${missed?.length?`<div class="hint alert">${missed.length} ${missed.length===1?'request exceeds':'requests exceed'} your manager’s limit. Unanswered opportunities can go to rivals. ${companyButton(missed[0])}</div>`:''}
  <section class="panel stack">
- ${undoRows()}
- <div><h3>${orders.length?'Your instructions':'Standing instructions'}</h3>${orders.map(t=>'<div class="note">'+esc(t)+'</div>').join('')||'<p>Managers will continue with existing policies.</p>'}</div>
- ${links.size?`<div><h4>Edit instructions</h4><div class="chiprow">${[...links].map(([key,name])=>btn(key,esc(name))).join('')}</div></div>`:''}
  ${network&&g.opts.absence==='choice'?'<div class="hint">Cover for future absences · '+((plan.fallback||p.absence)==='ai'?'Interim AI':'Department managers')+'</div>':''}
  ${b?'<small>Retail · '+x.retail+'　 Service · '+x.service+'　 Lending · '+x.lending+'　 Operations · '+(b.staff+(plan.hire||0)-x.service-x.lending-x.retail)+'　 Risk · '+Econ.riskReport(g,b,plan).next+'/100</small>':''}
  ${b?'<section class="art45" id="statement"><h4>Optional public announcement</h4><label>Market news · all players<input type="text" data-key="o.statement" maxlength="160" value="'+esc(plan.statement||'')+'"></label></section>':''}
  </section></div></div>`,
  btn('dismiss','Edit plan')+(b?btn('confirmclear','Reset plan','flat',locked||!planCount()):'')+
+ (b&&f?'<div class="commit45" aria-live="polite"><span>Expected profit</span><strong class="'+(f.profit<0?'neg45':'pos45')+'">'+money(f.profit)+'</strong></div>':'')+
  btn('submit',(g.opts.mode==='solo'?'End month':'Lock plan')+icon('chev'),'primary',!!err||locked||submitting||!!g.over));
- box.querySelectorAll('.review45>div,.dialogbody').forEach((node,i)=>node.scrollTop=prior[i]||0);
- if(focus)box.querySelector('[data-act="'+CSS.escape(focus)+'"]')?.focus({preventScroll:true});
+ const body=box.querySelector('.dialogbody');
+ body.scrollTop=scroll;
+ let button=focus&&box.querySelector('[data-act="'+CSS.escape(focus)+'"]');
+ if(index>=0){
+   // A change may wrap onto another line or remove the original order by
+   // restoring a standing policy. Keep the next safe Edit in the same place.
+   const edits=box.querySelectorAll('.order45 [data-act^="edit45:"]');
+   button=button||edits[Math.min(index,edits.length-1)]||box.querySelector('[data-act="dismiss"]');
+   if(button.closest('.order45')){
+     body.scrollTop+=button.getBoundingClientRect().top-top;
+     button.scrollIntoView({block:'nearest'});
+   }
+ }
+ if(button)button.focus({preventScroll:true});
 }
 async function submit(){
  if(submitting||locked||g.over)return;
@@ -16795,33 +17538,34 @@ function help(topic='month'){
  const link=(key,text)=>b?btn(key,text+' '+icon('chev'),'flat'):'';
  const guide={
  month:`<h3>Compare one plan before closing</h3>
- <p>Start on the map. Cash above reserve is what you have <b>now</b>. The profit estimate shows what you might earn by month-end. On a phone, tap a figure or use <b>All tasks</b> to see every task.</p>
- <p>Try a deposit rate under <b>Finance → Rates &amp; growth</b>. <b>Standing</b> keeps current instructions. <b>Live plan</b> includes your edits. Both count authorized manager spending. Try this month or three months, then test the downside. Undo reverses your last edit. Reset plan clears this month’s draft.</p>
- <p><b>Review</b> shows the month you are about to submit. Check the board response and any manager actions. After closing, the map shows profit and cash movement. <b>Results</b> compares the saved estimates with actual results and shows public bank rankings.</p>
+ <p>Start on the map. Cash above reserve is what you have <b>now</b>. The profit estimate shows what you might earn by month-end. Use the shortcuts beside the map or open <b>All tasks</b> on any screen. Press <b>/</b> to search for a task or research project. The back button shows where you’ll return. Esc does the same when a dialog is closed.</p>
+ <p>Try a deposit rate in <b>Rates &amp; growth</b>. <b>Standing</b> keeps current instructions. <b>Live plan</b> includes your edits. Both count authorized manager spending. Try this month or three months, then test the downside. Undo reverses your last edit. Reset plan clears this month’s draft.</p>
+ <p><b>Review</b> shows each instruction. <b>Edit</b> opens its controls. <b>Back to Review</b> keeps your changes. <b>Undo</b> beside an instruction removes that order. Check the new totals and any manager or board decisions before ending the month.</p>
+ <p>After closing, the map shows profit and cash movement. <b>Forecast history</b> compares estimates with outcomes. <b>Compare banks</b> shows public results.</p>
  <div class="chiprow">${link('pane:pricing','Set rates')+link('page:compare','Compare plan')+link('page:past','Forecast history')}</div>`,
  cash:`<h3>Protect cash and capital</h3>
- <p>Deposits and borrowing add cash. A new loan ties it up. Principal payments release cash. Interest and fees contribute to profit. <b>Finance → Treasury</b> shows cash commitments. <b>Finance → Loan processing</b> shows whether staffing or money limits your next loan.</p>
- <p><b>Operations → Offices &amp; projects → Technology &amp; training</b> compares all four immediate projects. The Upgrades view on a phone opens the same choices.</p>
+ <p>Deposits and borrowing add cash. A new loan ties it up. Principal payments release cash. Interest and fees contribute to profit. <b>Treasury</b> shows cash commitments. <b>All tasks → Loan processing</b> shows whether staffing or money limits your next loan.</p>
+ <p>Open <b>Projects</b> to compare immediate improvements under <b>Technology &amp; training</b> (Upgrades on phones). You can start one per month. Construction, software and advanced research have separate orders.</p>
  <p>Underwriting training reduces losses on the household book. It costs $60,000 immediately. Check the estimated monthly savings and payback before ordering it. A processing center adds capacity when staffed.</p>
  <p>Keep a capital buffer of at least 8% for lending. Risk at 80 freezes new lending. Severe distress means nonpositive equity, capital below 6%, debt above twice equity or risk of at least 95. Three consecutive distressed closes trigger receivership outside sandbox. A clear month resets the count.</p>
  <div class="chiprow">${link('page:compliance','Capital & risk')+link('pane:treasury','Treasury')+link('pane:underwriting','Training')}</div>`,
  branches:`<h3>See your region and staff it</h3>
  <p>Drag to move. Scroll, pinch or use the zoom buttons. <b>Fit</b> or 0 shows the whole region. Green banks are yours, purple banks are rivals and clocks are construction. Choose a + to price a new site. The large-map preset starts each player with 12 branches across four cities.</p>
- <p>Choose a green bank to assign staff. A marker such as <b>2/4</b> means two assigned out of four places. Expansion adds two places. <b>Auto-assign</b> previews missing roles before you commit. Check estimated returns under <b>Operations → Branch performance</b>.</p>
+ <p>Choose a green bank to assign staff. A marker such as <b>2/4</b> means two assigned out of four places. Expansion adds two places. <b>Auto-assign</b> previews missing roles before you commit. Check estimated returns under <b>All tasks → Branch performance</b>.</p>
  <p><b>Digital studios</b> compete only in their district. A $60,000 <b>Digital capability</b> project improves the score by up to 10 bank-wide. A full step gives 4 points of household appeal and 1.2 to company bids. Rewards checking adds another 0.6 appeal points where offered. Digital service matters more to some companies. Higher appeal helps you compete for customers but does not guarantee wins.</p>
  <p><b>Remote account service</b> helps districts with no customer-facing office. Once live, one Operations banker adds 20 base reviews and 5 appeal points. Two reach the cap of 40 reviews and 10 points. Back offices do not prevent this bonus.</p>
- <p><b>Digital software</b> adds ten base application reviews per tier. Mobile Onboarding unlocks in-house product development. Choose Advanced digital systems for self-service features, automation and credit analytics.</p>
- <p>Branch duty uses 25% of a banker’s time each month. Select Regional team to end it. <b>Move time</b> changes this month’s work. Training uses 50% and mentoring uses 25%. Limits and automatic approvals live in <b>Operations</b>.</p>
+ <p><b>Digital software</b> adds ten base application reviews per tier. Mobile Onboarding unlocks in-house product development. Open <b>Digital Architecture</b> in Projects to review advanced upgrades. You can fund core software and one advanced project in the same month.</p>
+ <p>Branch duty uses 25% of a banker’s time each month. Select Regional team to end it. <b>Move time</b> changes this month’s work. Training uses 50% and mentoring uses 25%. Use <b>Managers</b> for automatic approvals and <b>All tasks → Limits &amp; budgets</b> for spending limits.</p>
  <div class="chiprow">${link('page:city','Branch map')+link('pane:team','Bankers')+link('pane:managers','Managers')+link('upgrades','Digital & training')}</div>`,
  business:`<h3>Win business across the city</h3>
- <p>Find Atlas Manufacturing under <b>Customers → Companies</b>. Compare a full loan with a smaller offer. Deposits, payroll and merchant services are separate contracts. Three consecutive months without service can cost you an account.</p>
- ${!g||g.opts.boomtowns?`<p>With the 4.4 rules, <b>Map → City development</b> starts with services only. To finance projects, set a lending cap and choose Finance &amp; services. <b>Customers</b> contains the card lineup, outstanding debt cap, merchant services and Payments Center.</p>`:''}
- ${!g||Street.enabled(g)?`<p>When Main Street is enabled, small firms compete for credit and can grow into named companies. Set automatic bids, spread and a cash cushion under <b>Operations → Auto-bidding</b>. You can still submit direct bids.</p>`:''}
+ <p>Find Atlas Manufacturing under <b>Companies</b>. Compare a full loan with a smaller offer. Deposits, payroll and merchant services are separate contracts. Three consecutive months without service can cost you an account.</p>
+ ${!g||g.opts.boomtowns?`<p>With the 4.4 rules, <b>All tasks → City development</b> starts with services only. To finance projects, set a lending cap and choose Finance &amp; services. Open <b>Cards &amp; wealth</b> to set your lineup and debt limit. <b>Merchant services</b> puts pricing, fraud controls, terminals and Payments Center staffing on one page.</p>`:''}
+ ${!g||Street.enabled(g)?`<p>When Main Street is enabled, small firms compete for credit and can grow into named companies. Set automatic bids, spread and a cash cushion under <b>All tasks → Auto-bidding</b>. You can still submit direct bids.</p>`:''}
  <div class="chiprow">${link('page:firms','Companies')+(g?.opts.boomtowns?link('pane:development','City development'):'')+(g&&Street.enabled(g)?link('pane:bidding','Auto-bidding'):'')}</div>`,
  owner:`<h3>Keep the accounts separate</h3>
- <p>The plan forecasts the bank you run. <b>Strategy → Ownership &amp; career</b> handles portfolio sales, personal holdings, governance and career changes. A whole-bank sale can end your tenure.</p>
+ <p>The plan forecasts the bank you run. <b>All tasks → Ownership &amp; career</b> handles portfolio sales, personal holdings, governance and career changes. A whole-bank sale can end your tenure.</p>
  ${!g||g.opts.groups?'<p>Financial groups use the parent company’s cash for investments and insurance. Client assets belong to clients. Only transfers into the bank affect its own available funds.</p>':''}
- <p>Open <b>Results → Compare banks</b> to choose a competitor. Sort by a public figure and compare trends. <b>Standings</b> tracks your campaign goals and victory progress.</p>
+ <p>Open <b>Compare banks</b> to choose a competitor. Sort by a public figure and compare trends. <b>Standings</b> tracks your campaign goals and victory progress.</p>
  <div class="chiprow">${link('page:board','Ownership')+link('page:rivals','Compare banks')+link('page:rank','Standings')}</div>`,
  saves:`<h3>Save and return</h3>
  <p>Local play remembers your latest campaign in this browser when storage is available. Export a JSON save before changing devices or replacing the campaign. Open save restores it. Older campaigns keep their rules and start recording forecasts at their next submitted month.</p>
@@ -16869,6 +17613,7 @@ function act(event){
  case 'dismiss':return box.close();
  case 'help':return help();
  case 'guide':return help(z);
+ case 'back45':return goBack();
  case 'hirestaff':navigate('team');Workspace.reveal($('[data-topic45="Hiring & morale"]'));return;
  case 'horizon':compareSpan=+z;return render();
  case 'scenario':scenario45=z;return render();
@@ -16880,17 +17625,24 @@ function act(event){
    return change({refit:z==='undo'||plan.refit?.site===site&&plan.refit.action===z?undefined:
      {district:b.sites[site].district,site,action:z},branch:undefined,office:undefined});
  }
- case 'queue45':navigate('projects');Workspace.reveal($('[data-topic45="Construction"]'));return;
- case 'upgrades':
-   navigate('projects');Workspace.reveal($('.projects45'));
-   $('.work45').scrollTop=0;return;
- case 'software':
-   StrategyUI.openDigital(g,b,plan,z);
-   navigate(z);
-   if(z==='research')Workspace.reveal($('.st-research'));
-   $('.work45').scrollTop=0;
-   $(z==='research'?'.researchEditor45':'.study-plan').scrollTop=0;
+ case 'jump45':{
+   const [task,view,,,rule,target]=directViews[z];
+   if(!rule||g.opts[rule])return navigate(task,{view,target,start:true});
    return;
+ }
+ case 'study45':return UI.openStudy(z);
+ case 'studio45':case 'queue45':return navigate('projects',{view:'Construction'});
+ case 'upgrades':
+   if((tab==='strategy'||projectFocus)&&Workspace.previous()?.route==='pane:projects'&&Workspace.previous().view==='Technology & training'&&!Workspace.previous().review&&!box.open)return goBack();
+   return navigate('projects',{view:'Technology & training'});
+ case 'digitalList':return Workspace.locate(app,'.digitalDesk45 .studyTree45');
+ case 'software':{
+   const core=z==='research';
+   if(Studies.trees.digital.includes(z))StrategyUI.select(g,b,{selected:z});
+   else StrategyUI.openDigital(g,b,plan,z);
+   return navigate('projects',{projectFocus:core?'research':'studies',detour:!projectFocus,start:true,
+     target:core?'.researchEditor45':'.study-plan'});
+ }
  case 'train45':return change({invest:plan.invest==='training'?undefined:'training'});
  case 'page':if(z==='report'&&tab!=='report')journal=0;return page(z);
  case 'streetcity':city=+z;return navigate('street');
@@ -16903,8 +17655,7 @@ function act(event){
  case 'financialgroup':Board.openGroup(g,pid);return page('board');
  case 'pane':{
    const toQueue=z==='projects'&&box.open&&box.querySelector('.officeOffers45');
-   navigate(z);
-   if(toQueue)Workspace.reveal($('[data-topic45="Construction"]'));
+   navigate(z,{view:toQueue?'Construction':undefined});
    return;
  }
  case 'resetrates':{
@@ -16917,6 +17668,7 @@ function act(event){
    return change({remedy:z==='audit'||z===plan.remedy?undefined:z,invest:z==='audit'&&!wasAudit?'audit':wasAudit?undefined:plan.invest});
  }
  case 'aid':return change({aid:plan.aid?undefined:true});
+ case 'choosecompany':return Workspace.locate(app,'.companyList45');
  case 'company':company=z;page('firms');Workspace.reveal($('.client45>section'));$('.work45').scrollTop=0;$('.client45').scrollTop=0;return;
  case 'regionview':BranchMap.expand();return BranchMap.fit();
  case 'expandmap':return BranchMap.expand();
@@ -16981,6 +17733,7 @@ function act(event){
    else if(a==='dropgoal')queue.splice(+z,1);
    return assignAuthority({queue});
  }
+ case 'edit45':return editOrder(z);
  case 'undo43':return undo43(z);
  case 'hold':change({hold:plan.hold?undefined:true});if(box.open)review();return;
  case 'adopt':{const row=Managers.propose(g,b,plan).results.find(o=>o.key===z);if(row&&!row.blocked&&!row.applied)change(row.patch);if(box.open)review();return}
@@ -17006,7 +17759,7 @@ function act(event){
   change({policy:{...plan.policy,loanRate:price(4.35),depositRate:price(-2.25),growth:20,reserve:10},strategy:{...plan.strategy,mix:75}});
   return toast('Conservative pricing and 75% retention added to your plan.');
  }
- case 'review':return review();
+ case 'review':return !box.open&&Workspace.previous()?.review?goBack():review();
  case 'submit':return submit();
  case 'confirmclear':return dlg('Clear this month’s plan?', '<p>This clears all draft orders, including pricing, product changes and bids. Your standing policies will stay in place.</p>',btn('dismiss','Cancel')+btn('clear','Clear all orders','primary'));
  case 'undo45':return undoDraft();
@@ -17077,6 +17830,17 @@ function input(e){
 }
 // A field committed during pointer down may cause its adjacent button to be rebuilt.
 let pressed=null;
+document.addEventListener('keydown',event=>{
+ if(!g||handoff||app.hidden||event.defaultPrevented||event.isComposing||event.repeat||
+    event.altKey||event.metaKey||event.ctrlKey||document.querySelector('dialog[open]'))return;
+ const editable=event.target.closest('input,textarea,select,[contenteditable=true]');
+ if(event.key==='/'&&!editable){
+   event.preventDefault();if(tab!=='manage')page('manage');$('#taskSearch').select();
+ }else if(event.key==='Escape'&&Workspace.previous()){
+   if(editable?.type==='search'&&editable.value)return;
+   event.preventDefault();goBack();
+ }
+});
 document.addEventListener('pointerdown',e=>{pressed=e.target.closest('button[data-act]')});
 document.addEventListener('pointerup',e=>{const target=pressed;pressed=null;if(!target||target.isConnected||target.disabled)return;
  const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest('button[data-act]');

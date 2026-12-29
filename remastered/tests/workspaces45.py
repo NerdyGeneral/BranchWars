@@ -30,9 +30,13 @@ def exercise(browser, width, height, walk):
             const root=document.documentElement,work=document.querySelector('.work45');
             const active=s=>[...document.querySelectorAll(s)].filter(el=>el.getClientRects().length);
             const visible=active('.work45 [data-topic45]');
+            const nested=active('.work45:not(.mapspace45) *').filter(el =>
+                el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY) &&
+                el.scrollHeight>el.clientHeight+3);
             return [root.scrollWidth-innerWidth,root.scrollHeight-innerHeight,
                     work.scrollWidth-work.clientWidth, Math.min(0,work.clientHeight-50),
-                    active('.shell45 summary,.shell45 select').length, Math.max(0, visible.length-1)];
+                    active('.shell45 summary,.shell45 select').length, Math.max(0, visible.length-1),
+                    nested.length];
         }""")
         assert all(abs(d) <= 1 for d in shape), (width, name, shape)
         visible = loc('body').inner_text()

@@ -438,5 +438,9 @@
     };
   }
 
-  globalThis.StaffingUI={planner,bind,office,postOptions,autoAssign,undoAuto,autoIds,restoreAuto};
+  function filter(p,value){
+    if(value!==undefined)view(p).query=value;
+    return view(p).query;
+  }
+  globalThis.StaffingUI={filter,planner,bind,office,postOptions,autoAssign,undoAuto,autoIds,restoreAuto};
 })();

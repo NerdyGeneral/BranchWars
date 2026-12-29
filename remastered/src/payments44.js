@@ -280,7 +280,7 @@ function render(g,b,p={}){
  const options=(names,value)=>Object.entries(names).map(([k,v])=>
    `<option value="${k}"${k===String(value)?' selected':''}>${v}</option>`).join('');
  const select=(k,label,names,value=x[k])=>`<label>${label}<select data-pay44="${k}">${options(names,value)}</select></label>`;
- const packs=Object.fromEntries(Array.from({length:13},(_,n)=>[n,n?'+'+n*packSize+' terminals · '+money(packPrice*n):'No new terminals']));
+ const packs=p.payments?.packs||0;
  const metric=(label,value,sub)=>`<div><small>${label}</small><b>${value}</b><small>${sub}</small></div>`;
  const guide=!s.contracts?'Bid for merchant contracts in Companies. Each uses one ordinary Business service slot.':
    x.channel==='basic'?'Basic processing stays available at every branch. Select a channel to upgrade your merchants.':
@@ -316,32 +316,42 @@ function render(g,b,p={}){
     ${columns.map(([label,value])=>`<div><span>${label}</span><span>${last?money(value(last)):'—'}</span><span>${money(value(s))}</span></div>`).join('')}</div>`;
  return `<section id="pay44" class="panel stack">
    <div class="between"><h3>Merchant services</h3><span class="pill">${counts}</span></div>
-   ${street?StreetUI.processor(b,p):''}
    <div class="pay44-metrics">
      ${metric('Upgraded',s.enhanced+' / '+s.capacity,'Business capacity')}
      ${metric('Screened',s.screened+' / '+s.screening,'Operations capacity')}
      ${metric('In use',s.used+' / '+s.terminals,'Terminals')}
      ${metric(shops?'Est. combined net':'Est. net',money(net),money(sales)+' processed')}
    </div>
-   <p class="pay44-guide">${guide}</p>
-   ${ending?`<small>${ending} merchant contract${ending===1?'':'s'} set to end this month. The estimate excludes these fees.</small>`:''}
-   ${shops?'<small>Center capacity and terminals serve named companies. Small firms use basic processing as a group. Pricing and fraud controls apply to both.</small>':''}
-   ${s.missed?`<small class="warn">${s.missed} merchant contracts lack service coverage. Assign Business bankers to collect fees.</small>`:''}
-   <div class="stack" data-topic45="Centers & staff">
-   <div class="between"><b>Payments Center</b><div class="chiprow"><button data-act="page:firms">Find merchants</button><button data-act="pane:projects">Projects &amp; offices</button></div></div>
+   <div data-topic45="Pricing & staff" class="merchantDesk45">
+    <div class="stack">
+     <div class="pay44-controls">
+       ${select('channel','Processing channel',channels)}
+       ${select('tier',shops?'Pricing for renewals, bids & small firms':'Pricing for renewals & bids',prices)}
+       ${select('fraud','Fraud policy',policies)}
+       <label class="packs45">Terminal packs
+         <input id="packCount45" type="number" min="0" max="12" step="1" value="${packs}" data-pay44="packs">
+         <span>${packSize} for ${money(packPrice)} each pack</span>
+         <output for="packCount45" class="packQuote45">${packs*packSize} terminals · ${money(packPrice*packs)} once</output>
+       </label>
+     </div>
+     <small>Secure screens each upgrade. Growth accepts more sales with higher chargebacks. Online checkout needs no terminal. Each active terminal costs ${money(terminalUpkeep)}/mo.</small>
+     <div class="stack paymentCenters45">
+   <div class="between"><b>Payments Center</b><div class="chiprow"><button data-act="page:firms">Find merchants</button><button data-act="queue45">Construction</button></div></div>
    ${siteRows}
    ${plans.map(j=>`<div class="hint">${name(district(j.district))} · ${j.wait||'Opening in '+(b.instantBuild?1:2-j.progress)+' mo'} · ${j.id?'Funded':money(j.paid)+' planned'}</div>`).join('')}
    ${!plans.length&&!sites.length?choose:`<section class="art45" id="pay44-more"><h4>Add another center</h4>${choose}</section>`}
    <small>Three bankers per center, five when expanded. Each Business banker supports four merchants. Each Operations banker screens eight. Capacity is shared across all cities.</small>
    </div>
-   <div class="stack" data-topic45="Pricing, fraud & terminals">
-   <div class="pay44-controls">
-     ${select('channel','Processing channel',channels)}
-     ${select('tier',shops?'Bids, renewals & small firms':'Auto bids & renewals',prices)}
-     ${select('fraud','Fraud policy',policies)}
-     ${select('packs','Buy in packs of four',packs,p.payments?.packs||0)}
-   </div>
-   <small>Secure screens every upgrade. Growth accepts more sales with higher chargebacks. Online checkout needs no terminal. Each active terminal costs ${money(terminalUpkeep)}/mo.</small>
+    </div>
+    <div class="stack">
+   <p class="pay44-guide">${guide}</p>
+   ${ending?`<small>${ending} merchant contract${ending===1?'':'s'} set to end this month. The estimate excludes these fees.</small>`:''}
+   ${shops?'<small>Center capacity and terminals serve named companies. Small firms use basic processing as a group. Pricing and fraud controls apply to both.</small>':''}
+   ${s.missed?`<small class="warn">${s.missed} merchant contracts lack service coverage. Assign Business bankers to collect fees.</small>`:''}
+     ${street?StreetUI.processor(b,p):''}
+   <div class="pay44-rewards"><b>Local Cashback</b><span>${b.private.localRewards||0} partner merchants</span>
+    <small>Cashback cards and enhanced merchants match automatically in cities you serve. Last month your cardholders spent ${money(last?.localSpend||0)} locally. Your merchants accepted ${money(last?.matched||0)} from all participating banks.</small></div>
+    </div>
    </div>
    <section class="art45" data-topic45="Processing statement" id="pay44-fees"><h4>Processing statement · ${money(s.fees+(shops?.merchantFees||0))} estimated fees</h4>
      ${statement}
@@ -357,8 +367,7 @@ function render(g,b,p={}){
        <small>${shops?money(r.processed)+' processed':money(r.volume)+' enhanced'} · ${money(r.paid)} fees</small></div></div>`;
     }).join('')||'<small>Win your first contract in Companies.</small>'}</div>
    </section>
-   <div class="pay44-rewards"><b>Local Cashback</b><span>${b.private.localRewards||0} partner merchants</span>
-    <small>Cashback cards and enhanced merchants match automatically in cities you serve. Last month your cardholders spent ${money(last?.localSpend||0)} locally. Your merchants accepted ${money(last?.matched||0)} from all participating banks.</small></div>
+
   </section>`;
 }
 function bind(g,b,p,change,readonly){
@@ -366,13 +375,19 @@ function bind(g,b,p,change,readonly){
  const panel=document.getElementById('pay44');
  if(!panel)return;
  if(readonly){
-   for(const el of panel.querySelectorAll('select,[data-pay44-build]'))el.disabled=true;
+   for(const el of panel.querySelectorAll('select,input,[data-pay44-build]'))el.disabled=true;
    return;
  }
  const commit=patch=>{
    const error=Econ.validate(g,b,{...p,...patch});
    if(error){change({});UI.toast(error);return}
    change(patch);
+ };
+ const amount=panel.querySelector('#packCount45');
+ if(amount?.tagName==='INPUT')amount.oninput=()=>{
+   const n=amount.valueAsNumber;
+   panel.querySelector('.packQuote45').textContent=Number.isInteger(n)&&n>=0&&n<=12?
+     (n*packSize)+' terminals · '+UI.money(n*packPrice)+' once':'Choose 0 to 12 packs.';
  };
  for(const el of panel.querySelectorAll('[data-pay44]'))el.onchange=()=>{
    const key=el.dataset.pay44,settings={...p.payments},value=key==='packs'?Number(el.value):el.value;
@@ -383,5 +398,5 @@ function bind(g,b,p,change,readonly){
  const add=panel.querySelector('[data-pay44-build]');
  if(add)add.onclick=()=>commit(build(b,p,panel.querySelector('[data-pay44-location]').value));
 }
-root.Payments44={init,policy,prices,tier,cost,capacity,book,validate,summary,prepare,transfer,settle,forecast,ai,render,bind};
+root.Payments44={init,policy,channels,policies,prices,tier,cost,capacity,book,validate,summary,prepare,transfer,settle,forecast,ai,render,bind};
 })(globalThis);

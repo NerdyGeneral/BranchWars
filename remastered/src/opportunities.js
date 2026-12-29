@@ -46,7 +46,7 @@
   }
   const capacity=d=>Math.max(0,d.population-Object.values(d.households).reduce((t,n)=>t+n,0));
   function shortage(g,b,o,p={},room){
-    if(!root.People.counts(b,p)[o.role])return 'Assign a banker to '+o.team+' in Operations → Bankers.';
+    if(!root.People.counts(b,p)[o.role])return 'Assign a banker to '+o.team+' in Bankers.';
     if(o.kind==='loyalty'&&loyaltyGain(b,o)<=0)return 'Local loyalty is already at 100.';
     if(['deposit','wealth','payroll'].includes(o.kind)&&capacity(o.d)<=0&&!o.d.households[b.id])return 'This district has no unbanked households.';
     if(o.kind==='loan'){

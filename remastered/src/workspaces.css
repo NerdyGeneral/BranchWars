@@ -9,19 +9,41 @@ body:has(.shell45){overflow:hidden}
 .when45 span{font-size:13px;color:#ccdedf}
 .topCompare45{gap:9px;min-height:40px}
 #count45{color:white;background:#FFFFFF1F;min-width:21px;border-radius:7px;padding:3px 6px;font-size:12px}
-/* Departments stay put while the task list changes. Only the current task
-   owns a view switch, so the workspace never has stacked tab bars. */
-.desk45{display:grid;grid-template-columns:clamp(176px,14vw,210px) minmax(0,1fr);min-height:0;min-width:0}
-.rail45{display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0;padding:var(--edge) 10px;background:white;border-right:1px solid var(--line);overflow:auto;scrollbar-width:thin}
-.departments45,.tasks45{display:grid;gap:2px}
-.rail45 button{font-size:14px;font-weight:600;color:#304e5b;justify-content:flex-start;text-align:left;gap:11px;padding:8px 12px;border:0;border-radius:5px;min-width:0}
-.rail45 button .i{width:19px;height:19px;flex:none}
+/* A permanent list of direct destinations. The directory stays reachable
+   below the shortcuts at small viewport heights and with large text. */
+.desk45{display:grid;grid-template-columns:clamp(190px,15vw,220px) minmax(0,1fr);min-height:0;min-width:0}
+.rail45{display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0;padding:10px 9px;background:white;border-right:1px solid var(--line)}
+.shortcuts45{overflow-y:auto;min-height:0;scrollbar-width:thin;padding:3px;overscroll-behavior:contain}
+.pinset45{display:grid;gap:2px}
+.pinset45+.pinset45{margin-top:11px;padding-top:9px;border-top:1px solid #e0e9e6}
+.pinset45 h3{margin:0 0 3px 10px;font-weight:700;line-height:1.45;font-family:inherit;font-size:11px;color:#527079;text-transform:uppercase;letter-spacing:.09em}
+.rail45 button{font-size:13px;min-height:37px;font-weight:550;color:#294956;justify-content:flex-start;text-align:left;gap:10px;padding:7px 10px;border:0;border-radius:5px;min-width:0}
+.rail45 button .i{width:18px;height:18px;flex:none;color:#50717b}
 .rail45 button:hover{background:#f0f6f3;color:#005549}
-.departments45 button[aria-current]{color:white;background:var(--dark)}
-.tasks45{border-top:1px solid var(--line);padding-top:12px}
-.tasks45 button{font-size:13px;font-weight:500;min-height:34px}
-.tasks45 button[aria-current],.mobile45 button.on{color:#005b4c;background:#e3f3ec;box-shadow:inset 3px 0 var(--green);font-weight:700}
-.rail45 .allTasks45{margin-top:auto;color:var(--green)}
+.rail45 button[aria-current]{color:white;background:var(--dark)}
+.rail45 button[aria-current] .i{color:var(--gold)}
+.mobile45 button.on{color:#005b4c;background:#e3f3ec;font-weight:700}
+.rail45 .allTasks45{margin-top:auto;flex:none;color:#075c52;border:1px solid #d2e0db}
+.allTasks45 kbd{margin-left:auto;font-size:12px;line-height:1;border:1px solid #cfddda;border-radius:4px;padding:2px 6px}
+.shell45 .return45{max-width:200px;min-width:54px;gap:6px;justify-content:flex-start;padding:6px 10px;font-size:13px}
+.return45 .i{transform:rotate(180deg);flex:none;width:16px}
+.return45>span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+@media(max-width:1300px){
+ .shell45 .topbar:has(.return45) .edition{display:none}
+ .shell45 .return45{max-width:165px}
+ .return45 span span{display:none}
+}
+@media(max-width:1170px){
+ .shell45 .topbar:has(.return45) .logo{display:none}
+}
+@media(max-width:700px){
+ .shell45 .return45{max-width:115px;flex:1;gap:3px;font-size:12px;padding:5px;min-height:33px}
+ .return45 .i{width:14px}
+}
+@media(max-width:355px){
+ .shell45 .return45{min-width:35px;max-width:86px;padding-inline:2px;flex-direction:column;gap:0;font-size:10px}
+ .return45>span{max-width:100%}
+}
 .main.workbody45{gap:10px;min-height:0;min-width:0;padding:var(--edge)}
 .work45{flex:1;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;scrollbar-color:#abcbc2 transparent;scrollbar-width:thin;display:flex;flex-direction:column;gap:13px;scroll-padding-block:10px;padding:1px 3px 3px 1px}
 .work45>*{flex:none;min-width:0}
@@ -114,7 +136,11 @@ body:has(.shell45){overflow:hidden}
 .brief45 .guide43 button{font-size:12px;min-height:29px}
 .brief45 .danger45{background:#fff0d6;padding:8px}
 .districtGrid45{display:grid;grid-template-columns:minmax(0,1fr) 335px;gap:14px;align-items:start}
-.districtGrid45 #list43 .scroll{max-height:49vh}
+.work45 .districtGrid45 #list43 .scroll,.work45 .staff-list,.work45 #st-outlook{max-height:none}
+.work45 .staff-list,.work45 #st-outlook{overflow:visible}
+.companyList45 .detail{display:grid;gap:3px}
+.companyList45 .listbtn{width:100%;text-align:left}
+.work45 .chooseCompany45{display:none}
 .districtGrid45 aside>div+div{margin-top:14px}
 .planning45{display:grid;grid-template-columns:minmax(0,1.34fr) minmax(340px,1fr);gap:14px;align-items:start}
 .planning45>*{min-width:0}
@@ -132,7 +158,15 @@ body:has(.shell45){overflow:hidden}
 .onlyChoice45{display:block;color:#304e5b;font-size:14px;font-weight:500;line-height:1.4}
 .choices45 button:hover{background:#dcefe8}
 select[hidden][data-enhanced]{display:none!important}
-.numbers45{overflow:auto;min-width:0;max-width:100%;scrollbar-width:thin;max-height:58vh}
+.numbers45{overflow-x:auto;min-width:0;max-width:100%;scrollbar-width:thin}
+.work45 .numbers45:has(.compare45){overflow:visible}
+.work45 .scroll,.work45 .st-ledger,.work45 .bw-roster{max-height:none}
+.work45 .scroll{overflow-y:visible}
+.work45 .snapshot45>.between{position:sticky;top:0;z-index:4;background:white;padding-bottom:5px;box-shadow:0 -8px white}
+.snapshot45 .compare45 thead th{top:var(--compare-top,0px)}
+.work45[data-route="page:compare"]{scroll-padding-top:calc(var(--compare-top,0px) + 34px)}
+.work45:focus{outline:none}
+.work45 [tabindex="-1"]:focus-visible{outline:2px solid #186b80;outline-offset:-2px}
 .table45{min-width:0;width:100%;font-size:13px;border-spacing:0;border-collapse:separate;font-variant-numeric:tabular-nums}
 .table45 td,.table45 th{text-align:right;white-space:nowrap;padding:9px 8px;border:0;border-bottom:1px solid #e2ebe6;vertical-align:middle}
 .table45 tbody th{color:var(--ink);text-transform:none;font-weight:500;font-size:13px;letter-spacing:normal;background:white}
@@ -145,7 +179,7 @@ select[hidden][data-enhanced]{display:none!important}
 .table45 tbody tr:hover>*{background:#f3f8f6}
 .compare45 tbody tr:nth-child(-n+3)>*{background:#f1f9f4;font-weight:600}
 .compare45 td:nth-child(3){font-weight:650;color:#006350}
-.numbers45:has(.banks45){max-height:38vh}
+
 .banks45 .flat,.pickBank45{font-size:13px;min-height:28px;padding:2px 0}
 .banks45 td{padding-block:6px}
 .pickBank45{border:0;background:none;opacity:1!important}
@@ -186,7 +220,7 @@ select[hidden][data-enhanced]{display:none!important}
  .pricegrid .ratecontrol+.ratecontrol{padding-top:8px}
 }
 @media(max-width:1100px){
- .desk45{grid-template-columns:158px minmax(0,1fr)}
+ .desk45{grid-template-columns:176px minmax(0,1fr)}
  .mapspace45 .mapgrid{grid-template-columns:minmax(0,1fr) 282px;gap:10px}
  .districtGrid45{grid-template-columns:minmax(0,1fr) 280px}
  .rail45{padding-inline:6px}
@@ -263,7 +297,6 @@ select[hidden][data-enhanced]{display:none!important}
  .table45 td,.table45 th{padding:8px 4px}
  .numbers45{max-height:none}
  .compare45{font-size:11px}
- .snapshot45 .numbers45{max-height:min(44dvh,370px)}
  .table45 tr>:first-child{white-space:normal;overflow-wrap:anywhere;min-width:74px}
  .table45 tbody td:first-child .pickBank45{max-width:118px;white-space:normal;overflow-wrap:anywhere;text-align:left}
  .table45 tbody th:first-child{min-width:88px}
@@ -383,7 +416,7 @@ select[hidden][data-enhanced]{display:none!important}
 
 @media(min-width:901px) and (max-height:740px){
  .rail45{gap:8px;padding-block:8px}
- .tasks45{padding-top:8px}
+ .pinset45+.pinset45{padding-top:5px;margin-top:5px}
  .rail45 button{min-height:30px;padding-block:6px}
 }
 .work45 [data-topic45][hidden]{display:none!important}
@@ -391,28 +424,27 @@ select[hidden][data-enhanced]{display:none!important}
 .work45 .panel .art45:not(.panel){padding:11px 0 0}
 .work45 .officials .assigned45{grid-template-columns:repeat(auto-fit,minmax(min(315px,100%),1fr))}
 @media(min-width:901px){
- .work45>.pair45{flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch}
- .work45>.pair45>*{max-height:100%;overflow:auto;scrollbar-width:thin;min-height:0;overscroll-behavior:contain;scrollbar-color:#aacbc1 transparent}
- .work45>.pair45>.stack>*{flex:none}
+ .work45>.pair45{align-items:start}
+ .work45>.pair45>*{min-height:0;min-width:0}
  .work45>.pair45>.panel{align-content:start}
  .clients45{grid-template-columns:minmax(0,1.45fr) minmax(278px,1fr)}
- .clients45 .detail{overflow:visible;max-height:none!important}
+ .clients45 .client45,.companyList45{position:sticky;top:var(--inspector-top,0)}
  .clients45 .contractline{display:grid;grid-template-columns:1fr 1fr;align-items:start}
  .clients45 .contractline .chiprow{grid-column:1/-1}
  .work45:has(.clients45) .pagehead{display:flex;flex-flow:row wrap;align-items:center}
  .work45:has(.clients45) .pagehead label{display:flex;align-items:center;gap:13px}
  .work45 .districtGrid45{grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr)}
- .work45 .districtGrid45 aside{max-height:65dvh;overflow:auto;scrollbar-width:thin}
+ .work45 .districtGrid45 aside{max-height:none}
  .work45 .districtGrid45 .scroll{scrollbar-width:thin}
  .work45 .districtGrid45 .scroll table{min-width:0}
- .work45 .staff-list{max-height:clamp(210px,100dvh - 520px,525px)}
 }
 @media(max-width:900px){
  .topics45{gap:0}
  .topics45 button{font-size:13px;min-width:0;padding:6px;flex:auto}
  .work45 .g2.clients45{grid-template-columns:minmax(0,1fr)}
- .clients45>.panel:last-child{order:-1}
- .clients45 .detail{max-height:148px!important;overflow:auto}
+ .work45 .chooseCompany45{display:inline-flex}
+ .work45:has(.clients45) .pagehead{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+ .work45:has(.clients45) .pagehead .upper{display:none}
 }
 @media(max-width:540px){
  .topics45 button{font-size:12px;padding-inline:2px;min-height:38px}
@@ -433,9 +465,45 @@ select[hidden][data-enhanced]{display:none!important}
 #box:has(.review45) .dialogfoot{padding:13px max(22px,calc((100vw - 1340px)/2));background:white;align-items:center}
 #box:has(.review45) .dialogfoot button.flat{margin-right:auto}
 #box:has(.review45) .dialogbody{padding:16px max(20px,calc((100vw - 1340px)/2));overflow:auto}
-.review45{display:grid;grid-template-columns:1fr 1fr;gap:16px;height:100%;min-height:0}
-.review45>div{overflow:auto;scrollbar-width:thin;min-height:0;min-width:0;padding:2px}
-.review45>div>*{flex:none;border-radius:13px}
+.review45{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.review45>div{min-width:0;padding:2px}
+#undo43 h3{margin:0}
+#undo43 .between{padding-bottom:10px}
+#undo43 p{font-size:14px}
+.order45{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;gap:14px;border-top:1px solid var(--line);padding:13px 0}
+.order45:last-child{padding-bottom:1px}
+.order45 b{font-size:15px;color:var(--ink)}
+.order45 small{display:block;line-height:1.5;font-size:13px;color:#405f6a;margin-top:2px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.orderActions45{display:flex;gap:6px}
+.orderActions45 button{font-size:13px;min-height:35px;padding:7px 11px}
+.orderActions45 button:first-child{background:#e7f5ef;color:#005749;border-color:#c1e1d6}
+.orderActions45 button:first-child:hover{background:#d3ebdf}
+.commit45{display:flex;gap:10px;align-items:center;font-size:13px;margin-right:10px;font-variant-numeric:tabular-nums}
+.commit45 strong{font-size:17px}
+#box:has(.review45) .dialogbody{overflow-anchor:none;scroll-padding:16px}
+#box:has(.review45) .dialogfoot{flex-wrap:nowrap}
+#box:has(.review45) .dialogfoot button{white-space:nowrap}
+@media(max-width:670px){
+ .review45>div>.boardcall.needsAnswer45{order:-2}
+ .review45 #undo43{order:-1}
+ .review45 #undo43 .pill{font-size:11px}
+ .order45{gap:8px}
+ .orderActions45{gap:4px}
+ .orderActions45 button{min-height:40px;padding:7px 9px}
+ .commit45{flex-direction:column;align-items:flex-end;gap:0;margin-right:auto;font-size:10px}
+ .commit45 strong{font-size:14px}
+ #box:has(.review45) .dialogfoot button[data-act="dismiss"]{display:none}
+}
+@media(max-width:371px){
+ .orderActions45{display:grid;gap:4px}
+ .orderActions45 button{min-height:36px}
+ .order45{gap:13px}
+ .order45 small{font-size:12px}
+}
+@media(max-width:410px){
+ #box:has(.review45) .dialogfoot button .i{display:none}
+}
+.review45>div>*{flex:none;border-radius:6px}
 .review45 .panel{box-shadow:none}
 .review45 .numbers45{max-height:none}
 .review45 .close45 tbody tr:first-child>*{color:#005640;background:#e4f5ed;font-weight:700;font-size:16px}
@@ -446,7 +514,9 @@ select[hidden][data-enhanced]{display:none!important}
 .review45 .boardcall .g2{align-items:stretch}
 .review45 .boardcall .remedy{padding:12px}
 @media(max-width:900px){
- .review45{display:flex;flex-direction:column;gap:10px;height:auto}
+ .review45{display:flex;flex-direction:column;align-items:stretch;gap:10px;height:auto}
+ .review45>div>*{min-width:0}
+ .review45 [role=alert]{order:-3}
  .review45>div{display:contents}
  #box:has(.review45) .dialogbody{padding:10px}
  #box:has(.review45) .dialoghead{padding:9px 13px}
@@ -483,9 +553,7 @@ select[hidden][data-enhanced]{display:none!important}
 .path45 .numbers45{max-height:none}
 .path45 .table45 td,.path45 .table45 th{padding:9px 5px}
 @media(min-width:901px){
- .work45>.pair45>.snapshot45{display:grid;grid-template-rows:auto auto minmax(150px,1fr) auto;align-content:stretch;gap:11px}
- .work45>.pair45>.snapshot45:has(.hint){grid-template-rows:auto auto minmax(130px,1fr) auto auto}
- .snapshot45 .numbers45{max-height:none}
+ .work45>.pair45>.snapshot45{gap:11px}
  .snapshot45 .assumptions45{padding-top:8px}
  .snapshot45 .choices45 button{padding-inline:9px}
 }

@@ -80,12 +80,18 @@ test('Advanced projects coexist with regular tiers and benefit the banking opera
  const k=next(g,{invest:'marketing'});
  assert.ok(k.banks[0].products.adReport.applied>0);
 });
-test('Advanced research renders its family picker and goal without changing the seat',()=>{
+test('Advanced research lists every project, its goal and prerequisites without changing the seat',()=>{
  const g=BW.view(next(game(),{strategy:{studyGoal:'wealthNetwork'}}),'p0');
  const b=g.banks[0],prior=structuredClone(g);globalThis.UI={money:n=>'$'+n,esc:String};
  const html=StrategyUI.render(g,b,{},'studies');
  assert.match(html,/Advisory Desk/);assert.match(html,/Integrated Advisory Network/);
- assert.equal((html.match(/data-st-family=/g)||[]).length,8);
+ assert.match(html,/id="study-search"/);
+ assert.deepEqual([...html.matchAll(/data-study-group="([^"]+)"/g)].map(m=>m[1]),Object.keys(A.families));
+ assert.deepEqual([...html.matchAll(/studyItem45" data-st-project="([^"]+)"/g)].map(m=>m[1]),Object.keys(A.nodes));
+ assert.match(html,/data-st-project="wealthNetwork" aria-pressed="true"/);
+ assert.match(html,/Fund Advisory Desk first/);
+ assert.match(html,/data-st-max="advisoryDesk"/);
+ assert.doesNotMatch(html,/data-st-family=/);
  assert.doesNotMatch(html,/NaN|undefined/);
  assert.deepEqual(g,prior);
 });

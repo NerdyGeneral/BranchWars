@@ -440,5 +440,5 @@
       el[el.tagName==='SELECT'?'onchange':'onclick']=()=>handle(el);
     });
   }
-  globalThis.PeopleUI={render,bind};
+  globalThis.PeopleUI={render,bind,select:id=>{selected=id},selection:()=>selected};
 })();

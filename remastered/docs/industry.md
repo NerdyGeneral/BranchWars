@@ -1,6 +1,6 @@
 # Industry, investments and governance
 
-Each instruction you stage stays in your monthly draft until you submit. Changing an instruction of the same kind replaces it. Review shows the complete draft. Results → Monthly report shows settlement, and Career records personal receipts.
+Each instruction you stage stays in your monthly draft until you submit. Changing an instruction of the same kind replaces it. Review shows the complete draft. Monthly report shows settlement, and Career records personal receipts.
 
 ## Try two months of governance
 

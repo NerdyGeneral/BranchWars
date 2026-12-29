@@ -8,6 +8,8 @@ async function smoke(browserType){
   page.on('pageerror',err=>e.push(err.message));page.on('console',m=>{if(m.type()==='error')e.push(m.text())});
   const button=k=>page.locator('[data-act="'+k+'"]:visible').first();
  const act=async k=>{
+   // The sidebar uses direct tasks instead of opening the first task in a department.
+   k=({'page:desk':'pane:team','page:strategy':'pane:identity'})[k]||k;
    if(!await button(k).count()&&/^(page|pane):/.test(k))await button('page:manage').click();
    await button(k).click();
  };

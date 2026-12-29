@@ -179,7 +179,7 @@
         <div class="g4">${Object.entries(S.identities).map(([key,[title,bonus]])=>choice('style',key,key===style,locked,key,
           `<span>${title}</span><small>${describe(bonus)}</small>`)).join('')}</div>
         <small>${hint} Higher appeal helps you win a larger share of new accounts.</small>
-        ${style==='Premium'&&(p.products?.wealth??b.products?.wealth)==='off'?'<div class="hint small">To benefit from Premium, open Customers → Cards &amp; wealth and offer advice or managed funds.</div>':''}
+        ${style==='Premium'&&(p.products?.wealth??b.products?.wealth)==='off'?'<div class="hint small">To benefit from Premium, open Cards &amp; wealth and offer advice or managed funds.</div>':''}
       </section>
       <div class="g2"><section class="panel">
         <h2>Customer loyalty</h2>
@@ -230,22 +230,11 @@
        `<section class="art45"><h4>Preview tier 2 specializations</h4>${path.routes.map(([name,first,second])=>
          `<p><b>${name}</b><br><small>Tier 2 · ${describe(first)}<br>Tier 3 · ${describe(second)}</small></p>`).join('')}</section>`}`;
   }
-  function research(g,b,p){
+  function research(g,b,p,editorOnly=false){
     const {money}=root.UI,path=S.paths[pathKey],q=S.progress(b,pathKey,p);
     const budget=keys.reduce((n,k)=>n+S.progress(b,k,p).fund,0);
-    return `<div class="st-research pair45" data-topic45="Research funding">
-        <section class="panel stack">
-          <div class="between"><h2>Research</h2>${pill(money(budget)+' planned')}</div>
-          <div class="st-paths">${keys.map(k=>{
-            const prog=S.progress(b,k,p);
-            return `<button class="st-choice" data-st-path="${k}" aria-pressed="${k===pathKey}">
-              <span class="between"><b>${S.paths[k].name}</b><small>${prog.next}/4</small></span>
-              ${meter(prog.paid,S.paths[k].costs[3],prog.fund)}
-              <small>${prog.fund?money(prog.fund)+' planned':S.paths[k].goal}</small></button>`;
-          }).join('')}</div>
-        </section>
-        <section class="panel stack researchEditor45">
-          <div class="between"><h2>${path.name}</h2>${pill(money(q.paid)+' invested')}</div>
+    const editor=`<section class="panel stack researchEditor45">
+          <div class="between"><h2>${path.name}</h2>${editorOnly?'<button class="flat studyJump45" data-act="digitalList">Projects</button>':pill(money(q.paid)+' invested')}</div>
           ${tierDetails(g,b,p,q)}
           ${q.at<2?`<div class="researchLock45"><b>Tier ${q.at+1} locks ${q.at?path.routes[q.route][0]:path.models[q.model][0]}</b>
             <small>${q.at?describe(path.routes[q.route][1]):describe(path.models[q.model][1])}</small></div>`:''}
@@ -257,7 +246,26 @@
             <span><b>${i+1} · ${name}</b><br><small>${describe(bonus)}${pathKey==='digital'?' · +10 reviews/mo'+(!i?' · Develop products in-house':''):''}</small></span>
             <b class="${i<q.next?'good':''}">${i<q.at?'Active':i<q.next?'Planned':money(path.costs[i]-(path.costs[i-1]||0))}</b>
           </div>`).join('')}</div>
+        </section>`;
+    if(editorOnly)return editor;
+    const advanced=p.strategy?.study;
+    return `<div class="st-research pair45" data-topic45="Research funding">
+        <section class="panel stack">
+          <div class="between"><h2>Research</h2>${pill(money(budget+(advanced?.fund||0))+' planned')}</div>
+          <div class="researchBooks45">
+            ${row('Core funding',money(budget))}
+            <button data-act="pane:studies"><span>Advanced research</span><b>${money(advanced?.fund||0)} →</b></button>
+            ${advanced?'<small>'+root.Studies.nodes[advanced.id].name+'</small>':''}
+          </div>
+          <div class="st-paths">${keys.map(k=>{
+            const prog=S.progress(b,k,p);
+            return `<button class="st-choice" data-st-path="${k}" aria-pressed="${k===pathKey}">
+              <span class="between"><b>${S.paths[k].name}</b><small>${prog.next}/4</small></span>
+              ${meter(prog.paid,S.paths[k].costs[3],prog.fund)}
+              <small>${prog.fund?money(prog.fund)+' planned':S.paths[k].goal}</small></button>`;
+          }).join('')}</div>
         </section>
+        ${editor}
       </div>
       <div data-topic45="Research tree">${pathButtons(g,b,p)}</div>
       <section class="panel" data-topic45="Combinations"><h2>Research combinations</h2><p>Complete both requirements to earn an extra benefit automatically.</p>
@@ -268,24 +276,32 @@
         </div>
       </section>`;
   }
-  let family='network',selected=null,owner=null;
+  let selected=null,owner=null;
+  const searches=new WeakMap();
   function nextDigitalStudy(b,p){
     const a=root.Studies,ids=a.trees.digital;
     const targets=[p.strategy?.study?.id,a.target(b,p)];
     return targets.find(id=>ids.includes(id)&&!a.complete(b,id))||
       ids.find(id=>a.available(b,id)&&a.paid(b,id))||ids.find(id=>a.available(b,id))||ids.at(-1);
   }
-  function openDigital(g,b,p,view){
-    if(view==='research'){pathKey='digital';milestone=null;return}
-    owner=[g.id,g.privateSeat,b.id].join('/');
-    selected=nextDigitalStudy(b,p);
+  function selection(){return {pathKey,milestone,selected}}
+  function select(g,b,state){
+    if(!b)return;
+    const seat=[g.id,g.privateSeat,b.id].join('/');
+    if(owner!==seat){owner=seat;selected=null;pathKey='network';milestone=null}
+    if(keys.includes(state.pathKey)){
+      pathKey=state.pathKey;
+      milestone=state.milestone??null;
+    }
+    if(state.selected===null||Object.hasOwn(root.Studies.nodes,state.selected))selected=state.selected;
   }
-  function advanced(g,b,p){
+  function openDigital(g,b,p,view){
+    select(g,b,view==='research'?{pathKey:'digital'}:{selected:nextDigitalStudy(b,p)});
+  }
+  function advanced(g,b,p,editorOnly=false){
     const A=root.Studies,{money}=root.UI;
     if(!A)return '<section class="panel">Advanced research is unavailable.</section>';
-    // Reset the selected goal when the next executive takes the device.
-    const seat=[g.id,g.privateSeat,b.id].join('/');
-    if(owner!==seat){owner=seat;selected=null}
+    select(g,b,{});
     const order=p.strategy?.study,goal=A.target(b,p);
     const ids=Object.keys(A.nodes),done=ids.filter(id=>A.complete(b,id)).length;
     const total=ids.reduce((v,id)=>v+A.paid(b,id),0);
@@ -293,48 +309,106 @@
     const authority=manager?.mode||'manual';
     const pace=authority==='manual'?A.monthly:Math.min(A.monthly,manager.budget);
     const id=selected||order?.id||goal||'marketPlanning',node=A.nodes[id];
-    family=node.key;
-    const path=A.trees[family],title=A.families[family];
-    const how=q=>[q.note,Object.keys(q.effect).some(k=>['review','cure','advisers'].includes(k))?'':describe(q.effect)].filter(Boolean).join(' ');
-    const short={network:'Network',digital:'Digital systems',commercial:'Commercial',operations:'Operations',
-      acquisition:'Acquisitions',risk:'Risk & capital',marketing:'Marketing',wealth:'Wealth'};
-    const overview=Object.entries(A.families).map(([key,labels])=>{
-      const ready=A.trees[key].filter(id=>A.complete(b,id)).length;
-      return `<button class="st-choice" data-st-family="${key}" aria-label="${labels[0]}" aria-pressed="${key===family}">
-        <b>${short[key]}</b><small>${ready}/6</small></button>`;
-    }).join('');
-    function project(i){
-      const child=A.nodes[path[i]],paid=A.paid(b,child.id),funded=order?.id===child.id?order.fund:0;
-      const flag=A.complete(b,child.id)?'Complete':A.complete(b,child.id,p)?'Finishes this month':!A.available(b,child.id)?'Prerequisite needed':money(child.price-paid-funded)+' left';
-      return '<button class="st-choice" data-st-project="'+child.id+'" aria-pressed="'+(id===child.id)+'"><span class="between"><strong>'+child.name+'</strong><i></i></span><small>'+how(child)+'</small>'+meter(paid,child.price,funded)+'<small>'+flag+'</small></button>';
-    }
+    const family=node.key;
     const budget=pace||A.monthly,route=A.route(b,id,budget),next=route.ids[0],cap=next?A.limit(b,next):0;
     const plan=order&&order.id===next?order.fund:0;
-    const current=order?'<div class="hint"><b>This month · '+A.nodes[order.id].name+'</b><div class="between">'+money(order.fund)+'<button data-st-clear="study">Remove funding</button></div></div>':'';
-    const job=goal?'<div class="hint"><b>Research goal · '+A.nodes[goal].name+'</b><div class="chiprow"><button data-st-project="'+goal+'">Show route</button><button data-st-clear="goal">Clear goal</button></div></div>':'';
-    const managerText=authority==='manual'?'You decide each month. Setting a goal does not spend cash.':
-      !pace?'The research budget is zero. Raise it in Operations → Managers to allow proposals.':
-      'Research may '+(authority==='auto'?'spend':'suggest')+' up to '+money(pace)+' per month on this goal, subject to the bank’s limits.';
-    const timeLine=route.ids.map(k=>'<li>'+A.nodes[k].name+' · '+money(A.nodes[k].price-A.paid(b,k))+'</li>').join('');
-    const editor=next?'<div>'+row('Remaining route',money(route.cost))+row('Fastest at '+money(budget)+'/mo.',route.months+(route.months===1?' month':' months'))+'</div>'+
-      '<ol class="study-route">'+timeLine+'</ol>'+
-      '<div class="hint stack"><b>Next · '+A.nodes[next].name+'</b>'+
-      '<div><div class="between"><label for="study-fund">This month</label><output id="study-amount" for="study-fund">'+money(plan)+'</output></div>'+
-      '<input id="study-fund" data-next="'+next+'" type="range" min="0" max="'+cap+'" step="'+(cap%1000||plan%1000?1:1000)+'" value="'+plan+'" class="st-range"></div>'+
-      '<div class="chiprow"><button data-st-part="'+next+'">Fund '+money(Math.min(cap,25000))+'</button>'+
-      '<button class="primary" data-st-max="'+next+'">'+(order&&order.id!==next?'Replace plan':'Fund')+' · '+money(cap)+'</button></div>'+
-      '<small>Only one advanced project can receive funding each month. Partial progress carries over. Funding here replaces this month’s advanced research order.</small></div>'+
-      (goal!==id?'<button data-st-goal="'+id+'">Set this as the research goal</button>':''):'<div class="hint">Complete. The benefits are active every month.</div>';
-    const head='<section class="panel stack studyHead45"><div class="between"><h2>Advanced research</h2>'+pill(done+' of 48 · '+money(total)+' invested')+'</div>'+
-      '<small>Finish the foundation, then either route to open the final project. Both routes can be funded.</small>'+
-      '<div class="study-families">'+overview+'</div></section>';
-    const pages='<section class="panel stack studyTree45"><div class="between"><h2>'+title[0]+'</h2><button class="flat studyJump45" data-st-jump="plan">Funding</button></div><div class="upper">Foundation</div>'+project(0)+
-      '<div class="g2">'+[1,3].map((i,j)=>'<div class="stack"><div class="upper">'+title[j+1]+'</div>'+project(i)+project(i+1)+'</div>').join('')+
-      '</div><div class="upper">Final project</div>'+project(5)+'</section>'+
-      '<section class="panel stack study-plan"><div class="between"><h2>'+node.name+'</h2><button class="flat studyJump45" data-st-jump="tree">View projects</button></div><p>'+how(node)+'</p>'+current+
-      editor+job+'<small>'+managerText+' A saved advanced goal comes before the ordinary research queue. The route estimate starts before this month’s funding.</small>'+
-      '<div class="chiprow">'+control('pane:managers','Managers')+control('pane:research','Core research')+(family==='digital'?control('upgrades','Back to projects'):'')+'</div></section>';
-    return head+'<div class="study-grid pair45">'+pages+'</div>'+signals(g,b,p);
+    const replacing=order&&next&&order.id!==next;
+    const current=replacing?`<div class="hint alert">${money(order.fund)} planned for
+        <button class="flat" data-st-project="${order.id}">${A.nodes[order.id].name}</button>.
+        Funding here replaces that order.</div>`:'';
+    const job=goal?`<div class="between"><small>Goal · ${A.nodes[goal].name}</small><button class="flat" data-st-clear="goal">Clear goal</button></div>`:'';
+    const managerText=authority==='manual'?'You decide each month. A goal alone spends nothing.':
+      !pace?'The research budget is zero. Raise it in Managers to allow proposals.':
+      'Managers may '+(authority==='auto'?'spend':'suggest')+' up to '+money(pace)+' per month on this goal, subject to the bank’s limits.';
+    const steps=route.ids.map(k=>`<li><button class="flat" data-st-project="${k}">${A.nodes[k].name}</button> · ${money(A.nodes[k].price-A.paid(b,k))}</li>`).join('');
+    const first=A.nodes[next],locked=next&&next!==id;
+    const editor=next?`
+      <div class="studyMetrics45">
+        ${row(locked?'Cost including prerequisites':'Remaining before this month',money(route.cost))}
+        ${row('Fastest at '+money(budget)+'/mo',route.months+(route.months===1?' month':' months'))}
+      </div>
+      ${locked?`<div class="nextStudy45"><b>Fund ${first.name} first</b><small>${studyEffect(first)}</small>
+        <ol class="study-route">${steps}</ol></div>`:''}
+      ${current}
+      <div class="hint stack fund45">
+        <div class="between"><label for="study-fund">This month${locked?' · '+first.name:''}</label>
+          <output id="study-amount" for="study-fund">${money(plan)}</output></div>
+        <input id="study-fund" data-next="${next}" type="range" min="0" max="${cap}" step="${cap%1000||plan%1000?1:1000}" value="${plan}" class="st-range">
+        <div class="chiprow">
+          <button data-st-clear="study" ${plan?'':'disabled'}>Clear</button>
+          ${cap>25000?`<button data-st-part="${next}" aria-pressed="${plan===25000}">${replacing?'Replace':'Set'} ${money(25000)}</button>`:''}
+          <button class="primary" data-st-max="${next}" ${plan===cap?'disabled':''}>${plan===cap?'Planned':replacing?'Replace':'Fund'} · ${money(cap)}</button>
+        </div>
+        <small>One advanced project per month. Partial funding carries forward. Core software has a separate budget.</small>
+      </div>
+      ${goal!==id?`<button data-st-goal="${id}">Set as research goal</button>`:''}`:
+      '<div class="hint">Complete. The benefits are active every month.</div>';
+    const detail=`<section class="panel stack study-plan" tabindex="-1">
+      <div class="between"><span class="upper">${A.families[family][0]} · ${branchLabel(node)}</span>
+        <button class="flat studyJump45" data-st-jump="tree">${editorOnly?'Digital projects':'Project list'}</button></div>
+      <h2>${node.name}</h2><p>${studyEffect(node)}</p>
+      ${editor}${job}<small>${managerText} Advanced goals take priority over the core queue.</small>
+      <div class="chiprow">${control('pane:managers','Managers')}${control('pane:research','Core research')}
+        ${family==='digital'?control('upgrades','Back to projects'):''}</div>
+    </section>`;
+    if(editorOnly)return detail;
+    const query=searches.get(p)||'';
+    return `<div class="study-grid studyIndex45">
+      <section class="panel stack studyTree45">
+        <div class="studyFind45">
+          <div class="between"><h2>Advanced research</h2>${pill(done+' of '+ids.length+' · '+money(total)+' invested')}</div>
+          <input type="search" aria-label="Find advanced projects" id="study-search" autocomplete="off"
+            placeholder="Search projects, benefits or cost" value="${root.UI.esc(query)}">
+          <small>Finish a foundation, then either route to unlock the final project.</small>
+        </div>
+        <div class="studyList45">${Object.keys(A.families).map(key=>studyGroup(b,p,key,id)).join('')}
+          <p class="emptyStudy45" hidden>No matching projects. Try a benefit like “overhead”.</p>
+        </div>
+      </section>${detail}
+    </div>${signals(g,b,p)}`;
+  }
+  function branchLabel(node){
+    return !node.index?'Foundation':node.index===5?'Final project':root.Studies.families[node.key][node.index<3?1:2];
+  }
+  function studyEffect(node){
+    const noteOnly=Object.keys(node.effect).some(k=>['review','cure','advisers'].includes(k));
+    return [node.note,noteOnly?'':describe(node.effect)].filter(Boolean).join(' ');
+  }
+  function studyGroup(b,p,key,active,digital=false){
+    const A=root.Studies,{money}=root.UI,order=p.strategy?.study;
+    const projects=A.trees[key].map(id=>{
+      const node=A.nodes[id],paid=A.paid(b,id),fund=order?.id===id?order.fund:0;
+      const status=A.complete(b,id)?'Active':fund?money(fund)+' planned':
+        !A.available(b,id)?'Locked · '+money(node.price):money(node.price-paid)+(paid?' left':'');
+      const attrs=digital?'data-act="software:'+id+'"':'data-st-project="'+id+'"';
+      return `<button class="st-choice studyItem45" ${attrs} aria-pressed="${id===active}">
+        <span class="between"><strong>${node.name}</strong><b>${status}</b></span>
+        <small>${studyEffect(node)}</small>
+        ${paid||fund?meter(paid,node.price,fund):''}</button>`;
+    }).join('');
+    return `<section data-study-group="${key}"><h3>${A.families[key][0]}</h3>${projects}</section>`;
+  }
+  // Digital projects use the same editors as Research. Switching the
+  // highlighted item leaves both independent funding orders untouched.
+  function digitalDesk(g,b,p,view){
+    const A=root.Studies,{money}=root.UI,core=view==='research',q=S.progress(b,'digital',p);
+    const order=p.strategy?.study,amount=order&&A.nodes[order.id].key==='digital'?order.fund:0;
+    const next=nextDigitalStudy(b,p),total=q.fund+amount;
+    return `<div class="digitalDesk45 study-grid st-research" data-topic45="Digital projects">
+      <section class="panel stack studyTree45">
+        <div class="between"><h2>Digital projects</h2>${pill(money(total)+' planned')}</div>
+        <div class="st-paths">
+          <button data-act="software:research" data-st-path="digital" class="st-choice studyItem45" aria-pressed="${core}">
+            <span class="between"><strong>Digital software</strong><b>${q.fund?money(q.fund)+' planned':q.at===4?'Active':money(q.limit)+' left'}</b></span>
+            <small>${q.at===4?'All four tiers complete':S.paths.digital.tiers[q.at][0]+' · +10 reviews/mo'}</small>
+          </button>
+        </div>
+        <div class="studyList45">${studyGroup(b,p,'digital',core?null:selected,true)}</div>
+        <div class="chiprow"><button data-act="software:studies" data-st-family="digital" aria-pressed="${!core}">${p.strategy?.study?.id===next?'Planned project':A.complete(b,next)?'Final project':'Next available'}</button>
+        ${control('pane:studies','All advanced projects')}</div>
+      </section>
+      ${core?research(g,b,p,true):advanced(g,b,p,true)}
+    </div>`;
   }
   function signals(g,b,p){
     const A=root.Studies,ads=b.products.adReport||{};
@@ -354,13 +428,49 @@
   function bindStudies(g,b,p,update,change,on,el){
     const A=root.Studies;
     if(!A)return;
-    const show=id=>{selected=id;family=A.nodes[id].key;change({})};
+    const show=id=>{
+      if(el('.digitalDesk45')&&A.nodes[id].key!=='digital')return root.UI.openStudy(id);
+      selected=id;
+      change({});
+      const editor=el('.study-plan');
+      if(matchMedia('(max-width:900px)').matches){
+        editor.focus({preventScroll:true});editor.scrollIntoView({block:'start'});
+      }
+    };
+    const search=el('#study-search');
+    if(search){
+      const filter=()=>{
+        const words=search.value.toLowerCase().trim().split(/\s+/);
+        let found=0;
+        for(const group of document.querySelectorAll('[data-study-group]')){
+          const label=group.querySelector('h3').textContent.toLowerCase();
+          let n=0;
+          for(const item of group.querySelectorAll('.studyItem45')){
+            const node=A.nodes[item.dataset.stProject];
+            const name=label+' '+item.textContent.toLowerCase()+' '+node.price+' '+branchLabel(node).toLowerCase();
+            item.hidden=!words.every(term=>name.includes(term));
+            if(!item.hidden)n++;
+          }
+          group.hidden=!n;found+=n;
+        }
+        el('.emptyStudy45').hidden=!!found;
+      };
+      search.oninput=()=>{searches.set(p,search.value);filter();el('.work45').scrollTop=0};
+      search.onkeydown=event=>{
+        if(event.key==='Enter'&&!event.isComposing){
+          event.preventDefault();
+          el('.studyItem45:not([hidden])')?.click();
+        }
+      };
+      filter();
+    }
     on('jump',key=>{
       const target=el(key==='plan'?'.study-plan':'.studyTree45');
-      target.querySelector('button')?.focus({preventScroll:true});
-      target.scrollIntoView({block:'start'});
+      const active=target.querySelector('.studyItem45:not([hidden])[aria-pressed=true]');
+      const focus=active||target.querySelector('input[type=search],button:not([hidden])');
+      focus?.focus({preventScroll:true});
+      (active||target).scrollIntoView({block:active?'center':'start'});
     });
-    on('family',key=>show(A.trees[key].find(id=>A.available(b,id))||A.trees[key][5]));
     on('project',id=>{
       show(id);
     });
@@ -379,7 +489,7 @@
     if(pane==='outlook')return;
     const el=q=>document.querySelector(q);
     const on=(key,f)=>document.querySelectorAll('[data-st-'+key+']').forEach(btn=>{
-      btn.onclick=()=>f(btn.getAttribute('data-st-'+key),btn);
+      if(!btn.dataset.act)btn.onclick=()=>f(btn.getAttribute('data-st-'+key),btn);
     });
     const update=(patch,focus)=>{
       const strategy={...p.strategy,...patch};
@@ -412,6 +522,7 @@
     });
     on('combo',name=>{
       const node=el('[data-st-combination="'+name+'"]');
+      if(!node&&el('.digitalDesk45'))return root.UI.combination(name);
       root.UI.reveal?.(node);node?.focus();node?.scrollIntoView({block:'center'});
     });
     on('path',(k,btn)=>{
@@ -448,5 +559,5 @@
     };
     fund.onchange=()=>planProject({fund:amount()},!amount(),'#st-fund');
   }
-  root.StrategyUI={describe,openDigital,nextDigitalStudy,market,climate,render:(g,b,p,pane)=>pane==='studies'?advanced(g,b,p):pane==='identity'?identity(g,b,p)+signals(g,b,p):pane==='outlook'?economy(g,b,p):research(g,b,p),bind};
+  root.StrategyUI={studyEffect,digitalDesk,selection,select,describe,openDigital,nextDigitalStudy,market,climate,render:(g,b,p,pane)=>pane==='studies'?advanced(g,b,p):pane==='identity'?identity(g,b,p)+signals(g,b,p):pane==='outlook'?economy(g,b,p):research(g,b,p),bind};
 })(globalThis);

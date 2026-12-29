@@ -109,7 +109,7 @@ function render(g,pid,plan={}){
    const policies=g.companies.flatMap(c=>Object.entries(c.register.cover).filter(([,p])=>p.bank===b.id).map(([k,x])=>kv(esc(c.name)+' · '+k,'M'+x.due+' · '+cash(I.commission(c,k)))));
    const summary='<section class="panel"><div class="between">'+label('Parent cash',cash(h.cash))+label('After staged spending',cash(h.cash-staged))+label('Group equity',cash(s.equity))+label('Last nonbank result',cash(h.income))+'</div>'+
      '<p>Each bank starts with '+cash(h.initial)+' of separate investor capital in its parent company. The bank, its parent and your own portfolio each have their own funds.</p>'+
-     banner(budget?'Managers may spend up to '+cash(budget)+' per month from parent cash to launch firms or renew licenses. Your own orders come first.':'Manual control. Set a budget in Operations → Limits &amp; budgets to let a manager launch firms and renew credentials.')+'</section>';
+     banner(budget?'Managers may spend up to '+cash(budget)+' per month from parent cash to launch firms or renew licenses. Your own orders come first.':'Manual control. Set the financial group budget in Managers to let a manager launch firms and renew credentials.')+'</section>';
    function coverage(){
      const choice=orders.find(x=>x.type==='outreach')||{};
      const own=(choice.mode||a.mode)==='underwrite';
@@ -291,13 +291,39 @@ function render(g,pid,plan={}){
    (tab==='Market'?market():tab==='Investments'?shares():tab==='Governance'?governance():tab==='Financial group'?groupDesk():tab==='Employers'?employers():career())+'</div>';
 }
 
-function bind(g,pid,plan,update){
+function bind(g,pid,plan,update,edit){
  const area=document.querySelector('#ib-panel');if(!area)return;
  const p=g.players.find(x=>x.id===pid),b=bank(g,p.bank),
        $=id=>area.querySelector('#ib'+id),I=root.Industry,esc=root.UI.esc,
        market=b&&selected(g,p)==='Market',owned=market?I.inventory(g,b):[];
  const orders=plan.industry||[];
  area.closest('.work45').dataset.view=selected(g,p);
+ // Restore the staged quote before calculating previews or enhancing
+ // selects. Selecting an order must never submit a replacement.
+ if(edit){
+   const set=(id,value)=>{
+     const input=$(id);
+     if(!input||value===undefined)return;
+     if(input.type==='checkbox')input.checked=value;else input.value=value;
+   };
+   switch(edit.type){
+     case 'buy':case 'sell':set('issuer',edit.target);set('units',edit.units);break;
+     case 'buyStake':case 'sellStake':set('quantity',edit.units);set('limit',edit.rate);break;
+     case 'control':set('control',edit.rate);set('borrow',edit.borrow);break;
+     case 'respond':set('tender',edit.units);break;
+     case 'support':case 'remit':set('move',edit.amount);break;
+     case 'outreach':set('line',edit.kind);set('mode',edit.mode);break;
+     case 'rebalance':
+       set('mandate',edit.kind);set('custody',edit.custody);set('buffer',edit.buffer);
+       set('fee',edit.fee);set('retirement',edit.retirement);break;
+     case 'repurchase':set('retire',edit.units);break;
+     case 'takeover':set('target',edit.target);break;
+     case 'list':{
+       const i=owned.findIndex(l=>Object.entries(edit.lot).every(([k,v])=>l[k]===v));
+       if(i>=0)set('lot',i);break;
+     }
+   }
+ }
  function send(next){
    const problem=I.validate(g,p,{industry:next});
    if(problem){root.UI.toast(problem);return}
@@ -310,7 +336,7 @@ function bind(g,pid,plan,update){
  }
  function targetPreview(){
    const target=bank(g,$('target').value);
-   $('hostile').value=Math.ceil(Math.max(1,target.equity*1.18));
+   $('hostile').value=edit?.type==='takeover'&&edit.target===target.id?edit.price:Math.ceil(Math.max(1,target.equity*1.18));
    const notice=()=>{
     const margin=b.cash-Number($('hostile').value)-I.reserve(b);
     $('terms').textContent='Book equity '+cash(target.equity)+' · minimum '+cash(I.floorBid('bank',target.equity))+' · '+cash(margin)+' above your cash floor before operations.'+(margin<0?' Secure funding before bidding.':'');
@@ -342,7 +368,10 @@ function bind(g,pid,plan,update){
      $('control').oninput=$('borrow').onchange=preview;preview();
    }
  }
- if($('buffer'))$('buffer').oninput=()=>$('bufferValue').value=$('buffer').value+'%';
+ if($('buffer')){
+   $('buffer').oninput=()=>$('bufferValue').value=$('buffer').value+'%';
+   $('buffer').oninput();
+ }
  if($('issuer')){$('issuer').onchange=orderPreview;$('units').oninput=orderPreview;orderPreview()}
  if($('lot')){$('lot').onchange=lotPreview;lotPreview()}
  if($('target')){$('target').onchange=targetPreview;targetPreview()}
@@ -357,6 +386,7 @@ function bind(g,pid,plan,update){
       (overlap?'All three office slots are taken here.':margin<0?'This bid leaves a '+cash(-margin)+' reserve gap. Arrange funding.':capacity<0?'Capital is tight. Consider issuing shares.':'The bank will recheck cash and capital at closing.');
     output.classList.toggle('bad',margin<0||overlap||capacity<0);
    };
+   if(edit?.type==='bid'&&edit.id===input.dataset.ibcost)input.value=edit.price;
    input.oninput()
  }
  for(const button of area.querySelectorAll('[data-ib]'))button.onclick=()=>{
@@ -399,6 +429,14 @@ function bind(g,pid,plan,update){
 function openGroup(g,pid){
  cursor.set(pageKey(g,pid),'Financial group');
 }
-root.Board={render,bind,openGroup};
+function selection(g,p){
+ return {name:selected(g,p),firm:cursor.get(pageKey(g,p.id)+':firm')};
+}
+function select(g,pid,{name,firm}){
+ const key=pageKey(g,pid);
+ cursor.set(key,name);
+ if(name==='Employers')cursor.set(key+':firm',firm);
+}
+root.Board={render,bind,openGroup,selection,select};
 })(globalThis);
 

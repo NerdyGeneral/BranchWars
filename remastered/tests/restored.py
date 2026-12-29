@@ -74,7 +74,8 @@ def exercise(browser,w):
     click('review')
     shot('boardcall')
     click('answer:b')
-    click('pane:team')
+    click('edit45:people~care')
+    assert page.locator('.work45').get_attribute('data-view')=='Hiring & morale'
     assert 'Retention package' in page.locator('.bw-morale').inner_text()
     click('review')
     click('submit')

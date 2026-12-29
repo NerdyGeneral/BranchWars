@@ -136,8 +136,10 @@ function software(b,p){
   <div class="between"><h3>Digital software</h3>${btn('software:research',q.at===4?'View research':'Choose & fund','flat')}</div>
   <p>Each tier adds 10 base application reviews per month. Research has its own budget.</p>
   <div>${research}</div>
-  <div class="between studyLink45">${btn('software:studies','Advanced digital systems','flat')}
-  <small>${left>0?Studies.nodes[advanced].name+' · '+money(left)+' left':Studies.complete(b,advanced)?'All six complete':Studies.nodes[advanced].name+' planned'}</small></div>
+  <button class="studyLink45" data-act="software:studies"><span>${Studies.nodes[advanced].name}
+   <small>Advanced systems · ${StrategyUI.studyEffect(Studies.nodes[advanced])}</small></span>
+   <strong>${left>0?money(left)+' left':Studies.complete(b,advanced)?'All six complete':'Planned'} →</strong>
+  </button>
  </section>`;
 }
 function platform(g,b,p,closed){
