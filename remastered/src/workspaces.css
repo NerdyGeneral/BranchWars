@@ -9,20 +9,28 @@ body:has(.shell45){overflow:hidden}
 .when45 span{font-size:13px;color:#ccdedf}
 .topCompare45{gap:9px;min-height:40px}
 #count45{color:white;background:#FFFFFF1F;min-width:21px;border-radius:7px;padding:3px 6px;font-size:12px}
-.desk45{display:grid;grid-template-columns:clamp(106px,8.8vw,158px) minmax(0,1fr);min-height:0;min-width:0;gap:var(--edge);padding:var(--edge)}
-.rail45,.tasks45,.pulse45{border-radius:13px;background:white;border:1px solid var(--line);min-width:0}
-.rail45{display:grid;padding:5px;grid-template-rows:repeat(9,minmax(51px,1fr));max-height:880px;gap:3px;min-height:0;overflow:auto;scrollbar-width:thin}
-.rail45 button{font-size:12px;flex-direction:column;color:#435e6b;gap:5px;padding:4px;border:1px solid transparent;min-width:0}
-.rail45 button .i{width:22px;height:22px}
-.rail45 button[aria-current],.mobile45 button.on{color:#006451;background:#daf0e8;box-shadow:inset 3px 0 #00856b}
-.rail45 button:hover,.tasks45 button:hover{color:#006451;background:#edf7f2}
-.main.workbody45{gap:11px;min-height:0;min-width:0}
-.tasks45{display:flex;align-items:stretch;padding:4px;gap:4px;flex:none}
-.tasks45 button{background:transparent;color:#45616b;font-size:13px;flex:1;min-height:35px;border:0;padding:8px 6px;border-radius:9px}
-.tasks45 [aria-current]{color:#005b4c;background:#e3f3ec;box-shadow:inset 0 -2px #33a081}
+/* Departments stay put while the task list changes. Only the current task
+   owns a view switch, so the workspace never has stacked tab bars. */
+.desk45{display:grid;grid-template-columns:clamp(176px,14vw,210px) minmax(0,1fr);min-height:0;min-width:0}
+.rail45{display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0;padding:var(--edge) 10px;background:white;border-right:1px solid var(--line);overflow:auto;scrollbar-width:thin}
+.departments45,.tasks45{display:grid;gap:2px}
+.rail45 button{font-size:14px;font-weight:600;color:#304e5b;justify-content:flex-start;text-align:left;gap:11px;padding:8px 12px;border:0;border-radius:5px;min-width:0}
+.rail45 button .i{width:19px;height:19px;flex:none}
+.rail45 button:hover{background:#f0f6f3;color:#005549}
+.departments45 button[aria-current]{color:white;background:var(--dark)}
+.tasks45{border-top:1px solid var(--line);padding-top:12px}
+.tasks45 button{font-size:13px;font-weight:500;min-height:34px}
+.tasks45 button[aria-current],.mobile45 button.on{color:#005b4c;background:#e3f3ec;box-shadow:inset 3px 0 var(--green);font-weight:700}
+.rail45 .allTasks45{margin-top:auto;color:var(--green)}
+.main.workbody45{gap:10px;min-height:0;min-width:0;padding:var(--edge)}
 .work45{flex:1;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;scrollbar-color:#abcbc2 transparent;scrollbar-width:thin;display:flex;flex-direction:column;gap:13px;scroll-padding-block:10px;padding:1px 3px 3px 1px}
 .work45>*{flex:none;min-width:0}
-.work45 .panel{border-radius:13px;box-shadow:0 1px 3px #143e4005}
+.work45 .panel,.review45 .panel{border-radius:6px;box-shadow:none}
+.shell45 .work45,.shell45 .work45 *,.shell45 .rail45{overflow-anchor:none}
+.work45 .hint:not(.alert,.warn,.bad){border-radius:3px}
+.work45 .pill:not(.warn,.bad,.blue){border-radius:3px;background:#edf4f2;padding:4px 7px}
+.work45 :is(button,input,textarea):focus-visible,.rail45 button:focus-visible,.topics45 button:focus-visible,.mobile45 button:focus-visible,.picker45 button:focus-visible,.pulse45 button:focus-visible{outline:2px solid #12669c;outline-offset:-2px}
+.rail45 button[aria-current=true]:focus-visible,.work45 .primary:focus-visible{outline-color:var(--gold)}
 .work45 .panel .panel{padding:0;box-shadow:none;border:0;border-radius:0}
 .work45 .pagehead{padding:2px}
 .work45 .stack{min-width:0}
@@ -34,7 +42,7 @@ body:has(.shell45){overflow:hidden}
 .work45 .scroll{scrollbar-width:thin}
 .work45 .scroll table th{position:sticky;top:0;z-index:1;background:#f1f6f3}
 .work45 .panel h3:only-child{margin-bottom:0}
-.pulse45{display:flex;align-items:center;padding:8px 14px;gap:12px;flex:none}
+.pulse45{background:#fff;min-width:0;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:8px 14px;gap:12px;flex:none}
 .pulse45 .title45{display:grid;min-width:100px;max-width:18%;padding-right:12px}
 .title45 b{font-family:Georgia,serif;font-size:19px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 #quick45{flex:1;min-width:0}
@@ -48,9 +56,17 @@ body:has(.shell45){overflow:hidden}
 .danger45 button.flat,.home45 button.flat{padding:2px;min-height:24px;font-size:12px;white-space:nowrap}
 #quick45 .danger45{margin-top:4px;padding:2px 8px}
 .mobile45,.phoneBank45{display:none}
-.directory45{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
-.directory45 h3{display:flex;align-items:center;gap:6px}
-.directory45 button{width:100%}
+.taskSearch45{position:sticky;top:0;display:flex;align-items:center;gap:16px;justify-content:space-between;background:white;border-bottom:1px solid var(--line);padding:12px 18px;z-index:2}
+.taskSearch45 input{width:min(45%,380px);font-weight:500}
+.directory45{columns:3;column-gap:30px;background:white;padding:14px 20px}
+.directory45[hidden],.taskMatches45[hidden]{display:none}
+.directory45 section{min-width:0;break-inside:avoid;display:flex;flex-direction:column;margin-bottom:14px}
+.directory45 h3{display:flex;align-items:center;gap:8px;border-bottom:1px solid #b5ceca;padding:0 8px 10px;font-size:16px}
+.directory45 h3 .i{width:18px;height:18px}
+.directory45 button,.taskMatches45 button{width:100%;border:0;border-radius:0;justify-content:flex-start;padding:9px 8px;font-size:14px;font-weight:500;text-align:left}
+.directory45 button+button,.taskMatches45 button+button{border-top:1px solid #e4eeeb}
+.taskMatches45 button{margin:0;justify-content:space-between}
+.taskMatches45 p{padding:16px}
 .work45.mapspace45{padding:0;overflow:hidden}
 .mapspace45 .mapgrid{height:100%;flex:1;min-height:0;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) clamp(307px,24vw,400px);gap:13px}
 .mapspace45 .mapdock{min-height:0;height:100%;align-self:stretch}
@@ -63,7 +79,7 @@ body:has(.shell45){overflow:hidden}
 .mapspace45 .maplegend .maphelp{display:none}
 .mapspace45 .staff-maptools{margin-left:auto}
 .mapspace45 .home45{min-width:0;min-height:0;align-self:stretch;display:flex;flex-direction:column;gap:10px}
-.bank45{padding:16px 17px 14px;color:white;background:linear-gradient(126deg,#123d48,#0e303d 95%);border-radius:14px;flex:none;box-shadow:0 3px 6px #102f3d12}
+.bank45{padding:16px 17px 14px;color:white;background:var(--dark);border-radius:6px;flex:none}
 .bankname45{display:flex;align-items:center;gap:8px;min-width:0;font-size:16px}
 .bankname45 .i{color:#f6cd8b;width:20px;height:20px;flex:none}
 .bankname45 b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -78,7 +94,7 @@ body:has(.shell45){overflow:hidden}
 .bankrow45{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid #ffffff26;padding-top:11px;margin-top:14px}
 .bankrow45 button{background:transparent;border:0;display:grid;text-align:left;justify-content:start;color:white;font-size:16px;padding:0;gap:2px}
 .brief45{display:flex;flex-direction:column;gap:10px;overflow:auto;min-height:0;scrollbar-width:thin}
-.brief45>*{background:white;border:1px solid var(--line);border-radius:12px;padding:13px 15px;flex:none;min-width:0}
+.brief45>*{background:white;border:1px solid var(--line);border-radius:6px;padding:13px 15px;flex:none;min-width:0}
 .predict45{display:flex;justify-content:space-between;text-align:left;background:#f6fcf8;color:#076652;font-size:13px}
 .predict45 b{margin-left:auto;font-size:15px}
 .predict45 .i,.recap45 .i,.action45 .i,.intel45 .i{width:16px;height:16px;flex:none}
@@ -106,13 +122,15 @@ body:has(.shell45){overflow:hidden}
 .rateReading45{display:flex;gap:6px;align-items:baseline}
 .selectors45,.choices45{display:flex;align-items:center;gap:6px}
 .selectors45{justify-content:space-between;flex-wrap:wrap}
-.choices45{border-radius:10px;background:#f0f5f3;padding:4px;gap:4px;min-width:0;max-width:100%}
+.choices45{border-radius:5px;background:#f0f5f3;padding:4px;gap:4px;min-width:0;max-width:100%}
 .choices45.wrap45{flex-wrap:wrap}
-.choices45 button{font-weight:550;font-size:12px;min-height:33px;padding:6px 10px;background:transparent;border-color:transparent;border-radius:7px;line-height:1.28;color:#425963;min-width:0;overflow-wrap:anywhere}
+.choices45 button{font-weight:600;font-size:12px;min-height:33px;padding:6px 10px;background:transparent;border-color:transparent;border-radius:7px;line-height:1.28;color:#425963;min-width:0;overflow-wrap:anywhere}
 .wrap45 button{flex:auto}
-.choices45 button[aria-pressed=true]{background:white;color:#005b4d;border-color:#b5d5c9;box-shadow:0 1px 3px #14463815;font-weight:700}
+.choices45 button[aria-pressed=true]{background:white;color:#005b4d;border-color:#b5d5c9;box-shadow:inset 0 -2px var(--green)}
+.choices45.longChoices45{display:grid;grid-template-columns:minmax(0,1fr)}
+.longChoices45 button{text-align:left;justify-content:flex-start}
+.onlyChoice45{display:block;color:#304e5b;font-size:14px;font-weight:500;line-height:1.4}
 .choices45 button:hover{background:#dcefe8}
-.choices45 button[aria-pressed=true]:before{content:"";display:block;flex:none;border-radius:50%;background:#008368;width:6px;height:6px}
 select[hidden][data-enhanced]{display:none!important}
 .numbers45{overflow:auto;min-width:0;max-width:100%;scrollbar-width:thin;max-height:58vh}
 .table45{min-width:0;width:100%;font-size:13px;border-spacing:0;border-collapse:separate;font-variant-numeric:tabular-nums}
@@ -152,10 +170,9 @@ select[hidden][data-enhanced]{display:none!important}
 .art45>h4{margin-bottom:10px;font-size:14px;color:#185952}
 .view45Title{display:flex;gap:9px;align-items:center;justify-content:space-between}
 @media(min-width:1100px) and (max-height:820px){
- .desk45{padding:10px 14px;gap:12px}
+ .main.workbody45{padding:10px 12px}
  .shell45 .topbar.gaming{min-height:55px;padding-block:7px}
- .rail45 button{font-size:12px;gap:3px}
- .rail45 button .i{height:20px;width:20px}
+ .rail45 button{min-height:34px}
  .main.workbody45{gap:8px}
  .work45 .panel:not(.mapcard){padding:14px}
  .mapspace45 .maphead,.mapspace45 .mapfoot{padding:9px 12px}
@@ -169,11 +186,11 @@ select[hidden][data-enhanced]{display:none!important}
  .pricegrid .ratecontrol+.ratecontrol{padding-top:8px}
 }
 @media(max-width:1100px){
- .desk45{grid-template-columns:90px minmax(0,1fr)}
+ .desk45{grid-template-columns:158px minmax(0,1fr)}
  .mapspace45 .mapgrid{grid-template-columns:minmax(0,1fr) 282px;gap:10px}
  .districtGrid45{grid-template-columns:minmax(0,1fr) 280px}
- .rail45 button{font-size:11px}
- .rail45 button .i{width:20px;height:20px}
+ .rail45{padding-inline:6px}
+ .rail45 button{font-size:13px;gap:8px;padding-inline:8px}
  .when45{padding-left:11px;margin-left:0;gap:6px;display:grid}
  .title45{display:none}
  .work45 .pricegrid,.planning45{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -191,14 +208,12 @@ select[hidden][data-enhanced]{display:none!important}
  .shell45 .logo .i{width:25px}
  .desk45{display:flex;flex-direction:column;gap:7px;padding:7px}
  .rail45{display:none}
- .main.workbody45{gap:7px;flex:1}
+ .main.workbody45{gap:7px;flex:1;padding:0}
  .live45 button{padding:3px 7px}
  .mobile45{background:white;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:4px 5px max(4px,env(safe-area-inset-bottom));gap:3px}
  .mobile45 button{flex-direction:column;border:0;gap:3px;font-size:11px;min-height:50px;padding:5px 2px;color:#425e6a}
  .mobile45 .i{width:19px;height:19px}
  .mobile45 button.on{box-shadow:inset 0 -2px #007759}
- .tasks45{gap:2px;padding:3px}
- .tasks45 button{font-size:12px;min-height:35px;padding:4px 3px;overflow-wrap:anywhere}
  .work45 .panel{padding:13px}
  .mapspace45 .mapgrid{grid-template-columns:minmax(0,1fr) 256px}
  .bank45{padding:12px}
@@ -234,8 +249,6 @@ select[hidden][data-enhanced]{display:none!important}
  .phoneBank45{display:grid;grid-template-columns:1.3fr .8fr 1.2fr;background:#103946;border-radius:11px;flex:none;padding:4px}
  .phoneBank45 button{display:grid;gap:2px;justify-content:start;text-align:left;border:none;background:transparent;color:white;padding:4px 8px;font-size:14px}
  .phoneBank45 button span{color:#d3e3e3;font-size:10px}
- .tasks45{display:flex;flex-wrap:wrap}
- .tasks45 button{font-size:11px;flex:1 1 29%;min-height:31px;padding:4px 2px}
  .pulse45{gap:0;padding:4px 3px}
  .pulse45>button{display:none}
  .live45{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -265,8 +278,12 @@ select[hidden][data-enhanced]{display:none!important}
  .selectors45 .choices45{flex:auto}
  .selectors45 .choices45 button{flex:1;padding-inline:6px;font-size:11px}
  .mobile45 button{min-height:47px}
- .directory45{gap:8px}
- .directory45 .panel{padding:12px}
+ .taskSearch45{padding:7px 9px;gap:6px}
+ .taskSearch45 h2{font-size:17px}
+ .taskSearch45 input{width:65%;font-size:13px;padding:8px 6px}
+ .directory45{columns:2;column-gap:12px;padding:12px 9px}
+ .directory45 h3{font-size:14px;gap:6px;padding-inline:4px}
+ .directory45 button{font-size:13px;padding:7px 4px;min-height:40px}
 }
 @media(max-width:365px){
  .shell45 .logo{display:none}
@@ -290,10 +307,15 @@ select[hidden][data-enhanced]{display:none!important}
 .lookup45:disabled{opacity:1;color:#46616b;background:#f6f9f8}
 .lookup45 .i{width:15px;height:15px;color:var(--green);flex:none}
 .staff-row .lookup45{font-size:12px;padding:7px 6px}
+.staff-row [data-banker=department]+.lookup45{padding-inline:4px;gap:3px}
+.staff-row [data-banker=department]+.lookup45 span{white-space:normal;line-height:1.25;overflow:visible}
 .staff-posted+.lookup45,.chosen45{background:#e5f5ee;color:#005844}
 .picker45{width:min(456px,94vw);max-height:min(680px,86dvh);overflow:hidden}
 .picker45[open]{display:flex;flex-direction:column}
-.picker45 input{width:auto;margin:12px 12px 0}
+.picker45:has(.choiceNote45){width:min(610px,94vw)}
+.picker45 .dialoghead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:13px 15px}
+.picker45 .dialoghead h3{font-size:16px;line-height:1.3;overflow-wrap:anywhere}
+.picker45 input{width:auto;margin:12px 12px 0;flex:none}
 .picker45 small{padding:14px 20px}
 .pickerOptions45{overflow:auto;padding:12px;display:flex;flex-direction:column;gap:5px}
 .pickerOptions45 button{flex:none;justify-content:flex-start;min-height:42px;text-align:left;line-height:1.35}
@@ -302,8 +324,6 @@ select[hidden][data-enhanced]{display:none!important}
 .summary45{display:none}
 .choices45 button{overflow-wrap:normal}
 .selectors45 button{white-space:nowrap}
-.choices45 button[aria-pressed=true]:before{display:none}
-.choices45 button[aria-pressed=true]{box-shadow:inset 0 -2px 0 #008369,0 1px 3px #14463815}
 .art45.panel{border:1px solid var(--line)}
 .art45+.art45{margin-top:14px}
 .art45:not(.panel)>h4{margin-top:2px}
@@ -341,10 +361,31 @@ select[hidden][data-enhanced]{display:none!important}
 }
 
 /* Stable task navigation, with independent working panes on wide displays. */
-.topics45{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:0 1px}
-.topics45 button{font-size:12px;padding:6px 12px;min-height:32px;background:transparent;color:#34535c;border:1px solid #ccddd8}
-.topics45 button[aria-pressed=true]{background:#143d49;color:white;border-color:#153d49}
-.topics45 button:hover{border-color:#027b63}
+.topics45{display:flex;gap:4px;align-items:stretch;min-width:0;border-bottom:1px solid #c3d5d0}
+.topics45 button{background:transparent;color:#3c5964;border:0;border-radius:0;min-height:37px;font-weight:600;padding:8px 13px;font-size:13px}
+.topics45 button[aria-pressed=true]{color:#00584b;box-shadow:inset 0 -3px var(--green)}
+.topics45 button:hover{color:var(--ink);background:#e2eeeb}
+.topics45 button span+span{display:none}
+.ownershipViews45{position:sticky;top:0;z-index:3;background:#eff4f2}
+.ownershipViews45 button{font-size:13px;padding-inline:9px}
+@media(max-width:700px){
+ .ownershipViews45 button span:first-child{display:none}
+ .ownershipViews45 button span+span{display:inline}
+}
+@media(max-width:380px){
+ .ownershipViews45 button{font-size:11px;padding-inline:1px}
+}
+.work45 .product-preset[aria-pressed=true]{border-color:#00725e;box-shadow:inset 3px 0 var(--green);background:#ebf7f2}
+.staff-actions45{display:flex;gap:8px}
+.staff-actions45>[data-st=clear]{flex:1;min-width:max-content}
+.staff-actions45>button{min-height:41px}
+.staff-form .staff-active{min-height:43px}
+
+@media(min-width:901px) and (max-height:740px){
+ .rail45{gap:8px;padding-block:8px}
+ .tasks45{padding-top:8px}
+ .rail45 button{min-height:30px;padding-block:6px}
+}
 .work45 [data-topic45][hidden]{display:none!important}
 .work45:has(.pair45:not([hidden])){flex:1}
 .work45 .panel .art45:not(.panel){padding:11px 0 0}
@@ -367,14 +408,16 @@ select[hidden][data-enhanced]{display:none!important}
  .work45 .staff-list{max-height:clamp(210px,100dvh - 520px,525px)}
 }
 @media(max-width:900px){
- .topics45{gap:5px;justify-content:flex-start}
- .topics45 button{font-size:12px;padding:6px 10px;flex:1 1 auto}
+ .topics45{gap:0}
+ .topics45 button{font-size:13px;min-width:0;padding:6px;flex:auto}
  .work45 .g2.clients45{grid-template-columns:minmax(0,1fr)}
  .clients45>.panel:last-child{order:-1}
  .clients45 .detail{max-height:148px!important;overflow:auto}
 }
 @media(max-width:540px){
- .topics45 button{font-size:11px;min-height:31px;padding:5px 7px}
+ .topics45 button{font-size:12px;padding-inline:2px;min-height:38px}
+ .topics45 button span:first-child{display:none}
+ .topics45 button span+span{display:inline}
  .work45 .client45 .g2.keep{grid-template-columns:minmax(0,1fr)}
  .work45 .panel .panel{padding:0}
  .work45 .panel .hint .kv{font-size:12px}
@@ -429,7 +472,6 @@ select[hidden][data-enhanced]{display:none!important}
 
 #box:has(.review45) .dialoghead .square{color:#163e49}
 #box:has(.review45) .dialoghead .square:hover{color:#00755c}
-@media(max-width:900px){.tools45 [data-act="page:manage"]{display:none}}
 @media(min-width:901px) and (max-width:1000px){.shell45 .topbar .logo{font-size:19px}.shell45 .logo .edition{display:none}}
 
 

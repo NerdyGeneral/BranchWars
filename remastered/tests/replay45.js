@@ -1,7 +1,7 @@
-/* Optional parity test. Pass the src directory from the prior 4.4 build.
+/* Optional parity test. Pass the src directory from the prior 4.4 or 4.5 build.
    Run the same orders in separate game contexts. Compare every settlement,
-   allowing only the session ID, renamed staff destination and the private
-   planning estimates to differ. */
+   allowing only the session ID, the staff destination and research labels,
+   and private planning estimates to differ. */
 'use strict';
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
@@ -27,7 +27,10 @@ function comparable(g){
    return {...b,private:book};
  });
  return JSON.stringify({...g,banks,id:null,history:g.history.slice(-1)},(k,v)=>{
-   if((k==='why'||k==='text')&&typeof v==='string')return v.replace(' in Network → Bankers.',' in Operations.').replace(/Forecast profit [^·]+ · actual/,'Forecast profit · actual');
+   if((k==='why'||k==='text')&&typeof v==='string')return v
+     .replace(/ in (Network|Operations) → Bankers\./,' in Operations.')
+     .replace(/Digital platform(?= · | tier [1-4]\b)/g,'Digital software')
+     .replace(/Forecast profit [^·]+ · actual/,'Forecast profit · actual');
    return v;
  });
 }
@@ -57,4 +60,37 @@ for(const [title,opts] of cases){
  }
  assert.equal(a.month-1,12,title+' ended early');
  console.log('PASS',title,a.month-1,'unchanged settlements');
+}
+
+/* Add --projects to compare the complete upgrade sequence against the
+   previous 4.5 build. A failed order here must never fall back to a hold. */
+if(process.argv.includes('--projects')){
+ const steps=[
+   {invest:'digital',platform:'license',works:[{type:'digital',district:'d2',paused:false}],
+     strategy:{research:{digital:{fund:65000,model:1,route:0}},study:{id:'digitalArchitecture',fund:100000}}},
+   {invest:'training',strategy:{research:{digital:{fund:110000,model:1,route:0}}}},
+   {invest:'marketing',policy:{focus:'d1'}},
+   {invest:'audit',platform:'cancel'},
+   {invest:'digital',platform:'build'},
+   {invest:'digital'},{invest:'training'},
+   {invest:'digital'},{invest:'digital'},{invest:'digital'},
+   {invest:'training'},{platform:'cancel'}
+ ];
+ for(const [title,options] of [['Original',{}],['Expanded',expanded],['Four cities',{...expanded,cities:4}]]){
+   const cfg={...options,seed:4121,mode:'pass',banks:2,humans:2,maxBanks:2,goals:[],duration:0,boardCalls:'off',contest:'sandbox'};
+   let a=before.create(cfg),b=after.create(cfg);
+   for(const [i,plan] of steps.entries()){
+     const orders={p0:plan,p1:{}},label=title+' projects M'+(i+1);
+     assert.equal(before.validate(a,'p0',plan)||'','',label);
+     assert.equal(after.validate(b,'p0',plan)||'','',label);
+     a=before.settle(a,orders);b=after.settle(b,orders);
+     const old=comparable(a),now=comparable(b);
+     if(old!==now)assert.deepEqual(JSON.parse(now),JSON.parse(old),label);
+   }
+   const bank=b.banks[0];
+   assert.equal(bank.digital,100);
+   assert.equal(bank.training,3);
+   assert.equal(bank.private.platform,undefined);
+   console.log('PASS',title,b.month-1,'unchanged project settlements');
+ }
 }

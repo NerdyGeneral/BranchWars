@@ -142,6 +142,7 @@
     return `<section class="hint stack">
       <div class="between"><b>Tier ${i+1} · ${path.tiers[i][0]}</b>${pill(i<q.at?'Active':i<q.next?'Planned':money(due)+' left')}</div>
       <span>${describe(path.tiers[i][1])}</span>
+      ${pathKey==='digital'?'<small>Each tier adds 10 base application reviews per month.</small>':''}
       ${meter(Math.min(q.paid,cost),cost,Math.max(0,Math.min(cost-q.paid,q.fund)))}
       <small>${money(q.paid)} invested · ${money(q.fund)} planned · ${money(cost)} cumulative cost</small>
       ${gate?`<small>Enables ${gate}.</small>`:''}
@@ -232,8 +233,7 @@
   function research(g,b,p){
     const {money}=root.UI,path=S.paths[pathKey],q=S.progress(b,pathKey,p);
     const budget=keys.reduce((n,k)=>n+S.progress(b,k,p).fund,0);
-    return `<div class="stack">
-      <div class="st-research" data-topic45="Research funding">
+    return `<div class="st-research pair45" data-topic45="Research funding">
         <section class="panel stack">
           <div class="between"><h2>Research</h2>${pill(money(budget)+' planned')}</div>
           <div class="st-paths">${keys.map(k=>{
@@ -244,14 +244,17 @@
               <small>${prog.fund?money(prog.fund)+' planned':S.paths[k].goal}</small></button>`;
           }).join('')}</div>
         </section>
-        <section class="panel stack">
+        <section class="panel stack researchEditor45">
           <div class="between"><h2>${path.name}</h2>${pill(money(q.paid)+' invested')}</div>
           ${tierDetails(g,b,p,q)}
+          ${q.at<2?`<div class="researchLock45"><b>Tier ${q.at+1} locks ${q.at?path.routes[q.route][0]:path.models[q.model][0]}</b>
+            <small>${q.at?describe(path.routes[q.route][1]):describe(path.models[q.model][1])}</small></div>`:''}
           ${funding(q)}
+          ${pathKey==='digital'?'<div class="softwareBack45">'+control('upgrades','Back to projects')+'<small>This research is separate from digital capability and remote service.</small></div>':''}
           ${choices(path,q)}
           <div><h3>Milestones</h3>
           ${path.tiers.map(([name,bonus],i)=>`<div class="kv">
-            <span><b>${i+1} · ${name}</b><br><small>${describe(bonus)}${pathKey==='digital'&&!i?' · Build digital banking in-house':''}</small></span>
+            <span><b>${i+1} · ${name}</b><br><small>${describe(bonus)}${pathKey==='digital'?' · +10 reviews/mo'+(!i?' · Develop products in-house':''):''}</small></span>
             <b class="${i<q.next?'good':''}">${i<q.at?'Active':i<q.next?'Planned':money(path.costs[i]-(path.costs[i-1]||0))}</b>
           </div>`).join('')}</div>
         </section>
@@ -263,10 +266,20 @@
           <p class="small">${describe(bonus)}</p><div class="chiprow">
           ${Object.entries(needs).map(([k,n])=>`<button data-st-path="${k}">${S.tier(b,k,p)>=n?'✓ ':''}${S.paths[k].name} · ${n}</button>`).join('')}</div></div>`).join('')}
         </div>
-      </section>
-    </div>`;
+      </section>`;
   }
   let family='network',selected=null,owner=null;
+  function nextDigitalStudy(b,p){
+    const a=root.Studies,ids=a.trees.digital;
+    const targets=[p.strategy?.study?.id,a.target(b,p)];
+    return targets.find(id=>ids.includes(id)&&!a.complete(b,id))||
+      ids.find(id=>a.available(b,id)&&a.paid(b,id))||ids.find(id=>a.available(b,id))||ids.at(-1);
+  }
+  function openDigital(g,b,p,view){
+    if(view==='research'){pathKey='digital';milestone=null;return}
+    owner=[g.id,g.privateSeat,b.id].join('/');
+    selected=nextDigitalStudy(b,p);
+  }
   function advanced(g,b,p){
     const A=root.Studies,{money}=root.UI;
     if(!A)return '<section class="panel">Advanced research is unavailable.</section>';
@@ -283,9 +296,12 @@
     family=node.key;
     const path=A.trees[family],title=A.families[family];
     const how=q=>[q.note,Object.keys(q.effect).some(k=>['review','cure','advisers'].includes(k))?'':describe(q.effect)].filter(Boolean).join(' ');
+    const short={network:'Network',digital:'Digital systems',commercial:'Commercial',operations:'Operations',
+      acquisition:'Acquisitions',risk:'Risk & capital',marketing:'Marketing',wealth:'Wealth'};
     const overview=Object.entries(A.families).map(([key,labels])=>{
       const ready=A.trees[key].filter(id=>A.complete(b,id)).length;
-      return '<button class="st-choice" data-st-family="'+key+'" aria-pressed="'+(key===family)+'"><span class="between"><b>'+labels[0]+'</b><small>'+ready+'/6</small></span>'+meter(ready,6)+'</button>';
+      return `<button class="st-choice" data-st-family="${key}" aria-label="${labels[0]}" aria-pressed="${key===family}">
+        <b>${short[key]}</b><small>${ready}/6</small></button>`;
     }).join('');
     function project(i){
       const child=A.nodes[path[i]],paid=A.paid(b,child.id),funded=order?.id===child.id?order.fund:0;
@@ -297,7 +313,7 @@
     const current=order?'<div class="hint"><b>This month · '+A.nodes[order.id].name+'</b><div class="between">'+money(order.fund)+'<button data-st-clear="study">Remove funding</button></div></div>':'';
     const job=goal?'<div class="hint"><b>Research goal · '+A.nodes[goal].name+'</b><div class="chiprow"><button data-st-project="'+goal+'">Show route</button><button data-st-clear="goal">Clear goal</button></div></div>':'';
     const managerText=authority==='manual'?'You decide each month. Setting a goal does not spend cash.':
-      !pace?'The research budget is zero. Raise it in Management → Managers to allow proposals.':
+      !pace?'The research budget is zero. Raise it in Operations → Managers to allow proposals.':
       'Research may '+(authority==='auto'?'spend':'suggest')+' up to '+money(pace)+' per month on this goal, subject to the bank’s limits.';
     const timeLine=route.ids.map(k=>'<li>'+A.nodes[k].name+' · '+money(A.nodes[k].price-A.paid(b,k))+'</li>').join('');
     const editor=next?'<div>'+row('Remaining route',money(route.cost))+row('Fastest at '+money(budget)+'/mo.',route.months+(route.months===1?' month':' months'))+'</div>'+
@@ -309,16 +325,16 @@
       '<button class="primary" data-st-max="'+next+'">'+(order&&order.id!==next?'Replace plan':'Fund')+' · '+money(cap)+'</button></div>'+
       '<small>Only one advanced project can receive funding each month. Partial progress carries over. Funding here replaces this month’s advanced research order.</small></div>'+
       (goal!==id?'<button data-st-goal="'+id+'">Set this as the research goal</button>':''):'<div class="hint">Complete. The benefits are active every month.</div>';
-    const head='<section class="panel stack"><div class="between"><h2>Advanced research</h2>'+pill(done+' of 48 · '+money(total)+' invested')+'</div>'+
-      '<p>Choose a family. Fund the foundation, then pursue either route or both. Finishing one route opens the final project. Your existing tiers and operating model stay in place.</p>'+
+    const head='<section class="panel stack studyHead45"><div class="between"><h2>Advanced research</h2>'+pill(done+' of 48 · '+money(total)+' invested')+'</div>'+
+      '<small>Finish the foundation, then either route to open the final project. Both routes can be funded.</small>'+
       '<div class="study-families">'+overview+'</div></section>';
-    const pages='<section class="panel stack"><h2>'+title[0]+'</h2><div class="upper">Foundation</div>'+project(0)+
+    const pages='<section class="panel stack studyTree45"><div class="between"><h2>'+title[0]+'</h2><button class="flat studyJump45" data-st-jump="plan">Funding</button></div><div class="upper">Foundation</div>'+project(0)+
       '<div class="g2">'+[1,3].map((i,j)=>'<div class="stack"><div class="upper">'+title[j+1]+'</div>'+project(i)+project(i+1)+'</div>').join('')+
       '</div><div class="upper">Final project</div>'+project(5)+'</section>'+
-      '<section class="panel stack study-plan"><div class="upper">Lowest remaining cost</div><h2>'+node.name+'</h2><p>'+how(node)+'</p>'+current+
+      '<section class="panel stack study-plan"><div class="between"><h2>'+node.name+'</h2><button class="flat studyJump45" data-st-jump="tree">View projects</button></div><p>'+how(node)+'</p>'+current+
       editor+job+'<small>'+managerText+' A saved advanced goal comes before the ordinary research queue. The route estimate starts before this month’s funding.</small>'+
-      '<div class="chiprow">'+control('pane:managers','Managers')+control('pane:research','Core research')+'</div></section>';
-    return '<div class="stack">'+head+'<div class="study-grid">'+pages+'</div>'+signals(g,b,p)+'</div>';
+      '<div class="chiprow">'+control('pane:managers','Managers')+control('pane:research','Core research')+(family==='digital'?control('upgrades','Back to projects'):'')+'</div></section>';
+    return head+'<div class="study-grid pair45">'+pages+'</div>'+signals(g,b,p);
   }
   function signals(g,b,p){
     const A=root.Studies,ads=b.products.adReport||{};
@@ -339,10 +355,14 @@
     const A=root.Studies;
     if(!A)return;
     const show=id=>{selected=id;family=A.nodes[id].key;change({})};
+    on('jump',key=>{
+      const target=el(key==='plan'?'.study-plan':'.studyTree45');
+      target.querySelector('button')?.focus({preventScroll:true});
+      target.scrollIntoView({block:'start'});
+    });
     on('family',key=>show(A.trees[key].find(id=>A.available(b,id))||A.trees[key][5]));
     on('project',id=>{
       show(id);
-      if(window.innerWidth<850)el('.study-plan')?.scrollIntoView({block:'start'});
     });
     on('goal',id=>update({studyGoal:id}));
     on('clear',key=>update(key==='study'?{study:undefined}:{studyGoal:b.strategy.studyGoal?'':undefined}));
@@ -387,7 +407,8 @@
       const [k,i]=key.split(':');pathKey=k;milestone=+i;
       change({});
       root.UI.reveal?.(el('.st-research'));
-      el('.st-research .hint')?.scrollIntoView({block:'center'});
+      el('.researchEditor45').scrollTop=0;
+      el('.researchEditor45').scrollIntoView({block:'nearest'});
     });
     on('combo',name=>{
       const node=el('[data-st-combination="'+name+'"]');
@@ -397,7 +418,8 @@
       const viaCombo=!btn.closest('.st-paths');
       pathKey=k;milestone=null;change({});
       root.UI.reveal?.(el('.st-research'));
-      if(viaCombo)el('.st-research')?.scrollIntoView({block:'center'});
+      el('.researchEditor45').scrollTop=0;
+      if(viaCombo)el('.researchEditor45').scrollIntoView({block:'nearest'});
     });
     const q=S.progress(b,pathKey,p);
     if(q.at===4)return;
@@ -426,5 +448,5 @@
     };
     fund.onchange=()=>planProject({fund:amount()},!amount(),'#st-fund');
   }
-  root.StrategyUI={market,climate,render:(g,b,p,pane)=>pane==='studies'?advanced(g,b,p):pane==='identity'?identity(g,b,p)+signals(g,b,p):pane==='outlook'?economy(g,b,p):research(g,b,p),bind};
+  root.StrategyUI={describe,openDigital,nextDigitalStudy,market,climate,render:(g,b,p,pane)=>pane==='studies'?advanced(g,b,p):pane==='identity'?identity(g,b,p)+signals(g,b,p):pane==='outlook'?economy(g,b,p):research(g,b,p),bind};
 })(globalThis);

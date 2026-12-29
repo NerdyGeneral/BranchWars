@@ -46,13 +46,14 @@ function load(b,p={}){
  const q=pending(b,p);
  return q?.left>0?programs[q.kind].load:0;
 }
+const potential=(b,p={})=>min(40,max(0,20*People.counts(b,p).operations));
+const remoteAppeal=reviews=>reviews*.0025;
 function files(b,p={}){
  const q=pending(b,p);
  if(!q||q.left!==0)return 0;
  // Fractional staff work is assigned by the shared banker desk. Remote
  // throughput still needs a live Operations team and can never exceed 40.
- const ops=People.counts(b,p).operations;
- return min(40,max(0,20*ops));
+ return potential(b,p);
 }
 function validate(g,b,p={}){
  if(p.platform===undefined)return '';
@@ -87,21 +88,6 @@ function transfer(a,b){
  if(current(a)&&!current(b))b.private.platform={...current(a)};
  if(a.private)delete a.private.platform;
 }
-function panel(b,p={}){
- const now=current(b),next=pending(b,p);
- const options=[['',now?'Keep current arrangement':'No new platform']];
- if(now)options.push(['cancel','Stop this month · no refund']);
- else for(const [key,d] of Object.entries(programs)){
-   options.push([key,d.name+' · '+price(d.cost)+' now · '+d.time+' mo · '+price(d.monthly)+'/mo']);
- }
- const status=!next?'No dedicated platform':next.left?programs[next.kind].name+' · '+next.left+' mo remaining · '+load(b,p)+' project capacity':
-   (next.kind==='license'?'Licensed':'In-house')+' · '+files(b,p)+' extra file reviews · '+price(upkeep(b,p))+'/mo';
- return '<section class="panel stack"><h3>Digital service platform</h3><p>'+status+'</p>'+
-   '<label>Remote account service<select data-key="o.platform">'+
-    options.map(([k,name])=>'<option value="'+k+'"'+((p.platform||'')===k?' selected':'')+'>'+name+'</option>').join('')+
-   '</select></label><small>Optional. The normal digital upgrade stays available. Each Operations banker supports 20 extra application reviews per month, up to 40, and helps win remote customers. With no Operations staff, fees continue but extra service stops.</small>'+
-   '<section class="art45"><h4>Compare costs and timing</h4><p>Licensing costs $30,000 plus $9,500 a month. It needs 0.25 project capacity for one month. Building costs $145,000 plus $2,250 a month. It needs 0.5 capacity for three months. Fees and service begin the following month. Monthly fees are before bank discounts. From month 17 after ordering, building costs less in total if both projects progress on schedule. Licensing opens two months earlier.</p></section></section>';
-}
-root.NetworkOffice={factors,market,programs,cost,load,upkeep,files,validate,stage,finish,transfer,panel,summary};
+root.NetworkOffice={factors,market,programs,cost,load,upkeep,files,current,pending,potential,remoteAppeal,validate,stage,finish,transfer,summary};
 })(globalThis);
 

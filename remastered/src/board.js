@@ -109,7 +109,7 @@ function render(g,pid,plan={}){
    const policies=g.companies.flatMap(c=>Object.entries(c.register.cover).filter(([,p])=>p.bank===b.id).map(([k,x])=>kv(esc(c.name)+' · '+k,'M'+x.due+' · '+cash(I.commission(c,k)))));
    const summary='<section class="panel"><div class="between">'+label('Parent cash',cash(h.cash))+label('After staged spending',cash(h.cash-staged))+label('Group equity',cash(s.equity))+label('Last nonbank result',cash(h.income))+'</div>'+
      '<p>Each bank starts with '+cash(h.initial)+' of separate investor capital in its parent company. The bank, its parent and your own portfolio each have their own funds.</p>'+
-     banner(budget?'Managers may spend up to '+cash(budget)+' per month from parent cash to launch firms or renew licenses. Your own orders come first.':'Manual control. Set a budget in Management → Limits &amp; budgets to let a manager launch firms and renew credentials.')+'</section>';
+     banner(budget?'Managers may spend up to '+cash(budget)+' per month from parent cash to launch firms or renew licenses. Your own orders come first.':'Manual control. Set a budget in Operations → Limits &amp; budgets to let a manager launch firms and renew credentials.')+'</section>';
    function coverage(){
      const choice=orders.find(x=>x.type==='outreach')||{};
      const own=(choice.mode||a.mode)==='underwrite';
@@ -200,7 +200,7 @@ function render(g,pid,plan={}){
  function employers(){
    const h=b.private.group,companies=g.companies.filter(c=>c.status!=='Closed');
    if(!companies.length)return banner('No local employers are operating.');
-   const active=companies.find(c=>c.id===cursor.get(pageKey(g,p)+':firm'))||companies[0],r=active.register;
+   const active=companies.find(c=>c.id===cursor.get(pageKey(g,p.id)+':firm'))||companies[0],r=active.register;
    const n=r.holders[b.id]||0,ask=Math.ceil(r.rate*1.10),t=r.offer,review=h.reviews[active.id]>=g.month;
    const value=Math.max(0,510-n)*ask;
    const selector='<label>Employer<select id="ibfirm">'+companies.map(c=>'<option value="'+esc(c.id)+'" '+(active===c?'selected':'')+'>'+esc(c.name)+(c.register.offer?' · Tender open':'')+'</option>').join('')+'</select></label>';
@@ -280,7 +280,14 @@ function render(g,pid,plan={}){
      (e&&o.ownership?'<div class="line"></div><p>Invest '+cash(e.buyIn)+' of your own capital to lead '+esc(e.name)+' if its entry goes ahead.</p>'+btn('found','Found bank','primary',p.cash<e.buyIn):'')+'</section>':'')+
    '<section class="panel"><h3>Recent activity</h3>'+receipts()+'</section></div><aside class="stack"><section class="panel"><h3>Campaign rules</h3>'+kv('After leaving office',o.career?'Career continues':'Elimination')+kv('Personal ownership',o.ownership?'Enabled':'Disabled')+(o.ownership?p.active?kv('Personal cash',cash(p.cash))+kv('Holdings',cash(p.portfolioValue)):kv('Wealth at exit',cash(p.exitWealth))+kv('Personal gain at exit',cash(p.exitWealth-p.initialWealth)):'')+'</section>'+opportunity()+'</aside></div>';
  }
- return '<div id="ib-panel" class="stack"><div class="between pagehead"><h2>Industry</h2><div class="tabs">'+tabsFor(g,p).filter(t=>b||t!=='Market').map(t=>btn('tab:'+t,t+(t==='Governance'&&g.motions.length?' · '+g.motions.length:''),t===tab?'on':'')).join('')+'</div></div>'+summary()+
+ const tabs=tabsFor(g,p).filter(t=>b||t!=='Market');
+ const short={Investments:'Invest',Governance:'Votes','Financial group':'Group',Employers:'Firms'};
+ const views=tabs.length<2?'':`<nav class="topics45 ownershipViews45" aria-label="Ownership and career">
+  ${tabs.map(t=>{
+    const count=t==='Governance'&&g.motions.length?' · '+g.motions.length:'';
+    return `<button data-ib="tab:${t}" aria-label="${t}${count}" aria-pressed="${t===tab}">${short[t]?'<span>'+t+count+'</span><span>'+short[t]+count+'</span>':t}</button>`;
+  }).join('')}</nav>`;
+ return '<div id="ib-panel" class="stack">'+views+summary()+
    (tab==='Market'?market():tab==='Investments'?shares():tab==='Governance'?governance():tab==='Financial group'?groupDesk():tab==='Employers'?employers():career())+'</div>';
 }
 
@@ -290,6 +297,7 @@ function bind(g,pid,plan,update){
        $=id=>area.querySelector('#ib'+id),I=root.Industry,esc=root.UI.esc,
        market=b&&selected(g,p)==='Market',owned=market?I.inventory(g,b):[];
  const orders=plan.industry||[];
+ area.closest('.work45').dataset.view=selected(g,p);
  function send(next){
    const problem=I.validate(g,p,{industry:next});
    if(problem){root.UI.toast(problem);return}
@@ -316,10 +324,8 @@ function bind(g,pid,plan,update){
     (qty?kv('Outside demand',whole(Math.floor(i.outsideCash/i.lastPrice))+' shares'):'');
  }
  function switchFirm(id){
-   cursor.set(pageKey(g,p)+':firm',id);
-   area.outerHTML=render(g,pid,plan);
-   root.UI.choices?.(document.getElementById('ib-panel'));
-   bind(g,pid,plan,update);
+   cursor.set(pageKey(g,p.id)+':firm',id);
+   update({});
  }
  if($('firm')){
    $('firm').onchange=()=>switchFirm($('firm').value);
@@ -357,9 +363,8 @@ function bind(g,pid,plan,update){
    const [op,id]=button.dataset.ib.split(':');
    if(op==='tab'){
      cursor.set(pageKey(g,pid),id);
-     area.outerHTML=render(g,pid,plan);
-   root.UI.choices?.(document.getElementById('ib-panel'));
-     bind(g,pid,plan,update);
+     update({});
+     document.querySelector('.ownershipViews45 [aria-pressed=true]')?.focus({preventScroll:true});
      return
    }
    if(op==='undo'){send(orders.filter((x,i)=>i!==+id));return}

@@ -72,8 +72,7 @@
     const same=active&&sourceOf(active)===sourceOf(s)&&active.task===task&&active.units===units;
     const legend=Object.entries(budgetLabels).filter(([k])=>time[k]).map(([k,label])=>
       `<span><i class="staff-${k}"></i>${k==='team'?esc(roleName(from)):label} <b>${pct(time[k])}</b></span>`).join('');
-    return `${active?`<div class="staff-active" role="status"><span><b>In this plan</b>${describe(state,active)}</span><button data-st="clear"${disabled(readonly)}>Undo move</button></div>`:''}
-      <div class="staff-pickers">
+    return `      <div class="staff-pickers">
         <label>From<select data-st="source"${disabled(readonly)}>
         <optgroup label="Bankers">${roster.map(y=>option(y.id,y.name+' · '+roleName(y.team),s.id)).join('')}</optgroup>
         <optgroup label="Shared department time">${P.roles.filter(k=>free[k]||!x&&from===k).map(k=>option('team:'+k,labels[k]+' team',sourceOf(s))).join('')}</optgroup>
@@ -86,7 +85,11 @@
       <div class="staff-split" aria-live="polite"><b>${x?esc(x.name.split(' ')[0])+'’s month':'Shared time'} ${same?'in your plan':'after this move'}</b>${bar(time)}<div class="staff-key">${legend}</div></div>
       ${!x?'<p class="small">Shared time comes from the department as a whole. The limit is one banker’s month.</p>':''}
       <div aria-live="polite">${units?impact(g,b,p,s):'<p class="small warn">All time is committed. Choose another banker or free up a branch assignment.</p>'}</div>
-      <button class="primary staff-apply" data-st="apply"${disabled(readonly||!units||same)}>${same?'Added to plan':(active?'Replace move with ':'Move ')+pct(units)+(x?' of '+esc(x.name.split(' ')[0])+'’s time':' of a month')}</button>
+      <div class="staff-actions45">
+        ${same?'':`<button class="primary staff-apply" data-st="apply"${disabled(readonly||!units)}>${(active?'Replace move with ':'Move ')+pct(units)+(x?' of '+esc(x.name.split(' ')[0])+'’s time':' of a month')}</button>`}
+        ${active?`<button data-st="clear"${disabled(readonly)}>Undo move</button>`:''}
+      </div>
+      ${active?`<div class="staff-active" role="status"><span><b>In this plan</b>${describe(state,active)}</span></div>`:''}
       <small class="staff-note">One move per month. The time returns automatically next month.</small>`;
   }
   const plural=(n,word)=>n+' '+word+(n===1?'':'s');
@@ -332,9 +335,7 @@
       if(error)return UI.toast(error);
       if(cmd==='clear')ui.base=undefined;
       change({people:Object.keys(people).length?people:undefined});
-      const target=document.querySelector('#workTransfers');
-      if(target.getBoundingClientRect().top<64&&target.getBoundingClientRect().width<700)target.scrollIntoView({block:'start'});
-      document.querySelector(cmd==='apply'?'[data-st="clear"]':'[data-st="source"]')?.focus({preventScroll:true});
+      document.querySelector(cmd==='apply'?'[data-st="clear"]':'[data-st="apply"]')?.focus({preventScroll:true});
       if(cmd==='clear')UI.toast('Time returned to the department.');
     };
   }

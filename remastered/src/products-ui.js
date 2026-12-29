@@ -62,12 +62,14 @@
     };
   }
   function policies(g,b,p={}){
+    const policy={...b.policy,...p.policy};
     return `<section class="panel stack"><h3>Policy presets</h3>
-      <p class="small">Pick one approach per column or set exact values with the sliders. Presets use today’s base rate. The figures stay in place until you change them.</p>
+      <p class="small">Choose an approach for each decision. The current match is marked below. Set exact rates and growth under Rates &amp; comparison.</p>
       <div class="g3">${entries(policyOptions(g)).map(([key,[label,choices]])=>`<div class="stack">
       <h4>${label}</h4>${choices.map(([title,numbers,detail],i)=>{
         const values=entries(numbers).map(([k,v])=>k==='growth'?v+'% growth':k==='reserve'?v+'% reserve':pct(v)).join(' · ');
-        return `<button class="choice product-preset" data-product-preset="${key}:${i}"><b>${title}</b>
+        const active=entries(numbers).every(([k,v])=>policy[k]===v);
+        return `<button class="choice product-preset" aria-pressed="${active}" data-product-preset="${key}:${i}"><b>${title}</b>
         <span class="good">${values}</span><small>${detail}</small></button>`;
       }).join('')}</div>`).join('')}</div></section>`;
   }
@@ -346,7 +348,7 @@
     }).join('');
     const catalog=`<div>
       <p class="small"><b>License</b> for $65,000 in one month. Pay $6,000 monthly instead of the listed support fee.</p>
-      <p class="small"><b>Build</b> for $145,000 over three months. Pay the listed monthly support fee. ${supportsBuild?'':'Requires Digital level 1.'}</p>
+      <p class="small"><b>Build</b> for $145,000 over three months. Pay the listed monthly support fee. ${supportsBuild?'':'Requires Digital software tier 1.'}</p>
       </div>
       ${s.order&&s.order.method!=='retire'||s.project?hint(ops?'Operations will launch and promote '+P.offers[next][0]+' when ready. Your selected market and bonus carry over.':'Project paused until you assign an operations banker.',ops<1):''}
       <div>${rows}</div>
@@ -476,8 +478,6 @@
       const policy={...p.policy,...numbers};
       for(const k of Object.keys(policy))if(policy[k]===b.policy[k])delete policy[k];
       change({policy:Object.keys(policy).length?policy:undefined});
-      root.UI.reveal?.(document.getElementById('rate-'+Object.keys(numbers)[0]));
-      document.getElementById('rate-'+Object.keys(numbers)[0])?.scrollIntoView({block:'center'});
     });
     all('[data-product-company]',el=>el.onchange=()=>{
       const id=el.dataset.productCompany,services={...p.products?.services,[id]:el.value};

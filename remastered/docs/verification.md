@@ -1,5 +1,19 @@
 # Branch Wars Remastered release checks
 
+## Core IIII 4.5 · Navigation and project comparisons
+
+The standalone game and illustrated field guide were checked with Chromium at desktop and touch-sized viewports. The managed browser received the exact standalone HTML bytes on a local origin. No server is required for the downloaded solo game.
+
+| Check | Result |
+| --- | --- |
+| Automated tests | All 318 tests passed with `node --test --test-concurrency=2 tests/*.cjs`. The eight project tests cover the digital cap, overhead, rewards, local and remote reach, application capacity, training, advertising, audit, research and order review. |
+| Navigation | `python tests/workspaces45.py` exercised all 37 distinct tasks and 44 task views at 1366 × 768, 390 × 844 and 320 × 640. A policy preset retained the current task, keyboard focus and scroll position. |
+| Project orders | `python tests/projects45.py` passed at 1440 × 900, 1366 × 768, 390 × 844 and 320 × 640. It checks all four projects and clearing, guide text, profit, budget changes, choice position, scrolling, search, keyboard control, undo, saving, funding, monthly close and service cancellation. |
+| Financial parity | `node tests/replay45.js /path/to/previous/src --projects` compared 108 monthly settlements against 4.5 source at `95995e2`. The comparison allows session IDs, private forecasts and explicitly renamed labels to differ. The targeted runs cover a studio, software, advanced systems, all four immediate projects and both remote platforms. |
+| Longer runs | `node tests/long.js` and `node tests/long.js --expanded` reconciled six campaigns spanning 720 months, including 24 districts and 16 banks. |
+| Existing campaigns | Imported portable 4.3, 4.4 and prior 4.5 saves, checked balances, staffing, policies, projects and drafts, then settled and reloaded. |
+| Guide | Checked all six [field guide sections](visual-guide/Branch-Wars-4.5-Field-Guide.html) and 13 screenshots at 1440, 1024, 390 and 320 pixels wide, including enlargement and Escape. |
+
 ## Core IIII 4.5 · Direct multiplayer update
 
 The updated suite passed 310 Node tests, including 18 dedicated to Direct codes, shared folders, tab drafts and checkpoints. Use `node build.cjs` before testing the standalone game.

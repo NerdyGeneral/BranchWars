@@ -9,7 +9,7 @@ const offices={
  satellite:{bankers:2,name:'Satellite',build:65000,monthly:2300,retail:.17,commercial:3,time:1,load:.5,slots:0,desc:'A small foothold. Cheapest to open and run.'},
  retail:{bankers:4,name:'Full-service branch',build:180000,monthly:6200,retail:.53,commercial:12,time:2,load:1,slots:0,desc:'Strong household traffic and everyday service.'},
  commercial:{bankers:4,name:'Commercial hub',build:235000,monthly:8200,retail:.26,commercial:19,time:3,load:1.5,slots:4,desc:'Strongest company bids. Four extra service slots.'},
- digital:{bankers:3,name:'Digital studio',build:95000,monthly:3400,retail:.32,commercial:5,time:2,load:1.25,slots:1,desc:'Digital capability increases local reach. One extra service slot.'},
+ digital:{bankers:3,name:'Digital studio',build:95000,monthly:3400,retail:.32,commercial:5,time:2,load:1.25,slots:1,desc:'Local reach only. Digital capability increases this studio’s household appeal. One extra business service slot.'},
  private:{bankers:3,name:'Wealth center',build:215000,monthly:7600,retail:.39,commercial:11,time:3,load:1.5,slots:1,desc:'Focus on advisory clients. Required for managed funds under classic research rules.'},
  flagship:{bankers:5,name:'Flagship',build:280000,monthly:9900,retail:.72,commercial:15,time:3,load:1.75,slots:3,desc:'Strong local reach. Three extra service slots and better retention.'},
  processing:{backOffice:true,bankers:3,name:'Loan processing center',build:90000,monthly:3000,retail:0,commercial:0,time:2,load:1,slots:0,desc:'Back office for the whole bank. Each Lending banker here adds one monthly loan slot. Operations adds one more with Lending present. No local sales.'},
@@ -24,7 +24,7 @@ Object.defineProperty(offices,'payments',{value:payments});
 // Banker places are independent of company service slots and construction capacity.
 const bankerCapacity=s=>(offices[s.type]?.bankers??3)+(s.level===2?2:0);
 const projects={...expanded,
- advertising:{name:'Advertising campaign',build:85000,time:2,load:1,desc:'Boost household appeal here for four months and gain two reputation.'},
+ advertising:{name:'Advertising campaign',build:85000,time:2,load:1,desc:'Add 50 household appeal points here for four months after completion and gain 2 reputation. A short ad here gives the same bonus and cannot stack.'},
  remediation:{name:'Compliance remediation',build:70000,time:2,load:1,desc:'Cut risk by 30 and attention by 20 at completion, after any exam that month.'}};
 const valid=(set,k)=>typeof k==='string'&&Object.hasOwn(set,k);
 const isOffice=k=>valid(offices,k);
@@ -73,6 +73,9 @@ const hasFrontOffice=(b,d)=>Object.entries(b.sites).some(([id,s])=>s.district===
 const coverage=(b,p={})=>[...new Set(sites(b,p).map(x=>x.district))];
 const site=(b,id,p={})=>sites(b,p).find(s=>s.id===id);
 const resolve=(b,d,id)=>raw(b).find(s=>s.district===d&&(!id||s.id===id));
+// At full condition, level 1 and maturity, before another local office
+// discounts the weaker offer. Quotes and settlement use the same base.
+const baseAppeal=(type,key,digital)=>offices[type][key]+(key==='retail'&&type==='digital'?digital*.0018:0);
 const score=s=>(s.installing?.5:1)*(s.level===2?1.35:1)*(.5+.005*s.condition)*(.7+.1*min(3,s.age));
 function appeal(b,d,key){
  let values=[];
@@ -80,9 +83,9 @@ function appeal(b,d,key){
    if(s.district!==d)continue;
    const t=b.facilities[id];
    if(offices[t].backOffice)continue;
-   values.push((offices[t][key]+(key==='retail'&&t==='digital'?b.digital*.0018:0))*score(s));
+   values.push(baseAppeal(t,key,b.digital)*score(s));
  }
- const remote=!values.length&&key==='retail'?NetworkOffice.files(b)*.0025:0;
+ const remote=!values.length&&key==='retail'?NetworkOffice.remoteAppeal(NetworkOffice.files(b)):0;
  return values.sort((x,y)=>y-x).reduce((a,n,i)=>a+n/(1+i),remote);
 }
 function branchPrice(b,p={},type='retail',district=p.branch){
@@ -193,7 +196,7 @@ function schedule(b,p={}){
    const old=x.id&&b.queue.find(j=>j.id===x.id);
    return old?{...old,paused:!!x.paused}:{type:x.type,district:x.district,progress:0,paid:branchPrice(b,p,x.type,x.district),paused:!!x.paused};
  });
- const cap=capacity(b,p),frozen=!!(p.aid||b.controls.restrictions||Econ.capital(b)<8||min(100,b.compliance+(Council.answer(b,p).risk||0))-(p.invest==='audit'?32:Econ.remedies[p.remedy]?.points||0)>=85);
+ const cap=capacity(b,p),frozen=!!(p.aid||b.controls.restrictions||Econ.capital(b)<8||min(100,b.compliance+(Council.answer(b,p).risk||0))-(Econ.remedies[p.invest==='audit'?'audit':p.remedy]?.points||0)>=85);
  let room=cap;
  for(const j of list){
    const def=projects[j.type];
@@ -242,5 +245,5 @@ function transfer(a,b,lot,q){
  if(whole){NetworkOffice.transfer(a,b);root.Payments44?.transfer(a,b);b.queue.push(...a.queue);a.queue=[]}
  sync(a);sync(b);
 }
-root.Works={init,offices,catalog,customerFacing,hasFrontOffice,projects,bankerCapacity,branchPrice,newRent,refitCost,siteId,sites,site,resolve,monthly,coverage,appeal,score,age,change,transfer,isOffice,limit,count,draft,cost,validate,capacity,schedule,stage,finish};
+root.Works={baseAppeal,init,offices,catalog,customerFacing,hasFrontOffice,projects,bankerCapacity,branchPrice,newRent,refitCost,siteId,sites,site,resolve,monthly,coverage,appeal,score,age,change,transfer,isOffice,limit,count,draft,cost,validate,capacity,schedule,stage,finish};
 })(globalThis);

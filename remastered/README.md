@@ -4,7 +4,7 @@ Open **BranchWars-Core-IIII.html** in a desktop browser. Solo and Pass & Play ru
 
 ## Compare a plan
 
-Start on the **Map**. The financial panel keeps cash above reserve, capital, compliance risk and expected profit in view. On phones use **Manage** to see every task. The **?** button opens the searchable guide.
+Start on the **Map**. The financial panel keeps cash above reserve, capital, compliance risk and expected profit in view. On phones use **All tasks** to see every task. The **?** button opens the searchable guide.
 
 1. Try a price under **Finance → Rates & growth**. Use **Compare plan** to see standing policies beside the live draft. Compare this month or three months, then switch between expected and downside estimates.
 2. **Review** includes planned spending, manager actions and the board’s question. You can undo a change or edit the draft before submitting.
@@ -14,11 +14,11 @@ Open the [offline field guide](docs/visual-guide/Branch-Wars-4.5-Field-Guide.htm
 
 ## Boomtowns, Bankcards & Main Street
 
-A new campaign with the 4.4 rules includes small businesses by default. Open **Customers → Main Street** for district loans and merchants, **Management → Auto-bidding** for standing instructions and **Customers → Merchant services** for your processing statement. [Read the Main Street guide](docs/main-street.md).
+A new campaign with the 4.4 rules includes small businesses by default. Open **Customers → Main Street** for district loans and merchants, **Operations → Auto-bidding** for standing instructions and **Customers → Merchant services** for your processing statement. [Read the Main Street guide](docs/main-street.md).
 
 Keep **Financial groups** selected to run your own investment and insurance companies. Clear **Main Street** to play the earlier 4.4 economy or pick **4.3** for the original rules. Existing saves keep their campaign settings.
 
-Use **Map → Divisions** to compare businesses, **Map → City development** for strategy and loan caps, and **Customers → Merchant services** to build a Payments Center. **Customers → Cards & wealth** controls card products and the bank-wide card debt ceiling. **Ownership → Financial group** manages investments and insurance.
+Use **Map → Divisions** to compare businesses, **Map → City development** for strategy and loan caps, and **Customers → Merchant services** to build a Payments Center. **Customers → Cards & wealth** controls card products and the bank-wide card debt ceiling. **Strategy → Ownership & career → Financial group** manages investments and insurance.
 
 [Read the 4.4 play guide](docs/4.4.md) for a first development, card statements, merchant staffing and how to protect capital.
 
@@ -28,20 +28,30 @@ Choose **New campaign → Use large map → Start campaign**. The solo preset pu
 
 Existing saves keep their cities, balances and branches. Export the old save before replacing your local autosave.
 
+## Choosing a project
+
+Open **Operations → Offices & projects**. On a phone, use **All tasks** and search for **digital**. Each immediate project shows the expected profit with and without that order. The plan stays editable until you approve the month.
+
+- **Technology & training** compares a digital upgrade, underwriting, advertising and an audit. On a phone this view is called **Upgrades**.
+- **Digital software** opens the research budget for mobile banking and automation. **Advanced digital systems** opens additional features and their prerequisites.
+- **Construction** quotes each office’s local reach, staffing and cost. **Existing offices** shows the current capacity, expansion and refit choices.
+
+[Open the visual project guide](docs/visual-guide/Branch-Wars-4.5-Field-Guide.html#projects) or [compare digital investments](docs/4.5.md#6-choose-a-project).
+
 ## Loan processing and underwriting
 
-Open **Lending → Loan processing** to compare monthly loan slots with cash, capital and your retail budget. Check the previous month’s funded loans before spending. If capacity held lending back, choose a location and **Plan a center**. Once construction finishes, choose **Assign bankers → Auto-assign here**.
+Open **Finance → Loan processing** to compare monthly loan slots with cash, capital and your retail budget. Check the previous month’s funded loans before spending. If capacity held lending back, choose a location and **Plan a center**. Once construction finishes, choose **Assign bankers → Auto-assign here**.
 
-**Lending → Underwriting** shows how much the next $60,000 underwriting level could save on your current household loans this month. Check **Review** before paying for it. [See how the two choices work and what can cause receivership](docs/controls.md#loan-processing-and-underwriting).
+**Finance → Underwriting** shows how much the next $60,000 underwriting level could save on your current household loans this month. Check **Review** before paying for it. [See how the two choices work and what can cause receivership](docs/controls.md#loan-processing-and-underwriting).
 
 ## Assign bankers and move time
 
-Choose **Auto-assign** above the branch map or in **Network → Bankers**. Check the matches and shortages, then select **Assign** to add them to this month’s plan. For one branch, select its green marker and choose **Auto-assign here**. You can undo the last batch before you end the month. Manual changes you make afterward stay in place.
+Choose **Auto-assign** above the branch map or in **Operations → Bankers**. Check the matches and shortages, then select **Assign** to add them to this month’s plan. For one branch, select its green marker and choose **Auto-assign here**. You can undo the last batch before you end the month. Manual changes you make afterward stay in place.
 
 A green **2/4** means two bankers are posted and the branch can hold four. A branch can have every role covered and still have space. To raise the maximum by two, choose **Manage office → Expand to level 2**. [See the capacity table and role guide](docs/controls.md#branch-capacity-and-auto-assign).
 
 - **On the map**, choose a green bank or **Assign bankers**. Select a branch to see who works there and which roles are missing. Choose **Assign**, **Move here** or **Remove** beside a name. You can undo the last change. Green markers count the assignments in your current plan.
-- **In Network → Bankers**, search by name, department or location. Change a banker’s department or branch beside their name. Both assignments continue next month. A branch uses 25% of a banker’s month. Choose **Regional team** to end branch duty.
+- **In Operations → Bankers**, search by name, department or location. Change a banker’s department or branch beside their name. Both assignments continue next month. A branch uses 25% of a banker’s month. Choose **Regional team** to end branch duty.
 - **For a temporary task**, select a banker’s percentage or open **Move time**. Pick a task and a percentage. The colored bar shows where the month will go. Compare the results with and without the move, then apply it. You can replace or undo your one move until the month ends.
 - For example, a banker with 25% on branch duty can lend 50% to onboarding and keep 25% for their department. Next month, that department gets 75% again. Training reserves 50% and mentoring reserves 25%. Paid outside help is separate.
 
@@ -49,15 +59,15 @@ A green **2/4** means two bankers are posted and the branch can hold four. A bra
 
 Open **Setup → Simulation**. Leave **Computer rivals** on Standard. For a race to unlock products, set **Product access** to Classic. Watch **Standings** for the first signs of rival investment.
 
-Open **Management → Managers**. Try **Suggest only** for People, **Act within limits** for Research and **I decide** for Offices. Open **Review** to see what the managers would do and what each order costs. Your bank’s existing loan, service bid and Treasury settings remain available separately.
+Open **Operations → Managers**. Try **Suggest only** for People, **Act within limits** for Research and **I decide** for Offices. Open **Review** to see what the managers would do and what each order costs. Your bank’s existing loan, service bid and Treasury settings remain available separately.
 
 Read the [4.3 player guide and restoration notes](docs/4.3.md) for a first-month walkthrough, what changed since the GitHub comparison and tested limits. The [multiplayer guide](docs/network.md) covers the LAN launcher, GitHub, private backups, draft recovery, optional order recall and rematches.
 
 ## Offices and objectives
 
 - **Map → Build office** lets you put up to three offices in a district. Choose among eight types, plus Payments Centers with the 4.4 rules. The district pins show open and queued sites.
-- **Network → Offices & projects** shows the queue, available work capacity and delivery dates. Move a project earlier, pause it or cancel it. Manage each open site separately. Operations staffing, morale, specialist support, research and regional headquarters affect throughput.
-- **Network → Bankers** shows current and projected morale, reasons for changes, team days and retention bonuses. Compare up to six hires in a month. **Careers & training** handles development and promotion.
+- **Operations → Offices & projects** shows the queue, available work capacity and delivery dates. Move a project earlier, pause it or cancel it. Manage each open site separately. Operations staffing, morale, specialist support, research and regional headquarters affect throughput.
+- **Operations → Bankers** shows current and projected morale, reasons for changes, team days and retention bonuses. Compare up to six hires in a month. **Careers & training** handles development and promotion.
 - **Setup → Simulation** sets construction speed, product unlocks, economic cycles, monthly board questions, raids and forced buyout victory. **Victory** includes classic rules, custom targets and eight personal objectives.
 - **Standings** compares seven score components, rival activity and achievements. **Results → Monthly report** compares monthly figures and trends. **Review** lets you answer the board and revisit planned decisions.
 
@@ -87,7 +97,7 @@ The desktop rail groups tasks by department. **All tasks** opens the complete di
 1. Keep the default Harbor Bank campaign. Select **Start campaign**.
 2. In **Map**, choose the Industrial Corridor and **Set focus**. This directs the bank’s efforts there for the month. Simply viewing a district leaves your plan unchanged.
 3. Open **Companies** and choose Atlas Manufacturing. Its $400,000 equipment request exceeds the manager’s $250,000 limit. Compare the cash impact, then offer the full amount at 8% or stage a smaller draw.
-4. Use **Network → Bankers** to adjust the team. **Management → Limits & budgets** controls routine commercial credit, household lending and Treasury sales. These policies persist after settlement.
+4. Use **Operations → Bankers** to adjust the team. **Operations → Limits & budgets** controls routine commercial credit, household lending and Treasury sales. These policies persist after settlement.
 5. In **Finance → Compare plan**, check the cash low point and run the downside case. Open **Review** before ending month one. In **Results → Monthly report → News & orders**, choose a company name to return to its file.
 
 The default mandate is to reach $2 million of cumulative earnings or hold four districts with a five-point lead for six consecutive months. The deadline is month 60. Configure any combination of goals, map size, bank counts and ownership rules before starting. Choose Custom sandbox for open play.
@@ -97,16 +107,13 @@ The default mandate is to reach $2 million of cumulative earnings or hold four d
 | Department | Decisions and reports |
 | --- | --- |
 | Map | Branches, district reports, opportunities, city development and divisions |
-| Finance | Rates and growth, Treasury, statements, capital and risk, plan comparison |
-| Lending | Loan mix, processing capacity, underwriting training, portfolio and collections |
+| Finance | Rates, lending, loan processing, underwriting, Treasury, statements, capital and plan comparison |
 | Customers | Companies, deposits, Main Street, cards, wealth and merchant services |
-| Network | Assignments, hiring, careers, projects and branch performance estimates |
-| Management | Limits, budgets, manager authority and auto-bidding |
-| Strategy | Identity, research, marketing and the economy |
-| Ownership | Investments, financial groups, sales, shareholders and career changes |
+| Operations | Bankers, careers, offices, projects, manager budgets and auto-bidding |
+| Strategy | Identity, research, marketing, the economy, ownership and financial groups |
 | Results | Monthly report, forecast history, trends, bank comparisons and victory progress |
 
-Only enabled campaign systems appear. In career mode, open **Ownership** after a sale, dismissal or failure to find your next institution.
+Only enabled campaign systems appear. In career mode, open **Strategy → Ownership & career** after a sale, dismissal or failure to find your next institution.
 
 ## Saves and multiplayer
 
@@ -135,6 +142,7 @@ Open the [illustrated Direct guide](docs/visual-guide/Direct-Play.html) for both
 | [Release checks](docs/verification.md) | Reproducible examples, test scope and limitations |
 | src/economy.js and src/industry.js | Financial simulation, contracts and changes of control |
 | src/people.js, src/products.js, src/strategy.js and src/opportunities.js | Staff, product accounting, research and local competitions |
+| src/project-ui.js and src/network-office.js | Project comparisons, digital benefits and remote service options |
 | src/works.js and src/council.js | Site management, projects, board questions, rival actions and personal objectives |
 | src/core.js | Monthly orchestration, visibility, saves and victory evaluation |
 | src/app.js, src/board.js, src/game.css and src/city.svg | Executive interface and campaign artwork |

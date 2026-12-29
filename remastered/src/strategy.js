@@ -133,7 +133,7 @@
       ]
     },
     digital:{
-      name:'Digital platform',goal:'Reach more households and automate routine work.',
+      name:'Digital software',goal:'Add application reviews, mobile onboarding and automation.',
       costs:[65000,175000,340000,590000],
       tiers:[
         ['Mobile Onboarding',{retail:.06}],

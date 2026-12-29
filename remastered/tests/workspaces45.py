@@ -96,6 +96,23 @@ def exercise(browser, width, height, walk):
         act('scenario:expected')
         act('undo45')
         assert row()[:2] == [standing, standing]
+        # A preset edits this task in place, even down a long mobile screen.
+        act('page:finance')
+        ui.topic(page, 'Pricing presets')
+        preset = loc('.product-preset[aria-pressed="false"]').last
+        key = preset.get_attribute('data-product-preset')
+        preset = loc(f'[data-product-preset="{key}"]')
+        preset.scroll_into_view_if_needed()
+        position = loc('.work45').evaluate('e=>e.scrollTop')
+        preset.press('Space')
+        expect(preset).to_have_attribute('aria-pressed', 'true')
+        expect(preset).to_be_focused()
+        expect(loc('.work45')).to_have_attribute('data-view', 'Pricing presets')
+        ui.topic(page, 'Pricing presets')
+        assert abs(loc('.work45').evaluate('e=>e.scrollTop')-position) <= 1
+        act('undo45')
+        ui.topic(page, 'Rates & comparison')
+        assert row()[:2] == [standing, standing]
         act('page:city')
         assert loc('.mapscale').inner_text() == zoom
         act('mapzoom:fit')
@@ -179,7 +196,8 @@ def exercise(browser, width, height, walk):
         views = 0
         if walk:
             act('page:manage')
-            assert loc('.directory45 section').count() == 9
+            assert loc('.directory45 h3').all_inner_texts() == [
+                'Map', 'Finance', 'Customers', 'Operations', 'Strategy', 'Results']
             routes = loc('.directory45 button').evaluate_all('els=>els.map(el=>el.dataset.act)')
             assert len(routes) == len(set(routes)) and len(routes) >= 36
             for index, route in enumerate(routes):
@@ -208,7 +226,7 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         browser = ui.launch(pw.chromium)
         try:
-            for size in [(1366, 768, True), (390, 844, True), (320, 640, False)]:
+            for size in [(1366, 768, True), (390, 844, True), (320, 640, True)]:
                 exercise(browser, *size)
         finally:
             browser.close()

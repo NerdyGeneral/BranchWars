@@ -1,8 +1,8 @@
 # Branch Wars visual guides
 
-Download the [interactive 4.5 field guide](Branch-Wars-4.5-Field-Guide.html) and open it in a browser. All five steps and screenshots are in one file. Choose a second view above a screenshot or click to enlarge it.
+Download the [interactive 4.5 field guide](Branch-Wars-4.5-Field-Guide.html) and open it in a browser. All six sections and their screenshots are in one file. Switch views above a screenshot or select the image to enlarge it. The [Projects section](Branch-Wars-4.5-Field-Guide.html#projects) shows the four immediate choices, local and remote reach, software funding and advanced digital research.
 
-The [illustrated text version](../4.5.md) follows a deposit rate change through comparison, review and the map recap. It also shows how to track another bank.
+The [illustrated text version](../4.5.md) follows a deposit rate change through comparison, review and the map recap. It also shows how to track another bank and [compare digital projects](../4.5.md#6-choose-a-project).
 
 ## Archived 4.3 visual guide
 

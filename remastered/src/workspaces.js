@@ -7,95 +7,158 @@ const page=k=>'page:'+k,part=k=>'pane:'+k;
 function navigation(g,b,tab,pane,{active,watching,closed}){
  const books=!!g.opts.boomtowns,street=Street.enabled(g);
  const groups=[
- ['Map','city',[[page('city'),'Branch map'],[page('districts'),'Districts'],[page('opportunities'),'Opportunities'],books&&[part('development'),'City development'],books&&[part('overview'),'Divisions']]],
- ['Finance','bank',[[part('pricing'),'Rates & growth'],[part('treasury'),'Treasury'],[part('accounts'),'Statements'],[page('compliance'),'Capital & risk'],[page('compare'),'Compare plan']]],
- ['Lending','book',[[part('loans'),'Loan mix'],[part('processing'),'Loan processing'],[part('underwriting'),'Underwriting'],[part('portfolio'),'Portfolio & collections']]],
- ['Customers','companies',[[page('firms'),'Companies'],[part('products'),'Deposit products'],street&&[part('street'),'Main Street'],[part('cards'),'Cards & wealth'],books&&[part('payments'),'Merchant services']]],
- ['Network','people',[[part('team'),'Bankers'],[part('careers'),'Careers & training'],[part('projects'),'Offices & projects'],[page('branches'),'Performance']]],
- ['Management','desk',[[part('delegation'),'Limits & budgets'],[part('managers'),'Managers'],street&&[part('bidding'),'Auto-bidding']]],
- ['Strategy','path',[[part('identity'),'Bank identity'],[part('research'),'Research'],[part('studies'),'Advanced research'],[part('marketing'),'Marketing'],[part('outlook'),'Economy']]],
- ['Ownership','award',[[page('board'),'Ownership & career']]],
- ['Results','chart',[[page('report'),'Monthly report'],b&&[page('past'),'Forecast history'],b&&[page('history'),'Trends'],b&&[page('rivals'),'Compare banks'],[page('rank'),'Standings']]]
- ].map(([label,glyph,list])=>({label,glyph,list:list.filter(Boolean)}));
+  ['Map','city',page('city'),[[page('city'),'Branch map'],[page('districts'),'Districts'],[page('opportunities'),'Opportunities'],books&&[part('development'),'City development'],books&&[part('overview'),'Divisions']]],
+  ['Finance','bank',page('finance'),[[part('pricing'),'Rates & growth'],[part('treasury'),'Treasury'],[part('loans'),'Loan mix'],[part('processing'),'Loan processing'],[part('underwriting'),'Underwriting'],[part('portfolio'),'Portfolio & collections'],[page('compliance'),'Capital & risk'],[part('accounts'),'Statements'],[page('compare'),'Compare plan']]],
+  ['Customers','companies',page('firms'),[[page('firms'),'Companies'],[part('products'),'Deposit products'],street&&[part('street'),'Main Street'],[part('cards'),'Cards & wealth'],books&&[part('payments'),'Merchant services']]],
+  ['Operations','people',page('desk'),[[part('team'),'Bankers'],[part('careers'),'Careers & training'],[part('projects'),'Offices & projects'],[page('branches'),'Branch performance'],[part('delegation'),'Limits & budgets'],[part('managers'),'Managers'],street&&[part('bidding'),'Auto-bidding']]],
+  ['Strategy','path',b?page('strategy'):page('board'),[[part('identity'),'Bank identity'],[part('research'),'Research'],[part('studies'),'Advanced research'],[part('marketing'),'Marketing'],[part('outlook'),'Economy'],[page('board'),'Ownership & career']]],
+  ['Results','chart',page('report'),[[page('report'),'Monthly report'],b&&[page('past'),'Forecast history'],b&&[page('history'),'Trends'],b&&[page('rivals'),'Compare banks'],[page('rank'),'Standings']]]
+ ].map(([label,glyph,to,list])=>({label,glyph,to,list:list.filter(Boolean)}));
  const route=['finance','desk','growth','strategy'].includes(tab)?part(pane):page(tab);
  const group=groups.find(q=>q.list.some(([a])=>a===route));
- const nav=groups.map((q,i)=>{
-   const to=({1:'page:finance',4:'page:desk',6:'page:strategy'})[i]||q.list[0][0];
-   return `<button data-act="${to}" ${q===group?'aria-current="page"':''} ${!b&&i<7?'disabled':''}>${icon(q.glyph)}<span>${q.label}</span></button>`;
- }).join('');
- const tasks=group&&group.list.length>1?`<nav class="tasks45" aria-label="${group.label}">${group.list.map(([a,k])=>`<button ${a===route?'aria-current="page"':''} data-act="${a}">${k}</button>`).join('')}</nav>`:'';
- const directory=`<div class="directory45">${groups.map(({label,glyph,list},i)=>`<section class="panel"><h3>${icon(glyph)} ${label}</h3>${list.map(([a,k])=>btn(a,k+icon('chev'),'listbtn',!b&&i<7)).join('')}</section>`).join('')}</div>`;
+ const blocked=a=>!b&&!['page:report','page:rank','page:board'].includes(a);
+ const departments=groups.map(q=>`<button data-act="${q.to}" ${q===group?'aria-current="true"':''} ${blocked(q.to)?'disabled':''}>${icon(q.glyph)}${q.label}</button>`).join('');
+ const tasks=group?`<nav class="tasks45" aria-label="${group.label} tasks">${group.list.map(([a,k])=>`<button ${a===route?'aria-current="page"':''} data-act="${a}" ${blocked(a)?'disabled':''}>${esc(k)}</button>`).join('')}</nav>`:'';
+ const nav=`<nav class="departments45" aria-label="Bank departments">${departments}</nav>${tasks}${btn(page('manage'),icon('grid')+'All tasks','allTasks45')}`;
+ const directory=`<div class="taskSearch45"><h2>All tasks</h2><input type="search" placeholder="Search tasks or features" aria-label="Search tasks or features" id="taskSearch"></div>
+  <div class="directory45">${groups.map(({label,glyph,list})=>`<section><h3>${icon(glyph)} ${label}</h3>${list.map(([a,k])=>btn(a,esc(k),'',blocked(a))).join('')}</section>`).join('')}</div>
+  <div class="taskMatches45" aria-live="polite" hidden></div>`;
  const finish=g.over?['page:rank','award','Final']:watching?['observe','clock','Advance']:!active?['page:board','desk','Spectate']:['review','clock',closed?'Locked':'Review'];
- const mobile=[['page:city','city','Map'],['page:finance','bank','Finance'],['page:manage','desk','Manage'],['page:report','chart','Results'],finish];
- const dock=mobile.map(([a,k,t],i)=>btn(a,icon(k)+t,(i===0&&group===groups[0]||i===1&&group===groups[1]||i===3&&group===groups[8]||i===2&&(!group||groups.indexOf(group)>=2&&groups.indexOf(group)<8))?'on':'',(!b&&i<2)||(a==='review'&&closed))).join('');
- return {nav,tasks,directory,dock,route};
+ const mobile=[['page:city','city','Map'],['page:finance','bank','Finance'],['page:manage','grid','All tasks'],['page:report','chart','Results'],finish];
+ const dock=mobile.map(([a,k,t],i)=>btn(a,icon(k)+t,(i===0&&group===groups[0]||i===1&&group===groups[1]||i===3&&group===groups[5]||i===2&&![groups[0],groups[1],groups[5]].includes(group))?'on':'',(!b&&i<2)||(a==='review'&&closed))).join('');
+ return {nav,directory,dock,route};
 }
-// Scrolling belongs to a task, never to the whole game. Restore the active control
-// on small updates without stealing focus from dialogs or a newly selected tab.
-const positions=new Map();
-let scope='';
+function searchTasks(host,entries){
+ const search=host.querySelector('#taskSearch');
+ if(!search)return;
+ const results=host.querySelector('.taskMatches45'),all=host.querySelector('.directory45');
+ const names=new Map([...all.querySelectorAll('button:enabled')].map(el=>[el.dataset.act,el.textContent]));
+ const index=new Map(names);
+ for(const [name,key,,keywords=''] of entries){
+   index.set(key,(index.get(key)||'')+' '+name+' '+keywords);
+   if(!names.has(key))names.set(key,name);
+ }
+ search.oninput=()=>{
+   const q=search.value.trim().toLowerCase();
+   const words=q.split(/\s+/);
+   all.hidden=!!q;results.hidden=!q;
+   results.innerHTML=q?[...index].filter(([,entry])=>words.every(w=>entry.toLowerCase().includes(w))).map(([key])=>
+     btn(key,esc(names.get(key))+icon('chev'),'listbtn')).join('')||'<p>No matches. Try a shorter search.</p>':'';
+   host.querySelector('.work45').scrollTop=0;
+ };
+ search.onkeydown=e=>{
+   if(e.key==='Enter'&&search.value.trim())results.querySelector('button')?.click();
+ };
+}
+// A redraw can replace every element after one edit. Save only visible panes
+// within the current view. Match them by landmark, independent of hidden views.
+const positions=new Map(),selected=new Map(),railPositions=new Map();
+let scope='',lastRoute='';
+const panes='.scroll,.numbers45,.brief45,.pair45>*,.staff-list,.detail,.districtGrid45 aside,.st-paths';
 function mark(el){
  if(!el)return '';
- if(el.id)return '#'+el.id;
- const attrs=Array.from(el.attributes).filter(a=>a.name.startsWith('data-')&&!['data-title'].includes(a.name));
- if(attrs.length)return el.tagName+attrs.map(a=>'['+a.name+'="'+CSS.escape(a.value)+'"]').join('');
- return '';
+ if(el.id)return '#'+CSS.escape(el.id);
+ const attrs=Array.from(el.attributes).filter(a=>a.name.startsWith('data-')&&a.name!=='data-title');
+ return attrs.length?el.tagName+attrs.map(a=>'['+a.name+'="'+CSS.escape(a.value)+'"]').join(''):'';
+}
+function paneMap(root){
+ const seen=new Map(),nodes=new Map([['work',root]]);
+ for(const node of root.querySelectorAll(panes)){
+   if(!node.getClientRects().length)continue;
+   const id=node.id||node.className||node.tagName;
+   const n=seen.get(id)||0;
+   seen.set(id,n+1);nodes.set(id+'#'+n,node);
+ }
+ return nodes;
+}
+function positionKey(root){
+ return root.dataset.route+'~'+(root.dataset.view||'');
 }
 function capture(host,key){
- if(scope!==key){scope=key;positions.clear();selected.clear();return}
+ if(scope!==key){scope=key;positions.clear();selected.clear();railPositions.clear();lastRoute='';return}
  const root=host.querySelector('.work45');
  if(!root)return;
- const route=root.dataset.route,focus=document.activeElement,selector=host.contains(focus)?mark(focus):'';
- positions.set(route+'~'+(root.dataset.view||0),{y:root.scrollTop,focus:selector,idx:selector?[...host.querySelectorAll(selector)].indexOf(focus):-1,
-   offsets:[...host.querySelectorAll('.scroll,.numbers45,.brief45,.tasks45,.pair45>*')].map(node=>[node.scrollLeft,node.scrollTop])});
-}
-function restorePosition(host,route){
- const root=host.querySelector('.work45'),pos=positions.get(route+'~'+(root?.dataset.view||0));
- if(!root)return;
- if(pos){
-   root.scrollTop=pos.y;
-   host.querySelectorAll('.scroll,.numbers45,.brief45,.tasks45,.pair45>*').forEach((node,i)=>{
-     const offset=pos.offsets[i];
-     if(offset){node.scrollLeft=offset[0];node.scrollTop=offset[1]}
-   });
-   if(pos.focus&&!document.querySelector('dialog[open]')){
-     const focus=host.querySelectorAll(pos.focus)[pos.idx];
-     if(focus?.getClientRects().length)focus.focus({preventScroll:true});
-   }
+ lastRoute=root.dataset.route;
+ const rail=host.querySelector('.rail45');
+ if(rail)railPositions.set(lastRoute,rail.scrollTop);
+ const el=document.activeElement,selector=host.contains(el)?mark(el):'';
+ const offsets=new Map();
+ let anchor=null;
+ for(const [id,node] of paneMap(root)){
+   if(node.scrollLeft||node.scrollTop)offsets.set(id,[node.scrollLeft,node.scrollTop]);
+   // A desktop pane can be an ordinary block on phones. Anchor to the
+   // innermost pane that was actually scrolled when this edit was made.
+   if(selector&&node.scrollTop>0&&node.contains(el))anchor={id,top:el.getBoundingClientRect().top};
  }
+ positions.set(positionKey(root),{offsets,selector,anchor,idx:selector?[...host.querySelectorAll(selector)].indexOf(el):-1});
 }
-// Give dense departments a fixed row of named tasks. Switching changes only the
-// active content area. Direct links can reveal an editor without moving the shell.
-const selected=new Map();
+function restorePosition(host,route,switching=false){
+ const root=host.querySelector('.work45');
+ if(!root)return;
+ const rail=host.querySelector('.rail45');
+ if(rail&&railPositions.has(route))rail.scrollTop=railPositions.get(route);
+ const pos=positions.get(positionKey(root));
+ if(!pos)return;
+ const targets=paneMap(root);
+ for(const [id,node] of targets){
+   const offset=pos.offsets.get(id);
+   if(offset){node.scrollLeft=offset[0];node.scrollTop=offset[1]}
+ }
+ if(switching||route!==lastRoute||!pos.selector||document.querySelector('dialog[open]'))return;
+ const focus=host.querySelectorAll(pos.selector)[pos.idx];
+ if(!focus?.getClientRects().length)return;
+ const pane=targets.get(pos.anchor?.id);
+ if(pane?.contains(focus))pane.scrollTop+=focus.getBoundingClientRect().top-pos.anchor.top;
+ focus.focus({preventScroll:true});
+}
+// Keep the full label for assistive technology. Small screens have room for
+// one row of views. The department and task index lives in All tasks.
+const narrow={
+ 'Technology & training':'Upgrades','Construction':'Build','Existing offices':'Offices',
+ 'Assignments & time':'Assignments','Hiring & morale':'Hiring','Workload & coverage':'Coverage',
+ 'Centers & staff':'Centers','Pricing, fraud & terminals':'Pricing','Processing statement':'Statement','Merchant coverage':'Coverage',
+ 'Accounts & services':'Plans','Offers & catalog':'Offers','Local offers':'Local','Balances & applications':'Activity','Pricing & fit':'Pricing',
+ 'Research funding':'Funding','Research tree':'Tree','Combinations':'Combos','Manager queue':'Queue',
+ 'Rates & comparison':'Rates','Pricing presets':'Presets','Wealth management':'Wealth','Credit cards':'Cards',
+ 'Funding & recovery':'Funding','Maturities & stress tests':'Stress tests','Cash & lending room':'Cash',
+ 'Risk & corrective actions':'Risk','Board assistance & exams':'Board & exams',
+ 'Profit & cash':'Profit','Original forecast':'Forecast','Income & balances':'Balances','News & orders':'News',
+ 'Regional influence':'Region','Rival intelligence':'Rivals','Competitive actions':'Actions','Victory progress':'Goals'
+};
 function topics(host){
  const root=host.querySelector('.work45'),route=root.dataset.route;
  const groups=[...root.querySelectorAll('[data-topic45]')];
- if(!groups.length)return;
+ if(groups.length<2)return;
  const bar=document.createElement('nav');
  bar.className='topics45';bar.setAttribute('aria-label','Task views');
  root.before(bar);
- const choose=(idx,restore=false)=>{
-   const previous=selected.get(route);
-   if(!restore&&previous!==idx)capture(host,scope);
-   selected.set(route,idx);
-   root.dataset.view=idx;
+ const choose=(idx,initial=false)=>{
+   const view=groups[idx].dataset.topic45;
+   if(!initial){
+     if(root.dataset.view===view)return;
+     capture(host,scope);
+   }
+   selected.set(route,view);root.dataset.view=view;
    for(const [i,node] of groups.entries()){
      node.hidden=i!==idx;
      bar.children[i].setAttribute('aria-pressed',String(i===idx));
    }
-   if(!restore){
+   if(!initial){
      root.scrollTop=0;
-     restorePosition(host,route);
+     restorePosition(host,route,true);
    }
  };
  for(const [i,node] of groups.entries()){
-   const button=document.createElement('button');
-   button.type='button';button.textContent=node.dataset.topic45;
+   const button=document.createElement('button'),name=node.dataset.topic45;
+   button.type='button';
+   button.setAttribute('aria-label',name);
+   if(narrow[name])button.innerHTML=`<span>${esc(name)}</span><span>${esc(narrow[name])}</span>`;
+   else button.textContent=name;
    button.dataset.view45=String(i);
    button.onclick=()=>choose(i);
    bar.append(button);
  }
- choose(groups[selected.get(route)]?selected.get(route):0,true);
+ choose(Math.max(0,groups.findIndex(n=>n.dataset.topic45===selected.get(route))),true);
 }
 function reveal(node){
  const panel=node?.closest('[data-topic45]');
@@ -116,19 +179,27 @@ function picker(select,name,options,set,opener){
  dialog.querySelector('button').onclick=()=>dialog.close();
  for(const o of options){
    const el=document.createElement('button');
-   el.textContent=o.text;el.disabled=o.disabled;el.setAttribute('aria-pressed',String(o.selected));
+   el.textContent=o.text;
+   if(o.dataset.note){
+     el.className='choiceNote45';
+     el.innerHTML=`<b>${esc(o.text)}</b><small>${esc(o.dataset.note)}</small>`;
+   }
+   el.disabled=o.disabled;el.setAttribute('aria-pressed',String(o.selected));
    el.onclick=()=>{dialog.close();if(select.isConnected)set(o)};
    rows.append(el);
  }
  if(search)search.oninput=()=>{
    const words=search.value.toLowerCase().trim().split(/\s+/);
    for(const row of rows.children)row.hidden=!words.every(w=>row.textContent.toLowerCase().includes(w));
-   dialog.querySelector('small').hidden=!!rows.querySelector('button:not([hidden])');
+   rows.scrollTop=0;
+   dialog.querySelector(':scope > small').hidden=!!rows.querySelector('button:not([hidden])');
  };
  dialog.onclose=()=>{dialog.remove();if(opener.isConnected)opener.focus({preventScroll:true})};
  document.body.appendChild(dialog);dialog.showModal();
+ // Keep the filter and the close control fixed as results appear or clear.
+ if(search)dialog.style.height=dialog.getBoundingClientRect().height+'px';
  const active=rows.querySelector('[aria-pressed="true"]');
- active?.scrollIntoView({block:'nearest'});
+ if(active)rows.scrollTop=Math.max(0,active.offsetTop-rows.offsetTop-(rows.clientHeight-active.offsetHeight)/2);
  if(!search)active?.focus({preventScroll:true});
 }
 function choices(host){
@@ -137,7 +208,7 @@ function choices(host){
    const options=[...select.options];
    const name=select.getAttribute('aria-label')||select.closest('label')?.firstChild?.textContent?.trim()||select.name||'Choose an option';
    const id=select.id||Object.entries(select.dataset).map(pair=>pair.join('-')).join('-')||name;
-   const compact=(select.dataset.key!=='chart'&&options.length>8)||options.length===1||options.some(o=>o.text.length>50)||
+   const compact=options.length>8&&select.dataset.key!=='chart'||options.length>4&&options.some(o=>o.text.length>50)||
      select.closest('td,.staff-row,.maptools,.officecard')||select.dataset.st==='source'||select.dataset.banker==='site';
    let sync;
    const set=option=>{
@@ -147,14 +218,19 @@ function choices(host){
      if(select.isConnected)select.dispatchEvent(new Event('change',{bubbles:true}));
      if(select.isConnected)sync();
    };
-   if(compact){
+   if(options.length===1){
+     const value=document.createElement('span');
+     value.className='onlyChoice45';
+     sync=()=>{value.textContent=options[0].text};
+     select.after(value);
+   }else if(compact){
      const el=document.createElement('button');
      el.type='button';el.className='lookup45';el.dataset.choice45=id;
      el.setAttribute('aria-haspopup','dialog');
      el.onclick=event=>{event.preventDefault();picker(select,name,options,set,el)};
      sync=()=>{
-       const text=select.selectedOptions[0]?.text||'Choose';
-       el.disabled=select.disabled||options.length===1;
+       const text=select.dataset.lookupLabel||select.selectedOptions[0]?.text||'Choose';
+       el.disabled=select.disabled;
        el.setAttribute('aria-label',name+' · '+text);
        el.title=text;
        el.innerHTML=`<span>${esc(text)}</span>${el.disabled?'':icon('chev')}`;
@@ -164,6 +240,8 @@ function choices(host){
      const group=document.createElement('span');
      group.setAttribute('role','group');group.setAttribute('aria-label',name);
      group.className='choices45 wrap45';
+     if(select.dataset.layout)group.classList.add(select.dataset.layout);
+     if(options.some(o=>o.text.length>45))group.classList.add('longChoices45');
      sync=()=>[...group.children].forEach((el,i)=>{
        el.setAttribute('aria-pressed',String(options[i].selected));
        el.disabled=select.disabled||options[i].disabled;
@@ -171,6 +249,7 @@ function choices(host){
      for(const option of options){
        const el=document.createElement('button');
        el.type='button';el.textContent=option.text;el.dataset.choice45=id+'-'+option.index;
+       if(option.dataset.note)el.innerHTML=`<b>${esc(option.text)}</b><small>${esc(option.dataset.note)}</small>`;
        el.onclick=event=>{event.preventDefault();set(option)};
        group.append(el);
      }
@@ -180,5 +259,5 @@ function choices(host){
    select.addEventListener('change',sync);
  }
 }
-return {navigation,capture,restore:restorePosition,choices,topics,reveal};
+return {navigation,searchTasks,capture,restore:restorePosition,choices,topics,reveal};
 };

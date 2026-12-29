@@ -1,0 +1,221 @@
+/* The same columns hold the order and its effect for all four projects.
+   Descriptions update in place. The controls keep their size and position. */
+.work45 .panel.projects45{padding:0}
+.projectLine45{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.06fr)}
+.projectLine45+.projectLine45{border-top:1px solid #bed2ce}
+.projectLine45>section{min-width:0;padding:16px 20px;display:flex;flex-direction:column;gap:9px}
+.projectLine45>section+section{border-left:1px solid var(--line)}
+.projectLine45 h2,.projectLine45 h3{font-family:inherit;font-size:17px;line-height:1.25;margin:0}
+.projectLine45 .between{gap:7px}
+.projectLine45 .between>strong{font-size:13px;color:var(--green)}
+.projectLine45 p,.projectLine45 small{font-size:13px;color:#405e67;line-height:1.45}
+.projectLine45 small{display:block}
+.projectLine45 .kv{font-size:13px;gap:12px;padding:6px 0}
+.projectLine45 .kv b,.projectLine45 strong{font-variant-numeric:tabular-nums}
+.projectLine45 .flat{font-size:13px;align-self:flex-start;min-height:24px;padding:0;justify-content:flex-start;text-align:left}
+.projectLine45 .flat:focus-visible{outline-offset:2px}
+.projectLine45 .platformChoices45{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:0;gap:7px;background:none}
+.projectLine45 .platformChoices45:has(>:nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr))}
+.projectLine45 .instant45{display:grid;align-content:start;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+.instant45 h2{align-self:center}
+.instant45 p,.projectProfit45{grid-column:1/-1}
+.instant45 .projectChoices45{display:contents}
+.projectLine45 .choices45 button{align-self:stretch;justify-content:space-between;flex-direction:column;align-items:flex-start;gap:2px;line-height:1.3;min-width:0;font-size:14px;border:1px solid #becfcb;border-radius:5px;text-align:left;padding:9px 11px}
+.projectLine45 .choices45 button small{font-weight:500;font-size:12px;line-height:1.3}
+.projectLine45 .choices45 button[aria-pressed=true]{border-color:var(--green);box-shadow:inset 3px 0 var(--green);background:#eaf6f0}
+.projectLine45 .choices45 button[aria-pressed=true] small{color:#005847}
+.projectLine45 .choices45 button:disabled{opacity:1;background:#f1f3f3;color:#59666c;border-style:dashed}
+.projectLine45 .choices45 button:disabled small{color:#59666c}
+.projectLine45 .platformChoices45 button{min-height:56px}
+.projectLine45 .projectChoices45 button:first-child{grid-column:2;grid-row:1;flex-direction:row;align-items:center;justify-self:end;justify-content:space-between;min-height:34px;padding:6px 10px;gap:10px}
+.projectProfit45{display:grid;grid-template-columns:auto 1fr 1fr;align-items:center;gap:8px;min-height:44px;padding:6px 0 0;border-top:1px solid var(--line);font-size:13px}
+.projectProfit45 span{text-align:right;color:#405e67;font-size:12px}
+.projectProfit45 strong{display:block;font-size:14px;color:var(--ink)}
+.projectProfit45 .pos45{color:#006753}
+.projectProfit45 .neg45{color:#a82e17}
+.projectPreview45{min-height:286px;background:#f7faf9}
+.projectPreview45 .loan-training{background:none;min-width:0;border:0;padding:0;color:inherit}
+.projectPreview45 .loan-training .between>b{font-size:17px}
+.softwareRow45{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);font-size:13px;padding:6px 0}
+.softwareRow45 strong{font-size:13px;flex:none}
+.softwareRow45 small{font-size:12px}
+.softwareRow45.next45 b,.softwareRow45.next45 strong{color:var(--green)}
+.software45 .studyLink45{align-items:baseline}
+.softwareBack45{display:flex;gap:10px;align-items:center}
+.softwareBack45 button{flex:none}
+.platform45 small .flat{margin-left:5px}
+@media(min-width:901px) and (max-height:810px){
+ .projectLine45>section{padding:12px 16px;gap:6px}
+ .projectPreview45{min-height:252px}
+ .projectLine45 .kv,.softwareRow45{padding-block:4px}
+ .projectLine45 .choices45 button{padding:7px 10px}
+}
+@media(min-width:1121px) and (max-height:749px){
+ .projectLine45>section{padding:7px 14px;gap:5px}
+ .projectPreview45{min-height:239px}
+ .projectLine45 .kv,.softwareRow45{padding-block:3px}
+ .projectLine45 .choices45 button{padding:6px 9px}
+ .projectLine45 p,.projectLine45 small{line-height:1.35}
+}
+@media(max-width:1120px){
+ .projectLine45>section{padding:12px;gap:7px}
+ .projectPreview45{min-height:288px}
+ .projectLine45 .choices45 button{padding:8px;font-size:13px}
+ .projectLine45 p,.projectLine45 small,.projectLine45 .kv{font-size:12px}
+}
+@media(min-width:975px) and (max-width:1120px) and (max-height:810px){
+ .projectLine45>section{padding:8px 12px;gap:5px}
+ .projectPreview45{min-height:256px}
+ .projectLine45 .kv,.softwareRow45{padding-block:3px}
+ .projectLine45 .choices45 button{padding:7px 8px}
+}
+@media(max-width:800px){
+ .projectLine45{grid-template-columns:minmax(0,1fr)}
+ .projectLine45>section+section{border-left:0;border-top:1px solid var(--line)}
+ .projectLine45 .kv{padding-block:6px}
+ .projectLine45 .choices45 button{min-height:42px}
+ .projectLine45 .platformChoices45 button{min-height:62px}
+ .projectLine45 .compareProjects45 .kv b{max-width:70%}
+ .projectLine45 .flat{min-height:33px}
+ .projectLine45 .projectPreview45{min-height:286px}
+ .projectLine45 .between>strong{font-size:12px}
+ .projectLine45 .studyLink45{gap:0}
+ .softwareBack45{flex-wrap:wrap;gap:6px}
+}
+@media(max-width:400px){
+ .projectProfit45{gap:3px;font-size:12px}
+ .projectProfit45 span{font-size:11.5px}
+ .projectProfit45 strong{font-size:13px}
+ .platform45>.between{min-height:40px}
+ .platform45>.between>strong{text-align:right}
+
+ .projectLine45 h2,.projectLine45 h3{font-size:16px}
+ .projectLine45>section{padding:10px}
+ .projectLine45 .choices45 button{padding:7px;font-size:12px}
+ .projectLine45 .projectChoices45 button:not(:first-child){justify-content:space-between}
+ .projectLine45 .projectPreview45{min-height:320px}
+ .projectLine45 .kv b{max-width:62%}
+ .projectLine45 .choices45 button small{font-size:11.5px}
+}
+
+@media(max-width:360px){
+ .instant45 h2{grid-row:1;grid-column:1/-1;padding-right:110px;font-size:15px}
+ .projectLine45 .instant45{gap:5px}
+ .instant45 .projectProfit45{min-height:39px;padding-top:4px}
+ .projectLine45 .projectPreview45 .kv{padding-block:4px}
+ .projectLine45 .projectPreview45{gap:5px;min-height:301px}
+ .projectLine45 .projectChoices45 button:first-child{padding:6px;gap:7px;font-size:12px}
+ .projectLine45 .projectChoices45 button:not(:first-child){padding:6px;justify-content:center}
+}
+
+/* Office quotes compare prices and service at a common maturity. */
+#box:has(.officeOffers45){width:min(930px,95vw);border-radius:9px}
+#box:has(.officeOffers45) .dialogbody{padding:12px 20px}
+.officeOffers45{display:flex;flex-direction:column;gap:8px}
+.officeOffers45>.between{font-size:13px}
+.officeOffers45>small{font-size:13px;line-height:1.45}
+.officeOffers45 .officeQuote45{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(240px,1fr);gap:17px;padding:11px 10px 7px;align-items:start;border:0;border-top:1px solid #cfddd9;border-radius:0;text-align:left}
+.officeOffers45 .officeQuote45:disabled{opacity:1;background:#f4f6f5;color:#506470}
+.officeOffer45,.officeCost45{display:grid;gap:4px;font-size:15px}
+.officeQuote45 small{display:block;line-height:1.4;font-size:12px;font-weight:450}
+.officeCost45{grid-template-columns:1fr 1fr;align-items:baseline;font-variant-numeric:tabular-nums;text-align:right}
+.officeCost45 strong{font-size:16px;color:var(--green);text-align:left}
+.officeCost45 b{font-size:13px}
+.officeCost45 small{grid-column:1/-1;text-align:left}
+#box .officeQuote45:focus-visible{outline:2px solid #125783;outline-offset:-2px}
+.officeBook45>p,.officeBook45>small{margin:6px 0;color:#405e67;font-size:13px}
+.officeBook45 .officecard{padding:14px 0;gap:9px;background:none;border:0;border-radius:0;border-top:1px solid #cbdcd5}
+.officeBook45>small+.officecard{margin-top:18px}
+.officeSummary45{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) auto;gap:12px;align-items:center}
+.officeSummary45 small{display:block;margin-top:3px;color:#49616d}
+.officeFacts45 .flat{padding:0;min-height:28px;text-align:left;justify-content:start}
+.officeFacts45 .flat svg{flex:none}
+.officeCrew45{font-size:14px}
+.officecard .officeEffect45{font-size:13px;color:#204650;line-height:1.5}
+.officeEffect45 b{color:var(--green)}
+.officeEffect45 .flat{padding:0 6px;min-height:24px;font-size:13px}
+.officeActions45{display:flex;align-items:center;gap:7px}
+.officeActions45 label{flex:1;max-width:380px;min-width:0}
+.officeActions45>button,.officeActions45 .lookup45{min-height:37px;font-size:13px}
+.officeActions45>button[aria-pressed="true"]{background:#e3f3ec;color:var(--green);border-color:var(--green)}
+.pickerOptions45 .choiceNote45:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:4px;border-radius:3px;border-color:transparent;border-bottom-color:var(--line);padding:10px}
+.pickerOptions45 .choiceNote45[aria-pressed=true]{border-color:var(--green)}
+.pickerOptions45 .choiceNote45 small{padding:0;font-size:12px;font-weight:450;color:#425d65}
+.work45 .workitem{border-radius:0;padding:12px 0;border-width:1px 0 0;box-shadow:none}
+@media(max-width:1080px){
+ .officeActions45{flex-wrap:wrap}
+ .officeActions45>label{flex:1 1 220px}
+}
+@media(max-width:700px){
+ .officeSummary45{grid-template-columns:minmax(0,1fr) auto;gap:8px}
+ .officeFacts45{grid-column:1/-1}
+ .officeActions45>button{flex:1;padding:8px}
+ .officeActions45>label{flex-basis:100%;max-width:none}
+ .officeSummary45 button[data-act="staff"]{padding:8px;font-size:13px}
+ .officeOffers45 .officeQuote45{grid-template-columns:minmax(0,1fr);gap:9px;padding:12px 8px}
+ #box:has(.officeOffers45) .dialogbody{padding:12px}
+ #box:has(.officeOffers45) .dialoghead{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:10px 12px}
+ #box:has(.officeOffers45) .dialoghead h2{font-size:18px;line-height:1.25}
+ #box:has(.officeOffers45) .dialogfoot button{font-size:13px;padding:8px}
+}
+
+/* Research paths are an index. Budgets, lock-in terms and the selected
+   feature stay together, including when a project is opened from Upgrades. */
+.st-paths{gap:0}
+.st-paths .st-choice,.study-families .st-choice{border:0;border-radius:0;background:white;box-shadow:none;gap:5px;font-size:14px;justify-content:center;padding:10px;border-bottom:1px solid var(--line)}
+.st-paths .st-choice:hover,.study-families .st-choice:hover{background:#f3f8f6}
+.st-paths .st-choice[aria-pressed=true],.study-families .st-choice[aria-pressed=true]{box-shadow:inset 3px 0 var(--green);background:#e8f5f0;color:var(--green)}
+.st-paths .st-choice .bar{height:4px}
+.st-paths .st-choice small:first-of-type:not(:only-child){flex:none;white-space:nowrap}
+.st-paths .st-choice>small{line-height:1.35;font-size:12px}
+.work45 .stack.researchEditor45{gap:12px}
+.researchEditor45 .hint{padding:0;border:0;background:none}
+.researchEditor45 .hint.stack{gap:6px}
+.researchEditor45 h2,.study-plan h2,.studyHead45 h2,.studyTree45 h2{font-family:inherit;font-size:19px;line-height:1.25}
+.researchLock45{display:flex;align-items:baseline;gap:3px 10px;flex-wrap:wrap;padding:9px 12px;background:#fcf5e5;color:#68440c;border-left:3px solid #bc7d22;font-size:13px}
+.researchLock45 small{color:inherit}
+.researchEditor45 .st-choice{padding:10px}
+.researchEditor45 .st-choice strong{font-size:14px}
+.researchEditor45 .st-dollars{margin:6px 0}
+.work45 .studyHead45{gap:8px;padding:12px 16px}
+.studyHead45 .study-families{gap:2px}
+.studyHead45 .study-families .st-choice{justify-content:space-between;align-items:center;flex-direction:row;gap:6px;min-height:36px}
+.study-families .st-choice small{white-space:nowrap}
+.studyJump45{display:none}
+.study-grid .stack{gap:10px}
+.study-grid .st-choice{gap:3px;padding:9px 10px;line-height:1.3}
+.study-grid .st-choice .bar{height:4px}
+.study-grid .st-choice small{font-size:12px}
+.study-grid .upper{font-size:12px;letter-spacing:0;text-transform:none;font-weight:600}
+.study-grid .hint{background:#f6faf9;border:0}
+.study-grid .panel{min-height:0}
+@media(min-width:901px){
+ .work45>.study-grid.pair45{min-height:300px}
+ .work45>.study-grid.pair45>.stack>*{flex:none}
+}
+@media(max-width:900px){
+ .studyHead45 .study-families{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .study-grid .study-plan{order:-1}
+ .studyJump45{display:inline-flex;padding:4px 5px;font-size:13px}
+ .study-grid,.st-research{grid-template-columns:minmax(0,1fr)}
+ .st-research .st-paths{grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}
+ .st-paths .st-choice>small{display:none}
+ .work45 .st-research .panel,.work45 .studyHead45{gap:7px}
+ .st-paths .st-choice,.studyHead45 .study-families .st-choice{font-size:12px;padding:7px;min-height:39px}
+ .study-grid .study-plan h2{font-size:16px}
+ .study-grid .study-plan .between{gap:5px}
+ .study-grid .study-plan p,.study-grid .study-plan small,.study-grid .study-route{font-size:13px}
+ .researchEditor45 .st-dollars label{flex:1;min-width:96px}
+}
+@media(max-width:400px){
+ .projectProfit45{gap:3px;font-size:12px}
+ .projectProfit45 span{font-size:11.5px}
+ .projectProfit45 strong{font-size:13px}
+ .platform45>.between{min-height:40px}
+ .platform45>.between>strong{text-align:right}
+
+ .work45 .studyHead45,.work45 .study-grid .panel{padding:9px}
+ .studyHead45 .study-families .st-choice{padding:7px 6px}
+ .st-paths .st-choice .between{flex-wrap:nowrap}
+ .researchEditor45 .chiprow button{font-size:12px;padding:8px}
+}
