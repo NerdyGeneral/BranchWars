@@ -432,7 +432,7 @@
       out.push(rows.length?'Local deposit offers · '+rows.length+' districts':'Use the main offer in every eligible district');
       for(const [id,local] of rows)if(JSON.stringify(local)!==JSON.stringify(s.localOffers?.[id])){
         const d=g.districts.find(d=>d.id===id);
-        out.push((g.opts.cities>1?root.BW.cities[d.city]+' · ':'')+d.name+' · '+offers[local.offer][0]+' · '+(local.audience==='auto'?'Best fit':local.audience)+' · +'+(local.premium/100).toFixed(2)+'%');
+        out.push((g.opts.cities>1?Nation.towns(g)[d.city]+' · ':'')+d.name+' · '+offers[local.offer][0]+' · '+(local.audience==='auto'?'Best fit':local.audience)+' · +'+(local.premium/100).toFixed(2)+'%');
       }
     }
     if(v.prices)out.push('Adjust account rates · '+Object.entries(v.prices).map(([k,n])=>offers[k][0]+' '+(n>0?'+':'')+(n/100).toFixed(2)+'%').join(', '));
@@ -507,6 +507,7 @@
       const group=b.private.book[d.id]??=split(d.loans[b.id]||0,b.policy.loanRate);
       for(const key of types)out[key]+=group[key]?.principal||0;
     }
+    if(g.opts?.nation)out.cards+=Nation.remoteDebt(b);
     return out;
   }
   const arrearsEmpty=()=>({early:0,late:0,nonperforming:0,cured:0,losses:0,missed:0});
@@ -577,25 +578,26 @@
     const local=max(0,Math.floor(b.private.localRewards||0));
     const affluent=sum(g.districts,d=>(d.households[b.id]||0)*profile(d)[2])/max(1,households(g,b));
     const fit={cashback:1+.05*min(6,local),lowRate:1.08,premium:.30+.028*affluent};
-    const weights=keys.map(k=>fit[k]);
+    const lift=keys.map(k=>g.opts?.divisions?Affiliates46.lift(g,b,k)*(g.opts.nation?Nation.localShare(b,s):1):0);
+    const weights=keys.map((k,i)=>fit[k]*(1+lift[i]));
     const appeal=sum(weights)/keys.length*(1+.08*(keys.length-1));
     const accounts=apportion(s.cards==='off'?0:s.accounts,weights);
     const rate=policy(b,p).loanRate,partner=s.cards==='partner';
     const lineup={};
     keys.forEach((k,i)=>{
       const offer=cardOffers[k];
-      const purchases=round(accounts[i]*offer.spend*(s.retail==='rewards'?1.08:1));
+      const purchases=round(accounts[i]*offer.spend*(s.retail==='rewards'?1.08:1)*(1+lift[i]));
       const reversed=round(purchases*.008),credit=round((purchases-reversed)*offer.revolve);
       lineup[k]={accounts:accounts[i],purchases,reversed,credit,
         apr:newRate(b,'cards',rate,p,offer.markup),
-        fee:partner?(k==='premium'?.007:.006):offer.fee,
+        fee:partner?(k==='premium'?.007:.006):g.opts?.nation&&g.national?.government?min(offer.fee,Government47.ceiling(g)):offer.fee,
         accountFees:round(accounts[i]*(offer.annualFee||0)/12),
         reward:partner?(k==='cashback'?.0025:0):offer.reward,
         support:round(accounts[i]*(partner?(k==='premium'?1:0):offer.support))};
     });
     const rows=Object.values(lineup),credit=sum(rows,x=>x.credit);
     const apr=credit?round(1e4*sum(rows,x=>x.credit*x.apr)/credit)/1e4:0;
-    return {lineup,apr,local,appeal,eligible:s.cards==='issued'?credit:0};
+    return {lineup,apr,local,appeal,...(g.opts?.nation?{awayShare:1-Nation.localShare(b,s)}:{}),eligible:s.cards==='issued'?credit:0};
   }
   function openingCards(g,b,inherited){
     // Seed an established bank with six months of revolving purchases. Carve
@@ -653,7 +655,7 @@
       costs:(s.cards==='off'?0:s.cards==='partner'?1300:3700+round(accounts*1.5))+
         (s.cards!=='off'&&s.cardIntake==='grow'?1800:0)};
   }
-  function closeCards(g,b,s,ctx){
+  function closeCards(g,b,s,ctx,flow){
     const r=s.cardMonth;
     if(!r)return;
     // Only accounts open at the start of settlement may carry new credit.
@@ -667,8 +669,10 @@
       r.paidInFull=s.cards==='issued'?r.cleared-r.financed:0;
     }
     r.closing=r.opening+r.financed-r.paid-r.refund-r.loss;
+    if(g.opts?.nation)Nation.cardReport(g,b,s,r,flow);
     r.net=r.fees+r.interest-r.loss-r.costs;
     r.month=g.month;r.program=s.cards;
+    if(g.opts?.divisions)Affiliates46.estimate(g,b,r);
     s.cardLifetime=(s.cardLifetime||0)+r.net;
     s.statement=r;delete s.cardMonth;
     if(r.opening&&r.paid<r.minimum)ctx?.log?.('Card payments fell below minimums. Review overdue accounts in Loan mix.',b.id,'risk');
@@ -777,7 +781,8 @@
     const advisers=people(b,p).advisers;
     const centersBonus=advisers?centers(b,p).length*900000:0;
     const effects=root.Strategy?.effects(b,p);
-    return round((advisers*1650000+extra+centersBonus+(advisers?effects?.advisers||0:0))*(effects?.wealth||1));
+    const team=b.private?.advisory?Specialists46.advice(b,p).extra:0;
+    return round((team+advisers*1650000+extra+centersBonus+(advisers?effects?.advisers||0:0))*(effects?.wealth||1));
   }
   // Round at cumulative boundaries so sharing one district's income among
   // several centers can never create another dollar of fees.
@@ -792,18 +797,21 @@
     const n=households(g,b),style=p.strategy?.style||b.style;
     const intake=s.cardIntake==='pause'||people(b,p).retail<1?0:s.cardIntake==='grow'?1.5:1;
     const appeal=g.opts?.boomtowns===true?s.cardMonth?.appeal??cardTerms(g,b,s,p).appeal:1;
-    const accounts=s.cards==='off'?Math.floor(s.accounts*.92):
-      round(min(max(n*.55,s.accounts*.97),s.accounts*.97+n*(s.retail==='rewards'?.094:.052)*(style==='Digital'?1.4:1)*intake*appeal));
+    const flow=g.opts?.nation?Nation.cardFlow(g,b,s,p,intake,appeal):null;
+    const localCount=s.accounts-(flow?.opening||0);
+    const accounts=(flow?.total||0)+(s.cards==='off'?Math.floor(localCount*.92):
+      round(min(max(n*.55,localCount*.97),localCount*.97+n*(s.retail==='rewards'?.094:.052)*(style==='Digital'?1.4:1)*intake*appeal)));
     const capacity=wealthCapacity(b,p);
+    const advisory=g.opts?.divisions?Specialists46.advice(b,p,s.wealth):null;
     const projected=sites(b,p).filter(x=>root.Works.customerFacing(x)),local=g.districts.map(d=>projected.filter(o=>o.district===d.id));
     const potential=g.districts.map((d,i)=>(d.households[b.id]||0)*profile(d)[2]*480*
-      (local[i].some(o=>o.type==='private')?1:local[i].length&&!classic(g) ? .60 : .33)*(style==='Premium'?1.18:1));
+      (local[i].some(o=>o.type==='private')?1:local[i].length&&!classic(g) ? .60 : .33)*(style==='Premium'?1.18:1)*(advisory?Specialists46.potential(g,b,d,advisory):1));
     const addressable=sum(potential),target=s.wealth==='off'?0:min(capacity,round(addressable));
     const assets=Math.floor(s.assets*.83+target*.17);
     const opening=g.districts.map(d=>s.byDistrict?.[d.id]?.assets||0);
     const weights=potential.map((n,i)=>opening[i]*.83+(addressable?n/addressable*target*.17:0));
     const shares=apportion(assets,sum(weights)>0?weights:g.districts.map(()=>1));
-    const wealthFees=round(min(assets,capacity)*({off:0,advice:.00068,managed:.0012})[s.wealth]);
+    const wealthFees=round(min(assets,capacity)*(advisory?.rate??({off:0,advice:.00068,managed:.0012})[s.wealth]));
     const fees=apportion(wealthFees,shares),byDistrict={},byOffice={};
     g.districts.forEach((d,i)=>{
       const privateSites=local[i].filter(site=>site.type==='private');
@@ -811,7 +819,7 @@
       privateSites.forEach((site,j)=>{byOffice[site.id]=parts[j]});
       byDistrict[d.id]={assets:shares[i],fee:fees[i],centers:privateSites.length};
     });
-    return {accounts,assets,capacity,wealthFees,byDistrict,byOffice};
+    return {accounts,assets,capacity,wealthFees,byDistrict,byOffice,...(flow?{flow}:{}),...(advisory?{target}:{})};
   }
   function marketFit(g,b,s,p={}){
     const style=p.strategy?.style||b.style,digital=style==='Digital';
@@ -826,7 +834,8 @@
   }
   function finish(g,b,ctx,projection) {
     const s=b.products;
-    const {accounts,assets,byDistrict,byOffice,wealthFees}=projection||clientFlow(g,b,s);
+    const {accounts,assets,byDistrict,byOffice,wealthFees,flow}=projection||clientFlow(g,b,s);
+    if(flow)s.away=flow.next;
     Object.assign(s,{accounts,assets,byOffice,byDistrict,wealthFees});
     if(s.offer==='cd'||Object.values(s.localOffers||{}).some(x=>x.offer==='cd')){
       for(const d of g.districts){
@@ -846,7 +855,7 @@
       if(s.sensitive[d.id])s.sensitive[d.id]=min(liquid(d,b),s.sensitive[d.id]);
     }
     finalizeReview(g,b,ctx);
-    closeCards(g,b,s,ctx);
+    closeCards(g,b,s,ctx,flow);
     delete s.opening;s.updated=g.month;
   }
   function demand(b) {
@@ -861,6 +870,10 @@
       const cycle=retail?.[i]||run(d,next,g.phase==='Downturn');
       for(const [k,n] of Object.entries(cycle.card))r[k]+=n;
       other+=loanDemand(g,d,next,cycle.remaining);
+    }
+    if(g.opts?.nation&&Nation.remoteDebt(b)){
+      const cycle=retail?.[g.districts.length]||Nation.cardCycle(g,next,1);
+      for(const [k,n] of Object.entries(cycle.card))r[k]+=n;
     }
     const cards=cardDemand(next);
     if(!cards)return;
@@ -893,14 +906,15 @@
     const {accounts,employerFees=0}=s;
     const {fees:cardFees,costs:cardCost}=s.statement?.month===g.month?s.statement:cardUse(accounts,s);
     const wealthFees=s.wealthFees||0;
-    const wealthCost=({off:0,advice:900,managed:2300})[s.wealth];
+    const wealthCost=g.opts?.divisions?Specialists46.advice(b,p,s.wealth).support:({off:0,advice:900,managed:2300})[s.wealth];
     const {retailFees,platformFees}=marketFit(g,b,s,p);
-    const fees=cardFees+wealthFees+retailFees+platformFees;
+    const brand=s.statement?.month===g.month?s.statement.affiliate:null;
+    const fees=cardFees+wealthFees+retailFees+platformFees+(brand?.sponsor||0);
     const royalty=round(sum(s.cds,t=>t.royalty?t.amount:0)*.001/12);
     let platform=royalty;
     for(const [offer,method] of Object.entries(s.owned))
       platform+=method==='license'?6000:offers[offer][5];
-    const overhead=platform+cardCost+wealthCost+(s.retail==='rewards'?1200:0)+
+    const overhead=platform+cardCost+wealthCost+(brand?.bonus||0)+(brand?.guarantee||0)+(s.retail==='rewards'?1200:0)+
       (s.onboarding==='priority'?1800:0)+
       (s.business==='treasury'?3600:0)+(s.collections?3800:0);
     // The base deposit rate is already charged by the bank. Reprice only
@@ -977,7 +991,7 @@
       src.byDistrict={};src.byOffice={};
     }
   }
-  root.Products={loanDemand,cardOffers,maxCardCap,openingCards,cardDemand,cardTerms,trainingFactor,market,reprice,originate,onboard,reviewCapacity,syncBalances,collectionSlots,settings,reserveShare,treasuryLoad,marketFit,plans,gate,serviceReport,serviceCost,serve,sensitivity,track,newRate,classic,centers,supported,offers,programs,segments,launches,loans,types,standard,profile,people,capital,clientFlow,
+  root.Products={loanDemand,cardOffers,maxCardCap,openingCards,cardDemand,cardTerms,trainingFactor,market,reprice,originate,onboard,reviewCapacity,syncBalances,collectionSlots,settings,reserveShare,treasuryLoad,marketFit,plans,gate,serviceReport,serviceCost,serve,sensitivity,track,newRate,classic,centers,supported,offers,programs,segments,launches,loans,types,standard,profile,people,capital,clientFlow,wealthCapacity,
     options,promotion,reach,shares,tier,extraRate,init,validate,cost,summary,split,add,totals,run,
     liquid,weight,contract,affinity,demand,prepare,effects,finish,transfer};
 })(globalThis);

@@ -74,7 +74,10 @@ function rows(g,b,p){
  if(p.branch)add('branch',b.branches.includes(p.branch)?'Close office':'Open '+Econ.offices[p.office||'retail'].name,area(p.branch),queue(field('build.district')),()=>({branch:undefined,office:undefined}));
  if(p.refit){
    const id=Works.siteId(p.refit);
-   add('refit',officeName(Works.site(b,id)),officeWork(p.refit.action),go(pane('projects'),'Existing offices',field('site.'+id)));
+   const site=Works.site(b,id);
+   const dest=site.type==='payments'&&p.refit.action==='expand'?go(pane('payments'),'Pricing & staff','#pay44 .expand46 [data-site="'+id+'"]'):
+     go(pane('projects'),'Existing offices',field('site.'+id));
+   add('refit',officeName(site),officeWork(p.refit.action),dest);
  }
  if(p.works){
    // Funded jobs are standing work. Only new jobs and changes to the
@@ -194,6 +197,7 @@ function rows(g,b,p){
    const details=credit?q.amount?money(q.amount)+' at '+rateText('quote',q.rate??Econ.control(b,p).loanRate)+' for '+(q.term||36)+' months':'Decline':
       q.leave?'End at renewal':servicePrices[q.price||'standard'];
    add('bids~'+i,firm(q.company).name,services[q.service]+' · '+details,
+     q.service==='merchant'&&g.opts.boomtowns?go(pane('merchantBids'),null,'#merchantQuote46',{company:q.company}):
      company(q.company,credit,credit?'#amount':g.opts.advanced?field('price.'+q.service):'[data-act="service:'+q.service+'"]'));
  }
  for(const [key,value] of Object.entries(p.products||{})){
@@ -230,10 +234,10 @@ function rows(g,b,p){
      continue;
    }
    const cards=['cards','cardOffers','cardCap','cardIntake','wealth'].includes(key);
-   const route=cards?'cards':key==='mix'?'loans':['collections','recovery','collectionShare'].includes(key)?'portfolio':'products';
+   const route=key==='wealth'?'investment':cards?'cards':key==='mix'?'loans':['collections','recovery','collectionShare'].includes(key)?'portfolio':'products';
    const view=cards?(key==='wealth'?'Wealth management':'Credit cards'):
      ['onboarding','transfers'].includes(key)?'Balances & applications':
-     ['order','offer','scope','audience','premium','renew'].includes(key)?'Offers & catalog':'Accounts & services';
+     ['order','offer','scope','audience','premium','renew'].includes(key)?'Deposit products':'Accounts & services';
    const target=Object.hasOwn(Products.programs,key)?'[data-product-action="'+key+':'+value+'"]':({
      mix:'#loan-mix-0',cardOffers:'[data-card-offer]',order:'.kv:has([data-product-action="undo"])'
    })[key]||'[data-product-field="'+key+'"]';
@@ -252,12 +256,72 @@ function rows(g,b,p){
    add('pitch','Priority small business pitch',area(p.pitch),go(pane('street'),null,'#street-'+p.pitch,{city:d.city}));
  }
  for(const [city,v] of Object.entries(p.development||{}))
-   add('development~'+city,BW.cities[city]+' development',note(Development,{development:{[city]:v}}),go(pane('development'),null,'[data-development="role"]',{city:+city}));
+   add('development~'+city,Nation.towns(g)[city]+' development',note(Development,{development:{[city]:v}}),go(pane('development'),null,'[data-development="role"]',{city:+city}));
  for(const [key,value] of Object.entries(p.payments||{})){
    const title={channel:'Processing channel',tier:'Merchant pricing',fraud:'Fraud policy',packs:'Card terminals'}[key];
    const names={channel:Payments44.channels,tier:Payments44.prices,fraud:Payments44.policies};
    const detail=names[key]?.[value]||note(Payments44,{payments:{[key]:value}})||'No new terminals';
    add('payments~'+key,title,detail,go(pane('payments'),'Pricing & staff','[data-pay44="'+key+'"]'));
+ }
+ if(p.commerce?.priority)add('commerce~priority','Processing priority',Commerce46.allocations(g)[p.commerce.priority],go(pane('payments'),'Pricing & staff','#priority46'));
+ for(const [city,v] of Object.entries(p.commerce?.cities||{})){
+   add('shops~'+city,Nation.towns(g)[city]+' merchant package',Commerce46.setups[v.mode]+' · minimum '+money(v.margin)+' per shop per month',
+     go(pane('payments'),'Pricing & staff','#shops46',{city:+city}),()=>{
+       const cities=without(p.commerce.cities,city);
+       return {commerce:cities?{...p.commerce,cities}:without(p.commerce,'cities')};
+     });
+ }
+ if(g.opts.nation){
+   const atlas=extra=>go(page('country'),null,'.atlasInfo47',{atlas:extra});
+   const rules=Government47,ops=CashOps47;
+   if(p.lobbyLimit!==undefined)add('lobbyLimit','Lobbying manager',p.lobbyLimit?'Up to '+money(p.lobbyLimit)+' at the quarterly vote':'Off',go(page('government'),null,'#delegate47'));
+   for(const [i,v] of (p.lobbying||[]).entries()){
+     const z=rules.bill(g,v.area),state=rules.byCode[v.area]?.id;
+     add('lobbying~'+i,rules.name(v.area)+' · '+rules.headings[z.k],
+       named(v.stance)+' · '+money(v.spend)+' once · vote M'+v.vote,
+       go(page('government'),null,'#law47-'+v.area,state==null?{}:{atlas:{law:state}}));
+   }
+   for(const [id,settings] of Object.entries(p.cashOps||{}))for(const [key,n] of Object.entries(settings)){
+     const old=ops.mix(b,{},id)[key],k=ops.kinds[key];
+     const title=Nation.regions[id].name+' · '+k.label;
+     const detail=old+' → '+n+' '+k.crew+(n===1?'':'s')+' · '+(old<n?money(ops.price(key,old,n))+' upfront':'no refund');
+     add('cashOps~'+id+'~'+key,title,detail,go(page('cashops'),null,'#ops47-'+key,{atlas:{ops:+id}}),()=>{
+       const rest=without(settings,key);
+       return {cashOps:rest?{...p.cashOps,[id]:rest}:without(p.cashOps,id)};
+     });
+   }
+   const settings=Nation.config(b,p),expenses=Nation.costs(settings,Products.options(b,p));
+   for(const [k,v] of Object.entries(p.nation||{})){
+     const label={reach:'Card distribution',region:'Target region',advert:'Advertising'}[k];
+     const detail=k==='reach'?Nation.reach[v]+' · '+money(expenses.distribution)+'/month':
+       k==='advert'?Nation.ads[v]+' · '+money(expenses.marketing)+'/month':Nation.regions[v].name+' · regional cards and ads only';
+     const onCards=k==='reach'||k==='region'&&settings.reach==='region';
+     add('nation~'+k,label,detail,onCards?go(pane('cards'),'Credit cards','#nationalCards47'):atlas({side:'ads'}));
+   }
+   for(const [i,o] of (p.network||[]).entries()){
+     const hq=['hq','retire'].includes(o.type);
+     add('network~'+i,Nation.label(o),money(Nation.price(o))+' upfront',atlas(hq?{region:o.site,side:'manager'}:{site:o.site}));
+   }
+   for(const id of Object.keys(p.regions||{})){
+     const rule=Nation.instructions(b,p,+id);
+     add('regions~'+id,Nation.regions[id].name+' manager',Nation.policies[rule.mode]+' · '+money(rule.budget)+' monthly limit · '+money(rule.minimum)+' minimum net',atlas({region:+id,side:'manager'}));
+   }
+   for(const [i,o] of (p.rights||[]).entries()){
+     const offer=Nation.offers[o.tier];
+     add('rights~'+i,Nation.regions[o.brand].brand+' · '+Nation.sides[o.side],offer.name+' · '+money(offer[o.side])+'/month for six months if won',atlas({region:o.brand,side:'deals'}));
+   }
+ }
+ if(p.advisory){
+   const v=Specialists46.desk(b,p);
+   add('advisory','Bank wealth advice',(Specialists46.specialties[v.focus]||'All lines')+' · '+Specialists46.pricing[v.price]+' · '+v.team+' extra advisers',go(pane('investment'),'Wealth management','#advice46'));
+ }
+ if(p.affiliates){
+   const v=Affiliates46.offer(b,p);
+   add('affiliates','Affiliate manager',Affiliates46.modes[v.mode]+' · '+Affiliates46.tiers[v.tier].name+' · '+money(v.limit)+' per deal · '+money(v.budget)+' monthly',go(pane('affiliates'),null,'#affiliateManager46'));
+ }
+ for(const [i,v] of (p.brandBids||[]).entries()){
+   const detail=v.pass?'Pass this month':Products.cardOffers[v.product].name+' · '+Affiliates46.tiers[v.tier].name+' · '+money(Affiliates46.tiers[v.tier].guarantee)+' monthly for 6 months';
+   add('brandBids~'+i,firm(v.company).name+' · affiliate',detail,go(pane('affiliates'),null,'#brandQuote46',{company:v.company}));
  }
  if(p.opportunity)add('opportunity','Customer pitch',note(Opportunities,p),go(page('opportunities'),null,'[data-act="pursue:'+p.opportunity+'"]'));
  if(p.marketing)add('marketing','Marketing',note(Markets43,p),go(pane('marketing')));
@@ -284,7 +348,15 @@ function rows(g,b,p){
    const target=control?'#ib'+control:o.type==='bid'?'[data-ibcost="'+attr(o.id)+'"]':
      'section:has([data-ib="'+attr(op)+'"])';
    const board={name,firm:employer?o.target:undefined};
-   add('industry~'+i,name,Industry.title(g,o),go(page('board'),name,target,{board,boardOrder:o}));
+   const insurance=['agency','withdrawAgency','outreach','renew','fundAgency'].includes(o.type);
+   const investing=['brokerage','withdrawBroker','rebalance','cashout','fundFirm'].includes(o.type);
+   if(insurance||investing){
+     const task=insurance?'insurance':'investment';
+     const destination=({agency:'launch46',brokerage:'launch46',renew:'license46',fundAgency:'fund46',fundFirm:'fund46',cashout:'firmQuote46'})[o.type]||task+'46';
+     const extra=o.policy?' · '+Specialists46.treaties[o.policy.treaty||'full'].label+' · '+(o.policy.producers||0)+' producers · '+(o.policy.adjusters||0)+' adjusters':
+       o.strategy?(o.strategy.markets?'':' · '+Specialists46.focuses[o.strategy.focus||'balanced'])+' · '+(o.strategy.team||0)+' advisers':'';
+     add('industry~'+i,insurance?'Insurance':'Investment firm',Industry.title(g,o)+extra,go(pane(task),insurance?null:'Investment firm','#'+destination));
+   }else add('industry~'+i,name,Industry.title(g,o),go(page('board'),name,target,{board,boardOrder:o}));
  }
  return list;
 }

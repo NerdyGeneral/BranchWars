@@ -75,7 +75,9 @@ def exercise(browser, width, height):
         click(find('[data-st-max="digitalArchitecture"]'))
         assert state()['strategy']['study']['fund'] == 100000
         act('review')
-        expect(find('.commit45 strong')).to_have_text('−$111,751')
+        # The national start adds $953 in assessments and $2,014 in
+        # processing costs to both forecasts. Undo leaves these costs intact.
+        expect(find('.commit45 strong')).to_have_text('−$114,718')
         expect(find('.order45')).to_have_count(2)
         check('review')
         act('edit45:strategy~study')
@@ -116,7 +118,7 @@ def exercise(browser, width, height):
         assert state() == {'invest':'digital'}
         act('undo43:invest')
         assert state() == {}
-        expect(find('.commit45 strong')).to_have_text('$48,504')
+        expect(find('.commit45 strong')).to_have_text('$45,537')
         act('dismiss')
         act('page:city')
         assert find('.mapscale').inner_text() == zoom

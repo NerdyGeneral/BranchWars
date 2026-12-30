@@ -98,8 +98,8 @@ function vote(r,pid,request,now=Date.now()){
 }
 const revision='4.4';
 // Original campaigns retain their existing draft keys and can accept
-// confirmations from a 4.3 player. An expansion needs a 4.4 client.
-const edition=g=>g?.opts?.boomtowns&&g.opts.mainStreet?'4.4-MainStreet':revision;
+// confirmations from a 4.3 player. Expanded rules must match the room.
+const edition=g=>g?.opts?.nation?'4.7-US':g?.opts?.divisions?'4.6-Divisions':g?.opts?.boomtowns&&g.opts.mainStreet?'4.4-MainStreet':revision;
 const compatible=(g,build)=>build===edition(g)||(!g?.opts?.boomtowns&&build==='4.3');
 function confirmSeat(r,pid,request,now=Date.now()){
   if(!compatible(r.g,request?.build)||request.game!==r.g.id||request.month!==r.g.month)
@@ -778,7 +778,7 @@ function download(name,content,type='application/json'){
 function lobbySettings(g){
   const o=g.opts,heading=text=>'<h3>'+esc(text)+'</h3>';
   const row=(name,value)=>'<div class="seatrow"><span>'+esc(name)+'</span><span>'+esc(value)+'</span></div>';
-  const labels={mainStreet:'Main Street',boomtowns:'City development & cards',groups:'Financial groups',recall:'Recall locked plans',
+  const labels={nation:'U.S. banking',hometown:'Hometown',established:'Established network',divisions:'Financial services 4.6',mainStreet:'Main Street',boomtowns:'City development & cards',groups:'Financial groups',recall:'Recall locked plans',
     difficulty:'Computer rivals',regionalCosts:'Local rents and costs',staged:'Open offices in stages',covenants:'Funding and recovery limits',
     policyRates:'Separate rate reviews',migration:'Household migration',lobby:'Confirm before starting',mode:'Play mode',
     productRules:'Product access',contest:'Victory rules',personal:'Personal objective',climate:'Economic cycle',seed:'World seed',
@@ -788,6 +788,7 @@ function lobbySettings(g){
   const capitalise=x=>String(x).replace(/^./,s=>s.toUpperCase());
   function format(k,v){
     if(typeof v==='boolean')return v?'On':'Off';
+    if(k==='hometown')return Nation.cities[v].name+', '+Nation.states[Nation.cities[v].state].name;
     if(k==='personal')return Council.mandates[v]||capitalise(v);
     if(k==='goals')return v.map(id=>BW.labels[id]).join(', ')||'None';
     if(k==='duration')return v?v+' months':'No limit';
@@ -824,7 +825,7 @@ function showLobby(s){
   const rules=[o.cities*6+' districts',o.banks+' starting banks',o.duration?o.duration+' months':'No time limit',o.contest+' rules',
     (o.goals||[]).map(k=>BW.labels[k]).join(', ')].filter(Boolean).join(' · ');
   const settings=lobbySettings(g);
-  const overview='<p data-net-state>'+esc(detail(s))+'</p><p>'+(o.boomtowns?'4.4':'4.3')+' campaign · '+(o.boomtowns?(o.mainStreet?'Boomtowns, Bankcards &amp; Main Street':'Boomtowns &amp; Bankcards'):'Original rules')+' · '+esc(rules)+'</p>'+
+  const overview='<p data-net-state>'+esc(detail(s))+'</p><p>'+(o.nation?'4.7':o.divisions?'4.6':o.boomtowns?'4.4':'4.3')+' campaign · '+(o.boomtowns?(o.mainStreet?'Boomtowns, Bankcards &amp; Main Street':'Boomtowns &amp; Bankcards'):'Original rules')+' · '+esc(rules)+'</p>'+
     '<p>'+esc(time)+'. The timer starts only after all active seats confirm.'+
     (s.mode==='github'?' The host must check the room to begin.':'')+'</p>'+names+
     (s.links?'<p>Open <b>Private codes</b> to copy an invitation for each player.</p>':'');

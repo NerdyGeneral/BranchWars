@@ -47,7 +47,10 @@ async function smoke(browserType){
    await el.press('ArrowRight');
    assert.equal(+await el.inputValue(),Number((prior+.05).toFixed(2)));
   }
-  for(const pane of ['products','loans','cards','portfolio','accounts']){
+  await page.locator('.topics45').getByRole('button',{name:'Deposit products',exact:true}).click();
+  assert.equal(await page.locator('.work45').getAttribute('data-view'),'Deposit products');
+  assert(!/undefined|NaN/.test(await page.innerText('body')),'invalid deposit products');
+  for(const pane of ['loans','cards','portfolio','accounts']){
    await act('pane:'+pane);
    assert(!/undefined|NaN/.test(await page.innerText('body')),'invalid Banking pane '+pane);
   }

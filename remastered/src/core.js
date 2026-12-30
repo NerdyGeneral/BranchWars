@@ -18,6 +18,12 @@ function cleanOpts(o={}){
  one('cities',[1,2,4]);one('rule',['leader','majority','lead','proportional','classic']);one('absence',['delegate','wait','ai','choice']);one('governance',['passive','strategic','full']);
  for(const k of ['mainStreet','boomtowns','recall','staged','regionalCosts','covenants','migration','lobby','advanced','groups','policyRates','requireAll','ownership','career','hostile','raids','buyouts'])s[k]=s[k]===true;
  if(!s.boomtowns)s.mainStreet=false;
+ // Preserve the exact option shape of prior rulesets. Import never opts in.
+ if(s.mainStreet&&o.divisions===true)s.divisions=true;
+ if(s.divisions&&o.nation===true){
+   s.nation=true;s.hometown=num(o.hometown,Nation.defaultTown,0,Nation.cities.length-1);
+   s.established=o.established===true;
+ }
  if(!s.ownership)s.governance='passive';
  s.name=String(s.name||'').trim().slice(0,30)||defaults.name;s.seed=num(s.seed,4167,1,2147483646);
  s.banks=num(s.banks,3,2,16);s.maxBanks=num(s.maxBanks,s.banks,s.banks,16);
@@ -53,7 +59,7 @@ function context(g){
 }
 function create(opts={}){
  let o=cleanOpts(opts),g={version:1,id:'BW4-'+Date.now().toString(36)+'-'+o.seed,seed:o.seed,random:o.seed,month:1,opts:o,players:Array.from({length:o.humans},(_,i)=>({id:'p'+i,name:'Player '+(i+1),bank:'b'+i,active:true,cash:100000,absence:o.absence==='ai'?'ai':'delegate'})),banks:[],companies:[],districts:[],loans:[],events:[],history:[],over:null,records:{}};
- const ctx=context(g);Econ.init(g,ctx);Street.init(g);Econ.upgrade(g);Industry.init(g,ctx);
+ const ctx=context(g);Econ.init(g,ctx);Street.init(g);Econ.upgrade(g);if(o.nation)Nation.start(g);Industry.init(g,ctx);
  score(g,false);remember(g,0);return g;
 }
 function players(g){return g.over?[]:g.players.filter(p=>p.active).map(p=>p.id)}
@@ -112,7 +118,7 @@ function score(g,done){
 }
 function remember(g,m){
  const stats={};
- for(const b of g.banks.filter(b=>b.active))stats[b.id]={customers:g.districts.reduce((s,d)=>s+(d.households[b.id]||0)+(d.small?.accounts[b.id]||0),0)+g.companies.filter(c=>['deposit','merchant','payroll','treasury'].some(k=>c[k]===b.id)).length,profit:b.profit,earnings:b.earnings,deposits:b.deposits,loans:b.loans,equity:b.equity,cash:b.cash,capital:Econ.capital(b),score:g.ranks.find(x=>x.id===b.id)?.vals.score,staff:b.staff,rep:b.rep,morale:b.people.morale,compliance:b.compliance,securities:b.securities,debt:b.debt,income:{...b.income},share:g.districts.map(d=>Math.round((d.share[b.id]||0)*100)/100)};
+ for(const b of g.banks.filter(b=>b.active))stats[b.id]={customers:(g.opts.nation?Nation.count(b):0)+g.districts.reduce((s,d)=>s+(d.households[b.id]||0)+(d.small?.accounts[b.id]||0),0)+g.companies.filter(c=>['deposit','merchant','payroll','treasury'].some(k=>c[k]===b.id)).length,profit:b.profit,earnings:b.earnings,deposits:b.deposits,loans:b.loans,equity:b.equity,cash:b.cash,capital:Econ.capital(b),score:g.ranks.find(x=>x.id===b.id)?.vals.score,staff:b.staff,rep:b.rep,morale:b.people.morale,compliance:b.compliance,securities:b.securities,debt:b.debt,income:{...b.income},...(g.opts.nation?Nation.expenses(b,m):{}),share:g.districts.map(d=>Math.round((d.share[b.id]||0)*100)/100)};
  g.history.push({month:m,stats,phase:g.phase,events:g.events.slice()});
 }
 function safe(x,depth=0){
@@ -128,6 +134,7 @@ function validate(g,pid,plan){
  if(!plan||Array.isArray(plan)||!safe(plan)||typeof plan!=='object'||JSON.stringify(plan).length>32000||Object.hasOwn(plan,'ai'))return 'Invalid plan.';
  if(g.banks.some(b=>b.policy&&(!b.controls||!b.queue||b.people?.morale===undefined))){g=clone(g);Econ.upgrade(g)}
  const player=g.players.find(p=>p.id===pid),b=g.banks.find(b=>b.id===player.bank);
+ if(!b&&[plan.commerce,plan.brandBids,plan.affiliates,plan.advisory,plan.nation,plan.regions,plan.rights,plan.network,plan.cashOps,plan.lobbying,plan.lobbyLimit].some(v=>v!==undefined))return 'Lead a bank to direct a division.';
  if(b&&g.opts.boardCalls==='required'&&!plan.response)return 'Choose a board response in Review.';
  if(plan.fallback&&!['delegate','ai'].includes(plan.fallback))return 'Unknown absence rule.';
  return (b&&Econ.validate(g,b,plan))||Industry.validate(g,player,plan)||'';
@@ -164,9 +171,21 @@ function settle(state,plans={}){
    if(!record)continue;
    const bids=bank.private.bidReport;
    if(Street.enabled(g)&&bids?.month===g.month)record.bids={won:bids.won,lost:bids.lost};
+   if(g.opts.divisions){
+     const statement=bank.private.payments.last,card=bank.products.statement;
+     record.closed={payments:Commerce46.combine(statement).net,cards:card.net,advice:bank.private.adviceReport.net,
+       interchange:card.interchange,referrals:card.referrals,brands:bank.private.brandReport?.won||0,...(g.opts.nation?{network:bank.private.nation.last?.net||0}:{})};
+   }
    (bank.private.outlooks??=[]).push(record);
  }
  Industry.step(g,byBank,ctx,byPlayer);Econ.upgrade(g);
+ if(g.opts.divisions&&g.opts.groups)for(const bank of g.banks){
+   const report=forecasts[bank.id]?.closed,h=bank.private.group;
+   if(!report||!bank.active||!h)continue;
+   report.parent=h.cash;
+   if(h.agency)report.insurance=h.agency.earned-h.agency.expense;
+   if(h.brokerage)report.firm=h.brokerage.earned-h.brokerage.expense;
+ }
  const old=g.ranks;score(g,true);Council.buyout(g,byBank);
  for(const z of g.ranks) {
    const prev=old.find(r=>r.id===z.id);
@@ -176,7 +195,7 @@ function settle(state,plans={}){
      for(const d of g.districts){
        const prevDist=state.districts.find(q=>q.id===d.id);
        if(prevDist?.control!==d.control&&[prevDist?.control,d.control].includes(z.id))
-         ctx.log(cities[d.city]+' · '+d.name+(d.control===z.id?' now counts toward your target.':' no longer counts toward your target.'),z.id,'market');
+         ctx.log(Nation.towns(g)[d.city]+' · '+d.name+(d.control===z.id?' now counts toward your target.':' no longer counts toward your target.'),z.id,'market');
      }
    }
  }
@@ -193,7 +212,7 @@ function view(g,pid){
  for(const b of v.banks)if(b.id!==bank){for(const k of ['policy','income','household','cash','debt','securities','compliance','private','orders','people','products','strategy','controls','queue','siteSerial','workSerial'])delete b[k]}
  for(const c of v.companies)if(c.decline)c.decline=Object.fromEntries(Object.entries(c.decline).filter(([,id])=>id===bank));
  for(const other of v.players)if(other.id!==pid){for(const k of ['cash','wealth','portfolioValue','absence'])delete other[k]}
- for(const f of v.history){f.events=f.events.filter(e=>!e.bank||(e.bank===bank&&f.month>=started));for(const key in f.stats)if(key!==bank||f.month<started-1){for(const prop of ['cash','capital','compliance','morale','securities','debt','income'])delete f.stats[key][prop]}}
+ for(const f of v.history){f.events=f.events.filter(e=>!e.bank||(e.bank===bank&&f.month>=started));for(const key in f.stats)if(key!==bank||f.month<started-1){for(const prop of ['cash','capital','compliance','morale','securities','debt','income','usCosts'])delete f.stats[key][prop]}}
  v.events=v.events.filter(e=>!e.bank||(e.bank===bank&&v.month>started));
  v.loans=v.loans.filter(l=>l.bank===bank);
  delete v.random;return v;

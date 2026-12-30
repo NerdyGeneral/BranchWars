@@ -26,6 +26,7 @@ def run(browser,w):
   if snapshots:page.screenshot(path=f'{snapshots}/{name}-{w}.png',full_page=True)
  try:
   ui.open_game(page,url)
+  click('edition:boom')
   expect(key('s.mainStreet')).to_be_checked()
   check('start')
   key('s.mainStreet').uncheck()
@@ -93,7 +94,7 @@ def run(browser,w):
   click('pane:street')
   click('streetcity:3')
   expect(page.locator('.ms44-market')).to_have_count(6)
-  expect(page.locator('.ms44-summary')).to_contain_text('Lakeborough')
+  expect(page.locator('.ms44-summary')).to_contain_text('Sacramento')
   click('pitchstreet:d19')
   click('streetcity:0')
   expect(page.locator('#street-d19')).to_have_count(0)

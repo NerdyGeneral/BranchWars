@@ -7,7 +7,7 @@ const line=(a,v)=>'<div class="kv"><span>'+a+'</span><b>'+v+'</b></div>';
 const button=(key,label,cls='')=>'<button class="'+cls+'" data-act="'+key+'">'+label+'</button>';
 const metric=(k,v)=>'<div><small>'+k+'</small><strong>'+v+'</strong></div>';
 const tile=(...items)=>'<div class="ms44-tile">'+items.join('')+'</div>';
-const districtName=(g,d)=>esc((g.opts.cities>1?BW.cities[d.city]+' · ':'')+d.name);
+const districtName=(g,d)=>esc((g.opts.cities>1?Nation.towns(g)[d.city]+' · ':'')+d.name);
 function lending(b,p,amount,rate,risk){
  const cost=Econ.control(b,p).depositRate,q=quote(amount,rate,cost,risk);
  return '<div class="ms44-preview"><div class="between"><b>First month after funding</b><strong class="'+(q.net<0?'warn':'good')+'">'+cash(q.net)+'</strong></div>'+
@@ -37,7 +37,9 @@ function processor(b,p){
      line('Card sales',cash(r.volume+(last?.volume||0)))+line('Merchant payments',cash(r.gross+(last?.gross||0)))+
      line('Network cost',cash(-r.network-(last?.network||0)))+line('Chargebacks',cash(-r.chargebacks-(last?.chargebacks||0)))+
      line('Retained before overhead',cash(r.fees-r.chargebacks+(last?.fees||0)-(last?.chargebacks||0)))+
-     '<small>The detailed company statement below includes center overhead. Small shops use basic processing as a group.</small>':'')+'</section>';
+     (last?.shops?line('Shop hosting and devices',cash(-last.shops.expenses))+
+       '<small>Processing statement includes center overhead and staff time. Interchange is attributed to the issuer.</small>':
+       '<small>The detailed statement includes center overhead. Small shops use basic processing as a group.</small>'):'')+'</section>';
 }
 function district(g,d){
  const m=market(g,d),s=d.small;
@@ -54,9 +56,9 @@ function street(g,b,p,city=0){
  const r=b.private.bidReport,pol=Econ.control(b,p),x=config(b,p);
  const all=g.districts.filter(d=>d.city===city).map(d=>({d,s:d.small,m:market(g,d)}));
  const chosen=g.districts.find(d=>d.id===p.pitch);
- const cities=g.opts.cities>1?'<div class="chiprow">'+g.development.rounds.map(t=>button('streetcity:'+t.city,BW.cities[t.city],city===t.city?'primary':'')).join('')+'</div>':'';
+ const cities=g.opts.cities>1?'<div class="chiprow">'+g.development.rounds.map(t=>button('streetcity:'+t.city,Nation.towns(g)[t.city],city===t.city?'primary':'')).join('')+'</div>':'';
  const pitch=chosen&&chosen.city!==city?button('streetdistrict:'+chosen.id,'Priority pitch · '+districtName(g,chosen)):'';
- return cities+'<div class="ms44-layout ms44-summary"><section class="panel stack"><div class="between"><div><div class="upper">'+BW.cities[city]+'</div><h3>Main Street</h3></div>'+
+ return cities+'<div class="ms44-layout ms44-summary"><section class="panel stack"><div class="between"><div><div class="upper">'+Nation.towns(g)[city]+'</div><h3>Main Street</h3></div>'+
    button('pane:bidding','Auto-bidding','primary')+'</div>'+
    tile(metric('Small businesses',count(sum(all,x=>x.s.count))),metric('Seeking credit',count(sum(all,x=>x.m.applications))),metric('Credit demand',cash(sum(all,x=>x.m.amount))))+
    '<p>Local firms borrow, hold deposits and accept cards. A shop joins Companies when it reaches eight jobs and saves $85,000.</p>'+
@@ -65,7 +67,9 @@ function street(g,b,p,city=0){
    '<section class="panel stack"><div class="between"><h3>'+(r?'Your small businesses · M'+r.month:'Your first month')+'</h3><span class="pill">Bank-wide</span></div>'+
    (r?line('Loans funded · '+r.borrowers+' borrowers',cash(r.smallLoans))+line(r.accounts+' accounts',cash(r.deposits))+line('Account fees',cash(r.accountFees))+
    line(r.merchants+' merchants · '+count(r.transactions)+' payments',cash(r.volume))+line('Merchant fees paid',cash(r.gross))+line('Network share',cash(-r.network))+
-   line('Chargebacks',cash(-r.chargebacks))+line('Processing income',cash(r.fees-r.chargebacks)):
+   line('Chargebacks',cash(-r.chargebacks))+(r.shopCosts?line('Hosting and device costs',cash(-r.shopCosts)):'')+
+   line('Processing income',cash(r.fees-r.chargebacks-(r.shopCosts||0)))+
+   (b.private.payments.last?.shops?line('Upgraded shops · monthly gain',b.private.payments.last.shops.active+' · '+cash(b.private.payments.last.shops.net))+button('jump45:shops','Shop packages'):''):
    line('Bidding strategy',p.hold?'Paused':modes[x.mode]+' · '+goals[x.priority])+
    line('Monthly commercial budget',cash(pol.commercialBudget))+
    line('Cash cushion above reserves',cash(x.cushion))+
@@ -115,15 +119,25 @@ function bidding(g,b,p,{inp,sel,check}){
    line('Deposit cost',pol.depositRate.toFixed(2)+'%')+line('Spread',(loanRate(b,p)-pol.depositRate).toFixed(2)+' points')+'</div>'+
    button('pane:pricing','Review pricing')+'</section></div>';
 }
-function breakEven(b,p){
+function breakEven(b,p,g){
  const policy=Econ.control(b,p);
  const spread=loanRate(b,p)-policy.depositRate;
  const staff=Math.max(0,Econ.payroll(b,p)-Econ.payroll(b));
  const queued=Works.draft(b,p).filter(j=>!j.id&&Works.isOffice(j.type));
  if(p.branch&&b.instantBuild&&!b.branches.includes(p.branch))queued.push({type:p.office||'retail',district:p.branch});
- const rent=sum(queued,j=>Works.newRent(b,j.type,j.district));
- if(!staff&&!rent)return '';
- return '<div class="ms44-preview"><b>Monthly break-even once open</b>'+
+ const centers=queued.filter(j=>j.type==='payments');
+ const rent=sum(queued.filter(j=>j.type!=='payments'),j=>Works.newRent(b,j.type,j.district));
+ const payment=g&&centers.length?Commerce46.investment(g,b,p):null;
+ const processing=centers.length?'<div class="ms44-preview"><b>Payments Center · when staffed</b>'+
+   line('Monthly base rent',cash(sum(centers,j=>Works.newRent(b,'payments',j.district))))+
+   (payment?line((payment.first?'First':'Additional')+' center · monthly gain before assigned salaries',cash(payment.direct))+
+    line('After allocating staff time',cash(payment.net))+
+    (payment.breakEven!=null?line('Monthly upgrade sales to cover operating costs',cash(payment.breakEven))+
+      '<small>At this customer mix, before assigned salaries.</small>':'')+
+    '<small>Current merchants with '+payment.staff+' bankers and '+payment.t.terminals+' terminals. Payback '+(payment.months?payment.months+' months after opening':'requires more business')+'.</small>':'')+
+   button('pane:payments','Review processing')+'</div>':'';
+ if(!staff&&!rent)return processing;
+ return processing+'<div class="ms44-preview"><b>Monthly break-even once open</b>'+
    line('Added payroll and base rent',cash(staff+rent))+
    (spread>0?line('Extra performing loans',cash(Math.ceil((staff+rent)*1200/spread)))+
      '<small>Based on a '+spread.toFixed(2)+' point spread at your base small business rate. Fees lower the amount needed. Losses and extra overhead raise it.</small>':

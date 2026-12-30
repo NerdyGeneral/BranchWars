@@ -31,6 +31,7 @@ const isOffice=k=>valid(offices,k);
 const siteId=w=>w?.site||w?.district;
 function init(b,g){
  if(g?.opts?.boomtowns===true&&b.private)root.Payments44?.init(b);
+ if(g?.opts?.nation)b.townMarket=Nation.local(g.opts).findIndex(t=>t.small);
  if(g?.opts?.regionalCosts)b.regionalCosts=true;
  else if(g)delete b.regionalCosts;
  b.queue??=[];b.workSerial??=0;b.siteSerial??=0;
@@ -40,8 +41,9 @@ function init(b,g){
    b.sites[d]={district:d,age:3,level:1,condition:100};b.facilities[d]??='retail';
  }
 }
-const rentIndex=(b,d)=>b.regionalCosts?NetworkOffice.factors(d).rent:100;
-const pricing=(b,d)=>b.regionalCosts?{rentIndex:rentIndex(b,d)}:{};
+const town=(b,d)=>b.townMarket>=0&&d&&Math.floor(Number(d.slice(1))/6)===b.townMarket;
+const rentIndex=(b,d)=>round((b.regionalCosts?NetworkOffice.factors(d).rent:100)*(town(b,d)?.72:1));
+const pricing=(b,d)=>b.regionalCosts||town(b,d)?{rentIndex:rentIndex(b,d)}:{};
 function raw(b){
  return Object.entries(b.sites||{}).map(([id,s])=>({...s,...pricing(b,s.district||id),district:s.district||id,id,type:b.facilities[id]||'retail'}));
 }
@@ -90,7 +92,7 @@ function appeal(b,d,key){
 }
 function branchPrice(b,p={},type='retail',district=p.branch){
  const def=projects[type],factor=b.regionalCosts?NetworkOffice.factors(district||'').build/100:1;
- return isOffice(type)?round(def.build*Strategy.effects(b,p).branchCost*factor):def.build;
+ return isOffice(type)?round(def.build*Strategy.effects(b,p).branchCost*factor*(town(b,district)?.70:1)):def.build;
 }
 function refitCost(b,id,action,p={}){
  if(action==='close')return 0;
@@ -181,6 +183,10 @@ function validate(g,b,p){
  for(const type of ['advertising','remediation'])if(orders.filter(i=>!i.id&&i.type===type).length&&orders.filter(i=>(i.type||b.queue.find(t=>t.id===i.id)?.type)===type).length>1)return 'That initiative is already scheduled.';
  if(newBuild||w&&!['close','repair'].includes(w.action)){
    if(b.controls.restrictions||p.aid)return 'Expansion is paused during board supervision.';
+   if(g.opts.nation){
+     const reason=Government47.blocked(g,b);
+     if(reason)return reason;
+   }
    if(Econ.capital(b)<8||Econ.riskReport(g,b,p).base>=85)return 'New offices suspended until capital and compliance recover.';
  }
  return '';

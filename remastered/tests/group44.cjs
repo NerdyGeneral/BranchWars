@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),test=require('node:test');
-for(const k of ['economy','industry','core','board'])require('../src/'+k+'.js');
+for(const k of ['economy','industry','core','board','divisions-ui'])require('../src/'+k+'.js');
 const {BW,Board,Industry,Groups44}=globalThis;
 const fresh=(opts={})=>BW.create({groups:true,boomtowns:true,mode:'pass',banks:2,humans:2,maxBanks:2,contest:'sandbox',...opts});
 const advance=(g,a=[],b=[])=>BW.settle(g,{p0:{industry:a},p1:{industry:b}});
@@ -141,10 +141,13 @@ test('financial group controls render from a private seat and AI automatically m
  for(let i=0;i<9;i++){g=BW.settle(g,{p0:{}});reconcile(g)}
  assert(g.banks.slice(1).some(b=>b.private.group.brokerage?.managed));
  const v=BW.view(g,'p0');
- globalThis.UI={esc:String};
+ globalThis.UI={esc:String,money:n=>'$'+n,pct:n=>n+'%'};
  Board.openGroup(v,'p0');
  const html=Board.render(v,'p0');
- for(const id of ['ibfee','ibretirement','ibmode','ibline','ibmandate'])assert(html.includes(id));
+ assert(html.includes('pane:insurance')&&html.includes('pane:investment'));
+ const desk=DivisionsUI.insurance(v,v.banks[0],{})+DivisionsUI.investment(v,v.banks[0],{});
+ for(const id of ['firm.fee','firm.retirement','agency.mode','agency.kind','firm.kind'])assert(desk.includes(id));
+ assert(!desk.includes('NaN'));
  assert(!html.includes('NaN'));
 });
 test('private plans reject injected ledger fields and an interim AI preserves existing risk settings',()=>{

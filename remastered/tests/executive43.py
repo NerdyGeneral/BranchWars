@@ -62,7 +62,7 @@ def exercise(browser,w):
     click('addgoal')
     check('queue')
     assert read()['plan']['mandates']['queue'][0]['path']=='digital'
-    click('pane:studies')
+    ui.topic(p,'Advanced research')
     assert p.locator('[data-st-project]').count()>=6
     check('studies')
     click('pane:marketing')
@@ -85,7 +85,10 @@ def exercise(browser,w):
     ui.choose(field('shockOut'),'20')
     assert 'shockOut' not in read()['plan']
     check('rates')
-    for k in ['products','cards','loans','accounts']:
+    click('pane:pricing')
+    ui.topic(p,'Deposit products')
+    check('products')
+    for k in ['cards','investment','loans','accounts']:
       click('pane:'+k)
       check(k)
     click('page:board')

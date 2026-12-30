@@ -1,4 +1,4 @@
-/* Optional parity test. Pass the src directory from the prior 4.4 or 4.5 build.
+/* Optional parity test. Pass the src directory from the prior 4.4, 4.5 or 4.6 build.
    Run the same orders in separate game contexts. Compare every settlement,
    allowing only the session ID, the staff destination and research labels,
    and private planning estimates to differ. */
@@ -9,10 +9,10 @@ if(!process.argv[2])throw Error('Pass the prior build’s src directory as an ar
 function engine(src){
  const context=vm.createContext({});
  for(const file of ['studies','strategy','people','products','opportunities','network-office','works',
-    'council','managers','treasury','recovery','markets43','development','payments44','street',
+    'council','managers','treasury','recovery','markets43','development','payments44','street','commerce46','affiliates46','specialists46','atlas47','cash-ops47','government47','nation47',
     'outlook','economy','groups44','industry','core']){
    const filename=path.join(src,file+'.js');
-   if(file==='outlook'&&!fs.existsSync(filename))continue;
+   if(['outlook','commerce46','affiliates46','specialists46','atlas47','cash-ops47','government47','nation47'].includes(file)&&!fs.existsSync(filename))continue;
    vm.runInContext(fs.readFileSync(filename,'utf8'),context,{filename});
  }
  return context.BW;
@@ -43,6 +43,7 @@ const cases=[
  ['Four cities', {...expanded,seed:237,cities:4,banks:16,maxBanks:16,scenario:'network',difficulty:'expert'}],
  ['Variable rates', {...expanded,seed:488,scenario:'turnaround',climate:'variable',policyRates:true,migration:true}]
 ];
+if(process.argv.includes('--divisions'))cases.push(['Financial services',{...expanded,divisions:true,cities:2,banks:5,seed:733}]);
 for(const [title,opts] of cases){
  let a=before.create({...opts,duration:12,contest:'classic'}),b=after.create({...opts,duration:12,contest:'classic'});
  for(let month=1;month<=12&&!a.over;month++){

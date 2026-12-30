@@ -24,7 +24,7 @@
   const pill=text=>`<span class="pill">${text}</span>`;
   const row=(term,n)=>`<div class="kv"><span>${term}</span><b>${n}</b></div>`;
   const control=(action,title)=>`<button data-act="${action}">${title}</button>`;
-  const place=(g,d)=>root.UI.esc((g.opts.cities>1?root.BW.cities[d.city]+' · ':'')+d.name);
+  const place=(g,d)=>root.UI.esc((g.opts.cities>1?Nation.towns(g)[d.city]+' · ':'')+d.name);
   const percent=n=>n.toFixed(1)+'%';
   function plot(g){
     const rows=Array.from({length:10},(_,j)=>S.cycle(g,g.month+j));
@@ -162,7 +162,7 @@
   function outlook(g,b,p){
     const {esc}=root.UI;
     return S.loyaltyOutlook(g,b,p).map(({d,before,after,local,missed,count,shock})=>{
-      const city=g.opts.cities>1?root.BW.cities[d.city]+' · ':'';
+      const city=g.opts.cities>1?Nation.towns(g)[d.city]+' · ':'';
       return `<div class="st-district"><div class="between"><button class="inlinelink" data-act="district:${d.id}">${esc(city+d.name)}</button>
         <small>${before.toFixed(1)} → <b class="${after<before?'bad':'good'}">${after.toFixed(1)}</b></small></div>
         ${meter(after,100)}<small>${local?count+' office'+(count===1?'':'s'):'Remote'}${after<45?' · Employer risk':''}${shock?' · Local event '+signed(shock*1.5):''}${missed?' · Missed service':''}${d.stress>=10?' · Job losses':''}</small></div>`;
@@ -179,7 +179,7 @@
         <div class="g4">${Object.entries(S.identities).map(([key,[title,bonus]])=>choice('style',key,key===style,locked,key,
           `<span>${title}</span><small>${describe(bonus)}</small>`)).join('')}</div>
         <small>${hint} Higher appeal helps you win a larger share of new accounts.</small>
-        ${style==='Premium'&&(p.products?.wealth??b.products?.wealth)==='off'?'<div class="hint small">To benefit from Premium, open Cards &amp; wealth and offer advice or managed funds.</div>':''}
+        ${style==='Premium'&&(p.products?.wealth??b.products?.wealth)==='off'?'<div class="hint small">To benefit from Premium, open Wealth → Wealth management and offer advice or managed funds.</div>':''}
       </section>
       <div class="g2"><section class="panel">
         <h2>Customer loyalty</h2>
@@ -498,6 +498,7 @@
       if(focus)el(focus)?.focus({preventScroll:true});
     };
     if(pane==='studies')return bindStudies(g,b,p,update,change,on,el);
+    if(pane==='research'&&el('.work45 [data-topic45="Advanced research"]'))bindStudies(g,b,p,update,change,on,el);
     if(pane==='identity'){
       on('style',style=>update({style:style===b.style?undefined:style}));
       const mix=el('#st-mix');

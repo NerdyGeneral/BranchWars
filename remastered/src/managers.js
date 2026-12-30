@@ -143,6 +143,7 @@ function propose(g,b,draft={},overrides){
    }
    results.push({key,text,cost,blocked,applied,patch:exposed});
  }
+ if(g.opts.nation&&!overrides)plan=Nation.delegate(g,b,plan,results,config.floor||0);
  return {plan,results};
 }
 function ai(g,b,base){
@@ -290,6 +291,8 @@ root.Managers={settings,modes,departments,validate,ai,propose,record,nextGoal};
    if(p.remedy)add(Econ.remedies[p.remedy].name,cash(Econ.remedies[p.remedy].cost));
    if(p.products)add('Product changes',cash(Products.cost(b,p)));
    if(p.marketing)add('Outreach',cash(Markets43.cost(b,p)));
+   if(p.cashOps)add('Cash and check equipment',cash(CashOps47.setup(b,p)));
+   if(p.lobbying?.length)add('Lobbying',cash(Government47.cost(p)));
    for(const key of Object.keys(p.strategy?.research||{}))add(Strategy.paths[key].name,cash(p.strategy.research[key].fund)+' funded');
    if(p.strategy?.study)add(Studies.nodes[p.strategy.study.id].name,cash(p.strategy.study.fund)+' funded');
    for(const j of Works.schedule(b,p).list)if(!j.id||j.wait)add(Works.projects[j.type].name+' in '+places[j.district],(j.id?'':cash(j.paid)+' committed · ')+(j.wait||'Work started'));

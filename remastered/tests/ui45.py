@@ -15,6 +15,9 @@ def open_game(page, url):
     if os.getenv("BW_TEST_HTTP") == "1" and url.startswith("file:"):
         path = Path(unquote(urlparse(url).path))
         url = "http://localhost:3201/" + path.name
+        # Playwright also transports the bundled game over its control channel.
+        # Allow for that transfer separately from the short action timeouts.
+        page.set_default_navigation_timeout(15000)
         page.route(url, lambda r: r.fulfill(path=path, content_type="text/html"))
     page.goto(url)
 

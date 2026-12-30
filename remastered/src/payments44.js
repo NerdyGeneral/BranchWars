@@ -85,6 +85,7 @@ function book(g,b,p={},settling=false){
  const people=People.effects(b,p),strategy=Strategy.effects(b,p);
  const feesFactor=strategy.fees*(people.fees??1);
  const street=Street.enabled(g);
+ const pool=g.opts.divisions?Commerce46.reserve(g,b,p,x,cap,settling):null;
  // Project changes only to contracts we already hold. Settlement uses the
  // actual winning terms recorded by the service auction.
  const bids=new Map((p.bids||[]).filter(q=>q.service==='merchant').map(q=>[q.company,q]));
@@ -102,9 +103,9 @@ function book(g,b,p={},settling=false){
    const price=(manual&&bid.price)||(due?x.tier:c.terms?.merchant)||'standard';
    const suspended=uncovered?uncovered.has(c.id):!!c.misses.merchant;
    if(suspended)missed++;
-   const available=!suspended&&c.revenue>0&&enhanced<cap.merchants&&(!secure||enhanced<cap.screening);
-   const terminal=available&&inStore&&used<x.terminals,checkout=available&&online;
-   const active=terminal||checkout,screened=active&&enhanced<cap.screening;
+   const available=!suspended&&c.revenue>0&&enhanced<(pool?.named??cap.merchants)&&(!secure||enhanced<cap.screening);
+   const terminal=available&&inStore&&used<(pool?.devices??x.terminals),checkout=available&&online;
+   const active=terminal||checkout,screened=active&&enhanced<(pool?.screening??cap.screening);
    if(active)enhanced++;
    if(terminal)used++;
    // Both channels share one sales pool, one contract and one fraud check.
@@ -142,13 +143,17 @@ function book(g,b,p={},settling=false){
  const fees=sum(rows,r=>r.paid),base=sum(rows,r=>min(r.paid,r.base));
  const net=fees-charges-equipment-purchases-centerCost-payroll;
  const statement={month:g.month,contracts:rows.length,missed,enhanced,used,terminals:x.terminals,
-   capacity:cap.merchants,screening:cap.screening,screened:min(cap.screening,enhanced),
+   capacity:cap.merchants,screening:cap.screening,screened:min(pool?.screening??cap.screening,enhanced),
    store:sum(rows,r=>r.store),web:sum(rows,r=>r.web),base,fees,chargebacks:charges,
    equipment,purchases,centerCost,payroll,net,matched:0,localSpend:0};
  if(street){
    statement.network=sum(rows,r=>r.network);statement.gross=fees+statement.network;
    statement.volume=sum(rows,r=>r.processed);statement.transactions=sum(rows,r=>r.transactions);
  }
+ if(pool)statement.shops=pool.finish(enhanced,used,statement.screened);
+ // Include a single national breakdown for display, capacity and clearing.
+ // Nation posts the income and guarantee once, alongside the branch network.
+ if(g.opts.nation)statement.national=Nation.checkout(g,b,p,statement);
  return {rows,statement,sites:cap.sites,baseDue,ending};
 }
 function forecast(g,b,p={}){
@@ -156,7 +161,9 @@ function forecast(g,b,p={}){
  const {statement:s,baseDue}=book(g,b,p);
  // Economy includes all basic merchant fees at face value. Replace only
  // that component, including current suspensions and available cash.
- return {fees:s.fees-baseDue,overhead:s.chargebacks+s.equipment};
+ const q=s.shops;
+ return {fees:s.fees-baseDue+(q?q.extra+q.rent+q.gateway:0),overhead:s.chargebacks+s.equipment+(q?q.risk+q.expenses:0),
+   ...(q?{contribution:Commerce46.combine(s).net}:{})};
 }
 // Split an integer total without creating money through repeated rounding.
 function split(total,items,weight,assign){
@@ -204,7 +211,7 @@ function match(g,books){
 function settle(g,banks,ctx){
  if(!enabled(g))return;
  const books=banks.filter(b=>b.active).map(bank=>({bank,...book(g,bank,{},true)}));
- match(g,books);
+ if(g.opts.divisions)Affiliates46.clear(g,books);else match(g,books);
  const firms=new Map(g.companies.map(c=>[c.id,c]));
  for(const {bank:b,rows,statement:s} of books){
    for(const r of rows){
@@ -215,8 +222,17 @@ function settle(g,banks,ctx){
    }
    b.income.fees+=s.fees;
    b.income.overhead+=s.chargebacks+s.equipment;
+   if(s.shops){
+     s.companies=rows.map(({id,processed,paid,network,chargebacks,terminal,checkout,matched})=>
+       ({id,processed,paid,network,chargebacks,terminal,checkout,matched}));
+     Commerce46.post(b,s);
+   }
    b.private.payments.last=s;
-   if(s.enhanced||s.centerCost)ctx?.log?.('Payments · '+s.enhanced+' enhanced of '+s.contracts+
+   if(s.shops&&(s.enhanced||s.centerCost)){
+     const v=Commerce46.combine(s);
+     ctx?.log?.('Payments · '+s.enhanced+' companies and '+s.shops.active+' shops upgraded · $'+v.fees.toLocaleString('en-US')+
+       ' after network fees · $'+v.chargebacks.toLocaleString('en-US')+' chargebacks.',b.id,'deal');
+   }else if(s.enhanced||s.centerCost)ctx?.log?.('Payments · '+s.enhanced+' enhanced of '+s.contracts+
      ' merchants · $'+s.fees.toLocaleString('en-US')+' collected · $'+s.chargebacks.toLocaleString('en-US')+' in chargebacks.',b.id,'deal');
  }
 }
@@ -247,7 +263,8 @@ function ai(g,b,p={}){
  }
  let trial=p;
  for(const s of cap.sites){
-   const posts=People.autoPosts(b,trial,{site:s.id,merchants:clients.length});
+   const clientsNeeded=g.opts.divisions?Commerce46.workload(book(g,b,trial).statement):clients.length;
+   const posts=People.autoPosts(b,trial,{site:s.id,merchants:clientsNeeded});
    if(posts.length)trial={...trial,people:{...trial.people,posts:[...(trial.people?.posts||[]),...posts]}};
  }
  const next=capacity(b,trial);
@@ -262,141 +279,13 @@ function ai(g,b,p={}){
 }
 
 
-function render(g,b,p={}){
- if(!enabled(g))return '';
- const {esc,money}=UI;
- const {rows,sites,statement:s,ending}=book(g,b,p),x=policy(b,p),last=b.private.payments?.last;
- const street=Street.enabled(g),shops=street?Street.portfolio(g,b,p):null;
- // Small businesses use ordinary processing. Their operating account fees
- // belong to the deposits business and do not improve processor margins.
- const sales=shops?s.volume+shops.volume:s.store+s.web;
- const net=shops?s.net+shops.merchantFees-shops.overhead:s.net;
- const counts=shops?(s.contracts-s.missed)+' named · '+shops.merchants+' small':s.contracts+' contracts · All cities';
- const district=id=>g.districts.find(d=>d.id===id);
- const name=d=>esc((g.opts.cities>1?BW.cities[d.city]+' · ':'')+d.name);
- const firms=new Map(g.companies.map(c=>[c.id,c]));
- const plans=Works.schedule(b,p).list.filter(j=>j.type==='payments');
- const places=locations(g,b,p);
- const options=(names,value)=>Object.entries(names).map(([k,v])=>
-   `<option value="${k}"${k===String(value)?' selected':''}>${v}</option>`).join('');
- const select=(k,label,names,value=x[k])=>`<label>${label}<select data-pay44="${k}">${options(names,value)}</select></label>`;
- const packs=p.payments?.packs||0;
- const metric=(label,value,sub)=>`<div><small>${label}</small><b>${value}</b><small>${sub}</small></div>`;
- const guide=!s.contracts?'Bid for merchant contracts in Companies. Each uses one ordinary Business service slot.':
-   x.channel==='basic'?'Basic processing stays available at every branch. Select a channel to upgrade your merchants.':
-   !sites.length?'A staffed Payments Center upgrades contracts in every city. Basic processing continues while you build.':
-   !s.capacity?'Assign a Business banker here to upgrade four merchants. Operations can screen eight.':
-   x.fraud==='secure'&&s.screening<min(s.capacity,s.contracts-s.missed)?'Secure leaves unscreened merchants on basic processing. Assign Operations to cover more.':
-   x.channel==='store'&&!s.terminals?'Buy terminals for in-store sales, or choose online checkout to start without equipment.':
-   s.enhanced>s.screened?'Growth allows unscreened sales. Extra Operations cover reduces chargebacks.':
-   s.contracts-s.missed>s.capacity?'Add another Business banker for four more merchants. Uncovered merchants stay on basic processing.':
-   'Terminals follow your highest sales automatically. A merchant using both channels needs one terminal and one check.';
- const choose=places.length?`<div class="pay44-build">
-    <label>New site · ${b.instantBuild?1:2} mo<select data-pay44-location>${places.map(d=>`<option value="${esc(d.id)}">${name(d)} · ${money(d.build)} + ${money(d.rent)}/mo</option>`).join('')}</select></label>
-    <button class="primary" data-pay44-build>Build Payments Center</button></div>`:
-    '<small>No available sites. Open Projects to convert an existing office.</small>';
- const siteRows=sites.map(site=>`<div class="pay44-site"><div><b>${name(district(site.district))}</b>
-    <small>${site.staff.length} / ${site.capacity} bankers · ${site.merchants} merchants · ${site.screening} fraud checks</small></div>
-    <div class="chiprow"><button class="primary" data-act="autostaff" data-site="${esc(site.id)}">Auto-assign here</button>
-    <button data-act="staff" data-site="${esc(site.id)}">Assign bankers</button></div></div>`).join('');
- const columns=[['In-store sales',t=>t.store],['Online sales',t=>t.web],['Basic fees',t=>t.base],['Upgrade fees',t=>t.fees-t.base],
-   ['Chargebacks',t=>-t.chargebacks],['Terminals in use',t=>-t.equipment],['Center overhead',t=>-t.centerCost],
-   ['Staff time',t=>-t.payroll],['Equipment bought',t=>-t.purchases],['Net contribution',t=>t.net]];
- if(shops){
-   const actual=b.private.bidReport||{volume:0,fees:0,chargebacks:0};
-   const small=t=>t===s?shops:actual;
-   const shopFees=t=>t===s?shops.merchantFees:actual.fees;
-   const shopCost=t=>t===s?shops.overhead:actual.chargebacks;
-   columns.splice(2,0,['Named card sales',t=>t.volume],['Merchant payments',t=>t.gross],['Network cost',t=>-t.network]);
-   columns.pop();
-   columns.push(['Named net',t=>t.net],['Small firm sales',t=>small(t).volume],['Small firm fees',shopFees],
-     ['Small chargebacks',t=>-shopCost(t)],['Combined net',t=>t.net+shopFees(t)-shopCost(t)]);
- }
- const statement=`<div class="pay44-report"><div><small>Processing</small><small>${last?'Month '+last.month:'Last month'}</small><small>Estimate</small></div>
-    ${columns.map(([label,value])=>`<div><span>${label}</span><span>${last?money(value(last)):'—'}</span><span>${money(value(s))}</span></div>`).join('')}</div>`;
- return `<section id="pay44" class="panel stack">
-   <div class="between"><h3>Merchant services</h3><span class="pill">${counts}</span></div>
-   <div class="pay44-metrics">
-     ${metric('Upgraded',s.enhanced+' / '+s.capacity,'Business capacity')}
-     ${metric('Screened',s.screened+' / '+s.screening,'Operations capacity')}
-     ${metric('In use',s.used+' / '+s.terminals,'Terminals')}
-     ${metric(shops?'Est. combined net':'Est. net',money(net),money(sales)+' processed')}
-   </div>
-   <div data-topic45="Pricing & staff" class="merchantDesk45">
-    <div class="stack">
-     <div class="pay44-controls">
-       ${select('channel','Processing channel',channels)}
-       ${select('tier',shops?'Pricing for renewals, bids & small firms':'Pricing for renewals & bids',prices)}
-       ${select('fraud','Fraud policy',policies)}
-       <label class="packs45">Terminal packs
-         <input id="packCount45" type="number" min="0" max="12" step="1" value="${packs}" data-pay44="packs">
-         <span>${packSize} for ${money(packPrice)} each pack</span>
-         <output for="packCount45" class="packQuote45">${packs*packSize} terminals · ${money(packPrice*packs)} once</output>
-       </label>
-     </div>
-     <small>Secure screens each upgrade. Growth accepts more sales with higher chargebacks. Online checkout needs no terminal. Each active terminal costs ${money(terminalUpkeep)}/mo.</small>
-     <div class="stack paymentCenters45">
-   <div class="between"><b>Payments Center</b><div class="chiprow"><button data-act="page:firms">Find merchants</button><button data-act="queue45">Construction</button></div></div>
-   ${siteRows}
-   ${plans.map(j=>`<div class="hint">${name(district(j.district))} · ${j.wait||'Opening in '+(b.instantBuild?1:2-j.progress)+' mo'} · ${j.id?'Funded':money(j.paid)+' planned'}</div>`).join('')}
-   ${!plans.length&&!sites.length?choose:`<section class="art45" id="pay44-more"><h4>Add another center</h4>${choose}</section>`}
-   <small>Three bankers per center, five when expanded. Each Business banker supports four merchants. Each Operations banker screens eight. Capacity is shared across all cities.</small>
-   </div>
-    </div>
-    <div class="stack">
-   <p class="pay44-guide">${guide}</p>
-   ${ending?`<small>${ending} merchant contract${ending===1?'':'s'} set to end this month. The estimate excludes these fees.</small>`:''}
-   ${shops?'<small>Center capacity and terminals serve named companies. Small firms use basic processing as a group. Pricing and fraud controls apply to both.</small>':''}
-   ${s.missed?`<small class="warn">${s.missed} merchant contracts lack service coverage. Assign Business bankers to collect fees.</small>`:''}
-     ${street?StreetUI.processor(b,p):''}
-   <div class="pay44-rewards"><b>Local Cashback</b><span>${b.private.localRewards||0} partner merchants</span>
-    <small>Cashback cards and enhanced merchants match automatically in cities you serve. Last month your cardholders spent ${money(last?.localSpend||0)} locally. Your merchants accepted ${money(last?.matched||0)} from all participating banks.</small></div>
-    </div>
-   </div>
-   <section class="art45" data-topic45="Processing statement" id="pay44-fees"><h4>Processing statement · ${money(s.fees+(shops?.merchantFees||0))} estimated fees</h4>
-     ${statement}
-     <p class="small">The estimate uses current sales and applies your bids and renewal prices when contracts reopen. ${shops?'The first two rows show upgraded sales. Bank fees already exclude network costs. Your standard share is 0.45% + 5¢ per payment, rising to 0.90% + 5¢ on upgraded sales.':'Standard fees are 0.22% of revenue plus 1.3% of enhanced sales before bonuses.'} Competitive cuts your share 20% to attract clients. Premium raises it 25%.</p>
-     <small>Net includes 25% of posted salaries and center overhead already in your bank budget. Construction costs are separate.</small>
-   </section>
-   <section class="art45" data-topic45="Merchant coverage" id="pay44-list"><h4>${shops?'Named companies':'Merchant coverage'} · ${s.contracts-s.enhanced-s.missed} basic · ${s.enhanced} upgraded</h4>
-    <div class="pay44-list">${rows.map(r=>{
-      const c=firms.get(r.id),channel=r.suspended?'Missed service':r.terminal?(r.checkout?'Both':'Terminal'):r.checkout?'Online':'Basic';
-      return `<div class="pay44-site"><div><button class="inlinelink" data-act="company:${esc(r.id)}">${esc(c.name)}</button>
-       <small>${name(district(c.district))} · ${prices[r.price]}</small></div>
-       <div><b>${channel}${r.volume?(r.screened?' · Screened':' · Unscreened'):''}</b>
-       <small>${shops?money(r.processed)+' processed':money(r.volume)+' enhanced'} · ${money(r.paid)} fees</small></div></div>`;
-    }).join('')||'<small>Win your first contract in Companies.</small>'}</div>
-   </section>
-
-  </section>`;
+// Keep the public rendering hooks for the portable build and tools that
+// render a single statement directly in Node.
+function ui(){
+ if(!root.PaymentsUI&&typeof module==='object'&&module.exports)require('./payments-ui.js');
+ return root.PaymentsUI;
 }
-function bind(g,b,p,change,readonly){
- if(!enabled(g))return;
- const panel=document.getElementById('pay44');
- if(!panel)return;
- if(readonly){
-   for(const el of panel.querySelectorAll('select,input,[data-pay44-build]'))el.disabled=true;
-   return;
- }
- const commit=patch=>{
-   const error=Econ.validate(g,b,{...p,...patch});
-   if(error){change({});UI.toast(error);return}
-   change(patch);
- };
- const amount=panel.querySelector('#packCount45');
- if(amount?.tagName==='INPUT')amount.oninput=()=>{
-   const n=amount.valueAsNumber;
-   panel.querySelector('.packQuote45').textContent=Number.isInteger(n)&&n>=0&&n<=12?
-     (n*packSize)+' terminals · '+UI.money(n*packPrice)+' once':'Choose 0 to 12 packs.';
- };
- for(const el of panel.querySelectorAll('[data-pay44]'))el.onchange=()=>{
-   const key=el.dataset.pay44,settings={...p.payments},value=key==='packs'?Number(el.value):el.value;
-   if(value===(key==='packs'?0:policy(b)[key]))delete settings[key];
-   else settings[key]=value;
-   commit({payments:Object.keys(settings).length?settings:undefined});
- };
- const add=panel.querySelector('[data-pay44-build]');
- if(add)add.onclick=()=>commit(build(b,p,panel.querySelector('[data-pay44-location]').value));
-}
-root.Payments44={init,policy,channels,policies,prices,tier,cost,capacity,book,validate,summary,prepare,transfer,settle,forecast,ai,render,bind};
+function render(...args){return ui().render(...args)}
+function bind(...args){return ui().bind(...args)}
+root.Payments44={packSize,packPrice,terminalUpkeep,init,policy,channels,policies,prices,tier,cost,capacity,book,validate,summary,prepare,transfer,settle,forecast,ai,render,bind,locations,build};
 })(globalThis);

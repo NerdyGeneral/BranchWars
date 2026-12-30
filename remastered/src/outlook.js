@@ -32,10 +32,10 @@ function limits(g,b,p,f=Econ.forecast(g,b,p)){
 }
 function copyMarket(g,b){
  const local=copy({opts:g.opts,month:g.month,seed:g.seed,phase:g.phase,baseRate:g.baseRate,
-   districts:g.districts,companies:g.companies,records:g.records,development:g.development,
+   districts:g.districts,companies:g.companies,records:g.records,development:g.development,national:g.national,
    loans:g.loans.filter(l=>l.bank===b.id),loanSerial:g.loanSerial||0,
    players:g.players.map(({id,active,bank})=>({id,active,bank})),
-   banks:g.banks.map(z=>z.id===b.id?{...b,private:{...b.private,outlooks:undefined}}:{id:z.id,active:z.active,rep:z.rep,digital:z.digital,training:z.training,staff:z.staff,branches:z.branches})});
+   banks:g.banks.map(z=>z.id===b.id?{...b,private:{...b.private,outlooks:undefined}}:{id:z.id,active:z.active,rep:z.rep,digital:z.digital,training:z.training,staff:z.staff,branches:z.branches,footprint:z.footprint})});
  return {g:local,b:local.banks.find(z=>z.id===b.id)};
 }
 function scheduled(g,b){
@@ -208,7 +208,9 @@ function household(g,b,stress,awards){
    d.loans[id]=cycle.remaining;b.private.book[d.id]=cycle.next;
    asks.push(Products.loanDemand(g,d,b,d.loans[id]));
  }
- const funded=Econ.fundRetail(g,b,asks,awards.cash,awards.used,awards.small);
+ const before=b.products.principal;
+ const funded=Econ.fundRetail(g,b,asks,awards.cash,awards.used,awards.small,stress?1.5:1);
+ if(g.opts.nation)principal+=b.products.principal-before;
  Street.post(g,[b],{funded:{[id]:awards.items}});
  return {funded,principal,net,departures:movement.left,leaving:movement.lost};
 }
@@ -244,12 +246,17 @@ function path(game,bank,first,assumptions,stress,months){
    // and service eligibility cannot borrow against an account we may not win.
    const posting=balances.size?{...g,companies:g.companies.map(c=>balances.has(c.id)?
      {...c,deposit:b.id,cash:balances.get(c.id)}:c)}:g;
+   if(g.opts.nation)Nation.project(g,b,silent);
    Econ.settleBank(posting,b,silent,p);
    const reserve=Econ.ratioReserve(b,b.policy),margin=b.cash-reserve,capital=Econ.capital(b);
    const warnings=Econ.distressReasons(b,capital);
    const sold=holdings-b.securities,emergency=b.debt-debt;
    lowest=min(lowest,margin);cumulative+=b.profit;
-   rows.push({month:g.month,profit:b.profit,cumulative,cash:b.cash,reserve,margin,lowest,capital,
+   // The payment forecast follows the opening client list. Equipment is
+   // already in project spending, so allocate it once to this comparison.
+   const businesses=g.opts.divisions?{businesses:{payments:bill.contribution-(b.private.payments.purchases||0),
+     cards:b.products.statement.net,advice:b.private.adviceReport.net,...(g.opts.nation?{network:b.private.nation.last.net}:{})}}:{};
+   rows.push({month:g.month,...businesses,profit:b.profit,cumulative,cash:b.cash,reserve,margin,lowest,capital,
      income:{...b.income},cost:b.income.projects,loans:b.loans,deposits:b.deposits,debt:b.debt,
      securities:b.securities,treasury:opening.securities-b.securities,borrowing:b.debt-opening.debt,
      capitalFlow:b.equity-opening.equity-b.profit,equity:b.equity,compliance:b.compliance,distress:b.distress,warnings,withdrawal,emergency,sold,
@@ -292,6 +299,7 @@ function snapshot(report){
  const compact=({month,profit,cash,margin,capital,loans,deposits,bids,routine,households,principal})=>
     ({month,profit,cash,margin,capital,loans,deposits,bids,routine,households,principal});
  return {expected:report.expected.map(compact),downside:report.downside.map(compact),
+    ...(report.expected[0].businesses?{businesses:report.expected[0].businesses}:{}),
     income:report.expected[0].income,managers:report.expected[0].managers,
     share:report.assumptions.share,withdrawal:report.assumptions.withdrawal,
     active:report.assumptions.active,count:report.assumptions.count,won:report.assumptions.won};

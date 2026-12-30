@@ -22,7 +22,7 @@ function render(g,pid,plan={}){
  const p=g.players.find(x=>x.id===pid),b=bank(g,p.bank),o=g.opts,
        I=root.Industry,esc=root.UI.esc,orders=plan.industry||[],tab=selected(g,p);
  const name=id=>esc(bank(g,id)?.name||'Former institution');
- const loc=id=>{const d=g.districts.find(x=>x.id===id);return d?esc(d.name)+(o.cities>1?' · '+esc(root.BW.cities[d.city]):''):''};
+ const loc=id=>{const d=g.districts.find(x=>x.id===id);return d?esc(d.name)+(o.cities>1?' · '+esc(Nation.towns(g)[d.city]):''):''};
  function lotName(l){
    if(l.type!=='branch')return l.district?loc(l.district)+' · '+esc(l.type):esc(I.desc(g,l));
    const seller=bank(g,g.listings.find(x=>x.lot===l)?.seller)||b;
@@ -30,7 +30,7 @@ function render(g,pid,plan={}){
    const index=sites.findIndex(s=>!l.site||s.id===l.site);
    return loc(l.district)+' · '+(index<0?'Office unavailable':esc(Works.offices[sites[index].type].name)+' #'+(index+1));
  }
- const chosen=k=>orders.find(x=>I.orderKey(x)===k);
+ const chosen=k=>orders.find(x=>I.orderKey(x,g)===k);
  const btn=(op,label,style='',disabled=false)=>'<button type="button" data-ib="'+esc(op)+'" class="'+style+'" '+(disabled?'disabled':'')+'>'+label+'</button>';
  const firstChoice=chosen('offer');
  function instructions(x){
@@ -101,91 +101,17 @@ function render(g,pid,plan={}){
        btn('takeover','Stage offer','secondary full')+'</section>':'' )+opportunity()+'</aside></div>';
  }
  function groupDesk(){
-   const h=b.private.group,s=I.groupStats(g,b),a=h.agency,m=h.brokerage,issuer=g.issuers[b.id];
-   const staged=orders.filter(I.isGroup).reduce((n,o)=>n+I.groupCost(g,b,o),0);
+   const h=b.private.group,s=I.groupStats(g,b),issuer=g.issuers[b.id];
+   const commitments=I.commitments(g,b,plan);
    const budget=plan.policy?.groupBudget??b.policy.groupBudget??0;
    const label=(text,value)=>'<div><small>'+text+'</small><h2>'+value+'</h2></div>';
-   const options=(list,value)=>list.map(x=>'<option '+(x===value?'selected':'')+'>'+esc(x)+'</option>').join('');
-   const policies=g.companies.flatMap(c=>Object.entries(c.register.cover).filter(([,p])=>p.bank===b.id).map(([k,x])=>kv(esc(c.name)+' · '+k,'M'+x.due+' · '+cash(I.commission(c,k)))));
-   const summary='<section class="panel"><div class="between">'+label('Parent cash',cash(h.cash))+label('After staged spending',cash(h.cash-staged))+label('Group equity',cash(s.equity))+label('Last nonbank result',cash(h.income))+'</div>'+
+   const summary='<section class="panel"><div class="between">'+label('Parent cash',cash(h.cash))+label('After commitments',cash(commitments.remaining))+label('Group equity',cash(s.equity))+label('Last nonbank result',cash(h.income))+'</div>'+
      '<p>Each bank starts with '+cash(h.initial)+' of separate investor capital in its parent company. The bank, its parent and your own portfolio each have their own funds.</p>'+
      banner(budget?'Managers may spend up to '+cash(budget)+' per month from parent cash to launch firms or renew licenses. Your own orders come first.':'Manual control. Set the financial group budget in Managers to let a manager launch firms and renew credentials.')+'</section>';
-   function coverage(){
-     const choice=orders.find(x=>x.type==='outreach')||{};
-     const own=(choice.mode||a.mode)==='underwrite';
-     const contracts=g.companies.flatMap(c=>Object.entries(c.register.cover).filter(([,q])=>q.bank===b.id)
-       .map(([k,q])=>kv(esc(c.name)+' · '+k+' · M'+q.due,q.own?cash(q.remaining)+' left of '+cash(q.limit):cash(q.fee)+' commission')));
-     return '<section class="panel"><div class="between"><h3>Insurance</h3><span class="pill">'+(a.mode==='agency'?'Agency':'Underwriter')+'</span></div>'+
-       kv('Operating profit',cash(a.earned-a.expense))+kv('Policies · renewals due',a.count+' / 9 · '+a.next)+
-       kv('Cash reserved for claims',cash(a.reserve))+kv('Free operating cash',cash(a.cash-a.reserve))+
-       kv('Premiums · commissions',cash(a.premiums)+' · '+cash(a.commission))+
-       kv('Claims paid · lifetime loss ratio',cash(a.claims)+' · '+(a.written?pct(100*a.paid/a.written):'—'))+
-       kv('Credentials expire','M'+a.until)+
-       (a.until<=g.month?banner('Renew credentials to resume sales. Current policies stay covered until expiry.',true):'')+
-       (a.blocked?banner('Reserve limits prevented new underwriting. Switch to commissions to keep competing.',true):'')+
-       '<div class="g2 top"><label>New business<select id="ibmode"><option value="agency" '+(!own?'selected':'')+'>Agency · commissions</option><option value="underwrite" '+(own?'selected':'')+'>Underwrite · keep risk</option></select></label>'+
-       '<label>Prioritize<select id="ibline">'+options(root.Groups44.lines,choice.kind||a.focus)+'</select></label></div>'+
-       '<p class="small">An agency earns commissions while a carrier pays claims. Underwriting earns the premium and reserves the full payout limit. A change applies to new and renewing policies. A construction focus holds space for the next project.</p>'+
-       '<div class="row">'+btn('outreach','Apply strategy','primary')+btn('renew','Renew 12 months · $4,000')+'</div>'+
-       '<section class="art45 top"><h4>Policy limits and renewals</h4>'+contracts.join('')+
-       '<p class="small">Coverage lasts up to six months. Business disruptions, layoffs in a downturn and construction delays can trigger claims. Switch to commissions and let existing risks expire before closing.</p>'+
-       btn('withdrawAgency','Close agency','',a.reserve>0)+'</section></section>';
-   }
-   function portfolio(){
-     const choice=orders.find(x=>x.type==='rebalance')||{};
-     const custody=choice.custody||m.custody,buffer=choice.buffer??m.buffer,fees=root.Groups44.fees;
-     const securities=root.Groups44.clientShares(g,m),bonds=m.notes.filter(x=>x.project).reduce((n,x)=>n+x.amount,0);
-     const schedules=m.notes.map(x=>kv((x.project?esc(x.name):'Note')+' · M'+x.due,cash(x.amount))).join('');
-     const plans=g.companies.filter(c=>c.register.retirement?.bank===b.id)
-        .map(c=>kv(esc(c.name),'Renew M'+c.register.retirement.due)).join('');
-     const equity=g.companies.filter(c=>m.shares[c.id]).map(c=>kv(esc(c.name),m.shares[c.id]+' · '+cash(m.shares[c.id]*c.register.rate))).join('');
-     return '<section class="panel"><div class="between"><h3>Investment company</h3><span class="pill">'+esc(m.kind)+'</span></div>'+
-       kv('Operating profit',cash(m.earned-m.expense))+kv('Management fees · custody cost',cash(m.earned)+' · '+cash(m.expense))+
-       kv('Operating cash',cash(m.cash))+kv('Assets under management',cash(s.client))+
-       kv('Net inflows · client return',cash(m.net)+' · '+cash(m.returns))+
-       kv('From bank deposits',cash(m.net-m.contributions))+
-       kv('Employer plans · contributions',m.plans+' · '+cash(m.contributions))+
-       kv('Cash · funds',cash(m.cashHeld)+' · '+cash(m.fund))+
-       kv('Employer shares · city bonds',cash(securities)+' · '+cash(bonds))+
-       kv('Six-month notes',cash(s.client-m.cashHeld-m.fund-securities-bonds))+
-       '<p class="small">Your manager trades for clients. Income favors notes, Growth favors local shares and Balanced blends both. Lower fees and in-house custody help win retirement plans.</p>'+
-       '<div class="g2"><label>Portfolio<select id="ibmandate">'+options(I.mandateNames,choice.kind||m.kind)+'</select></label>'+
-       '<label>Annual fee<select id="ibfee">'+Object.entries(fees).map(([k,v])=>'<option value="'+k+'" '+((choice.fee||m.fee)===k?'selected':'')+'>'+k+' · '+(v/100).toFixed(2)+'%</option>').join('')+'</select></label></div>'+
-       '<label class="top">Custody<select id="ibcustody"><option value="independent">Independent · $900/mo</option><option value="internal" '+(custody==='internal'?'selected':'')+'>In-house · $1,300/mo</option></select></label>'+
-       '<label class="top">Cash reserve · <output id="ibbufferValue">'+buffer+'%</output><input id="ibbuffer" type="range" step="5" min="10" max="80" value="'+buffer+'"></label>'+
-       '<small>Minimum cash targets are 40% for Income, 25% for Balanced and 10% for Growth. Securities can take time to mature.</small>'+
-       '<label class="top"><input id="ibretirement" type="checkbox" '+((choice.retirement??m.retirement)?'checked':'')+'> Compete for employer retirement plans</label>'+
-       '<div class="row top">'+btn('rebalance','Apply strategy','primary')+btn('cashout','Return free cash to deposits')+'</div>'+
-       '<section class="art45 top"><h4>Holdings, maturities and employer plans</h4>'+
-       '<p class="small">Client shares carry no takeover votes. Six-month city bonds repay principal with a coupon tied to project performance. Retirement savings stay in custody when an employer switches providers.</p>'+
-       schedules+equity+plans+
-       '<p>Closing transfers client assets to an independent custodian and returns operating cash to the parent.</p>'+btn('withdrawBroker','Close investment firm')+'</section></section>';
-   }
-   const agency=o.boomtowns&&a?coverage():'<section class="panel"><div class="between"><h3>Insurance agency</h3><span class="pill">'+(a?a.until<=g.month?'Renew now':'Open':'Available')+'</span></div>'+
-     (a?kv('Operating cash',cash(a.cash))+kv('Active policies',policies.length+' / 9')+kv('Last commission less payroll',cash(a.earned-(a.expense||0)))+
-     kv('Credentials due','M'+a.until)+kv('Policies renewing this month',a.next||0)+
-     '<p>Property, liability and benefits policies compete for nine slots. Each policy lasts six months. An expired license releases all clients.</p>'+
-     '<label>Prioritize this line<select id="ibline">'+options(I.insuranceKinds,a.focus)+'</select></label><div class="row top">'+btn('outreach','Set focus')+btn('renew','Renew 12 months · $4,000',a.until<=g.month+1?'primary':'')+'</div>'+
-     '<section class="art45 top"><h4>Renewals and monthly commissions</h4>'+policies.join('')+'<p>Closing sends agency cash to the parent and releases clients for fresh bids.</p>'+btn('withdrawAgency','Close agency')+'</section>':
-     (o.boomtowns?'<p>Start with commissions from up to nine policies, then choose whether to underwrite claims. Payroll costs $1,800 a month.</p>':'<p>Compete to insure employers. A producer can service nine policies. Earn more than $1,800 a month in commissions to cover payroll.</p>')+kv('Setup and first credentials','$12,000')+kv('Operating cash','$30,000')+btn('agency','Launch agency · $42,000','primary full',h.cash<42000))+'</section>';
-   const broker=o.boomtowns&&m?portfolio():'<section class="panel"><div class="between"><h3>Investment firm</h3><span class="pill">'+(m?'Open':'Available')+'</span></div>'+
-     (m?kv('Operating cash',cash(m.cash))+kv('Fees less custody costs',cash(m.earned-(m.expense||0)))+kv('Client assets · held separately',cash(s.client))+
-     kv('Client cash · investment fund',cash(m.cashHeld)+' · '+cash(m.fund))+kv('Six-month notes',cash(s.client-m.cashHeld-m.fund))+
-     kv('Last client distributions',cash(m.distributions))+kv('Transferred from deposits',cash(m.net||0))+
-     '<p>Each month clients move some unlocked savings from your focus market. Growth uses a fund. Income and Balanced also buy six-month notes. Coupon payments depend on the issuer’s available cash.</p>'+
-     '<label>Client mandate<select id="ibmandate">'+options(I.mandateNames,m.kind)+'</select></label>'+
-     '<label class="top">Cash reserve · <output id="ibbufferValue">'+m.buffer+'%</output><input id="ibbuffer" type="range" step="5" min="10" max="80" value="'+m.buffer+'"></label>'+
-     '<small>Income keeps at least 40% liquid, Balanced 25% and Growth 10%. Notes remain invested until maturity.</small>'+
-     '<label class="top">Custody<select id="ibcustody"><option value="independent">Independent · 0.95% annual fee · $900/mo</option><option value="internal" '+(m.custody==='internal'?'selected':'')+'>In-house · 1.25% annual fee · $1,300/mo</option></select></label>'+
-     '<div class="row top">'+btn('rebalance','Apply mandate','primary')+btn('cashout','Return free cash to deposits')+'</div>'+
-     '<section class="art45 top"><h4>Upcoming maturities and closure</h4>'+m.notes.map(x=>kv('M'+x.due,cash(x.amount))).join('')+
-     '<p>Closing transfers client property to an independent custodian. Operating cash returns to the parent.</p>'+btn('withdrawBroker','Close investment firm')+'</section>':
-     (o.boomtowns?'<p>Manage household savings and employer retirement plans. Transfers from customer savings reduce bank deposits and cash. Your starting fee covers custody at about $1.14m in client assets.</p>':
-     '<p>A separate investment firm earns fees on money clients move out of savings. At the starting fee it needs about $1.14m under management to cover custody costs.</p>')+
-     kv('Launch fee','$12,000')+kv('Operating cash','$50,000')+btn('brokerage','Launch firm · $62,000','primary full',h.cash<62000))+'</section>';
    const finance='<section class="panel"><h3>Move capital</h3>'+kv('Available bank earnings',cash(s.limit))+
      '<p>The bank can send retained profits up to 3% of equity while protecting reserves and capital. Incoming funds are available next month.</p>'+
      '<label>Amount ($)<input id="ibmove" type="number" min="1" value="'+Math.min(25000,s.limit||h.cash)+'"></label>'+
+     '<div class="small" id="ibmovePreview" aria-live="polite"></div>'+
      '<div class="row top">'+btn('remit','Send to parent','',!s.limit)+btn('support','Send to bank','',!h.cash)+'</div>'+
      (o.ownership?'<section class="art45 top"><h4>Retire outside shares</h4><p>Buy back up to 5% each month from the public using parent funds. A share issue or dividend uses the same capital decision.</p>'+
      kv('Opening price',cash(issuer.lastPrice))+'<label>Shares<input id="ibretire" type="number" min="1" value="10"></label>'+btn('repurchase','Stage buyback','full top')+'</section>':'')+'</section>';
@@ -195,7 +121,7 @@ function render(g,pid,plan={}){
    const jobs='<section class="panel"><h3>Integration</h3><p>One spare construction slot and $600 of parent cash advance one project each month. Debt continues during a pause.</p>'+
      h.jobs.map(x=>kv(esc(x.name),x.left+' mo left')).join('')+(h.jobs.length?btn('pauseDeal',h.pause?'Resume integration':'Pause integration','full top'):'<small>No pending integration work.</small>')+
      h.debts.map(x=>kv(esc(x.name)+' · 8% loan',cash(x.balance)+' left')).join('')+'</section>';
-   return summary+'<div class="split"><div class="stack">'+agency+broker+'</div><aside class="stack">'+finance+report+jobs+'</aside></div>';
+   return summary+'<div class="split"><div class="stack">'+DivisionsUI.groupLanding(g,b,plan)+'</div><aside class="stack">'+finance+report+jobs+'</aside></div>';
  }
  function employers(){
    const h=b.private.group,companies=g.companies.filter(c=>c.status!=='Closed');
@@ -312,10 +238,6 @@ function bind(g,pid,plan,update,edit){
      case 'control':set('control',edit.rate);set('borrow',edit.borrow);break;
      case 'respond':set('tender',edit.units);break;
      case 'support':case 'remit':set('move',edit.amount);break;
-     case 'outreach':set('line',edit.kind);set('mode',edit.mode);break;
-     case 'rebalance':
-       set('mandate',edit.kind);set('custody',edit.custody);set('buffer',edit.buffer);
-       set('fee',edit.fee);set('retirement',edit.retirement);break;
      case 'repurchase':set('retire',edit.units);break;
      case 'takeover':set('target',edit.target);break;
      case 'list':{
@@ -325,7 +247,7 @@ function bind(g,pid,plan,update,edit){
    }
  }
  function send(next){
-   const problem=I.validate(g,p,{industry:next});
+   const problem=I.validate(g,p,{...plan,industry:next});
    if(problem){root.UI.toast(problem);return}
    update({industry:next});
  }
@@ -368,9 +290,23 @@ function bind(g,pid,plan,update,edit){
      $('control').oninput=$('borrow').onchange=preview;preview();
    }
  }
- if($('buffer')){
-   $('buffer').oninput=()=>$('bufferValue').value=$('buffer').value+'%';
-   $('buffer').oninput();
+ if($('move')){
+   const sendBank=area.querySelector('[data-ib="support"]'),sendParent=area.querySelector('[data-ib="remit"]');
+   const limit=I.groupStats(g,b).limit,preview=$('movePreview');
+   const old=I.commitments(g,b,plan);
+   $('move').oninput=()=>{
+     const amount=$('move').valueAsNumber,valid=Number.isSafeInteger(amount)&&amount>0;
+     const support={type:'support',amount:valid?amount:0},other=orders.filter(o=>I.orderKey(o,g)!==I.orderKey(support,g));
+     const q=I.commitments(g,b,{...plan,industry:[...other,support]});
+     const gap=q.remaining<0,displaced=q.automatic<old.automatic;
+     preview.textContent=!valid?'Enter a positive whole dollar amount.':gap?
+       'To bank · short by '+cash(-q.remaining)+' after other orders. '+cash(Math.max(0,q.remaining+amount))+' available.':
+       'To bank · '+cash(q.remaining)+' left in the parent.'+(displaced?' This replaces '+cash(old.automatic-q.automatic)+' of manager orders.':'');
+     preview.classList.toggle('caution46',gap||!valid);
+     sendBank.disabled=!valid||gap;
+     sendParent.disabled=!valid||amount>limit;
+   };
+   $('move').oninput();
  }
  if($('issuer')){$('issuer').onchange=orderPreview;$('units').oninput=orderPreview;orderPreview()}
  if($('lot')){$('lot').onchange=lotPreview;lotPreview()}
@@ -403,10 +339,6 @@ function bind(g,pid,plan,update,edit){
    if(I.isGroup(x)){
      if(op==='remit'||op==='support')x.amount=+$('move').value;
      if(op==='repurchase')x.units=+$('retire').value;
-     if(op==='outreach')x.kind=$('line').value;
-     if(op==='outreach'&&$('mode'))x.mode=$('mode').value;
-     if(op==='rebalance'&&$('fee'))Object.assign(x,{fee:$('fee').value,retirement:$('retirement').checked});
-     if(op==='rebalance')Object.assign(x,{kind:$('mandate').value,buffer:+$('buffer').value,custody:$('custody').value});
      if(op==='pauseDeal')x.pause=!b.private.group.pause;
      if($('firm')){
        x.target=$('firm').value;
@@ -423,7 +355,7 @@ function bind(g,pid,plan,update,edit){
    if(op==='apply'||op==='recall')x.target=id;
    if(op==='growth'||op==='steward')x={type:'director',candidate:op==='growth'?'Growth':'Stewardship'};
    if(op==='yes'||op==='no')x={type:'vote',id,yes:op==='yes'};
-   send([...orders.filter(y=>I.orderKey(y)!==I.orderKey(x)),x]);
+   send([...orders.filter(y=>I.orderKey(y,g)!==I.orderKey(x,g)),x]);
  };
 }
 function openGroup(g,pid){

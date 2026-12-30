@@ -53,7 +53,7 @@
     if(g.month>1&&c.phase!==cycle(g,g.month-1).phase)
       ctx.log('Economic cycle entered '+c.phase.toLowerCase()+'. Base rate '+c.rate.toFixed(2)+'%.');
     const event=shock(g),d=g.districts[event.i];
-    if(event.left===2&&d)ctx.log(event.name+' in '+(g.opts.cities>1?root.BW.cities[d.city]+' · ':'')+d.name+
+    if(event.left===2&&d)ctx.log(event.name+' in '+(g.opts.cities>1?Nation.towns(g)[d.city]+' · ':'')+d.name+
       '. Local demand '+(event.good?'rises':'falls')+' 42% for two months.','',event.good?'news':'risk');
   }
   function localShock(g,d,b,p={}){

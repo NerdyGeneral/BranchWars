@@ -15,7 +15,7 @@ const quote=(b,p)=>p.marketing||active(b);
 const district=(g,id)=>g.districts.find(d=>d.id===id);
 const place=(g,id)=>{
   const d=district(g,id);
-  return !d?'All markets':(g.opts.cities>1?root.BW.cities[d.city]+' · ':'')+d.name;
+  return !d?'All markets':(g.opts.cities>1?Nation.towns(g)[d.city]+' · ':'')+d.name;
 };
 function validate(g,b,p={}){
  const q=p.marketing;

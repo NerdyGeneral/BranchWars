@@ -192,3 +192,92 @@ test('repository members with 16 human banks on four cities can return independe
   assert(!guest.packet.locked);
   expectPrivate(guest.packet,'p12');
 });
+test('4.6 rooms keep specialist orders private through lock, backup, host restore and a joint close',()=>{
+  const room=Room.create({...settings,mode:'hosted',banks:2,humans:2,lobby:true,divisions:true,boomtowns:true,
+    mainStreet:true,groups:true,boardCalls:'off'});
+  const confirm=(r,pid,build=Room.edition(r.g))=>Room.confirmSeat(r,pid,{build,game:r.g.id,month:r.g.month});
+  assert.equal(Room.edition(room.g),'4.6-Divisions');
+  assert.throws(()=>confirm(room,'p0','4.4-MainStreet'),/same Core/);
+  for(const id of ['p0','p1'])confirm(room,id);
+  const p0={industry:[{type:'agency'},{type:'brokerage'}],advisory:{team:1,price:'value'},
+    affiliates:{mode:'auto',limit:90,budget:250},brandBids:[{company:'c3',product:'cashback',tier:'shared'}],
+    commerce:{cities:{0:{mode:'both',margin:13}}}};
+  const p1={industry:[{type:'brokerage'}],payments:{packs:1},
+    brandBids:[{company:'c3',product:'cashback',tier:'flagship'}]};
+  Room.lock(room,'p0',order(p0));
+  const rival=Room.view(room,'p1');
+  expectPrivate(rival,'p1');
+  assert(!rival.game.banks[0].private&&!rival.game.companies[3].brand);
+  assert.equal(rival.ready,1);
+  const backup=JSON.parse(JSON.stringify(Room.backup(room)));
+  assert.throws(()=>Room.restore({...backup,roomBuild:'4.4-MainStreet'},'hosted'),/compatible/);
+  const restore=Room.restore(backup,'hosted');
+  assert.deepEqual(restore.orders.p0,p0);
+  for(const id of ['p0','p1'])confirm(restore,id);
+  for(const r of [room,restore]){
+    Room.lock(r,'p1',order(p1));
+    assert(Room.advance(r));assert.equal(r.g.month,2);
+    const own=Room.view(r,'p0'),other=Room.view(r,'p1');
+    expectPrivate(own,'p0');expectPrivate(other,'p1');
+    const h=own.game.banks[0].private;
+    assert(h.group.agency&&h.group.brokerage&&h.outlooks.at(-1).closed);
+    assert.equal(h.commerce.cities[0].margin,13);
+    assert.equal(h.affiliate.budget,250);
+    assert.equal(other.game.banks[0].private,undefined);
+    assert(own.game.companies[3].brand);
+    assert.deepEqual(own.game.companies[3].brand,other.game.companies[3].brand);
+    for(const c of other.game.companies){
+      if(c.register.retirement?.bank==='b0')assert(!('rate' in c.register.retirement));
+      for(const policy of Object.values(c.register.cover))if(policy.bank==='b0')
+        assert.deepEqual(Object.keys(policy).sort(),['bank','due']);
+    }
+  }
+  assert.deepEqual(room.g.banks.map(b=>b.private.brandReport),restore.g.banks.map(b=>b.private.brandReport));
+});
+
+test('4.7 national orders and winning contracts survive hosted backup without revealing rival books',()=>{
+  const room=Room.create({...settings,mode:'hosted',banks:2,humans:2,lobby:true,divisions:true,boomtowns:true,
+    mainStreet:true,groups:true,nation:true,hometown:32,boardCalls:'off'});
+  const confirm=(r,pid,build=Room.edition(r.g))=>Room.confirmSeat(r,pid,{build,game:r.g.id,month:r.g.month});
+  assert.equal(Room.edition(room.g),'4.7-US');
+  assert.throws(()=>confirm(room,'p0','4.6-Divisions'),/same Core/);
+  assert.throws(()=>confirm(room,'p0','4.7-National'),/same Core/);
+  for(const id of ['p0','p1'])confirm(room,id);
+  const base={nation:{reach:'nation'},network:[{type:'open',site:0}]};
+  const p0={...base,cashOps:{0:{checks:1}},lobbying:[{area:'US',vote:3,stance:'oppose',spend:1000}],rights:[{side:'card',tier:'priority',brand:0}],industry:[{type:'agency'},{type:'brokerage'}]};
+  const p1={...base,rights:[{side:'card',tier:'standard',brand:0}]};
+  Room.lock(room,'p0',order(p0));
+  const before=Room.view(room,'p1');
+  expectPrivate(before,'p1');
+  assert.deepEqual(before.game.banks[0].footprint,[]);
+  assert.deepEqual(before.game.national.rights,[]);
+  assert.deepEqual(before.game.national.government.pressure,{});
+  const snapshot=JSON.parse(JSON.stringify(Room.backup(room)));
+  assert.throws(()=>Room.restore({...snapshot,roomBuild:'4.6-Divisions'},'hosted'),/compatible/);
+  const restored=Room.restore(snapshot,'hosted');
+  assert.deepEqual(restored.orders.p0,p0);
+  for(const id of ['p0','p1'])confirm(restored,id);
+  for(const r of [room,restored]){
+    Room.lock(r,'p1',order(p1));
+    assert(Room.advance(r));
+    const left=Room.view(r,'p0'),right=Room.view(r,'p1');
+    expectPrivate(left,'p0');expectPrivate(right,'p1');
+    const mine=left.game.banks[0],rival=right.game.banks[0];
+    assert.equal(mine.private.nation.reach,'nation');
+    assert.equal(mine.private.nation.centers[0].checks,1);
+    assert.equal(mine.private.nation.filings.US.spend,1000);
+    assert.equal(right.game.national.government.pressure.US.oppose,1000);
+    assert.equal(right.game.banks[1].private.nation.filings.US,undefined);
+    assert.equal(Object.keys(mine.products.away).length,50);
+    assert(mine.private.group.agency.policy.sell.includes('Personal'));
+    assert(mine.private.group.brokerage.strategy.markets.includes('personal'));
+    assert.deepEqual(rival.footprint,[0]);
+    assert.equal(rival.private,undefined);
+    assert.equal(rival.products?.away,undefined);
+    assert.equal(left.game.national.rights.length,1);
+    assert.deepEqual(left.game.national.rights,right.game.national.rights);
+    assert.deepEqual(r.g.banks.map(b=>b.footprint),[[0],[0]]);
+  }
+  assert.deepEqual(room.g.national,restored.g.national);
+  assert.deepEqual(room.g.banks.map(b=>b.private.nation),restored.g.banks.map(b=>b.private.nation));
+});

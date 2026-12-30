@@ -241,6 +241,7 @@ function service(g,d,banks,orders,m){
    r.accountFees+=n*12;
    const x=Payments44.policy(b);
    const sales=round((s.merchants[b.id]||0)*m.sales*.62);
+   if(g.opts.divisions)(r.markets??={})[d.id]={sales:m.sales,risk:m.risk};
    const f=invoice(sales,x.tier);
    for(const k of ['volume','transactions','network','gross'])r[k]+=f[k];
    r.fees+=f.fee;
@@ -253,7 +254,7 @@ function graduate(g,d,ctx){
  if(!id||!merchant||s.count<8||s.reserve<85000)return;
  const n=8,cash=s.reserve+round((s.balances[id]-s.reserve)/s.accounts[id]);
  const owner=g.banks.find(b=>b.id===id).private.bidReport;
- const name=brands[(i+3*s.graduated)%brands.length]+' '+identity[i%6]+' · '+BW.cities[d.city]+(s.graduated?' '+(s.graduated+1):'');
+ const name=brands[(i+3*s.graduated)%brands.length]+' '+identity[i%6]+' · '+Nation.towns(g)[d.city]+(s.graduated?' '+(s.graduated+1):'');
  const c={id:'c'+g.companies.length,name,district:d.id,sector:sectors[i%6],employees:n,baseJobs:n,
    cash,risk:24,age:0,status:'Trading',localOrigin:g.month,localPricing:true,supplier:g.companies.find(t=>t.district===d.id).id,
    deposit:id,payroll:null,merchant,treasury:null,due:g.month+1,terms:{merchant:Payments44.tier(g.banks.find(b=>b.id===merchant))},
@@ -332,7 +333,7 @@ function allocate(g,banks,orders,room,used,budget,opening){
      const direct=p.pitch===m.d.id,rate=poolRate(b,m);
      if(!direct&&(!x.small||paused(b,p)))continue;
      const why=credit(g,b,p,rate,m.risk,m.ticket,!direct)||Products.gate(g,b,'business',{});
-     const label=(g.opts.cities>1?BW.cities[m.d.city]+' · ':'')+m.d.name+' · local credit';
+     const label=(g.opts.cities>1?Nation.towns(g)[m.d.city]+' · ':'')+m.d.name+' · local credit';
      if(why){report(b,'skipped',label,why);continue}
      const score=(direct?16:0)+(Works.hasFrontOffice(b,m.d.id)?5:0)+(b.policy.focus===m.d.id?4:0)+
        b.rep/14+b.digital/25-rate*2+(x.mode==='growth'?1:0);

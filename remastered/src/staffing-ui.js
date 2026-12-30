@@ -139,7 +139,7 @@
   function autoAssign(g,b,p,siteId,readonly,dialog,change,back,applied=false){
     const active=P.coverage(b,p),scope=list=>siteId?list.filter(s=>s.id===siteId):list;
     const before=scope(active),names=P.postNames(g,b,p,true);
-    const merchants=g.opts?.boomtowns===true?g.companies.filter(c=>c.status!=='Closed'&&c.merchant===b.id).length:0;
+    const merchants=g.opts?.divisions?Commerce46.workload(Payments44.book(g,b,p).statement):g.opts?.boomtowns===true?g.companies.filter(c=>c.status!=='Closed'&&c.merchant===b.id).length:0;
     const batch=autoRows(p),posts=applied?batch:P.autoPosts(b,p,{site:siteId,merchants});
     const people={...p.people,posts:[...(p.people?.posts||[]),...posts]};
     const next=applied||!posts.length?p:{...p,people};
@@ -180,7 +180,7 @@
           ${current?`<small>${esc(current)}</small>`:''}
           ${needs.length?`<span class="warn">${full?'Full · Missing ':'Needs '}${roleLabels}</span>`:'<span class="good">✓ Roles covered</span>'}
           ${s.type==='processing'?`<small>+${plural(s.loanBonus,'loan slot')}</small>`:''}
-          ${s.type==='payments'?`<small>${s.merchants} merchants · ${s.screening} fraud checks</small>`:''}
+          ${s.type==='payments'?`<small>${s.merchants} upgrade slots · ${s.screening} fraud checks</small>`:''}
           ${s.help?'<small>HQ covers one role</small>':''}</div>
         <button class="auto-manage" data-act="staff" data-site="${esc(s.id)}" aria-label="Manage ${esc(names[s.id])}">Manage</button>
       </article>`;
@@ -389,7 +389,7 @@
           <div class="staff-roles">${site.needed.map(k=>gaps(site).includes(k)?`<span class="warn">${esc(labels[k])} needed</span>`:
             `<span class="good">✓ ${esc(labels[k])}${site.missing.includes(k)?' via HQ':''}</span>`).join('')}</div>
           ${site.type==='processing'?`<b>+${plural(site.loanBonus,'loan slot')} across the bank</b>`:''}
-          ${site.type==='payments'?`<b>${site.merchants} enhanced merchants · ${site.screening} fraud checks across all cities</b>`:''}
+          ${site.type==='payments'?`<b>${site.merchants} upgrade slots · ${site.screening} fraud checks across all cities</b>`:''}
           ${help}${!site.room?'<small>Remove a banker'+(site.level===1?' or expand this branch':'')+' before adding someone else.</small>':''}
           <small class="staff-feedback" role="status"></small>
         </div>

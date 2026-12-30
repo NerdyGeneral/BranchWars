@@ -1,7 +1,7 @@
 /* Branch Wars Remastered Core IIII. All money is integer-valued at posting.
    Markets use stable identities and seeded draws so a different order of arrival
    cannot change a credit event, the sales cycle or a tie in an auction. */
-if(typeof module==='object'&&module.exports)for(const name of ['studies','strategy','people','products','opportunities','network-office','works','council','managers','treasury','recovery','markets43','development','payments44','street','outlook'])require('./'+name+'.js');
+if(typeof module==='object'&&module.exports)for(const name of ['studies','strategy','people','products','opportunities','network-office','works','council','managers','treasury','recovery','markets43','development','payments44','street','commerce46','affiliates46','specialists46','atlas47','cash-ops47','government47','nation47','outlook'])require('./'+name+'.js');
 (function (root) {
   'use strict';
   const min=Math.min, max=Math.max, round=Math.round, floor=Math.floor;
@@ -105,6 +105,7 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
       if(!b.policy)continue;
       b.policy.retail??=b.staff-b.policy.service-b.policy.lending>=2?1:0;
       Works.init(b,g);Council.init(g,b);Development.init(g,b);
+      if(g.opts.divisions){Commerce46.init(g,b);Specialists46.init(g,b)}
       b.instantBuild=g.opts.construction==='rapid';
       b.controls??={exams:0,fines:0,losses:0,attention:0,restrictions:0,assistance:0,history:[],since:g.month};
       if(!b.strategy)Strategy.init(g,b);
@@ -112,6 +113,7 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
       const moved=People.restoreCapacity(b);
       if(moved)returned[b.id]=moved;
       if(!b.products)Products.init(g,b);
+      if(g.opts.nation)Nation.init(g,b);
       if(b.household.middle===undefined)Products.totals(g,b);
     }
     return returned;
@@ -172,8 +174,8 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
   }
   function rebalance(g,b) {
     const accounts=g.companies.filter(c=>c.deposit===b.id);
-    b.deposits=sum(accounts,c=>c.cash)+sum(g.districts,d=>(d.deposits[b.id]||0)+(d.small?.balances[b.id]||0));
-    const retail=sum(g.districts,d=>d.loans[b.id]||0);
+    b.deposits=(g.opts.nation?Nation.balance(b):0)+sum(accounts,c=>c.cash)+sum(g.districts,d=>(d.deposits[b.id]||0)+(d.small?.balances[b.id]||0));
+    const retail=sum(g.districts,d=>d.loans[b.id]||0)+(g.opts.nation?Nation.remoteDebt(b):0);
     b.loans=retail+sum(g.loans,l=>l.bank===b.id?l.principal:0);
     for(const d of g.districts)b.private.book[d.id]??=splitBook(d.loans[b.id]||0,b.policy.loanRate);
     Products.totals(g,b);
@@ -182,10 +184,10 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
   }
   function init(g,ctx) {
     g.phase='Expansion';g.baseRate=4.25;g.loanSerial=0;
-    const {opts:o}=g, total=o.cities*6;
+    const {opts:o}=g, total=o.cities*6, towns=o.nation?Nation.local(o):null;
     for(let i=0;i<total;i++){
       const city=floor(i/6),j=i%6;
-      g.districts.push({id:'d'+i,name:PLACES[j],city,population:POP[j],jobs:0,households:{},deposits:{},loans:{},stress:0});
+      g.districts.push({id:'d'+i,name:towns?Nation.districtNames(towns[city])[j]:PLACES[j],city,population:towns?Nation.population(g,towns[city].id,j,POP[j]):POP[j],jobs:0,households:{},deposits:{},loans:{},stress:0});
     }
     for(let i=0;i<o.banks;i++){
       g.banks.push(makeBank(g,'b'+i,i===0?o.name:o.roster?.[i]?.name||RIVALS[i],i<o.humans?o.scenario:'community',ctx));
@@ -291,6 +293,9 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
     }
     if(all){
       Treasury.transfer(a,b);Recovery.transfer(a,b);
+      if(g.opts.nation)Nation.transfer(g,a,b);
+      // An exclusive agreement follows the issuing bank in a whole-bank sale.
+      if(g.opts.divisions)for(const c of g.companies)if(c.brand?.bank===src)c.brand.bank=dst;
       for(const k of ['cash','securities','debt']){b[k]+=a[k];a[k]=0}
       a.active=false;
     }
@@ -325,7 +330,7 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
     retail:[0,Number.MAX_SAFE_INTEGER],service:[0,Number.MAX_SAFE_INTEGER],lending:[0,Number.MAX_SAFE_INTEGER]};
   const within=(v,lo,hi)=>Number.isFinite(v)&&v>=lo&&v<=hi;
   const integer=(v,lo,hi)=>Number.isInteger(v)&&within(v,lo,hi);
-  const moneyCost=(b,p)=>price(b,p)+Payments44.cost(b,p)+Markets43.cost(b,p)+Works.cost(b,p)+Council.cost(b,p)
+  const moneyCost=(b,p)=>(b.private?.nation?Nation.cost(b,p):0)+price(b,p)+Payments44.cost(b,p)+Markets43.cost(b,p)+Works.cost(b,p)+Council.cost(b,p)
     +People.cost(b,p)+Products.cost(b,p)+Strategy.cost(b,p)+(remedies[p.remedy]?.cost||0);
   const ratioReserve=(b,policy)=>Math.ceil(b.deposits*policy.reserve/100);
   const debtLimit=b=>max(0,round(b.equity*1.5)-b.debt);
@@ -350,7 +355,7 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
     const pol=control(b,p);
     if(p.hire!==undefined&&!integer(p.hire,-min(b.staff,6),6))return 'Change staffing by up to six people at a time.';
     if(pol.service+pol.lending+pol.retail>b.staff+(p.hire||0))return 'Staff are assigned twice. Reduce retail, service or credit coverage.';
-    for(const mod of [Council,People,Strategy,Products,Opportunities,Managers,Markets43,Recovery,Development,Payments44,Street]){
+    for(const mod of [Council,People,Strategy,Products,Opportunities,Managers,Markets43,Recovery,Development,Payments44,Street,Commerce46,Affiliates46,Specialists46,Nation]){
       const issue=mod.validate(g,b,p);if(issue)return issue;
     }
     if(p.remedy!==undefined&&p.remedy!==''&&(!['review','monitor'].includes(p.remedy)||p.invest==='audit'))return 'Pick one compliance action for this month.';
@@ -366,6 +371,10 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
     if(p.invest==='marketing'&&b.controls.ads?.left)return 'Your advertising campaign is still running.';
     if(p.funding&&!['borrow','repay','sell','invest','six','long'].includes(p.funding))return 'Unknown treasury instruction.';
     if(p.funding&&!fundFlow(b,p.funding))return 'No funding is available for that order.';
+    if(g.opts.nation&&p.branch&&!has(b,p.branch)){
+      const reason=Government47.blocked(g,b);
+      if(reason)return reason;
+    }
     if(p.branch&&!has(b,p.branch)&&(capital(b)<8||riskReport(g,b,p).base>=85))return 'New offices suspended until capital and compliance recover.';
     if(p.workout) {
       const w=p.workout;
@@ -408,7 +417,10 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
   function projectBook(g,b,p){
     const projected={...b,policy:control(b,p),products:Products.options(b,p),training:min(10,b.training+(p.invest==='training'?1:0))};
     const loss=People.effects(b,p).loss*Strategy.effects(b,p).loss;
-    return g.districts.map(d=>Products.run(d,projected,g.phase==='Downturn',loss*Strategy.credit(g)*(1+(Council.answer(b,p).loss||0)/100)));
+    const multiplier=loss*Strategy.credit(g)*(1+(Council.answer(b,p).loss||0)/100);
+    const book=g.districts.map(d=>Products.run(d,projected,g.phase==='Downturn',multiplier));
+    if(g.opts.nation&&Nation.remoteDebt(b))book.push(Nation.cardCycle(g,projected,multiplier));
+    return book;
   }
   function digitalPreview(b,p={}){
     const upgrade={...p,invest:'digital'},next=capability(b,upgrade),delta=next-b.digital;
@@ -445,17 +457,18 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
     const feesDue=sum(g.companies,c=>sum(SERVICES,k=>c[k]===b.id?round(fees(c,k)*feeFactor):0));
     const st=Strategy.effects(b,p),prod=Products.effects(g,b,p,retail),risk=riskReport(g,b,p);
     const treasury=Treasury.forecast(g,b,p);
+    const network=g.opts.nation?Nation.estimate(g,b,p):{fees:0,overhead:0,change:0};
     const income={
-      fees:feesDue+processing.fees+(Council.answer(b,p).savings||0)+(prod.employerFees||0)+sum(g.districts,d=>d.households[b.id]||0)*5+prod.fees,
+      fees:feesDue+network.fees+processing.fees+(Council.answer(b,p).savings||0)+(prod.employerFees||0)+sum(g.districts,d=>d.households[b.id]||0)*5+prod.fees,
       interest:round(sum(holdings,l=>l.principal*l.rate/1200)+sum(retail,x=>x.interest)+treasury.income),
       funding:round((b.deposits*pol.depositRate+Recovery.interest(g,b))/1200)+prod.funding,
-      payroll:payroll(b,p),overhead:processing.overhead+round(overhead(b,p)*st.overhead*(People.effects(b,p).overhead??1))+prod.overhead+
+      payroll:payroll(b,p),overhead:network.overhead+processing.overhead+round(overhead(b,p)*st.overhead*(People.effects(b,p).overhead??1))+prod.overhead+
         (b.controls.restrictions||p.aid?8000:0)+(risk.exam===g.month&&risk.next>=55?12000:0),projects:cost,
       losses:sum(retail,x=>x.loss)
     };
     const predicted=profit(income);
     const growth=netLoans-principal-income.losses;
-    const cash=b.cash+injection(b,p)+flow+predicted-growth+treasury.face+Recovery.flow(g,b,p),reserve=ratioReserve(b,pol);
+    const cash=b.cash+injection(b,p)+flow+predicted-growth+treasury.face+Recovery.flow(g,b,p)+network.change,reserve=ratioReserve({deposits:b.deposits+network.change},pol);
     const equity=b.equity+injection(b,p)+predicted;
     const debt=b.debt+Recovery.flow(g,b,p)+(['borrow','repay'].includes(p.funding)?flow:0);
     const ratio=capital({equity,loans:b.loans+growth,securities:treasury.closing});
@@ -485,6 +498,7 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
         const row=rolls[i];
         b.private.book[d.id]=row.next;d.loans[b.id]=row.remaining;
       }
+      if(g.opts.nation&&rolls.length>g.districts.length)b.private.book.national={cards:rolls.at(-1).next.cards};
       for(const l of g.loans){l.principal-=Math.ceil(l.principal/max(1,l.term));l.term--;}
       g.loans=g.loans.filter(l=>l.principal>0);
       for(const o of p.bids||[])if(o.service==='loan'&&o.amount>0)
@@ -495,6 +509,8 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
       if(p.aid)b.controls.restrictions=6;
       if(p.invest==='training')b.training=min(10,b.training+1);
       if(p.invest==='digital')b.digital=capability(b,p);
+      if(g.opts.divisions){Commerce46.prepare(g,b,p);Specialists46.prepare(g,b,p)}
+      if(g.opts.nation){Nation.prepare(g,b,p);Nation.project(g,b,silent);b.deposits+=b.private.nation.last.change}
       if(g.opts.boomtowns)Payments44.prepare(g,b,p,silent);
       People.prepare(g,b,p,silent);Strategy.prepare(g,b,p,silent);Products.prepare(g,b,p,silent);
       Products.finish(g,b,silent);People.finish(g,b,silent);Strategy.finish(g,b,silent);
@@ -602,6 +618,8 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
       const cut=min(b.compliance,action.points);b.compliance-=cut;
       ctx.log(action.name+' lowered risk by '+cut+' before the monthly controls review.',b.id,'risk');
     }
+    if(g.opts.divisions){Commerce46.prepare(g,b,p);Specialists46.prepare(g,b,p)}
+    if(g.opts.nation)Nation.prepare(g,b,p);
     People.prepare(g,b,p,ctx);Strategy.prepare(g,b,p,ctx);Products.prepare(g,b,p,ctx);
     if(g.opts.boomtowns){Development.prepare(g,b,p);Payments44.prepare(g,b,p,ctx);Street.prepare(g,b,p)}
     const w=p.workout;
@@ -957,7 +975,8 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
   }
 
 
-  function fundRetail(g,b,asks,room,committed,small) {
+  function fundRetail(g,b,asks,room,committed,small,stress=1) {
+      if(g.opts.nation&&Nation.remoteDebt(b))Nation.collect(g,b,People.effects(b).loss*Strategy.effects(b).loss*Strategy.credit(g)*(1+(b.response?.loss||0)/100),stress);
       const slots=loanSlots(b);
       const remainingSlots=max(0,slots-committed);
       // Cards compete with ordinary applications for the same underwriting,
@@ -971,7 +990,8 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
       const financed=cards?divide(amount,[cards,loans])[0]:0;
       const allowed=divide(amount-financed,asks);
       const weights=b.products.cardMonth.weights;
-      const credit=financed?divide(financed,sum(weights)?weights:g.districts.map(()=>1)):[];
+      const remote=g.opts.nation?Nation.fund(g,b,financed):0;
+      const credit=financed?divide(financed-remote,sum(weights)?weights:g.districts.map(()=>1)):[];
       for(const [j,d] of g.districts.entries()){
         const advance=allowed[j]+(credit[j]||0);
         d.loans[b.id]+=advance;
@@ -1005,6 +1025,7 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
     const misses=sum(g.companies,c=>sum(SERVICES,k=>c[k]===b.id&&c.misses[k]>0?1:0));
     b.rep=clamp(b.rep+(misses?-min(7,misses):b.compliance<45&&b.rep<87&&b.staff?1:0),0,100);
     const st=Strategy.effects(b),prod=Products.effects(g,b);
+    if(g.opts.divisions)b.private.adviceReport={month:g.month,fees:prod.wealthFees,cost:prod.wealthCost,net:prod.wealthFees-prod.wealthCost};
     x.fees+=prod.fees+(b.response?.savings||0);
     x.payroll=payroll(b);
     x.overhead+=round(overhead(b)*st.overhead*(People.effects(b).overhead??1))+prod.overhead;
@@ -1046,11 +1067,12 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
   }
   function aiPlan(g,b){
     const proposal=Managers.ai(g,b,ai(g,b));
-    return g.opts.boomtowns?Payments44.ai(g,b,proposal):proposal;
+    const plan=g.opts.boomtowns?Payments44.ai(g,b,proposal):proposal;
+    return g.opts.nation?Nation.ai(g,b,plan):plan;
   }
   function step(g,plans,ctx,forecasts={}) {
     const banks=g.banks.filter(b=>b.active);
-    const orders={},room={};
+    const orders={},room={},brands={};
     Strategy.setClimate(g,ctx);
     const managed={};
     const opening=Street.enabled(g)?Object.fromEntries(g.districts.map(d=>[d.id,Street.market(g,d)])):null;
@@ -1059,6 +1081,9 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
       managed[b.id]=input.ai?{plan:aiPlan(g,b),results:[]}:Managers.propose(g,b,input);
       orders[b.id]=managed[b.id].plan;
     }
+    // Affiliate bids use opening information, before the first bank
+    // applies its draft or companies receive this month's payments.
+    if(g.opts.divisions)for(const b of banks)brands[b.id]=Affiliates46.proposals(g,b,orders[b.id]);
     for(const b of banks) {
       const p=orders[b.id],err=validate(g,b,p);
       if(err)throw Error(b.name+' · '+err);
@@ -1087,7 +1112,9 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
     if(g.opts.boomtowns){
       banks.forEach(closeProducts);
       Payments44.settle(g,banks,ctx);
+      if(g.opts.divisions)Affiliates46.award(g,banks,brands,ctx);
       if(street)Street.finish(g,banks,ctx);
+      if(g.opts.nation)Nation.settle(g,banks,orders,ctx);
     }
     for(const b of banks){
       if(!g.opts.boomtowns)closeProducts(b);

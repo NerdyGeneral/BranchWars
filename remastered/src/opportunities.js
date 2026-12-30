@@ -37,7 +37,7 @@
       return {kind,role,team,driver,d,value,fee,name:names[index%6]};
     });
   }
-  const location=(g,d)=>(g.opts.cities>1?root.BW.cities[d.city]+' · ':'')+d.name;
+  const location=(g,d)=>(g.opts.cities>1?Nation.towns(g)[d.city]+' · ':'')+d.name;
   function reward(o,b,fmt=money){
     if(o.kind==='fee')return fmt(o.fee)+' one-time fee';
     if(o.kind==='loyalty')return '+'+loyaltyGain(b,o)+' local loyalty';

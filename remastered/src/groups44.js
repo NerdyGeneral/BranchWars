@@ -20,10 +20,11 @@ const amount=v=>'$'+v.toLocaleString('en-US');
 // reserve decisions are derived after all submissions have been validated.
 const fields={
   agency:[],brokerage:[],renew:[],cashout:[],withdrawAgency:[],withdrawBroker:[],
-  outreach:['kind','mode'],rebalance:['kind','buffer','custody','fee','retirement']
+  fundAgency:['amount'],fundFirm:['amount'],outreach:['kind','mode'],rebalance:['kind','buffer','custody','fee','retirement']
 };
-function validFields(order){
- return !Object.hasOwn(fields,order.type)||Object.keys(order).every(k=>k==='type'||fields[order.type].includes(k));
+function validFields(order,modern=false){
+ const extra=modern?({outreach:'policy',rebalance:'strategy'})[order.type]:null;
+ return !Object.hasOwn(fields,order.type)||Object.keys(order).every(k=>k==='type'||k===extra||fields[order.type].includes(k));
 }
 function register(c){
  c.register??={holders:{},rate:root.Industry.companyPrice(c),fund:c.cash,cover:{},dividend:0};
@@ -38,16 +39,18 @@ function setup(h,order){
    if(order.retirement!==undefined)h.brokerage.retirement=order.retirement;
  }
 }
-function advise(b,orders){
+function advise(b,orders,modern=false){
  const a=agency(b),m=broker(b);
  const mandates={Digital:'Growth',Commercial:'Balanced',Community:'Income',Premium:'Growth'};
  if(m&&!m.managed){
    orders.push({type:'rebalance',kind:mandates[b.style]||'Balanced',buffer:20,custody:'independent',
-     fee:b.style==='Premium'?'Premium':b.style==='Digital'?'Value':'Standard',retirement:true});
+     fee:b.style==='Premium'?'Premium':b.style==='Digital'?'Value':'Standard',retirement:true,
+     ...(modern?{strategy:{focus:({Premium:'private',Commercial:'workplace',Digital:'trusts'})[b.style]||'balanced'}}:{})});
    m.managed=true;
  }
  if(a&&!a.managed){
-   if(b.style==='Commercial'||b.style==='Premium')orders.push({type:'outreach',mode:'underwrite',kind:b.style==='Commercial'?'Construction':'Benefits'});
+   if(b.style==='Commercial'||b.style==='Premium')orders.push({type:'outreach',mode:'underwrite',kind:b.style==='Commercial'?'Construction':'Benefits',
+     ...(modern?{policy:{overflow:true,treaty:b.style==='Commercial'?'half':'full',floor:1000}}:{})});
    a.managed=true;
  }
 }
@@ -55,6 +58,8 @@ function clientShares(g,m){
  return sum(g.companies,c=>(m.shares[c.id]||0)*c.register.rate);
 }
 function mask(c,own){
+ const plan=c.register.retirement;
+ if(plan&&plan.bank!==own)delete plan.rate;
  for(const q of Object.values(c.register.cover)){
    if(q.bank===own)continue;
    for(const k of Object.keys(q))if(!['bank','due'].includes(k))delete q[k];
@@ -76,20 +81,23 @@ function loss(g,c,k,q,p){
  return 0;
 }
 function insure(g,banks,ctx,debit){
+ const modern=!!g.opts.divisions;
  const carriers=new Map(banks.map(b=>[b.id,agency(b)]));
  for(const a of carriers.values())if(a)Object.assign(a,{count:0,reserve:0,next:0,premiums:0,claims:0,commission:0,earned:0,blocked:0});
+ if(modern)for(const a of carriers.values())if(a)Specialists46.reset(a);
  const work=projects(g),builders=new Set();
  // An exhausted construction limit cannot be reset by rebidding for the
  // same delayed project. Retain only IDs of building sites still at risk.
  const exhausted=new Set((g.groupMarket.exhausted||[]).filter(id=>work.some(p=>p.id===id&&p.status==='building')));
- function premium(c,q,a){
+ function premium(c,q,a,k){
    if(c.cash-c.employees*4300<q.price||!debit(g,c,q.price))return false;
    if(q.own){
-     a.premiums+=q.price;a.written+=q.price;a.reserve+=q.remaining;
+     a.premiums+=q.price;a.written+=q.price;a.reserve+=modern?Specialists46.retained(q):q.remaining;
      a.cash+=q.price;
    }else{
      a.commission+=q.fee;a.cash+=q.fee;g.groupMarket.paid+=q.price-q.fee;
    }
+   if(modern)Specialists46.premium(g,a,k,q);
    if(q.project)builders.add(a);
    a.count++;
    if(q.due===g.month+1)a.next++;
@@ -105,14 +113,19 @@ function insure(g,banks,ctx,debit){
      const claim=loss(g,c,k,q,p);
      if(claim){
        const paid=q.own?claim:min(claim,g.groupMarket.paid);
-       if(q.own){a.cash-=paid;a.claims+=paid;a.paid+=paid}
+       const net=modern&&q.own?Specialists46.claim(g,a,k,q,paid):paid;
+       if(q.own){a.cash-=net;a.claims+=net;a.paid+=net}
        else g.groupMarket.paid-=paid;
        payClaim(g,c,paid);q.remaining-=paid;
        if(!q.remaining&&p?.status==='building')exhausted.add(p.id);
-       if(paid)ctx.log(c.name+' · '+k+' claim of '+amount(paid)+(q.own?' paid from your reserves.':' paid by the carrier.'),q.bank,'board');
+       if(paid)ctx.log(c.name+' · '+k+' claim of '+amount(paid)+(q.own?(net===paid?' paid from your reserves.':' · '+amount(net)+' from reserves, '+amount(paid-net)+' reinsured.'):' paid by the carrier.'),q.bank,'board');
      }
-     if(c.status==='Closed'||!q.remaining||(k==='Construction'&&p?.status!=='building')||!premium(c,q,a))delete cover[k];
+     if(c.status==='Closed'||!q.remaining||(k==='Construction'&&p?.status!=='building')||!premium(c,q,a,k))delete cover[k];
    }
+ }
+ if(g.opts.nation)for(const b of banks){
+   Specialists46.householdCover(g,b,ctx,'existing');
+   Specialists46.householdCover(g,b,ctx,'new');
  }
  g.groupMarket.exhausted=[...exhausted];
  const quotes=[];
@@ -125,7 +138,9 @@ function insure(g,banks,ctx,debit){
      if(!fee||c.cash-c.employees*4300<price)continue;
      for(const b of banks){
        const a=agency(b);
-       if(!a||a.until<=g.month||a.count>=9||a.cash-a.reserve<1800)continue;
+       if(!a||a.until<=g.month||g.opts.nation&&!a.policy.sell.includes(k))continue;
+       const cap=modern?Specialists46.insurance(a):null;
+       if(a.count>=(cap?.capacity??9)||a.cash-a.reserve<(cap?.payroll??1800))continue;
        const score=(a.focus===k?24:0)+(root.Works.hasFrontOffice(b,c.district)?8:0)+
          Number(c.deposit===b.id)*5+Number(k==='Benefits'&&c.payroll===b.id)*5+b.rep/6-a.count;
        quotes.push({b,a,c,k,p,fee,price,limit,score});
@@ -134,18 +149,32 @@ function insure(g,banks,ctx,debit){
  }
  quotes.sort((x,y)=>y.score-x.score||x.b.id.localeCompare(y.b.id));
  for(const {b,a,c,k,p,fee,price,limit} of quotes){
-   if(a.count>=9||c.register.cover[k])continue;
-   const own=a.mode==='underwrite';
+   const capacity=modern?Specialists46.insurance(a).capacity:9;
+   if(a.count>=capacity||c.register.cover[k])continue;
+   let own=a.mode==='underwrite',decision;
    // Construction opens between the usual six-month renewal waves. Leave
    // space for a building contract when it is the selected line.
    const hold=a.focus==='Construction'&&!p&&!builders.has(a);
-   if(hold&&(a.count>=8||own&&a.cash-a.reserve<limit+15800))continue;
-   if(own&&a.cash-a.reserve<limit+1800){a.blocked++;continue}
+   if(hold&&a.count>=capacity-1)continue;
+   if(modern){
+     decision=Specialists46.assess(a,k,limit,hold);
+     Specialists46.noteBlock(a,decision);
+     if(decision.skip)continue;
+     own=decision.own;
+   }else{
+     if(hold&&own&&a.cash-a.reserve<limit+15800)continue;
+     if(own&&a.cash-a.reserve<limit+1800){a.blocked++;continue}
+   }
    const q={bank:b.id,due:g.month+6,own,price,fee,limit,remaining:limit,jobs:c.employees};
    if(p)q.project=p.id;
-   if(premium(c,q,a))c.register.cover[k]=q;
+   if(modern&&own){q.cede=decision.cede;q.cessionCost=decision.cost}
+   if(premium(c,q,a,k)){
+     if(decision?.reason)a.fallbacks++;
+     c.register.cover[k]=q;
+   }
  }
- for(const a of carriers.values())if(a)a.earned=a.premiums+a.commission-a.claims;
+ if(g.opts.nation)for(const b of banks)Specialists46.householdCover(g,b,ctx,'fill');
+ for(const a of carriers.values())if(a)a.earned=a.premiums+a.commission-a.claims-(modern?a.ceded:0);
 }
 function begin(g,banks){
  // Mark existing holdings before this month's employer dividends and repricing.
@@ -154,29 +183,50 @@ function begin(g,banks){
    if(!m)continue;
    m.opening=root.Industry.groupStats(g,b).client;
    m.plans=m.contributions=m.dividends=m.plansWon=0;
+   if(g.opts.divisions)Specialists46.begin(m);
  }
 }
 function retirement(g,banks,ctx,debit){
+ const modern=!!g.opts.divisions;
+ // Count all in-force mandates first so an early new applicant cannot
+ // consume a place already reserved for a later employer.
+ if(modern)for(const c of g.companies){
+   const r=c.register.retirement,m=broker(banks.find(b=>b.id===r?.bank));
+   if(m&&openForBusiness(g,c)&&r.due>g.month)m.plans++;
+ }
  for(const c of g.companies){
    const r=c.register,old=r.retirement;
    if(!openForBusiness(g,c)){delete r.retirement;continue}
    const value=c.employees*24;
-   if(!value||c.cash-c.employees*4300<value)continue;
+   if(!value||c.cash-c.employees*4300<value){
+     if(modern&&old?.due<=g.month)delete r.retirement;
+     continue;
+   }
    let b=old&&banks.find(b=>b.id===old.bank&&broker(b));
    if(!b||old.due<=g.month){
      const score=b=>b.rep/5+(b.id===c.payroll?10:0)+(root.Works.hasFrontOffice(b,c.district)?6:0)
-       +(b.id===old?.bank?4:0)+(broker(b).custody==='internal'?4:0)-(fees[broker(b).fee]-95)/5-broker(b).plans;
+       +(b.id===old?.bank?4:0)+(broker(b).custody==='internal'?4:0)+(modern&&broker(b).strategy?.focus==='workplace'?8:0)-(fees[broker(b).fee]-95)/5-broker(b).plans;
      b=banks.filter(x=>{
        const m=broker(x);
-       return m&&m.retirement&&m.cash>=900&&!x.distress;
+       if(!modern)return m&&m.retirement&&m.cash>=900&&!x.distress;
+       if(!m||!m.retirement||m.cash<Specialists46.expense(m,'brokerage')||x.distress)return false;
+       if(c.cash-c.employees*4300<value+Specialists46.adminFee(c,Specialists46.adminRate[m.fee]))return false;
+       const cap=Specialists46.capacity(m);
+       if(m.plans>=cap.plans||root.Industry.groupStats(g,x).client+value>cap.assets){m.planWait++;return false}
+       return true;
      }).sort((a,b)=>score(b)-score(a)||a.id.localeCompare(b.id))[0];
      if(!b){delete r.retirement;continue}
      r.retirement={bank:b.id,due:g.month+6};
+     if(modern)r.retirement.rate=Specialists46.adminRate[broker(b).fee];
      if(old?.bank!==b.id)broker(b).plansWon++;
    }
    const m=broker(b);
-   m.plans++;
-   if(debit(g,c,value)){m.cashHeld+=value;m.contributions+=value}
+   if(!modern||old?.bank!==b.id||old.due<=g.month)m.plans++;
+   const admin=modern?Specialists46.adminFee(c,r.retirement.rate??Specialists46.adminRate[m.fee]):0;
+   if(c.cash-c.employees*4300>=value+admin&&debit(g,c,value+admin)){
+     m.cashHeld+=value;m.contributions+=value;
+     if(modern)Specialists46.plan(g,b,c,value,admin);
+   }
  }
  for(const b of banks){
    const m=broker(b);
@@ -210,7 +260,7 @@ function trade(g,m,target){
  }
 }
 function invest(g,b,m){
- const market=g.groupMarket;
+ const market=g.groupMarket,modern=!!g.opts.divisions;
  const d=g.districts.find(d=>d.id===b.policy.focus)||g.districts[0];
  let income=round(m.fund*({Income:3,Balanced:4,Growth:6}[m.kind])/1200);
  for(const n of m.notes)if(n.due<=g.month){
@@ -226,18 +276,21 @@ function invest(g,b,m){
  const coupon=min(market.interest,income);
  market.interest-=coupon;m.cashHeld+=coupon;m.distributions=coupon+m.dividends;
  const assets=()=>root.Industry.groupStats(g,b).client;
+ if(modern)Specialists46.rollover(g,b,m);
  const individual=max(0,assets()-m.contributions-m.pensions);
- const flow=m.sweep?-min(m.cashHeld,individual):m.cash>=900&&!b.distress?
+ const flow=modern?Specialists46.inflow(g,b,m,d,assets()):m.sweep?-min(m.cashHeld,individual):m.cash>=900&&!b.distress?
    max(0,min(floor(root.Products.liquid(d,b)*.025),floor(b.cash-root.Industry.reserve(b)),b.digital*850,2400000-individual)):0;
  if(flow){
    d.deposits[b.id]=(d.deposits[b.id]||0)-flow;b.deposits-=flow;b.cash-=flow;m.cashHeld+=flow;
    root.Products.syncBalances?.(d,b);
  }
- m.net=flow+m.contributions;
- m.earned=min(m.cashHeld,round(assets()*fees[m.fee]/120000));
+ if(modern)m.depositFlow=flow;
+ m.net=flow+m.contributions-(modern?m.transferred:0);
+ m.earned=min(m.cashHeld,modern?Specialists46.quoteFirm(m,assets()).fee:round(assets()*fees[m.fee]/120000));
  m.cash+=m.earned;m.cashHeld-=m.earned;
+ if(modern){m.assetFee=m.earned;m.earned+=m.admin}
  const strategy=mix[m.kind],value=assets();
- const investable=value-round(value*max(m.buffer,strategy.cash)/100);
+ const investable=value-round(value*(modern?Specialists46.cashFloor(m,value):max(m.buffer,strategy.cash))/100);
  if(!m.sweep){
    // Liquidate the open fund at par, then rebuild after securities have cleared.
    m.cashHeld+=m.fund;m.fund=0;
@@ -262,7 +315,8 @@ function invest(g,b,m){
    m.cashHeld-=m.fund;
  }
  m.returns=assets()-m.opening-m.net;
- m.pensions=min(assets(),max(0,m.pensions+m.contributions+round(m.returns*m.pensions/max(1,m.opening))));
+ if(modern)Specialists46.finish(m,assets());
+ else m.pensions=min(assets(),max(0,m.pensions+m.contributions+round(m.returns*m.pensions/max(1,m.opening))));
  delete m.sweep;
 }
 function release(g,b){

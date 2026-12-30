@@ -445,7 +445,8 @@
     }
     // After filling essential roles, size a payments team to its actual
     // merchant book. Bankers at other centers already contribute to the pool.
-    const clients=options.merchants??b.private?.payments?.last?.contracts??0;
+    const prior=b.private?.payments?.last;
+    const clients=options.merchants??(prior?.shops?Commerce46.workload(prior):prior?.contracts??0);
     if(clients>4&&b.private?.payments){
       const centers=branches.filter(s=>s.type==='payments');
       const places=selected.filter(s=>s.type==='payments');

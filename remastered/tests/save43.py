@@ -49,5 +49,5 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
  assert state['game']['banks'][0]['queue'][0]['progress']==2
  p.reload();click('resume');click('page:report')
  assert not errors,errors
- print('PASS',old.name,'portable export -> 4.5 import, unchanged finances, products, people, policies, holdings, work queue, draft, settlement and reload')
+ print('PASS',old.name,'portable export -> current build import, unchanged finances, products, people, policies, holdings, work queue, draft, settlement and reload')
  b.close()

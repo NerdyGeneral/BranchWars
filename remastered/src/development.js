@@ -18,7 +18,7 @@ const designs=[
   ['residential','Townhouses','Garden apartments','Residential quarter','Lumber'],
   ['industrial','Freight depot','Rail terminal','Transport hub','Fuel']
 ];
-const cityName=i=>root.BW.cities[i];
+const cityName=(g,i)=>Nation.towns(g)[i];
 const district=(g,id)=>g.districts.find(d=>d.id===id);
 const employer=(g,id)=>g.companies.find(c=>c.id===id);
 const money=n=>'$'+n.toLocaleString('en-US');
@@ -42,7 +42,7 @@ function validate(g,b,p){
 }
 function summary(g,b,p){
   return Object.entries(p.development||{}).map(([city,v])=>
-    cityName(city)+' · '+roles[v.role]+' · '+programs[v.focus][0]+' · '+money(v.cap)+' maximum project loans');
+    cityName(g,city)+' · '+roles[v.role]+' · '+programs[v.focus][0]+' · '+money(v.cap)+' maximum project loans');
 }
 function offer(g,city,index,round){
   const d=g.districts[city*6+index],tier=d.landmark?.tier||0;
@@ -132,9 +132,9 @@ function award(g,banks,orders,ctx,{room,slots,holds,delegatedCash,reach,createLo
         supplier.bonus+=order;
       }
       b.private.cityReport[city].text='Financed '+o.name+' at '+l.rate+'%';
-      ctx.log(cityName(city)+' · '+b.name+' financed '+district(g,o.district).name+' · '+o.name+
+      ctx.log(cityName(g,city)+' · '+b.name+' financed '+district(g,o.district).name+' · '+o.name+
         ' for '+money(o.amount)+'. '+anchor.name+' expects '+o.jobs+' jobs.',null,'development');
-    }else ctx.log(cityName(city)+' postponed development. No eligible financing this round.',null,'development');
+    }else ctx.log(cityName(g,city)+' postponed development. No eligible financing this round.',null,'development');
     dev.rounds[city]=proposals(g,city,g.month+6);
   }
 }
@@ -145,7 +145,7 @@ function open(g,q,ctx){
   if(q.launch){
     const index=Number(d.id.slice(1))%6,sector=designs[index][4];
     const brand=['Care','Market','Press','Freight','Homes','Transit'][index];
-    c={id:'c'+g.companies.length,name:cityName(q.city)+' '+brand,district:d.id,sector,
+    c={id:'c'+g.companies.length,name:cityName(g,q.city)+' '+brand,district:d.id,sector,
        employees:q.jobs,baseJobs:q.jobs,cash:q.escrow,risk:anchor.risk,age:0,status:'Trading',
        supplier:anchor.id,deposit:null,payroll:null,merchant:null,treasury:null,due:g.month,
        misses:{deposit:0,merchant:0,payroll:0,treasury:0},askAgain:g.month+6,request:0,
@@ -167,7 +167,7 @@ function open(g,q,ctx){
   if(!q.renew)mark.jobs+=q.jobs;
   Object.assign(mark,{id:q.id,tier:q.tier,kind:q.kind,name:designs[Number(d.id.slice(1))%6][q.tier],
      company:c.id,financier:q.financier,month:g.month});
-  ctx.log(cityName(q.city)+' · '+q.name+' opened in '+d.name+'. '+c.name+(q.launch?' opened':' expanded')+
+  ctx.log(cityName(g,q.city)+' · '+q.name+' opened in '+d.name+'. '+c.name+(q.launch?' opened':' expanded')+
     ' with '+q.jobs+(q.renew?' temporary':'')+' jobs. Service contracts reopened.',null,'development');
 }
 function progress(g,ctx){
@@ -177,10 +177,10 @@ function progress(g,ctx){
     const loan=g.loans.find(l=>l.id===q.loan),c=employer(g,q.company);
     if(!loan||c.status==='Closed'){
       q.status='failed';q.failed=g.month;q.escrow=0;
-      ctx.log(cityName(q.city)+' · '+q.name+' was cancelled after sponsor failure.',null,'risk');
+      ctx.log(cityName(g,q.city)+' · '+q.name+' was cancelled after sponsor failure.',null,'risk');
     }else if(loan.arrears||c.shock>0&&!q.delayed){
       q.delayed=g.month;
-      ctx.log(cityName(q.city)+' · '+q.name+' delayed by '+(loan.arrears?'overdue payments.':'an order loss.'),null,'development');
+      ctx.log(cityName(g,q.city)+' · '+q.name+' delayed by '+(loan.arrears?'overdue payments.':'an order loss.'),null,'development');
     }else if(!--q.left)open(g,q,ctx);
   }
   dev.projects=dev.projects.filter(q=>q.status==='building'||g.month-(q.completion||q.failed)<=18||district(g,q.district).landmark?.id===q.id);

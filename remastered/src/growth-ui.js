@@ -68,43 +68,7 @@ function district(g,d){
     caption(q?'Under construction':l?'Landmark · Level '+l.tier:'City development')+
     (info?'<h3>'+UI.esc(info.name)+'</h3><small>'+bankName(g,info.financier)+' · '+
       (q?q.left+' mo left':l.jobs+' jobs created')+'</small>':'')+
-    button('cityplan:'+d.city,'View '+BW.cities[d.city]+' projects','flat')+'</div></div>';
-}
-function tile(title,metric,sub,action,detail){
-  return '<section class="panel division44">'+caption(title)+'<h2>'+metric+'</h2><p>'+sub+'</p><div class="division-foot">'+detail+button(action,'Manage →','flat')+'</div></section>';
-}
-function overview(g,b,p){
-  const group=b.private.group,stats=group?Industry.groupStats(g,b):null;
-  const broker=group?.brokerage,agency=group?.agency;
-  const street=Street.enabled(g),available=street?Outlook.commitment(g,b,p).lending:null;
-  const used=b.household.cards||0,card=b.products,cap=p.products?.cardCap??card.cardCap;
-  const projects=g.development.projects.filter(q=>q.status==='building');
-  const loans=g.loans.filter(l=>l.projectCity!==undefined&&l.bank===b.id);
-  const total=loans.reduce((s,l)=>s+l.principal,0);
-  const cash=b.cash-round(b.deposits*b.policy.reserve/100);
-  const named=g.companies.filter(c=>c.merchant===b.id&&!c.misses.merchant&&c.status!=='Closed').length;
-  const activeMerchants=named+g.districts.reduce((n,d)=>n+(d.small?.merchants[b.id]||0),0);
-  const n=b.private.payments?.last,shops=b.private.bidReport;
-  const highlight=projects[0]||g.development.projects.at(-1)||g.development.rounds[0].offers[0];
-  const events=g.events.filter(e=>e.kind==='development');
-  return '<div class="growth44"><section class="growth-hero">'+
-    '<div>'+caption(Street.enabled(g)?'Boomtowns, Bankcards &amp; Main Street':'Boomtowns &amp; Bankcards')+'<h2>'+ (projects.length?projects.length+' project'+(projects.length===1?'':'s')+' under construction':'Next funding round · Month '+min(...g.development.rounds.map(r=>r.due)))+'</h2>'+
-    '<p>'+UI.esc(events[0]?.text||'Pick a strategy for each city. Your team can win payroll and checkout contracts even when a rival finances construction.')+'</p>'+
-    button('pane:development','City development →')+'</div>'+landmark(highlight.kind,highlight.tier,highlight.status==='building')+'</section>'+
-    (street?'<section class="panel budget44">'+
-      '<div><small>Cash above reserves</small><b>'+money(cash)+'</b></div>'+
-      '<div><small>Cash after planned bids &amp; cushion</small><b>'+money(available.cash)+'</b></div>'+
-      '<div><small>Capital ratio</small><b>'+UI.pct(Econ.capital(b))+'</b></div>'+
-      button('pane:accounts','Financials →','flat')+'</section>':'')+
-    '<div class="division-grid'+(!stats?' division-pairs':'')+'">'+
-    (street?'':tile('Banking',money(cash),'Cash above your reserve floor','pane:accounts',UI.pct(Econ.capital(b))+' capital'))+
-    tile('Development',money(total),'Outstanding project loans','pane:development',loans.length+' active loans')+
-    tile('Credit cards',money(used),'Outstanding · '+money(max(0,cap-used))+' free'+meter(used,cap),'pane:cards',card.statement?money(card.statement.net)+' net':'No statement yet')+
-    tile('Merchant services',activeMerchants+' merchants',n?money((n.volume??(n.store+n.web))+(shops?.volume||0))+' processed last month':'Serve merchants in stores and online.','pane:payments',n?money(n.net+(shops?shops.fees-shops.chargebacks:0))+' net':(b.private.localRewards||0)+' local partners')+
-    (street?tile('Main Street',g.districts.reduce((a,d)=>a+d.small.count,0)+' small firms',shops?money(shops.smallLoans)+' funded last month':'Compete for loans and operating accounts.','pane:street',Street.modes[Street.config(b,p).mode]+' bids'):'')+
-    (stats?tile('Investments',broker?money(stats.client):'Available',broker?'Client assets · '+money(broker.returns||0)+' returns':'Launch an investment firm for $62,000 from parent funds.','financialgroup',broker?money(broker.earned-broker.expense)+' net':'Parent · '+money(group.cash))+
-     tile('Insurance',agency?(agency.mode==='underwrite'?'Underwriter':'Agency'):'Available',agency?money(agency.premiums||0)+' premiums · '+money(agency.claims||0)+' claims · '+money(agency.reserve||0)+' reserved':'Launch an agency for $42,000 from parent funds.','financialgroup',agency?money(agency.earned-agency.expense)+' net':'Parent · '+money(group.cash)):'')+
-    '</div><small>'+(stats?'The parent, its subsidiaries and client assets are separate from bank cash.':'For investments and insurance, enable Financial groups when creating a new campaign.')+'</small></div>';
+    button('cityplan:'+d.city,'View '+Nation.towns(g)[d.city]+' projects','flat')+'</div></div>';
 }
 function proposals(g,b,p,i,disabled){
   const v=policy(b,p,i),used=exposure(g,b,i),left=max(0,v.cap-used),r=g.development.rounds[i];
@@ -125,8 +89,8 @@ function proposals(g,b,p,i,disabled){
       '<br><small>'+(open?'Opened M'+q.completion+' · '+q.jobs+' jobs · Payroll '+bankName(g,c.payroll)+' · Checkout '+bankName(g,c.merchant):
        q.status==='failed'?'Cancelled M'+q.failed:(q.delayed===g.month-1?'Delayed · ':'')+q.left+' mo left · '+money(q.amount))+'</small></div>'+button('company:'+c.id,UI.esc(c.name),'flat')+'</div>';
   }).join('');
-  return '<div class="growth44">'+(g.opts.cities>1?'<div class="chiprow">'+g.development.rounds.map(r=>button('cityplan:'+r.city,BW.cities[r.city],i===r.city?'primary':'')).join('')+'</div>':'')+
-    '<section class="panel stack"><div class="between"><h2>'+BW.cities[i]+'</h2>'+caption(p.development?.[i]?'Planned · M'+g.month:'Standing policy')+'</div>'+
+  return '<div class="growth44">'+(g.opts.cities>1?'<div class="chiprow">'+g.development.rounds.map(r=>button('cityplan:'+r.city,Nation.towns(g)[r.city],i===r.city?'primary':'')).join('')+'</div>':'')+
+    '<section class="panel stack"><div class="between"><h2>'+Nation.towns(g)[i]+'</h2>'+caption(p.development?.[i]?'Planned · M'+g.month:'Standing policy')+'</div>'+
     '<div class="policy44">'+field('Participation','role',roles,v.role,disabled)+field('Investment priority','focus',Object.fromEntries(Object.entries(programs).map(([k,a])=>[k,a[0]])),v.focus,disabled)+
     '<label>Maximum project loans ($)<input data-development="cap" type="number" min="0" max="50000000" step="10000" value="'+v.cap+'" '+disabled+'></label></div>'+
     '<small>'+programs[v.focus][1]+' '+(v.role==='service'?'Compete for services without lending. Your priority strengthens matching bids.':v.role==='observe'?'Skip automatic bids for projects and their new service contracts.':'The best eligible proposal receives your bid. Existing lending limits still apply.')+'</small>'+
@@ -140,7 +104,7 @@ function proposals(g,b,p,i,disabled){
     (activity?'<section class="panel"><h3>City projects</h3>'+activity+'</section>':'')+'</div>';
 }
 function render(g,b,p,pane,city,readonly){
-  return pane==='development'?proposals(g,b,p,city,readonly?'disabled':''):pane==='payments'?Payments44.render(g,b,p):overview(g,b,p);
+  return pane==='development'?proposals(g,b,p,city,readonly?'disabled':''):pane==='payments'?Payments44.render(g,b,p,city,readonly):DivisionsUI.overview(g,b,p);
 }
 function update(g,b,p,i,key,value,change){
   const map={...p.development},v={...policy(b,p,i)};
@@ -161,8 +125,8 @@ function review(g,b,p,f){
   const pol=Econ.control(b,p),slots=Econ.loanSlots(b,p)-(p.bids||[]).filter(o=>o.service==='loan'&&o.amount).length;
   const reasons=round.offers.map(q=>Development.reason(g,{...b,policy:pol},v,q,min(f.lending.cash,f.lending.capital),slots,pol.commercialBudget??5000000,p));
   const draw=max(0,...round.offers.map((q,i)=>reasons[i]?0:q.amount));
-  return '<div class="hint small"><b>'+BW.cities[round.city]+' funding round</b><p>'+
-    (draw?'Winning can put up to '+money(draw)+' of cash into a 36-month project loan and use one processing slot. The outlook below excludes this possible draw.':
+  return '<div class="hint small"><b>'+Nation.towns(g)[round.city]+' funding round</b><p>'+
+    (draw?'Winning can put up to '+money(draw)+' of cash into a 36-month project loan and use one processing slot. The outlook weights eligible bids by the chance of winning. Allow room for the full draw.':
      'Your bank will skip this round. '+UI.esc(reasons[0])+'.')+'</p>'+button('cityplan:'+round.city,'Review city policy','flat')+'</div>';
 }
 root.GrowthUI={marker,district,render,update,review};

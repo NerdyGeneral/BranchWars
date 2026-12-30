@@ -1,5 +1,82 @@
 # Branch Wars Remastered release checks
 
+## Core IIII 4.7 · National banking
+
+[Player guide](4.7.md) · [Illustrated field guide](visual-guide/Branch-Wars-4.7-Field-Guide.html) · [Proposed changes to All tasks](4.7.md#what-to-combine-next)
+
+| Check | Result |
+| --- | --- |
+| Simulation and networking | 390 Node tests passed. Coverage includes the U.S. geography, towns, regional management, card funding, brands, insurance and wealth, ballot timing, delegated spending limits, processing capacity, break-even estimates, transfers and private hosted saves. |
+| Financial reconciliation | 240 months with three banks, 120 with eight and 120 with sixteen. Each close checked assets, liabilities, loan balances, distant card debt, processing slots, operating costs, insurance reserves and client assets. All three compressed final autosaves decoded exactly. The largest took about 2.72 MiB of UTF-16 storage. |
+| Previous campaigns | All 120 settlements across ten scenarios matched the prior 4.6 source. The comparison normalizes the session identifier, selected interface wording and private forecasts. The 4.6 month-eight sample retained its assets, policies, products, staffing and specialist firms, then advanced and reloaded on desktop and phone. |
+| National play | Hometown selection, both map scales, camera controls, a managed office, a regional HQ, bids, card reach, editing, undo, save and reload, deposit products, research and both specialist firms at 1366 × 768, 1024 × 768, 390 × 844 and 320 × 640. |
+| Card and merchant income | A second journey at 1366 × 768 and 390 × 844 reached every state without a distant branch. It checked the lag to first purchases, staffed a Payments Center, gave a brand priority over local business and reconciled the first checkout statement. |
+| Small-town banking and government | Started in Astoria, checked local and remote discounts, selected Alaska and Hawaii, distinguished the two Portlands, checked all four cost tiers, filed and reversed orders, saved, reopened and resolved 51 votes. |
+| Cash & checks | Exercised all three services, multiple regions, downsizing, undo, editing and receipts. The four-market examples tested vendor overflow and verified that the quoted $1,242 imaging and $1,736 pickup savings posted at close. |
+| Navigation | 42 All tasks destinations and 44 topic switches at each of 1366, 390 and 320 pixels wide. A geometry check used the rendered center of each of 50 state and 250 market labels at widths of 1366, 1024, 910, 390 and 320 pixels. |
+| Multiplayer | A hosted backup with national orders restored to the same result as the original game. Rival rights and aggregate lobbying became public after settlement. Private budgets, personal books and pending offers stayed private. |
+| Field guide | 18 sections, 34 embedded screenshots and two solo saves. Checked the guide layout at 18 sizes, plus links, keyboard navigation, enlargement, phone screenshots and the 18-page landscape print layout. Both sample downloads opened, settled and reloaded on desktop and phone. |
+
+The eight- and sixteen-bank stress runs continued with interim executives after board dismissals in month seven. The [seven-month comparison](4.7.md#how-quickly-should-you-expand) isolates local cards, nationwide cards and a broader expansion in the same market. That comparison leaves cash processing with vendors and government spending off. The stress runs also test an imaging center and lobbying. These checks measure accounting and save integrity. Profit depends on the campaign and the orders.
+
+### Repeat the checks
+
+Use Node 24 in the `remastered` directory. The last Node command needs a separate 4.6 source directory.
+
+```sh
+node build.cjs
+node --test --test-concurrency=2 tests/*.cjs
+node tests/long.js --nation
+node tests/compare47.js
+node tests/replay45.js /path/to/4.6/remastered/src --projects --divisions
+python3 tests/national47.py
+python3 tests/usa47.py
+python3 tests/usa47.py --markets
+python3 tests/navigation45.py
+python3 tests/decisions45.py
+python3 tests/workspaces45.py
+python3 tests/save43.py /path/to/4.6/remastered/BranchWars-Core-IIII.html
+```
+
+The Python checks use Playwright and Chromium. Set `CHROMIUM_PATH` to select a system installation. Use `BW_SCREENSHOTS` to capture the national journeys to a directory. The release checks used `BW_TEST_HTTP=1` to supply the portable HTML from memory on a local origin. Phone checks used touch-sized browser viewports. Physical phones and a live two-device network were outside this test.
+
+## Core IIII 4.6 · Financial services
+
+The 4.6 interface and previous campaign options share one bundle. Only a campaign created with the new rules uses the 4.6 simulation. The [field guide](visual-guide/Branch-Wars-4.6-Field-Guide.html) uses captures from this game.
+
+| Check | Coverage |
+| --- | --- |
+| Simulation | 351 automated tests, including 13 for merchant services and affiliate cards, 12 for insurance, investments and bank advice, and an additional multiplayer restore test. |
+| Contracts and capacity | Shared processing slots for companies and pooled shops, city packages, screening and device availability, reuse of idle equipment, marginal center and pack quotes, six-month affiliate terms, issuer clearing, chargebacks and automatic signing limits. |
+| Financial groups | Funding transfers, commissions, reserve constraints, commissions on overflow, odd-dollar reinsurance recoveries, employer fees, rollovers, constrained redemptions, segregated client assets and acquisitions. |
+| Previous rules | 108 monthly settlements across nine scenarios matched the previous source at `df7f783`. The replay normalizes session IDs, private forecasts and a few earlier interface labels. |
+| Long games | 120 months with three banks, 60 with eight and 60 with sixteen. Each close checks bank balances, deposits, loans, processing proceeds, matched interchange, insurance reserves and the client asset breakdown. |
+| Interface | Five new journeys at each of 1366 × 768, 390 × 844 and 320 × 640. The map tests also covered 1440 × 900 and 568 × 320. The navigation suite checked 41 tasks and 43 topic switches per viewport. |
+| Multiplayer | A locked host backup restored to the same settlement as an uninterrupted game. Other seats could see signed relationships while their competitors’ budgets, bids, rates and claims stayed private. Hosted rooms used a local server. The Direct browser tests used a simulated channel and shared folder. |
+| Illustrated guide | Nine sections, 27 embedded images and 28 screenshot views. Checked navigation, enlargement, keyboard dismissal, direct links and page width at 1366, 1024, 390 and 320 pixels. |
+
+The full balance exercise included 14 policies over 20 seeds for 24 months each and ten policies over eight seeds for 60 months each. The [strategy comparison](4.6.md#what-the-trade-off-looked-like-in-play) reports paired outcomes for four wealth strategies. The results are examples from those runs.
+
+### Reproduce the main checks
+
+Run from `remastered` using Node 24. The replay also needs the prior revision’s source tree.
+
+```sh
+node build.cjs
+node --test --test-concurrency=2 tests/*.cjs
+node tests/long.js --divisions
+node tests/replay45.js /path/to/df7f783/remastered/src --projects
+```
+
+With Python Playwright installed, run `python tests/divisions46.py`, `python tests/workspaces45.py` and `python tests/multiplayer45.py`. Set `BW_SCREENSHOTS` to a folder to capture the new journeys. The test browser used Chromium with desktop and touch-sized viewports. It blocked direct `file:` navigation, so `BW_TEST_HTTP=1` provided the same bundled bytes on a local origin. This covers the rendered game and input flows. Physical phones and a real two-device Direct connection were outside this check.
+
+### Specific decisions to reproduce
+
+- In a fresh Harbor Bank campaign, stage both parent launches. **Review** shows $104,000 committed and $16,000 remaining, including $24,000 of setup costs. An additional $25,000 transfer shows a $9,000 shortfall. Undo just the agency and confirm the $62,000 firm order survives.
+- Raise the cash reserve to 50%, return to the map and scroll. A fixed alert still identifies the $1,099,777 emergency funding forecast and links directly to Funding.
+- Use the large map. Open **Merchant bids**, quote the 48th company and a second firm, then edit the earlier price from Review. Back should restore the selected firm, filter and list position.
+- Open **Bank advice**. At the default $1.65m base capacity the two options show +$222 and −$320 monthly after support. Both amounts should be readable in the product choices on a 320-pixel screen.
+
 ## Core IIII 4.5 · Navigation and project comparisons
 
 The standalone game and illustrated field guide were checked with Chromium at desktop and touch-sized viewports. The managed browser received the exact standalone HTML bytes on a local origin. No server is required for the downloaded solo game.

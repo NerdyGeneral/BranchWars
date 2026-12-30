@@ -32,7 +32,8 @@ def smoke(browser, width, height):
         act('review')
         shot('review')
         act('submit')
-        assert page.locator('.recap45').is_visible()
+        assert page.locator('.recap45:visible,.phoneClose45:visible').first.is_visible()
+        assert 'vs. plan' in page.locator('.recap45:visible,.phoneClose45:visible').first.inner_text()
         act('page:report')
         shot('journal')
         for name in ['desk','finance','board','rank','report','city']:

@@ -1,6 +1,7 @@
 /* Banking workbench. All edits go into the executive's unsubmitted plan. */
 (function(root){
   'use strict';
+  if(typeof module==='object'&&module.exports&&!root.DivisionsUI)require('./divisions-ui.js');
   const entries=Object.entries;
   const text={
     retail:{
@@ -107,6 +108,14 @@
       <div class="chiprow"><button data-act="page:firms">Open companies</button><button data-act="pane:team">Assign bankers</button></div>`)}
       </div>`;
   }
+  function adviceChoice(b,p,id){
+    if(id==='off')return 'Stop intake. Existing balances run off.';
+    const q=Specialists46.advice(b,p,id);
+    const fees=Math.round(root.Products.wealthCapacity(b,p)*q.rate),net=fees-q.support;
+    return `${money(Math.round(q.rate*1000000))} per $1m monthly.
+      <span class="return46"><b class="${net<0?'neg45':net>0?'pos45':''}">At capacity ${net>0?'+':''}${money(net)}/mo</b>
+      <span>${money(fees)} fees less ${money(q.support)} support</span></span>`;
+  }
   function choices(key,g,b,p){
     const P=root.Products,s=P.options(b,p);
     return entries(P.programs[key]).map(([id,label])=>{
@@ -116,7 +125,8 @@
       const status=cost?money(cost)+' setup':b.products[key]===id?'Current':'';
       const note=key==='cards'&&g.opts?.boomtowns===true?
         {partner:'Earn referral fees while a partner funds new balances and takes the credit risk.',
-         issued:'Earn fees and interest. Your bank funds new balances and absorbs defaults.',off:text.cards.off}[id]:text[key][id];
+         issued:'Earn fees and interest. Your bank funds new balances and absorbs defaults.',off:text.cards.off}[id]:key==='wealth'&&g.opts.divisions?
+         adviceChoice(b,p,id):text[key][id];
       return `<button type="button" style="display:block;text-align:left;padding:12px" class="choice ${selected?'on':''}"
         data-product-action="${key}:${id}" aria-pressed="${selected}" ${reason?'disabled':''}>
         <span class="between">${label}${status?'<small>'+status+'</small>':''}</span>
@@ -140,7 +150,7 @@
       ${panel('Product fit · '+esc(style),`<p class="small">${details[style]||''}</p>
         <div>${kv('Segment fees',money(x.retailFees+x.platformFees))+kv('All program support',money(x.overhead))+kv('New loan yield',pct(yieldRate))+kv('Forecast profit',money(forecast.profit))+kv('Change from standing policies',money(forecast.profit-base.profit))}</div>
         <small>The comparison includes all draft decisions. New yields affect future loans.</small>
-        <div class="chiprow"><button data-act="pane:loans">Loan mix</button><button data-act="pane:cards">Cards &amp; wealth</button><button data-act="pane:research">Research</button></div>`)}
+        <div class="chiprow"><button data-act="pane:loans">Loan mix</button><button data-act="pane:cards">Credit cards</button><button data-act="pane:investment">Wealth</button><button data-act="pane:research">Research</button></div>`)}
       ${panel('Deposit outlook',`<div>${kv('Offer reach in selected markets',pct(reach*100))+kv('Forecast funding cost',money(forecast.income.funding))+kv('Last household deposit change',money(s.organic||0))+kv('Maturing now',money(s.cds.reduce((n,t)=>n+(t.due<=g.month?t.amount:0),0)))+kv('Repricing adjustment this month',money(x.funding))}</div>
         <small>Funding depends on balances and the rate you offer. The adjustment includes savings premiums and fixed-rate CDs. New deposits depend on how customers compare your offer with other banks.</small>
         <div class="chiprow"><button data-act="pane:pricing">Set rates</button><button data-act="page:city">Explore districts</button></div>`)}</div>`
@@ -220,7 +230,7 @@
     const local=s.cardOffers.includes('cashback')?
       `<small>${r.local} local merchant partner${r.local===1?'':'s'} · +${Math.min(6,r.local)*5}% Cashback application interest this month.</small>`:'';
     const select=off?hint('Customers continue paying their existing balances. Switch on an issuer to sign up new cardholders.'):
-      `<div class="stack"><b>Card lineup</b>
+      `<div class="stack" id="lineup46"><b>Card lineup</b>
       <small>Offer one or more cards. Each customer uses one card. Each extra offer costs $900 a month.</small>
       ${offers}${local}</div>
       ${selector('cardIntake','New cardholders',s)}
@@ -241,9 +251,10 @@
       ${issued?kv('New credit requested',money(r.eligible))+kv('New credit funded',money(r.financed)):
         !off?kv('Credit funded by partner',money(r.partnerFunded)):''}
       ${kv('Closing card debt',money(r.closing))}
-      ${kv('Purchase fees and interest',money(r.fees-r.accountFees+r.interest))}
+      ${kv(issued?'Issuer interchange':'Partner referrals',money(r.fees-r.accountFees))}
+      ${kv('Interest collected',money(r.interest))}${DivisionsUI.brandLines(r)}
       ${r.lineup.premium?kv('Premium account fees',money(r.accountFees)):''}
-      ${kv('Rewards',money(-r.rewards))}${kv('Support',money(-r.support))}
+      ${kv('Rewards',money(-r.rewards))}${kv('Support',money(-r.support))}${r.national?UI.National.nationalFees(g,b,r):''}
       ${kv('Credit losses',money(-r.loss))}${kv('Monthly contribution',money(r.net))}
       ${setup?kv('One-time setup',money(-setup)):''}</div>
       ${r.declined?hint(money(r.declined)+' in purchases may be declined. '+(r.closing>=s.cardCap?'Check your limit before raising lending capacity.':'Check retail funding and processing capacity.'),true):''}
@@ -261,12 +272,13 @@
       (r.lineup?kv('Paid in full',money(r.paidInFull))+(r.program==='issued'?kv('Declined purchases',money(r.declined)):
         r.program==='partner'?kv('Funded by partner',money(r.partnerFunded)):''):'')+
       kv('Disputes on bank balances',money(r.disputed))+kv('Dispute loss included in write-offs',money(r.denied))+
-      kv('Interest collected',money(r.interest))+kv('Interchange and referral fees',money(r.fees-(r.accountFees||0)))+
-      (r.lineup?.premium?kv('Premium account fees',money(r.accountFees)):'')+(r.lineup?kv('Rewards',money(-r.rewards))+kv('Card support',money(-r.support))+kv('Credit losses',money(-r.loss)):kv('Card support',money(r.costs)))+
+      kv('Interest collected',money(r.interest))+kv(r.program==='issued'?'Issuer interchange':'Partner referrals',money(r.fees-(r.accountFees||0)))+
+      DivisionsUI.brandLines(r)+
+      (r.lineup?.premium?kv('Premium account fees',money(r.accountFees)):'')+(r.lineup?kv('Rewards',money(-r.rewards))+kv('Card support',money(-r.support))+(r.national?kv('Distribution and national brands',money(-r.national.distribution-r.national.deals)):'')+kv('Credit losses',money(-r.loss)):kv('Card support',money(r.costs)))+
       kv('Contribution',money(r.net))+kv('Cumulative contribution',money(s.cardLifetime))+'</div>';
     const breakdown=r.lineup&&r.program!=='off'?'<section class="art45"><h4>Results by card</h4>'+entries(r.lineup).map(([k,x])=>
       '<h4>'+root.Products.cardOffers[k].name+' · '+x.accounts.toLocaleString('en-US')+' accounts</h4>'+
-      kv('Cleared purchases',money(x.cleared))+kv('Purchase fees',money(x.fees-x.accountFees))+
+      kv('Cleared purchases',money(x.cleared))+kv(r.program==='issued'?'Interchange':'Referrals',money(x.fees-x.accountFees))+
       (x.accountFees?kv('Premium account fees',money(x.accountFees)):'')+kv('Rewards',money(-x.rewards))+
       kv('Account support',money(-x.support))+kv('New credit',money(x.credit-x.declined))).join('')+'</section>':'';
     return '<div class="g2">'+panel('Statement · month '+r.month,movement+
@@ -356,7 +368,7 @@
       ${x.royalty?kv('Included CD license runoff',money(x.royalty)):''}
       <p class="small muted">Each project needs an operations banker. You pay support on every product you keep, even when another is promoted. Building over a license keeps accounts active and ends the license fee when complete. Retiring a licensed CD leaves a 0.10% annual fee on protected balances until maturity.</p>`;
     return `<div class="stack"><div class="g2" data-topic45="Accounts & services">${panel('Household banking',choices('retail',g,b,p))}${panel('Business banking',choices('business',g,b,p))}</div>
-      <div class="g2" data-topic45="Offers & catalog">${panel('Deposit offer',market)}${panel('Product catalog',catalog)}</div>
+      <div class="g2" data-topic45="Deposit products">${panel('Deposit offer',market)}${panel('Product catalog',catalog)}</div>
       <div data-topic45="Local offers">${marketOffers(g,b,p,s)}</div>
       <div class="stack" data-topic45="Balances & applications">${bookAccounts(g,b,p,s)}</div>
       <div class="stack" data-topic45="Pricing & fit">${prices(g,b,p,s)}${fit(g,b,p,live,x)}</div></div>`;
@@ -425,7 +437,7 @@
       </div>`;
     return `<div class="g2">${panel('New loan mix',edit)}${info}</div>`;
   }
-  function cards(g,b,p){
+  function cards(g,b,p,onlyWealth){
     const P=root.Products,s=P.options(b,p),stats=P.effects(g,b,p);
     const fallback=s.wealth==='managed'&&!P.supported(g,b,p);
     const f=P.clientFlow(g,b,fallback?{...s,wealth:'advice'}:s,p);
@@ -439,6 +451,8 @@
       ${s.cards!=='off'?selector('cardIntake','New cardholders',s)+'<small>Promotion costs $1,800 a month. Pausing keeps current accounts active. New approvals need a retail banker.</small>':''}
       ${price('cards')}
       ${hint(`${s.cards==='issued'?'Up to '+pct(P.reserveShare(g,b))+' of new district lending can finance cards at '+pct(P.newRate(b,'cards',p.policy?.loanRate??b.policy.loanRate,p))+'. Support costs $3,700 plus $1.50 per card. ':''}Active customers average $580 in monthly purchases before rewards and reversals. Existing card loans stay on your books when you change programs.`)}`;
+    const settings=`${choices('wealth',g,b,p)}
+      ${fallback?hint('The last qualifying office will close or convert this month. Existing managed accounts will switch to advice.',true):''}`;
     const wealth=`${choices('wealth',g,b,p)}
       ${fallback?hint('The last qualifying office will close or convert this month. Existing managed accounts will switch to advice.',true):''}
       <div>${kv('Client assets today',money(s.assets))}${kv('Projected next month',money(f.assets))}${kv('Retail team capacity',money(f.capacity))}</div>
@@ -447,13 +461,16 @@
     const advisory=panel('Advice by district',`<p class="small">Each district has a single pool of clients. Local wealth centers split the same fee. Remote clients can also receive advice.</p>
       <div>${g.districts.map(d=>{const row=f.byDistrict[d.id];return kv(district(g,d)+' · '+row.centers+' centers',money(row.assets)+' advised · '+money(row.fee)+' fees')}).join('')}</div>
       <small>${P.classic(g)?'Managed funds need a wealth center.':'Managed funds need an open office. A wealth center attracts more clients.'} Losing the last qualifying office switches the bank to advice.</small>`);
-    if(g.opts?.boomtowns===true)return '<div class="stack" data-topic45="Credit cards">'+card+cardResults(s)+'</div><div class="g2" data-topic45="Wealth management">'+panel('Wealth management',wealth)+advisory+'</div>';
-    return `<div class="g2">${panel('Credit cards',card)}${panel('Wealth management',wealth)}</div>${cardResults(s)}${advisory}`;
+    if(onlyWealth)return '<div class="stack" data-topic45="Wealth management">'+
+      (g.opts?.boomtowns?DivisionsUI.advice(g,b,p,settings,f,stats,fallback?'advice':s.wealth,setup('wealth')):panel('Wealth management',wealth))+advisory+'</div>';
+    if(g.opts?.boomtowns===true)return '<div class="stack" data-topic45="Credit cards">'+
+      DivisionsUI.issuer(g,b,p,stats.cardStatement)+(g.opts.nation?UI.National.cards(g,b,p,s,f):"")+card+DivisionsUI.cardClearing(g,b,p,stats.cardStatement)+cardResults(s)+'</div>';
+    return panel('Credit cards',card)+cardResults(s);
   }
   function render(g,b,p={},pane) {
     const P=root.Products;
     if(!b.products)P.init(g,b);
-    return pane==='loans'?lending(g,b,p):pane==='cards'?cards(g,b,p):deposits(g,b,p);
+    return pane==='loans'?lending(g,b,p):['cards','wealth'].includes(pane)?cards(g,b,p,pane==='wealth'):deposits(g,b,p);
   }
   function bind(g,b,p,pane,change) {
     const P=root.Products,s=P.options(b,p);
@@ -463,8 +480,12 @@
         if(products[key]===undefined||JSON.stringify(products[key])===JSON.stringify(b.products[key]))delete products[key];
       }
       if(products.order?.method==='retire'&&products.order.offer===(products.offer||b.products.offer))delete products.order;
-      const reason=P.validate(g,b,{...p,products});
-      if(reason){root.UI.toast(reason);return}
+      const reason=P.validate(g,b,{...p,products})||
+        (p.brandBids&&Affiliates46.validate(g,b,{...p,products}));
+      if(reason){
+        for(const el of document.querySelectorAll('[data-card-offer]'))el.checked=s.cardOffers.includes(el.dataset.cardOffer);
+        root.UI.toast(reason);return;
+      }
       change({products});
     }
     const all=(query,fn)=>document.querySelectorAll(query).forEach(fn);

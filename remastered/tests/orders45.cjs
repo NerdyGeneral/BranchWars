@@ -129,7 +129,7 @@ test('Board orders lead to the matching desk and quote, never the Remove button'
   {type:'recall',target:'b1'},{type:'takeover',target:'b1',price:2450000}
  ];
  const r=Object.values(rows(g,{industry}));
- assert.deepEqual(r.map(x=>x.dest.board.name),['Financial group','Employers','Employers','Investments','Governance','Market']);
+ assert.deepEqual(r.map(x=>x.dest.board?.name||x.dest.route),['pane:insurance','Employers','Employers','Investments','Governance','Market']);
  assert.equal(r[2].dest.board.firm,'c2');
  assert.equal(r[3].dest.target,'#ibunits');
  assert.equal(r[5].dest.boardOrder.price,2450000);

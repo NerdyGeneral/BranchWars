@@ -1,5 +1,11 @@
 # Branch Wars visual guides
 
+Start with the [4.7 national field guide](Branch-Wars-4.7-Field-Guide.html). It covers the U.S. map, [small towns](Branch-Wars-4.7-Field-Guide.html#towns), [state and federal rules](Branch-Wars-4.7-Field-Guide.html#rules), [lobbying](Branch-Wars-4.7-Field-Guide.html#lobbying), [cash and checks](Branch-Wars-4.7-Field-Guide.html#cash), nationwide cards, brand contracts, deposit products, research and both specialist firms. The last page lists proposed ways to simplify All tasks. Each image opens at full size. The Small towns and Brand contracts pages include playable solo saves. Export your current campaign first, then choose **Open save** in the game.
+
+Download the [4.6 financial services field guide](Branch-Wars-4.6-Field-Guide.html) for a tour of the actual game, from the map through pricing, affiliate cards, insurance, wealth and the monthly close. The [text guide](../4.6.md) explains fees, capacity, timing and who pays.
+
+## Planning, projects and comparisons
+
 Download the [interactive 4.5 field guide](Branch-Wars-4.5-Field-Guide.html) and open it in a browser. All six sections and their screenshots are in one file. Switch views above a screenshot or select the image to enlarge it. The [Projects section](Branch-Wars-4.5-Field-Guide.html#projects) shows the four immediate choices, local and remote reach, software funding and advanced digital research.
 
 The [illustrated text version](../4.5.md) follows a deposit rate change through comparison, review and the map recap. It also shows how to track another bank and [compare digital projects](../4.5.md#6-choose-a-project).

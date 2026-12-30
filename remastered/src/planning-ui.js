@@ -30,7 +30,7 @@ function assumption(report,scenario){
  return `<div class="assumptions45"><strong>${scenario==='downside'?'Downside':'Expected'} assumptions</strong>
  ${scenario==='downside'?`1.5× credit losses and ${withdrawal?money(withdrawal)+' withdrawn once by your largest company depositor':'no company balance to withdraw'}. `:''}
  ${pct(100*share)} of eligible bids by value using ${count?'your last '+count+' decided bids over up to three months':'an equal split across '+active+' active banks until bids settle'}.
- Scheduled repayments and automatic orders follow your current plan. Customer estimates use your offer, public rival strength, 2.9% turnover at rivals and $6,800 per new household before product adjustments. Future company requests, ownership deals and personal funds are excluded.</div>`;
+ Scheduled repayments and automatic orders follow your current plan. Customer estimates use your offer, public rival strength, 2.9% turnover at rivals and $6,800 per new household before product adjustments. Future company requests, ownership deals and personal funds are excluded.${report.expected?.[0]?.businesses?.network!=null?' Managed branches use current competition. Purchases assume a win. Brand bids earn nothing until awarded. New cards start spending next month.':''}</div>`;
 }
 function lossMessage(q){
  const before=q.profit+q.cost;
@@ -73,11 +73,44 @@ function risk(g,b,report,compact=false){
  if(!issues.length)return '';
  return `<div class="danger45">${issues.slice(0,compact?1:undefined).join('')}</div>`;
 }
+// Keep the most important exception on a fixed surface, including while
+// returning from Review or scrolling the map on a small screen.
+function urgent(g,b,plan,includePurchases=true){
+ if(!b||g.over)return '';
+ const r=read(g,b,plan),v=row(r),d=r.downside?.[0];
+ const line=(msg,to,label,when='forecast')=>`<div class="urgent46"><span><b>M${g.month} ${when}</b> · ${esc(msg)}</span>${btn(to,label)}</div>`;
+ if(r.error)return line(r.error,'review','Review','plan');
+ if(v.distress>=3&&g.opts.contest!=='sandbox')return line('Receivership likely','page:compliance','Recovery');
+ if(v.emergency)return line('Emergency funds '+money(v.emergency),'jump45:reserve','Funding');
+ if(v.margin<0)return line(money(-v.margin)+' below reserve','jump45:reserve','Funding');
+ if(v.distress)return line((g.opts.contest==='sandbox'?'Sandbox distress':'Distress '+v.distress+'/3')+' · '+(v.warnings[0]||'check controls'),'page:compliance','Recovery');
+ if(v.sold)return line('Automatic sale '+money(v.sold),'jump45:reserve','Funding');
+ if(v.compliance>=80)return line('Risk '+v.compliance+'/100 freezes lending','page:compliance','Risk');
+ if(v.capital<8)return line('Capital '+pct(v.capital)+' limits lending','pane:loans','Loan mix');
+ if(d?.emergency||d?.distress>v.distress)return line(d.emergency?'Emergency funds '+money(d.emergency):d.warnings[0]||'Distress warning','page:compare','Compare','downside');
+ if(v.profit<0){
+   const loss='Loss '+money(-v.profit);
+   if(v.cost&&v.profit+v.cost>=0){
+     // The fixed profit control already displays this one-off loss while
+     // editing. Keep the cost explanation on Map and Review, without
+     // resizing the workspace for every technology or project selection.
+     if(!includePurchases)return '';
+     const works=Works.schedule(b,plan).list;
+     if(works.some(q=>q.type==='payments'&&!q.paused))return line(loss+' after projects','pane:payments','Payments');
+     if(plan.products?.wealth)return line(loss+' after projects','jump45:wealth','Wealth');
+     if(plan.invest||plan.platform)return line(loss+' after projects','upgrades','Projects');
+     if(works.some(q=>!q.paused))return line(loss+' after projects','queue45','Projects');
+   }
+   return line(loss,'pane:accounts','Statements');
+ }
+ return '';
+}
 function quick(g,b,plan){
  const r=read(g,b,plan),v=row(r);
- if(r.error)return risk(g,b,r);
- const m=(a,k,n)=>`<button data-act="${a}" class="${k==='Expected profit'&&v.profit<0?'loss45':''}"><span>${k}</span><b>${n}</b></button>`;
- return `<div class="live45" aria-label="Expected this month">${m('page:compare','Expected profit',money(v.profit))}${m('pane:treasury','Above reserve',short(v.margin))}${m('page:compliance','Capital',pct(v.capital))}${m('page:compliance','Risk',v.compliance+'/100')}${m('pane:processing','Retail capacity',short(r.limits.room))}</div>${risk(g,b,r,true)}`;
+ if(r.error)return '<small>Check your draft before comparing.</small>';
+ const m=(a,k,n,loss=false)=>`<button data-act="${a}" class="${loss?'loss45':''}"><span>${k}</span><b>${n}</b></button>`;
+ const period='M'+g.month+' est. <br class="phoneBreak46">';
+ return `<div class="live45" aria-label="Expected at month ${g.month} close">${m('page:compare',period+'profit',money(v.profit),v.profit<0)}${m('pane:treasury',period+'above reserve',short(v.margin))}${m('page:compliance',period+'capital',pct(v.capital))}${m('page:compliance',period+'risk',v.compliance+'/100')}${m('pane:processing','Retail capacity · now',short(r.limits.room))}</div>`;
 }
 function priceImpact(g,b,plan){
  const prior=read(g,b).expected?.[0],live=read(g,b,plan).expected?.[0];
@@ -95,7 +128,7 @@ function compareTable(g,b,plan,span=1,scenario='expected',compact=false){
  };
  const flow=(label,fn,flip=false)=>t(label,total(prior,fn),total(next,fn),money,flip);
  const rows=[
-   t(n===1?'Net profit':'Total profit',p.cumulative,v.cumulative),
+   t(n===1?'Net profit':n+'-month profit total',p.cumulative,v.cumulative),
    t('Above reserve',p.margin,v.margin),
    t('Capital ratio',p.capital,v.capital,pct),
    flow('Funding cost',q=>q.income.funding,true),
@@ -122,11 +155,34 @@ function capacity(g,b,report){
  <div>${l.limits.map(([k,v])=>kv(k+(k==='Processing slots'?' · '+l.slots+' free':''),money(v))).join('')}</div>
  <small>Opening limits after planned costs and bids. Business awards and card debt share this capacity.</small></section>`;
 }
+function businessTable(g,base,next,joined=false){
+ if(!base||!next)return '';
+ const labels=[['payments','Processing','jump45:fees'],['cards','Cards','jump45:interchange'],['advice','Bank advice','jump45:wealth']];
+ if(g.opts.nation&&Number.isFinite(next.network))labels.push(['network','Branches & ads','atlas:ledger']);
+ if(joined){
+   if(Number.isFinite(next.insurance))labels.push(['insurance','Insurance','pane:insurance']);
+   if(Number.isFinite(next.firm))labels.push(['firm','Investment firm','pane:investment']);
+ }
+ return `<section class="panel stack divisionStatement46">
+ <div class="between"><h3>${joined?'Division results':'Bank divisions'}</h3>${btn('pane:overview','Divisions','flat')}</div>
+ <div class="numbers45"><table class="table45"><thead><tr><th>Contribution</th><th>${joined?'Expected':'Standing'}</th><th>${joined?'Actual':'Live plan'}</th><th>Change</th></tr></thead>
+ <tbody>${labels.map(([k,title,to])=>{
+   const got=Number.isFinite(base[k]);
+   return `<tr><th>${btn(to,title,'flat')}</th><td>${got?money(base[k]):'—'}</td><td>${money(next[k])}</td>
+   <td>${got?difference(next[k]-base[k]):'—'}</td></tr>`;
+ }).join('')}</tbody></table></div>
+ ${joined?`<small>Card fees include ${money(next.interchange)} interchange and ${money(next.referrals)} referrals.${next.brands?' New brand wins · '+next.brands+'.':''}${Number.isFinite(next.parent)?' Parent closing cash '+money(next.parent)+'.':''}</small>`:''}
+ <small>${joined?'Choose a business to open its latest statement. Insurance and investment results belong to the parent.':
+   'Period totals on current merchants and signed brands. Future deals and parent operations are excluded.'} Processing includes allocated salaries and equipment. Setup and construction are separate. These amounts are already included in their respective accounts.</small></section>`;
+}
 function compare(g,b,plan,span,scenario){
  const r=read(g,b,plan,span),base=read(g,b,{},span);
  if(r.error||base.error)return risk(g,b,r.error?r:base);
  const track=r[scenario].slice(0,span),last=track.at(-1);
  const sum=k=>track.reduce((n,q)=>n+q[k],0);
+ const count=min(base[scenario].length,track.length);
+ const businesses=path=>path[0]?.businesses&&Object.fromEntries(Object.keys(path[0].businesses).map(k=>
+   [k,path.slice(0,count).reduce((s,q)=>s+q.businesses[k],0)]));
  const {share,withdrawal}=r.assumptions;
  const headline=scenario==='downside'?`1.5× losses · ${withdrawal?short(withdrawal)+' withdrawn once':'No company withdrawal'}`:
    `New customers · ${pct(100*share)} of eligible bids`;
@@ -160,6 +216,7 @@ function compare(g,b,plan,span,scenario){
  kv('New debt less repayments',signed(sum('borrowing')))+(sum('capitalFlow')?kv('Capital received',signed(sum('capitalFlow'))):'')+
  kv('Closing cash',money(last.cash))}</div>
  <small>New loans use cash. Principal repayments return it. Paying depositors and buying securities also use cash.</small></section>
+ ${businessTable(g,businesses(base[scenario]),businesses(track))}
  ${capacity(g,b,r)}</div></div>`;
 }
 function reviewSummary(g,b,plan){
@@ -170,8 +227,7 @@ function reviewSummary(g,b,plan){
  <div class="numbers45"><table class="table45 close45"><thead><tr><th>At close</th><th>Expected</th><th>Downside</th></tr></thead><tbody>
  ${rowFor('Net profit','profit')+rowFor('Cash change','cashChange',signed)+rowFor('Above reserve','margin')+rowFor('Capital','capital',pct)+rowFor('Risk','compliance',n=>n+'/100')}
  </tbody></table></div>
- ${risk(g,b,report)}
- <div class="orderTotals45">${kv('Total planned costs',money(e.cost))+kv('Of which automatic',money(e.managers))+kv('Direct loan offers',money(report.committed.netLoans))+kv('Expected bids funded',money(e.bids))+kv('Expected household loans & cards',money(e.routine))}</div>
+ <div class="orderTotals45">${kv('Bank projects and purchases',money(e.cost))+kv('Of which automatic',money(e.managers))+kv('Direct loan offers',money(report.committed.netLoans))+kv('Expected bids funded',money(e.bids))+kv('Expected household loans & cards',money(e.routine))}</div>
  ${assumption(report,'downside')}</section>`;
 }
 function bridge(g,b,h=g.history.at(-1)){
@@ -195,7 +251,8 @@ function recap(g,b){
  if(!q)return '';
  return `<div class="recap45"><div class="between"><b>Month ${h.month} results</b>${btn('page:report','Full report '+icon('chev'),'flat')}</div>
  <div class="recapNums45"><div><small>Profit</small><strong>${signed(q.stat.profit)}</strong></div><div><small>Cash change</small><strong>${signed(q.cash)}</strong></div></div>
- ${q.gap!==null?`<div>Profit vs. plan ${difference(q.gap)}</div>`:''}<small>${reason(q)}</small></div>`;
+ ${q.gap!==null?`<div>Profit vs. plan ${difference(q.gap)}</div>`:''}<small>${reason(q)}</small>
+ ${q.forecast?.closed?.brands?btn('pane:affiliates',q.forecast.closed.brands+' new card partnership'+(q.forecast.closed.brands===1?'':'s')+' '+icon('chev'),'flat'):''}</div>`;
 }
 function receipt(g,b,h){
  const q=bridge(g,b,h);
@@ -207,7 +264,8 @@ function receipt(g,b,h){
  <div class="planning45"><div class="numbers45"><table class="table45"><thead><tr><th>Bank</th><th>Expected</th><th>Actual</th><th>Change</th></tr></thead>
  <tbody>${rows.map(([k,a,c])=>`<tr><th>${k}</th><td>${money(a)}</td><td>${money(c)}</td><td>${signed(c-a)}</td></tr>`).join('')}</tbody></table></div>
  <div><h4>Profit difference ${difference(q.gap)}</h4>${q.changes.map(x=>kv(x.label,difference(x.change))).join('')||'<small>Matched the submitted estimate.</small>'}
- <small>Automatic spending was forecast at ${money(forecast.managers)}. “Original forecast” shows the path saved at submission.</small></div></div></section>`;
+ <small>Automatic spending was forecast at ${money(forecast.managers)}. “Original forecast” shows the path saved at submission.</small></div></div></section>
+ ${businessTable(g,forecast.businesses,forecast.closed,true)}`;
 }
 function recorded(g,b,h){
  const record=b.private.outlooks?.find(x=>x.month===h.month);
@@ -254,37 +312,35 @@ function attention(g,b,d){
 function phone(g,b,plan){
  const q=bridge(g,b),r=read(g,b,plan),v=row(r);
  const item=(a,k,value)=>`<button data-act="${a}"><span>${k}</span><b>${value}</b></button>`;
+ const biggest=q?.changes?.[0];
  return `<div class="summary45"><div class="phoneBank45">
- ${item('pane:treasury','Above reserve',short(b.cash-Econ.ratioReserve(b,b.policy)))}
- ${item('page:compliance','Capital',pct(Econ.capital(b)))}
- ${item('page:compare','Expected profit',r.error?'Check plan':short(v.profit))}</div>
- ${q?`<button class="phoneClose45" data-act="page:report"><b>M${g.history.at(-1).month} results</b><span>Profit ${signed(q.stat.profit,short)}</span><span>Cash ${signed(q.cash,short)}</span>${icon('chev')}</button>`:''}
- ${risk(g,b,r,true)}</div>`;
+ ${item('pane:treasury','Now · surplus',short(b.cash-Econ.ratioReserve(b,b.policy)))}
+ ${item('page:compliance','Now · capital',pct(Econ.capital(b)))}
+ ${item('page:compare','M'+g.month+' est. profit',r.error?'Check plan':short(v.profit))}
+ ${g.opts.boomtowns?btn('pane:overview',icon('grid')+'Divisions','maplink46'):''}</div>
+ ${q?`<button class="phoneClose45" data-act="page:report"><b>M${g.history.at(-1).month} results</b><span>Profit ${signed(q.stat.profit,short)}</span><span>Cash ${signed(q.cash,short)}</span>${icon('chev')}
+ ${q.gap!==null?`<small>${signed(q.gap)} vs. plan${biggest?' · '+esc(biggest.label)+' '+signed(biggest.change):''}</small>`:''}</button>`:''}</div>`;
 }
 function home(g,b,plan,d,alert,tip){
  const reserve=Econ.ratioReserve(b,b.policy),margin=b.cash-reserve,cap=Econ.capital(b);
- const r=read(g,b,plan),v=row(r),problem=risk(g,b,r,true);
- const last=g.history.at(-2)?.stats[b.id],i=g.districts.indexOf(d);
- const delta=Number.isFinite(last?.share?.[i])?d.share[b.id]-last.share[i]:null;
+ const r=read(g,b,plan),v=row(r);
  const [title,text,action,label]=alert;
  return `<aside class="home45">
  <div class="bank45">
  <div class="between"><div class="bankname45">${icon('bank')} <b>${esc(b.name)}</b></div>${btn('pane:accounts','Statements','flat')}</div>
- <div class="cash45"><span>Cash above reserve</span><strong>${money(margin)}</strong></div>
+ <div class="cash45"><span>Cash above reserve · now</span><strong>${money(margin)}</strong></div>
  <div class="cashbar45"><i style="width:${min(100,max(0,100*reserve/max(b.cash,1)))}%"></i></div>
  <div class="between"><span>Cash ${short(b.cash)}</span><span>Reserve ${short(reserve)}</span></div>
  <div class="bankrow45"><button data-act="page:compliance"><small>Capital</small><b>${pct(cap)}</b></button><button data-act="page:compliance"><small>Risk</small><b>${b.compliance}/100</b></button>
  <button data-act="pane:products"><small>Deposits</small><b>${short(b.deposits)}</b></button></div>
  </div>
+ <div class="mapActions46">
+ ${!g.over&&!r.error?`<button class="predict45${v.profit<0?' loss45':''}" data-act="page:compare"><span>M${g.month} expected profit</span><b>${signed(v.profit)}</b></button>`:''}
+ ${g.opts.boomtowns?btn('pane:overview',icon('grid')+'Divisions','maplink46'):''}</div>
  <div class="brief45">
- ${problem}
- ${!g.over&&!r.error?`<button class="predict45${v.profit<0?' loss45':''}" data-act="page:compare"><span>Expected M${g.month} profit</span><b>${signed(v.profit)}</b>${icon('chev')}</button>`:''}
  ${recap(g,b)}
  ${!g.over&&title!=='Your desk is clear'?`<div class="action45"><div class="between"><b>${esc(title)}</b></div><small>${esc(text)}</small>${btn(action,esc(label)+' '+icon('chev'),'flat')}</div>`:''}
- <section class="local45" aria-label="Selected district"><div class="between"><h3>${esc(d.name)}</h3>${btn('districtreport','Inspect','flat')}</div>
- <div class="between"><span>${pct(d.share[b.id]||0)} share${delta!==null?' · '+pp(delta):''}</span><span>${nfmt(d.jobs)} jobs</span></div>
- <small>${esc(BW.cities[d.city])} · ${nfmt(d.population)} households${d.small?' · '+nfmt(d.small.count)+' small firms':''}</small>
- ${attention(g,b,d)}</section>${tip}</div></aside>`;
+ ${tip}${attention(g,b,d)}</div></aside>`;
 }
 
 const seriesLabels={profit:'Profit',deposits:'Deposits',loans:'Loans',equity:'Equity',customers:'Customers',share:'Local share',rep:'Reputation',staff:'Staff',score:'Score',earnings:'Net earnings'};
@@ -350,7 +406,7 @@ function trends(g,b,selected,district,publicOnly,metric,range,style){
  <div class="trendOptions45">
  ${sel('chart','Metric',options,chart)}
  ${sel('span','History',{3:'3 months',6:'6 months',9:'9 months',12:'12 months',24:'24 months'},range)}
- ${menu}${chart==='share'?sel('trenddistrict','District',Object.fromEntries(g.districts.map(d=>[d.id,BW.cities[d.city]+' · '+d.name])),district):''}
+ ${menu}${chart==='share'?sel('trenddistrict','District',Object.fromEntries(g.districts.map(d=>[d.id,Nation.towns(g)[d.city]+' · '+d.name])),district):''}
  </div></section>`;
 }
 function rivals(g,b,settings,district,opponent,trend){
@@ -372,7 +428,8 @@ function rivals(g,b,settings,district,opponent,trend){
  <section class="panel stack"><h3>${opponent?esc(opponent.name):'No active rivals'}</h3>
  ${opponent?kv('Strategy',esc(opponent.style))+kv('Offices',Works.sites(opponent).length)+kv('Reputation',opponent.rep)+
    '<h4>Market news</h4>'+(recent.map(e=>`<p>${esc(e.text)}</p>`).join('')||'<small>No public announcements this month.</small>'):''}
- ${btn('page:districts','Compare districts')}</section></div>`;
+ ${btn('page:districts','Compare districts')}${g.opts.divisions?btn('league46','Division rankings'):''}</section></div>
+ ${DivisionsUI.rankings(g,b,settings.division)}`;
 }
-return {read,row,controls,assumption,risk,quick,income,lossMessage,capacity,priceImpact,compareTable,compare,home,phone,reviewSummary,bridge,recap,receipt,recorded,past,trends,rivals};
+return {read,row,controls,assumption,risk,urgent,quick,income,lossMessage,capacity,priceImpact,compareTable,compare,home,phone,reviewSummary,bridge,recap,receipt,recorded,past,trends,rivals};
 };

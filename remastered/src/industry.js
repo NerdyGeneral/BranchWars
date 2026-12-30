@@ -22,7 +22,7 @@ function price(g,id){
  return max(1,round((recipe(b)+net)/i.units));
 }
 const floorBid=(type,value)=>max(1,round(max(0,value)*({bank:1.03,branch:.65,deposits:.008,loans:.012,contract:.65})[type]));
-const orderKey=o=>isGroup(o)?groupKeys[o.type]:({list:'list',bid:'offer',takeover:'offer',issue:'capital',dividend:'capital',director:'director',recall:'recall:'+o.target,vote:'vote:'+o.id,buy:'trade:'+o.target,sell:'trade:'+o.target,apply:'job',found:'job'})[o.type];
+const orderKey=(o,g)=>g?.opts?.divisions&&['renew','cashout'].includes(o.type)?o.type:isGroup(o)?groupKeys[o.type]:({list:'list',bid:'offer',takeover:'offer',issue:'capital',dividend:'capital',director:'director',recall:'recall:'+o.target,vote:'vote:'+o.id,buy:'trade:'+o.target,sell:'trade:'+o.target,apply:'job',found:'job'})[o.type];
 const action=(plans,p,t)=>plans[p.id]?.industry?.find(o=>o.type===t);
 const reserve=b=>Math.ceil(b.deposits*max(.04,(b.policy?.reserve||0)/100));
 const legroom=b=>max(0,min(b.cash-reserve(b),b.equity-Math.ceil((b.loans+.2*b.securities)*.08)));
@@ -111,14 +111,22 @@ function validate(g,p,plan){
  let cash=p.cash,groupCash=b&&group(b)?.cash||0;
  for(const o of orders){
    if(!o||typeof o!=='object'||typeof o.type!=='string'||!isGroup(o)&&!['buy','sell','list','bid','takeover','vote','director','recall','issue','dividend','apply','found'].includes(o.type))return 'Unknown board action.';
-   const k=orderKey(o);
+   const k=orderKey(o,g);
    if(seen.has(k))return 'Conflicting orders for one board decision.';
    seen.add(k);
    if(isGroup(o)){
-     if(expanded(g)&&!root.Groups44.validFields(o))return 'Unexpected financial group setting.';
+     if(expanded(g)&&!root.Groups44.validFields(o,g.opts.divisions))return 'Unexpected financial group setting.';
+     if(!g.opts.divisions&&(o.policy!==undefined||o.strategy!==undefined))return 'Specialist settings require a 4.6 or 4.7 campaign.';
+     if(g.opts.divisions){
+       const error=Specialists46.validateOrder(g,o);
+       if(error)return error;
+       const has=k=>orders.some(x=>x?.type===k);
+       if(has('withdrawAgency')&&(has('renew')||has('fundAgency'))||has('withdrawBroker')&&(has('cashout')||has('fundFirm')))
+         return 'Remove the funding, sweep or renewal before closing this division.';
+     }
      const issue=groupCheck(g,b,o);if(issue)return issue;
      groupCash-=groupCost(g,b,o);
-     if(groupCash<0)return 'These orders exceed available parent cash. Transfers arrive at settlement.';
+     if(groupCash<0)return 'These orders exceed available parent cash by '+dollars(-groupCash)+'. Transfers arrive at settlement.';
      continue;
    }
    const t=bank(g,o.target),i=g.issuers[t?.id];
@@ -165,6 +173,10 @@ function validate(g,p,plan){
        }else if(!g.opts.hostile||!t?.active||t.id===b.id||o.price<floorBid('bank',t.equity))return 'Control offer unavailable or below the minimum.';
      }
    }
+ }
+ if(g.opts.divisions&&b&&orders.some(isGroup)){
+   const q=commitments(g,b,plan);
+   if(q.remaining<0)return 'These orders exceed available parent cash by '+dollars(-q.remaining)+' after debt and integration.';
  }
  return cash<0?'These orders exceed your personal cash.':'';
 }
@@ -515,7 +527,7 @@ const group=b=>b.private?.group;
 const insuranceKinds=['Property','Liability','Benefits'];
 const mandateNames=['Income','Balanced','Growth'];
 const groupKeys={
-  remit:'flow',support:'flow',agency:'agency',renew:'agency',withdrawAgency:'agency',outreach:'agency',
+  remit:'flow',support:'flow',fundAgency:'agencyCash',fundFirm:'firmCash',agency:'agency',renew:'agency',withdrawAgency:'agency',outreach:'agency',
   brokerage:'broker',rebalance:'broker',withdrawBroker:'broker',cashout:'broker',
   review:'research',buyStake:'stake',sellStake:'stake',control:'stake',respond:'tender',delay:'tender',
   payout:'payout',pauseDeal:'work',repurchase:'capital'
@@ -545,10 +557,11 @@ function groupStats(g,b){
 function groupTitle(g,o){
  const c=institution(g,o.target)?.name||'employer',d=dollars(o.amount||0);
  return ({remit:'Move '+d+' of bank earnings to the parent',support:'Add '+d+' to bank capital from the parent',
+    fundAgency:'Add '+d+' of parent cash to insurance',fundFirm:'Add '+d+' of parent cash to the investment firm',
     agency:'Launch insurance agency · $42,000',renew:'Renew agency credentials · $4,000',
-    brokerage:'Launch investment firm · $62,000',outreach:'Agency focus · '+o.kind+(o.mode==='underwrite'?' · retain claims risk':o.mode==='agency'?' · commissions only':''),
+    brokerage:'Launch investment firm · $62,000',outreach:(o.policy?.sell?'Insurance · '+(o.policy.sell.length===5?'all lines':o.policy.sell.join(', ')||'pause new sales'):'Agency focus · '+o.kind)+(o.mode==='underwrite'?' · retain claims risk':o.mode==='agency'?' · commissions only':''),
     withdrawAgency:'Close agency and release policies',withdrawBroker:'Close brokerage and return client assets',
-    rebalance:'Invest for '+o.kind+' clients · retain '+o.buffer+'% cash'+(o.fee?' · '+o.fee+' fees':'')+(o.retirement===false?' · pause new plans':''),cashout:'Sweep free client cash to bank deposits',
+    rebalance:(o.strategy?.markets?'Wealth · '+(o.strategy.markets.length===4?'all lines':o.strategy.markets.map(k=>Specialists46.markets[k]).join(', ')||'pause new sales')+' · '+o.kind:'Invest for '+o.kind+' clients')+' · retain '+o.buffer+'% cash'+(o.fee?' · '+o.fee+' fees':'')+(o.retirement===false?' · pause new plans':''),cashout:'Sweep free client cash to bank deposits',
     review:'Review '+c+' · $3,000',buyStake:'Buy up to '+o.units+' shares of '+c+' at '+dollars(o.rate||0),
     sellStake:'Sell up to '+o.units+' shares of '+c+' at '+dollars(o.rate||0),
     control:'Offer for control of '+c+' at '+dollars(o.rate||0)+' per share'+(o.borrow?' · finance half':' · pay cash'),
@@ -559,7 +572,7 @@ function groupTitle(g,o){
 function groupCost(g,b,o){
  const c=institution(g,o.target);
  return ({agency:42000,renew:4000,brokerage:62000,review:3000,delay:5000,
-   support:o.amount,repurchase:o.units*g.issuers[b.id].lastPrice,buyStake:o.rate*o.units,
+   support:o.amount,fundAgency:o.amount,fundFirm:o.amount,repurchase:o.units*g.issuers[b.id].lastPrice,buyStake:o.rate*o.units,
    control:Math.ceil(max(0,510-(c?.register?.holders[b.id]||0))*o.rate*(o.borrow?.5:1))})[o.type]||0;
 }
 function groupCheck(g,b,o){
@@ -582,6 +595,9 @@ function groupCheck(g,b,o){
       if(r.offer)return 'A tender is open. Regular trading resumes after it closes.';
       if(!ok(o.units,1,o.type==='buyStake'?max(0,490-n):n)||!ok(o.rate,1,1000000))return 'Check shares and price. Ordinary purchases stop at 49%.';
     }
+ }else if(o.type==='fundAgency'||o.type==='fundFirm'){
+    if(!g.opts.divisions||!(o.type==='fundAgency'?a:m))return 'Open this division in a 4.6 or 4.7 campaign first.';
+    if(!ok(o.amount,1,h.cash))return 'Choose a transfer within available parent cash.';
  }else if(o.type==='remit'||o.type==='support'){
     if(!ok(o.amount,1,o.type==='remit'?groupStats(g,b).limit:h.cash))return 'Check the available funds and distribution ceiling.';
  }else if(o.type==='repurchase'){
@@ -593,7 +609,7 @@ function groupCheck(g,b,o){
  }else if(['renew','outreach','withdrawAgency'].includes(o.type)){
     if(!a)return 'Launch an agency first.';
     if(o.type==='outreach'){
-      if(!(expanded(g)?root.Groups44.lines:insuranceKinds).includes(o.kind))return 'Choose an insurance line.';
+      if(!(g.opts.nation?['All',...Specialists46.salesLines]:expanded(g)?root.Groups44.lines:insuranceKinds).includes(o.kind))return 'Choose an insurance line.';
       if(o.mode!==undefined&&(!expanded(g)||!['agency','underwrite'].includes(o.mode)))return 'Choose agency or underwriting.';
     }
     if(expanded(g)&&o.type==='withdrawAgency'&&a.reserve>0)return 'Keep claim reserves until your last underwritten policy expires. Switch to commissions to stop writing new risks.';
@@ -608,7 +624,7 @@ function groupCheck(g,b,o){
 function groupAI(g,b){
  const h=group(b),out=[],index=Number(b.id.slice(1));
  // A substitute for a missed human turn must preserve standing risk choices.
- if(expanded(g)&&!ceo(g,b.id))root.Groups44.advise(b,out);
+ if(expanded(g)&&!ceo(g,b.id))root.Groups44.advise(b,out,g.opts.divisions);
  const cap=groupStats(g,b).limit;
  if(h.cash<60000&&cap>5000)out.push({type:'remit',amount:min(cap,40000)});
  const candidates=g.companies.filter(c=>c.status!=='Closed'&&c.risk<52&&!c.register.offer&&(c.register.holders[b.id]||0)<510);
@@ -624,6 +640,45 @@ function groupAI(g,b){
    if(q.offer&&units&&q.offer.buyer!==b.id&&q.offer.rate>=q.rate*1.13){out.push({type:'respond',target:f.id,units});break}
  }
  return out;
+}
+// The preview and the host use the same manager priorities. Reserve the
+// maximum cost of manual orders first. Incoming money is not spendable yet.
+function groupOrders(g,b,orders,cash,budget,bot=false){
+ const h=group(b),manual=orders.filter(isGroup);
+ let reserved=manual.reduce((n,o)=>n+groupCost(g,b,o),0);
+ const auto=bot&&b.style==='Digital'?['brokerage','agency']:['agency','brokerage'];
+ if(h.agency&&h.agency.until<=g.month+1&&!manual.some(o=>o.type==='withdrawAgency'))auto.unshift('renew');
+ for(const type of auto){
+   if(manual.some(o=>orderKey(o,g)===orderKey({type},g))||groupCheck(g,b,{type}))continue;
+   const cost=groupCost(g,b,{type});
+   if(cost<=budget&&cost<=cash-reserved){
+     manual.push({type,manager:true});reserved+=cost;budget-=cost;
+   }
+ }
+ return manual;
+}
+function commitments(g,b,p={}){
+ const h=group(b);
+ if(!g.opts.groups||!h)return null;
+ const debt=h.debts.reduce((sum,d)=>sum+Math.ceil(d.balance*.08/12)+min(d.balance,d.installment),0);
+ const orders=p.industry||[];
+ const paused=orders.find(o=>o.type==='pauseDeal')?.pause??h.pause;
+ let integration=0;
+ if(!paused&&h.jobs.length&&h.cash-debt>=600){
+   const {cap,used}=Works.schedule(b,p);
+   if(cap-used>=1)integration=600;
+ }
+ const available=max(0,h.cash-debt-integration);
+ const budget=p.hold?0:p.policy?.groupBudget??b.policy.groupBudget??0;
+ const list=groupOrders(g,b,orders,available,budget);
+ const rows=list.map(o=>({o,cost:groupCost(g,b,o),label:groupTitle(g,o)}));
+ const total=rows.reduce((n,v)=>n+v.cost,0),remaining=available-total;
+ const automatic=rows.filter(v=>v.o.manager).reduce((n,v)=>n+v.cost,0);
+ const setup=12000*rows.filter(v=>['agency','brokerage'].includes(v.o.type)).length;
+ const transfers=rows.reduce((n,v)=>n+(['agency','brokerage'].includes(v.o.type)?v.cost-12000:
+    ['fundAgency','fundFirm'].includes(v.o.type)?v.cost:0),0);
+ const incoming=orders.find(o=>o.type==='remit')?.amount||0;
+ return {opening:h.cash,available,rows,budget,debt,integration,automatic,setup,transfers,total,remaining,incoming};
 }
 function startGroupMonth(g,b,orders,bot,ctx,hold=false){
  const h=group(b);
@@ -647,19 +702,7 @@ function startGroupMonth(g,b,orders,bot,ctx,hold=false){
     }else note('Integration waiting for $600 and one free project slot.');
  }
  const results=[];
- let budget=hold?0:bot?65000:(b.policy.groupBudget||0);
- const manual=orders.filter(isGroup);
- let reserved=manual.reduce((n,o)=>n+groupCost(g,b,o),0);
- const auto=bot&&b.style==='Digital'?['brokerage','agency']:['agency','brokerage'];
- if(h.agency&&h.agency.until<=g.month+1)auto.unshift('renew');
- // A manual order always owns its category. Never fund a manager from bank cash.
- for(const type of auto){
-   if(manual.some(o=>groupKeys[o.type]===groupKeys[type])||groupCheck(g,b,{type}))continue;
-   const cost=groupCost(g,b,{type});
-   if(cost<=budget&&cost<=h.cash-reserved){
-     manual.push({type,manager:true});reserved+=cost;budget-=cost;
-   }
- }
+ const manual=groupOrders(g,b,orders,h.cash,hold?0:bot?65000:b.policy.groupBudget||0,bot);
  for(const o of manual){
    const invalid=groupCheck(g,b,o),cost=groupCost(g,b,o);
    if(invalid||cost>h.cash){note(invalid||'Parent cash was insufficient for '+groupTitle(g,o)+'.');continue}
@@ -675,6 +718,13 @@ function startGroupMonth(g,b,orders,bot,ctx,hold=false){
    if(o.type==='agency'){h.agency={cash:30000,focus:'Property',until:g.month+12,earned:0,count:0};h.income-=12000}
    if(o.type==='brokerage'){h.brokerage={cash:50000,cashHeld:0,fund:0,notes:[],buffer:30,kind:'Balanced',custody:'independent',earned:0,distributions:0};h.income-=12000}
    if(expanded(g))root.Groups44.setup(h,o);
+   if(g.opts.divisions){
+     Specialists46.setup(h,o,g);
+     if(o.type==='fundAgency'||o.type==='fundFirm'){
+       const unit=o.type==='fundAgency'?h.agency:h.brokerage;
+       unit.cash+=cost;unit.capital+=cost;
+     }
+   }
    if(o.type==='renew'){h.agency.until=max(g.month,h.agency.until)+12;h.income-=cost}
    if(o.type==='outreach')h.agency.focus=o.kind;
    if(o.type==='rebalance')Object.assign(h.brokerage,{kind:o.kind,buffer:o.buffer,custody:o.custody});
@@ -878,12 +928,18 @@ function groups(g,byBank,ctx){
  for(const b of banks){
    const h=group(b);
    if(h.brokerage&&!expanded(g))runBrokerage(g,b,h,h.brokerage);
-   for(const [k,expense] of [['agency',1800],['brokerage',h.brokerage?.custody==='internal'?1300:900]]){
+   for(const [k,base] of [['agency',1800],['brokerage',h.brokerage?.custody==='internal'?1300:900]]){
      const unit=h[k];if(!unit)continue;
      const locked=expanded(g)&&k==='agency'?unit.reserve:0;
-     const paid=min(expense,unit.cash-locked),dividend=max(0,unit.cash-paid-(k==='agency'?max(30000,locked+1800):50000));
+     const expense=g.opts.divisions?Specialists46.expense(unit,k):base;
+     const buffer=g.opts.divisions?max(unit.capital,k==='agency'?locked+expense+unit.policy.floor:0):
+       k==='agency'?max(30000,locked+1800):50000;
+     const paid=min(expense,max(0,unit.cash-locked)),dividend=max(0,unit.cash-paid-buffer);
+     if(g.opts.divisions){unit.dividend=dividend;unit.unfunded=expense-paid}
      unit.cash-=paid+dividend;unit.expense=paid;h.cash+=dividend;h.income+=unit.earned-paid;
-     if(paid<expense)ctx.log('Operating cash exhausted. Close and relaunch the '+k+' to resume growth.',b.id,'board');
+     if(paid<expense)ctx.log(g.opts.divisions?
+       (k==='agency'?'Insurance':'Investment firm')+' is '+dollars(expense-paid)+' short on operating cash. Add funding from the parent or reduce staffing.':
+       'Operating cash exhausted. Close and relaunch the '+k+' to resume growth.',b.id,'board');
    }
    h.history.unshift({month:g.month,opening:h.report.opening,closing:h.cash,profit:h.income,net:groupStats(g,b).net});
    h.history=h.history.slice(0,12);delete h.report;
@@ -919,6 +975,7 @@ function mergeGroups(g,a,b){
       if(expanded(g)){
         h[k].cash+=s[k].cash;
         root.Groups44.merge(h[k],s[k],k);
+        if(g.opts.divisions)Specialists46.merge(h[k],s[k],k);
       }else h.cash+=s[k].cash;
       if(k==='brokerage'){
         h[k].cashHeld+=s[k].cashHeld;h[k].fund+=s[k].fund;h[k].notes.push(...s[k].notes);
@@ -943,6 +1000,7 @@ function step(g,byBank,ctx,plans={}){
  trade(g,plans,ctx);
  groups(g,byBank,ctx);
  if(g.opts.contest!=='sandbox')failures(g,ctx);
+ if(g.opts.divisions)for(const c of g.companies)if(c.brand&&!bank(g,c.brand.bank)?.active)delete c.brand;
  ballots(g,plans,ctx);
  runBoards(g,byBank,ctx);
  for(const p of g.players)for(const order of plans[p.id]?.industry||[]){
@@ -966,6 +1024,6 @@ function step(g,byBank,ctx,plans={}){
  updateMarket(g,plans,ctx);
  mark(g);
 }
-root.Industry={init,step,companyPrice,mask,validate,inventory,desc,title,price,orderKey,legroom,reserve,floorBid,market,groupStats,groupCost,insuranceKinds,mandateNames,commission,isGroup};
+root.Industry={init,step,companyPrice,mask,validate,inventory,desc,title,price,orderKey,legroom,reserve,floorBid,market,groupStats,groupCost,commitments,insuranceKinds,mandateNames,commission,isGroup};
 })(globalThis);
 

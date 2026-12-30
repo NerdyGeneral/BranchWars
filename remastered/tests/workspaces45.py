@@ -201,7 +201,7 @@ def exercise(browser, width, height, walk):
         if walk:
             act('page:manage')
             assert loc('.directory45 h3').all_inner_texts() == [
-                'Map', 'Finance', 'Customers', 'Operations', 'Strategy', 'Results']
+                'Bank', 'Markets', 'Lending & risk', 'Customers', 'Operations', 'Strategy', 'Results']
             routes = loc('.directory45 button').evaluate_all('els=>els.map(el=>el.dataset.act)')
             assert len(routes) == len(set(routes)) and len(routes) >= 36
             for index, route in enumerate(routes):

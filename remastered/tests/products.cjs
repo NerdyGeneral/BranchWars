@@ -316,7 +316,11 @@ test('The product interface renders classic gates, policy shortcuts, service pla
   assert.match(U.service(g,b,{},c),/Employer service plan/);
   assert.match(U.health(g,b,{}),/Rate-sensitive deposits/);
   assert.match(U.render(g,b,{},'loans'),/Research unlocks/);
-  assert.match(U.render(g,b,{},'cards'),/wealth center/);
+  const cards=U.render(g,b,{},'cards'),wealth=U.render(g,b,{},'wealth');
+  assert.match(cards,/Credit cards/);
+  assert.doesNotMatch(cards,/wealth center/);
+  assert.match(wealth,/wealth center/);
+  assert.doesNotMatch(wealth,/New cardholders/);
   for(const [,choices] of Object.values(U.policyOptions(g)))for(const [,policy] of choices){
     assert.equal(BW.validate(g,'p0',{policy}),'');
   }

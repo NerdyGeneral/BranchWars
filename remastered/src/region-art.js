@@ -3,7 +3,7 @@
 (function(root){
 'use strict';
 const dx=300,dy=222;
-function layout(count){
+function layout(count,markets=[]){
  const across=count===1?1:2,down=count===4?2:1,cols=count===2?2:3,rows=6/cols;
  const width=32+dx*across*cols+88*(across-1),height=76+dy*rows*down+(count===4?110:count===1?46:0);
  const cities=[],districts={};
@@ -17,7 +17,7 @@ function layout(count){
      districts['d'+i]={x,y,city:c,kind:j};
    }
  }
- return {count,width,height,cities,districts,step:dx};
+ return {count,width,height,cities,districts,step:dx,towns:markets.map(c=>!!c.small)};
 }
 
 function draw(world){
@@ -51,7 +51,44 @@ function draw(world){
      <path d="M-14 -6V-16L-7 -13V-3Z" fill="#345365"/><path d="M-16 -16L-7 -12 0 -15 -9 -19Z" fill="#fff3df"/>
    </g>`;
  }
- const defs=`<defs>
+ // Small towns trade high-rises for Main Street stores, an elevated tank,
+ // a mill and farms. Keep the same six sites, camera and upgrade markers.
+ const rural=city=>world.towns?.[city];
+ const country=world.towns?.some(Boolean)?`
+  <pattern id="bw-wheat" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+    <rect width="10" height="10" fill="#edce77"/><path d="M1 0V10" stroke="#cfaa50" stroke-width="3"/>
+  </pattern>
+  <g id="bw-store">
+   <path d="M-30 -3L4 9 52 -5 23 -19Z" fill="#497462" opacity=".25"/>
+   <path d="M-29 -14V-45L2 -31V0Z" fill="#ffdfad"/><path d="M2 0V-31L29 -44V-13Z" fill="#c37c52"/>
+   <path d="M-30 -45L-3 -58 30 -44 2 -30Z" fill="#fff5db"/><path d="M-24 -45L-3 -55 24 -44 2 -34Z" fill="#a96542"/>
+   <path d="M-25 -15V-29L-12 -23V-9ZM-9 -5V-21L-3 -18V-2ZM8 -9V-23L24 -30V-17Z" fill="#226274"/>
+   <path d="M-29 -35L2 -21 -4 -17 -35 -31Z" fill="#fff8e4"/>
+   <path d="M-25 -33L-31 -29M-16 -29L-22 -25M-7 -25L-13 -21" stroke="#c75745" stroke-width="5"/>
+  </g>
+  <g id="bw-water">
+   <ellipse cx="8" rx="27" ry="6" fill="#2f6957" opacity=".27"/>
+   <path d="M-16 -2L-11 -51 15 -2M15 -2L10 -51 -16 -2M0 3V-53" stroke="#426875" stroke-width="3" fill="none"/>
+   <path d="M-21 -76V-51Q0 -33 21 -51V-76Z" fill="#5487a8"/>
+   <path d="M-21 -76V-52Q-15 -46 -5 -46V-72Z" fill="#92c5db"/>
+   <path d="M-21 -62Q0 -51 21 -62" fill="none" stroke="#fff6df" stroke-width="5"/>
+   <path d="M-25 -75L-1 -91 25 -75Q0 -61 -25 -75Z" fill="#bd5348"/><path d="M-25 -75L-1 -91 -8 -70Z" fill="#f18d6b"/>
+  </g>
+  <g id="bw-barn">
+   <path d="M-32 -11L2 5 57 -6 20 -24Z" fill="#558565" opacity=".3"/>
+   <path d="M-31 -13V-40L-12 -59 5 -34V3Z" fill="#dd5f4a"/><path d="M5 3V-34L35 -48V-11Z" fill="#a24340"/>
+   <path d="M-36 -37L-12 -65 16 -79 39 -45 5 -29 -13 -57 -28 -36Z" fill="#346471"/>
+   <path d="M-11 -65L16 -79 39 -45 6 -29Z" fill="#457a89"/>
+   <path d="M-25 -10V-33L-3 -23V0ZM-25 -33L-3 0M-25 -10L-3 -23" fill="#ae4239" stroke="#ffeec6" stroke-width="2.4"/>
+   <circle cx="-13" cy="-42" r="4.5" stroke="#ffeec6" stroke-width="2" fill="#345567"/>
+   <path d="M11 -23v7m9 -12v7m9 -12v7" stroke="#fac09d" stroke-width="4"/>
+  </g>
+  <g id="bw-silo">
+   <path d="M-14 -66V-4Q0 4 14 -4V-66Z" fill="#beafb0"/><path d="M-14 -66V-4L-2 0V-66Z" fill="#f6ead4"/>
+   <path d="M-15 -64Q0 -93 15 -64Q0 -55 -15 -64Z" fill="#52788d"/>
+   <path d="M-14 -41Q0 -34 14 -41M-14 -18Q0 -11 14 -18" stroke="#8d8c91" stroke-width="2" fill="none"/>
+  </g>`:'';
+ const defs=`<defs>${country}
   <pattern id="bw-streets" width="300" height="156" patternUnits="userSpaceOnUse">
    <path d="M-2 77L150 -1 302 77M-2 79L150 157 302 79" stroke="#e5efd9" stroke-width="11" fill="none"/>
    <path d="M-2 77L150 -1 302 77M-2 79L150 157 302 79" stroke="#d4d9bf" stroke-width="6" fill="none"/>
@@ -94,6 +131,11 @@ function draw(world){
  </g>`+use('fir',x-r,y+19)+use('tree',x-r+13,y+30,.83)+use('tree',x+r-8,y-3,.82);
  const plots=Object.values(districts);
  for(const p of plots){
+   if(rural(p.city)){
+     for(const [ox,oy] of [[-124,-114],[121,-167],[5,-162]]){
+       land+=`<path transform="translate(${p.x+ox} ${p.y+oy})" d="M-70 0L-4 -38 70 0 4 38Z" fill="${p.kind===4||p.kind===3||ox>0?'url(#bw-wheat)':'#8fc879'}" stroke="#f9edbf" stroke-width="4"/>`;
+     }
+   }
    if(p.kind===0&&p.city===0)land+=pond(p.x+132,p.y+9,47);
    if(p.kind===4&&p.city===1)land+=pond(p.x-142,p.y+19,61);
    if(p.kind===2&&p.city===2)land+=pond(p.x-122,p.y+6,48);
@@ -135,7 +177,11 @@ function draw(world){
  ];
  for(const {x,y,kind,city} of plots){
    const [main,high,home,campus,shop,flag]=styles[city];
-   const names=[
+   const names=rural(city)?[
+     ['villa','house','fir','tree','school'],['store','store','tree','house','water'],
+     ['house','clock','tree','fir','school'],['warehouse','silo','tree','house','factory'],
+     ['silo','tree','villa','fir','barn'],['house','store','tree','villa','court']
+   ][kind]:[
      [shop,'hall',home,shop,main],[main,shop,'hall','studio',high],
      [campus,'clock',home,home,campus],['factory',shop,'factory','warehouse',city%2?'brick':'factory'],
      [home,campus,home,home,city%2?home:shop],[main,'hall',shop,home,'court']
@@ -147,7 +193,7 @@ function draw(world){
      if(i===4)land+='<g data-skyline="d'+(city*6+kind)+'">';
      if(name==='factory')land+=`<path d="M${x+x0+10} ${y+y0-32}v-37" stroke="#a35549" stroke-width="7" stroke-dasharray="9 3"/>`;
      land+=use(name,x+x0,y+y0,scale);
-     if(i===4&&kind===1){
+     if(i===4&&kind===1&&!rural(city)){
        const peak={tower:92,glass:92,hotel:82,lofts:72}[name];
        land+=`<g transform="translate(${x+x0} ${y+y0-peak*scale})">
           <path stroke="#354b59" stroke-width="3" d="M0 0V-31"/>
