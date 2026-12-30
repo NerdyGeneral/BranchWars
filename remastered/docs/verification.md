@@ -1,5 +1,22 @@
 # Branch Wars Remastered release checks
 
+## Core IIII 4.7 · UI customizer
+
+The [editor walkthrough](visual-guide/Branch-Wars-UI-Guide.html) uses screenshots from the portable game. The [example](Branch-Wars-UI-Example.json) is a layout exported from the desktop test, with the demonstration comment removed.
+
+| Check | Coverage |
+| --- | --- |
+| Layout format | Five new tests cover destination and panel IDs, round trips, damaged imports, availability under older campaign rules, and storage failure. |
+| Real editing | Drag in the inspector and in the preview, link a shortcut to a workspace, pin a tab, rename groups, change the phone bar and move the financial strip. |
+| Feedback | Save, edit and delete a pin. Include a comment by exporting straight from the text field. Reopen the file, find the original pin, undo the import and discard the draft. |
+| Screen sweep | 84 sample targets at 1366 × 768 and 390 × 844. Reverse the 46 supported panel groups and verify their live element order. Browsing the sample leaves storage empty. |
+| Privacy | The local campaign, including a pending rate change, stayed byte-for-byte identical through preview, export and Apply. Personal layouts use a separate browser key. |
+| Compatibility | Load the example in a classic campaign, check unavailable shortcuts and literal custom text, resize from 1400 to 320 pixels wide, then settle a month. |
+| Phone | Chromium touch simulation at 390 × 844 and 320 × 640 covers selection, tabs, expanded preview, pinned notes, download, live controls and reset. |
+| Walkthrough | All six sections fit 11 tested window sizes from 320 to 1560 pixels wide. Keyboard navigation and full-size screenshots work. The example download matches the source JSON. |
+
+Run `python3 tests/customizer47.py` for all editor journeys. The optional arguments `desktop`, `390`, `320`, `screens` and `profiles` select individual checks. When the browser blocks local file navigation, `BW_TEST_HTTP=1` delivers the identical portable HTML on a local test origin.
+
 ## Core IIII 4.7 · National banking
 
 [Player guide](4.7.md) · [Illustrated field guide](visual-guide/Branch-Wars-4.7-Field-Guide.html) · [Proposed changes to All tasks](4.7.md#what-to-combine-next)
@@ -29,6 +46,7 @@ node --test --test-concurrency=2 tests/*.cjs
 node tests/long.js --nation
 node tests/compare47.js
 node tests/replay45.js /path/to/4.6/remastered/src --projects --divisions
+python3 tests/customizer47.py
 python3 tests/national47.py
 python3 tests/usa47.py
 python3 tests/usa47.py --markets

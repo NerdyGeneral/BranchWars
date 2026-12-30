@@ -17,6 +17,12 @@ browser. Use the same build as your multiplayer partners. See the
 [4.7 player guide](remastered/docs/4.7.md) or the
 [illustrated field guide](remastered/docs/visual-guide/Branch-Wars-4.7-Field-Guide.html).
 
+Choose **Customize UI** before starting or open **All tasks → Customize UI**
+in a campaign. Rearrange the sidebar, put related tasks on one tab strip,
+move financial panels and pin comments to the sample bank. See the
+[customizer guide](remastered/docs/customizer.md) and
+[example layout](remastered/docs/Branch-Wars-UI-Example.json).
+
 ## Play
 
 Download or clone this repository, then open **[OPEN_BRANCH_WARS.bat](OPEN_BRANCH_WARS.bat)**

@@ -148,6 +148,9 @@
 }
 @media(max-width:960px){
  .home .atlasPoster47{display:grid;grid-template-columns:34% minmax(0,1fr)}
+ /* The national poster stays visible even in a short window. Allocate a
+    separate row so the town button never covers the campaign controls. */
+ .home .setupbox:has(.atlasPoster47){grid-template-rows:auto minmax(0,1fr)}
  .home .atlasPoster47 .posterbody{display:grid;gap:6px}
  .home .atlasPoster47 .posterbody h1{font-size:22px;margin:0}
  .home .atlasPoster47 .posterbody button{font-size:13px;padding:5px 7px;min-height:34px}
@@ -247,4 +250,8 @@
  .pan47 .geo47 .atlasCode47 text.owns47{font-size:18px}
  .pan47 .geo47 .atlasCode47 text:not(.owns47){font-size:22px}
  .home .atlasPoster47 .geo47 .atlasCode47:not(:has(.owns47)),.home .preview47 .view47>g:has(circle[fill="#446672"]){display:none}
+}
+
+@media(max-width:960px) and (max-height:490px){
+ .home .setupbox:has(.atlasPoster47){min-height:550px}
 }

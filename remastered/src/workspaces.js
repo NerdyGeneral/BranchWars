@@ -2,53 +2,63 @@
 globalThis.createWorkspace=function(UI){
 'use strict';
 
-const {btn,icon,esc}=UI;
+const {btn,icon,esc}=UI,L=BWLayout;
 const page=k=>'page:'+k,part=k=>'pane:'+k;
-function navigation(g,b,tab,pane,{active,watching,closed}){
- const books=!!g.opts.boomtowns,street=Street.enabled(g);
- const groups=[
-  ['Bank','bank',[[part('pricing'),'Rates & growth'],[part('treasury'),'Treasury'],[part('cards'),'Credit cards'],books&&[part('payments'),'Merchant services'],g.opts.groups&&[part('insurance'),'Insurance'],[part('investment'),'Wealth'],[part('accounts'),'Statements'],[page('compare'),'Compare plan']]],
-  ['Markets','city',[[page('city'),'Branch map'],g.opts.nation&&[page('country'),'U.S. map'],g.opts.nation&&[page('government'),'Government'],[page('districts'),'Districts'],[page('branches'),'Branch performance'],[page('opportunities'),'Opportunities'],books&&[part('development'),'City development']]],
-  ['Lending & risk','shield',[[part('loans'),'Loan mix'],[part('processing'),'Loan processing'],[part('underwriting'),'Underwriting'],[part('portfolio'),'Portfolio & collections'],[page('compliance'),'Capital & risk']]],
-  ['Customers','companies',[[page('firms'),'Companies'],street&&[part('street'),'Main Street'],books&&[part('merchantBids'),'Merchant bids'],g.opts.divisions&&[part('affiliates'),'Affiliate cards'],street&&[part('bidding'),'Auto-bidding']]],
-  ['Operations','people',[[part('team'),'Bankers'],[part('careers'),'Careers & training'],[part('projects'),'Projects'],g.opts.nation&&[page('cashops'),'Cash & checks'],[part('delegation'),'Limits & budgets'],[part('managers'),'Managers']]],
-  ['Strategy','path',[[part('identity'),'Bank identity'],[part('research'),'Research'],[part('marketing'),'Marketing'],[part('outlook'),'Economy'],[page('board'),'Ownership & career']]],
-  ['Results','chart',[[page('report'),'Monthly report'],books&&[part('overview'),'Divisions'],b&&[page('past'),'Forecast history'],b&&[page('history'),'Trends'],b&&[page('rivals'),'Compare banks'],[page('rank'),'Standings']]]
- ].map(([label,glyph,list])=>({label,glyph,list:list.filter(Boolean)}));
+function navigation(g,b,tab,pane,{active,watching,closed,owner}){
  const route=['finance','desk','growth','strategy'].includes(tab)?part(pane):page(tab);
+ const layout=UI.layout();
  const blocked=a=>!b&&!['page:report','page:rank','page:board'].includes(a);
- // Shortcuts always lead to a task. Departments are headings in the index,
- // never buttons that open an unrelated first item on the player's behalf.
- const names=new Map(groups.flatMap(q=>q.list));
- const title=names.get(route)||'All tasks';
- const pinned=[
-   ['Markets',[[page('city'),'city'],g.opts.nation&&[page('country'),'globe'],g.opts.nation&&[page('government'),'capitol'],[page('firms'),'companies']]],
-   ['Bank',[[part('pricing'),'trend'],[part('treasury'),'bank'],[part('loans'),'book'],[part('cards'),'card'],books&&[part('payments'),'terminal'],g.opts.groups&&[part('insurance'),'shield'],[part('investment'),'wealth']]],
-   ['Operations',[[part('team'),'people'],[part('projects'),'project'],g.opts.nation&&[page('cashops'),'van'],[part('research'),'path'],[part('managers'),'desk']]],
-   ['Results',[[page('report'),'chart'],[page('rivals'),'compare'],!b&&[page('board'),'person'],!b&&[page('rank'),'award']]]
- ];
- const shortcuts=pinned.map(([name,items])=>{
-   const links=items.filter(item=>item&&!blocked(item[0])).map(([key,glyph,label])=>{
-     const act=key===part('pricing')?page('finance'):key;
-     return `<button data-act="${act}" ${route===key?'aria-current="page"':''}>${icon(glyph)}<span>${esc(label||names.get(key))}</span></button>`;
-   }).join('');
-   return links?'<div class="pinset45"><h3>'+name+'</h3>'+links+'</div>':'';
+ const visible=id=>L.allowed(id,g,b);
+ const groups=L.departments.map(([label,glyph,items])=>({label,glyph,list:items.filter(([key])=>
+   (b||!['page:past','page:history','page:rivals'].includes(key))&&visibleForRules(key))}));
+ function visibleForRules(key){return L.allowed(key,g,true)}
+ const title=L.name(route);
+ const pinned=b?layout.sidebar:[{name:'Results',links:['page:report','page:board','page:rank'].map(k=>L.item(k))}];
+ function shortcut(link,group,index){
+   const key=link.id,glyph=L.destinations.get(L.route(key)).icon;
+   const act=L.view(key)?'layoutView':key===part('pricing')?page('finance'):key;
+   return `<button data-act="${act}" data-place="${esc(key)}" data-pin="${group}:${index}" ${(owner||route)===key?'aria-current="page"':''}>${icon(glyph)}<span>${esc(L.label(link))}</span></button>`;
+ }
+ const shortcuts=pinned.map(({name,links},i)=>{
+   const buttons=links.map((link,j)=>visible(link.id)?shortcut(link,i,j):'').join('');
+   return buttons?`<div class="pinset45" data-pin-group="${i}"><h3>${esc(name)}</h3>${buttons}</div>`:'';
  }).join('');
  const nav=`<nav class="shortcuts45" aria-label="Bank tasks">${shortcuts}</nav>
  <button data-act="page:manage" class="allTasks45" aria-keyshortcuts="/" ${tab==='manage'?'aria-current="page"':''}>${icon('grid')}All tasks <kbd>/</kbd></button>`;
- const directory=`<div class="taskSearch45"><h2>All tasks</h2><input type="search" placeholder="Search tasks or features" aria-label="Search tasks or features" id="taskSearch" value="${esc(query)}" autocomplete="off"></div>
+ const directory=`<div class="taskSearch45"><h2>All tasks</h2><input type="search" placeholder="Search tasks or features" aria-label="Search tasks or features" id="taskSearch" value="${esc(query)}" autocomplete="off">
+   ${btn('customize',icon('gear')+'<span>Customize UI</span>','editLayout47')}</div>
   <div class="directory45">${groups.map(({label,glyph,list})=>`<section><h3>${icon(glyph)} ${label}</h3>${list.map(([a,k])=>btn(a,esc(k),'',blocked(a))).join('')}</section>`).join('')}</div>
   <div class="taskMatches45" aria-live="polite" hidden></div>`;
  const finish=g.over?['page:rank','award','Final']:watching?['observe','clock','Advance']:!active?['page:board','desk','Spectate']:['review','clock',closed?'Locked':'Review'];
- const mobile=[['page:city','city','Map'],['page:finance','bank','Rates'],['page:manage','grid','All tasks'],['page:report','chart','Results'],finish];
- const dock=mobile.map(([a,k,t],i)=>btn(a,icon(k)+t,(i===0&&tab==='city'||i===1&&pane==='pricing'||i===3&&tab==='report'||i===2&&tab==='manage')?'on':'',(!b&&i<2)||(a==='review'&&closed))).join('');
+ // Replace unavailable phone choices with distinct usable defaults. Keep
+ // All tasks and the current end-of-turn action in their familiar slots.
+ const fallback=[...L.defaults().dock,L.item('page:board','Career'),L.item('page:rank','Standings')];
+ const used=new Set(layout.dock.filter(x=>visible(x.id)).map(x=>x.id));
+ const slots=layout.dock.map((x,i)=>{
+   const choice=visible(x.id)?x:fallback.find(w=>visible(w.id)&&!used.has(w.id))||fallback[i];
+   used.add(choice.id);
+   return shortcut(choice,'dock',i);
+ });
+ const dock=slots[0]+slots[1]+btn('page:manage',icon('grid')+'All tasks',tab==='manage'?'on':'')+
+   slots[2]+btn(finish[0],icon(finish[1])+finish[2],'',finish[0]==='review'&&closed);
  const last=trail.at(-1);
  const back=last?`<button class="return45" data-act="back45" aria-label="Back to ${esc(last.label)}" title="Back to ${esc(last.label)} (Esc)">${icon('chev')}<span><span>Back to </span>${esc(last.label)}</span></button>`:'';
  return {nav,directory,dock,route,title,back};
 }
+function highlight(host,owner,active){
+ for(const el of host.querySelectorAll('[data-place][data-pin]')){
+   const group=el.closest('nav');
+   const exact=[...group.querySelectorAll('[data-place]')].some(node=>node.dataset.place===active);
+   const selected=el.dataset.place===(exact?active:owner);
+   if(selected)el.setAttribute('aria-current','page');
+   else el.removeAttribute('aria-current');
+   if(group.classList.contains('mobile45'))el.classList.toggle('on',selected);
+ }
+}
 // Terms refer to the task and, when useful, the exact editor. Alias matches
 // beat incidental mentions in other departments.
 const intents=[
+ ['customize','Customize UI',null,'customize|customise|customizer|layout|edit layout|sidebar|organize tabs|customize ui|ui customizer|feedback|comments|custom tabs'],
  ['page:government','Government & lobbying','nation','government|legislation|law|laws|federal|federal law|state law|federal regulations|state regulations|compliance costs|lobby|lobbying|vote|votes|state rules|federal rules|regulation|regulations|interchange cap|deposit insurance|branch oversight|proposals|bills'],
  ['page:cashops','Cash & checks','nation','cash processing|cash processing center|cash processing centers|cash logistics|cash transport|cash delivery|vault|armored|armored vans|checks|check processing|check imaging|check imaging center|check imaging centers|cash and checks|cash services|cash operations|cash center|cash centres|logistics|outsourcing'],
  ['page:country','U.S. map','nation','usa|us|us map|u.s. map|united states|united states map|country|map of country|nation|national map|states|state map|country map|acquisitions|state|nationwide|national expansion'],
@@ -109,6 +119,8 @@ function searchTasks(host,entries,projects,g){
  const results=host.querySelector('.taskMatches45'),all=host.querySelector('.directory45');
  const names=new Map([...all.querySelectorAll('button:enabled')].map(el=>[el.dataset.act,el.textContent]));
  const index=new Map(names);
+ const layout=UI.layout(),aliases=[...layout.sidebar.flatMap(s=>s.links),...layout.dock,...Object.values(layout.tabs).flat()]
+   .filter(x=>x.label&&L.allowed(x.id,g,entries.length>0));
  for(const [name,key,,keywords=''] of entries){
    index.set(key,(index.get(key)||'')+' '+name+' '+keywords);
    if(!names.has(key))names.set(key,name);
@@ -127,6 +139,8 @@ function searchTasks(host,entries,projects,g){
        hits.push([node.key==='digital'?'software:'+id:'study45:'+id,node.name+' · Advanced research']);
      }
    }
+   for(const x of aliases)if(matches(x.label)&&!hits.some(([key])=>key===x.id))
+     hits.push([x.id,x.label+' · '+L.path(x.id)]);
    const pick=q&&entries.length&&intentFor(q,g);
    if(pick&&!pick.reason){
      const dupe=hits.findIndex(([a])=>a===pick.key);
@@ -134,7 +148,7 @@ function searchTasks(host,entries,projects,g){
      hits.unshift([pick.key,pick.label]);
    }
    results.innerHTML=q?pick?.reason?'<p><b>'+esc(pick.label)+'</b><br>'+esc(pick.reason)+'</p>':
-     hits.map(([key,label])=>btn(key,esc(label)+icon('chev'),'listbtn')).join('')||
+     hits.map(([key,label])=>key.includes('#')?`<button class="listbtn" data-act="layoutView" data-place="${esc(key)}">${esc(label)}${icon('chev')}</button>`:btn(key,esc(label)+icon('chev'),'listbtn')).join('')||
      '<p>No matches. Try a shorter search.</p>':'';
    host.querySelector('.work45').scrollTop=0;
  };
@@ -273,47 +287,72 @@ const narrow={
  'Profit & cash':'Profit','Original forecast':'Forecast','Income & balances':'Balances','News & orders':'News',
  'Regional influence':'Region','Rival intelligence':'Rivals','Competitive actions':'Actions','Victory progress':'Goals'
 };
-function topics(host,view,fallback){
+function topics(host,view,fallback,g,b,context){
  const root=host.querySelector('.work45'),route=root.dataset.route;
- const groups=[...root.querySelectorAll('[data-topic45]')];
- if(groups.length<2){
-   if(groups.length)root.dataset.view=groups[0].dataset.topic45;
-   return;
- }
+ const groups=[...root.querySelectorAll('[data-topic45]')],layout=UI.layout();
+ const owner=context?.owner||route,guest=owner!==route;
+ const custom=layout.tabs[owner];
+ const indexOf=id=>groups.findIndex(node=>node.dataset.topic45===L.view(id));
+ const current=groups.map(node=>L.item(L.anchor(route,node.dataset.topic45)));
+ const available=custom?.filter(x=>L.route(x.id)!==route?L.allowed(x.id,g,b):
+   (!L.view(x.id)||indexOf(x.id)!==-1));
+ const useLayout=available?.length&&!(groups.length===1&&groups[0].dataset.topic45==='Digital projects');
+ const rows=useLayout?available:current;
+ // A report may have only its opening balance, with no monthly tabs yet.
+ if(useLayout&&!guest&&!rows.some(x=>L.route(x.id)===owner))rows.unshift(L.item(owner));
+ const first=rows.find(x=>L.route(x.id)===route);
+ const active=guest?context.target:L.anchor(route,view||selected.get(route)||fallback||'');
+ let idx=indexOf(active);
+ if(idx===-1)idx=Math.max(0,indexOf(first?.id||''));
  const bar=document.createElement('nav');
- bar.className='topics45';bar.dataset.size=String(groups.length);bar.dataset.for=route;bar.setAttribute('aria-label','Task views');
- root.before(bar);
- const choose=(idx,initial=false)=>{
-   const view=groups[idx].dataset.topic45;
+ bar.className='topics45';bar.dataset.size=String(rows.length);bar.dataset.for=owner;bar.setAttribute('aria-label','Task views');
+ if(useLayout)bar.classList.add('personal47');
+ if(rows.length>=2)root.before(bar);
+ const choose=(i,initial=false)=>{
+   const topic=groups[i]?.dataset.topic45;
    if(!initial){
-     if(root.dataset.view===view)return;
+     if(root.dataset.view===topic)return;
      capture(host,scope);
    }
-   selected.set(route,view);root.dataset.view=view;
-   for(const [i,node] of groups.entries()){
-     node.hidden=i!==idx;
-     bar.children[i].setAttribute('aria-pressed',String(i===idx));
+   if(topic){
+     selected.set(route,topic);root.dataset.view=topic;
+     for(const [j,node] of groups.entries())node.hidden=i!==j;
    }
+   const key=guest?context.target:L.anchor(route,topic);
+   for(const el of bar.querySelectorAll('[data-place]'))el.setAttribute('aria-pressed',String(el.dataset.place===key));
+   highlight(host,owner,guest?owner:key);
    if(!initial){
      root.scrollTop=0;
      restorePosition(host,route,true);
    }
  };
- for(const [i,node] of groups.entries()){
-   const button=document.createElement('button'),name=node.dataset.topic45;
+ for(const row of rows){
+   const button=document.createElement('button'),name=L.label(row),id=row.id;
    button.type='button';
+   button.dataset.place=id;
    button.setAttribute('aria-label',name);
-   const label=({'Balances & applications':'Balances','Pricing & fit':'Pricing & fit','Accounts & services':'Services','Rates & comparison':'Rates & growth','Pricing presets':'Presets'})[name]||name;
-   if(narrow[name])button.innerHTML=`<span>${esc(label)}</span><span>${esc(narrow[name])}</span>`;
+   const label=(!row.label&&({'Balances & applications':'Balances','Pricing & fit':'Pricing & fit','Accounts & services':'Services','Rates & comparison':'Rates & growth','Pricing presets':'Presets'})[name])||name;
+   if(!row.label&&Object.hasOwn(narrow,name))button.innerHTML=`<span>${esc(label)}</span><span>${esc(narrow[name])}</span>`;
    else button.textContent=name;
-   button.dataset.view45=String(i);
-   button.onclick=()=>choose(i);
+   if(guest||L.route(id)!==route){
+     button.dataset.act='layoutTab';button.dataset.owner=owner;
+     button.title=L.path(id);
+   }else{
+     const i=indexOf(id);
+     button.dataset.view45=String(i);
+     if(i!==-1)button.onclick=()=>choose(i);
+   }
    bar.append(button);
  }
- choose(Math.max(0,groups.findIndex(n=>n.dataset.topic45===(view||selected.get(route)||fallback))),true);
+ choose(idx,true);
+ if(guest){
+   const original=document.createElement('button');
+   original.title='Open '+L.name(route)+' on its own';
+   original.setAttribute('aria-label',original.title);
+   original.dataset.act='layoutView';original.dataset.place=context.target;
+   original.className='openOriginal47';original.innerHTML=icon('expand');bar.append(original);
+ }
 }
-// A link can point to a specific field, including an enhanced select. Give
-// keyboard focus to that field without opening its picker or spending money.
 function locate(host,selector){
  const root=host.querySelector('.work45,.dialogbody');
  let node=root?.querySelector(selector);

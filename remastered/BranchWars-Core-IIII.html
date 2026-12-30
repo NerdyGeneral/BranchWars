@@ -2325,6 +2325,9 @@ dialog.netdlg .netbox.directPair{height:min(664px,86dvh)}
 }
 @media(max-width:960px){
  .home .atlasPoster47{display:grid;grid-template-columns:34% minmax(0,1fr)}
+ /* The national poster stays visible even in a short window. Allocate a
+    separate row so the town button never covers the campaign controls. */
+ .home .setupbox:has(.atlasPoster47){grid-template-rows:auto minmax(0,1fr)}
  .home .atlasPoster47 .posterbody{display:grid;gap:6px}
  .home .atlasPoster47 .posterbody h1{font-size:22px;margin:0}
  .home .atlasPoster47 .posterbody button{font-size:13px;padding:5px 7px;min-height:34px}
@@ -2424,6 +2427,10 @@ dialog.netdlg .netbox.directPair{height:min(664px,86dvh)}
  .pan47 .geo47 .atlasCode47 text.owns47{font-size:18px}
  .pan47 .geo47 .atlasCode47 text:not(.owns47){font-size:22px}
  .home .atlasPoster47 .geo47 .atlasCode47:not(:has(.owns47)),.home .preview47 .view47>g:has(circle[fill="#446672"]){display:none}
+}
+
+@media(max-width:960px) and (max-height:490px){
+ .home .setupbox:has(.atlasPoster47){min-height:550px}
 }
 
 /* Two workspaces, each using the main workspace scroll position. */
@@ -2569,7 +2576,318 @@ dialog.netdlg .netbox.directPair{height:min(664px,86dvh)}
  .us47 .lawValues47{grid-template-columns:1.18fr 1.12fr 1fr;grid-auto-flow:row}
  .us47 .lawValues47>span{padding-right:3px}
 }
-</style><body><div id="app"></div><div id="connections" hidden></div><dialog id="box"></dialog><div id="toast" role="status"></div><input id="load" type="file" accept=".json" hidden><script>/* Core IIII · Advanced research supplements the existing operating models.
+
+/* Game layout choices. The turn button and All tasks always keep their slots. */
+.rail45 .pinset45 h3,.rail45 .pinset45 button span,.mobile45 button span{min-width:0;overflow-wrap:anywhere;max-width:100%}
+.rail45 .pinset45{grid-template-columns:minmax(0,1fr)}
+.mobile45 button{min-width:0}
+.mobile45 button .i{flex:none}
+.shell45[data-figures="bottom"] .pulse45{order:1}
+.shell45[data-figures="bottom"] #exception46{order:2}
+@media(min-width:901px){
+ .shell45[data-sidebar="right"] .desk45{grid-template-columns:minmax(0,1fr) clamp(190px,15vw,220px)}
+ .shell45[data-sidebar="right"] .rail45{order:2;border-left:1px solid var(--line);border-right:0}
+ .shell45[data-bank="left"] .home45{grid-area:1 / 1}
+ .shell45[data-bank="left"] .mapdock{grid-area:1 / 2}
+ .shell45[data-bank="left"] .mapgrid{grid-template-columns:clamp(307px,24vw,400px) minmax(0,1fr)}
+}
+@media(min-width:901px) and (max-width:1140px){
+ .shell45[data-sidebar="right"] .desk45{grid-template-columns:minmax(0,1fr) 176px}
+ .shell45[data-bank="left"] .mapgrid{grid-template-columns:282px minmax(0,1fr)}
+}
+@media(max-width:1370px){
+ .shell45 .topbar:has(.return45) .edition{display:none}
+}
+@media(max-width:1240px){
+ .shell45 .when45 span{display:none}
+}
+@media(max-width:800px){
+ .tools45 button[data-act="customize"]{display:none}
+}
+.taskSearch45 .editLayout47{gap:6px;font-size:13px;margin-left:auto}
+.taskSearch45 .editLayout47 .i{width:17px;height:17px}
+.taskSearch45 input{margin-left:0}
+@media(max-width:620px){
+ .taskSearch45{display:grid;grid-template-columns:1fr auto}
+ .taskSearch45 input{grid-area:2 / 1 / auto / -1;width:100%}
+ .taskSearch45 .editLayout47{min-height:33px;padding:6px 9px}
+ .topbar:has(.startLayout47) .row{flex-wrap:nowrap}
+ .topbar:has(.startLayout47) button{padding:6px 8px;font-size:12px}
+}
+@media(max-width:445px){
+ #app:has(>.home)>.topbar:has(.startLayout47) .logo{font-size:0;gap:0}
+ .topbar:has(.startLayout47) .logo .i{width:24px}
+ .topbar:has(.startLayout47) .row{flex:1;justify-content:flex-end;gap:5px}
+}
+@media(max-width:360px){
+ #app:has(>.home)>.topbar:has(.startLayout47) .row button:not(.iconbtn) .i{display:none}
+ #app:has(>.home)>.topbar:has(.startLayout47) .row button[data-act=help] .i{display:block}
+}
+.topics45.personal47[data-for]{display:flex;flex-wrap:wrap;flex:none;gap:0 3px;min-width:0;max-height:108px;overflow:auto;scrollbar-width:thin}
+.topics45.personal47[data-for] button{min-width:0;max-width:100%;font-size:13px;padding:7px 10px;min-height:35px;overflow-wrap:anywhere}
+.topics45.personal47[data-for] button.openOriginal47{margin-left:auto;flex:0 0 38px}
+.openOriginal47 .i{width:16px;height:16px}
+@media(max-width:700px){
+ .topics45.personal47[data-for] button{font-size:12px;padding:6px}
+}
+
+@media(max-width:900px){
+ .shell45~#toast,body:has(.shell45)>#toast{bottom:calc(70px + env(safe-area-inset-bottom));padding:9px 14px;width:max-content;max-width:94vw;font-size:13px}
+}
+@media(max-width:960px){
+ #pay44 .merchantDesk45[data-layout-order]>.dStack46{display:flex}
+ #pay44 .merchantDesk45[data-layout-order] :is(.paymentCenters45,.panel:has(>.pay44-controls)){order:0}
+}
+/* Full-height editor. The canvas stays still while any list is filtered. */
+body:has(#layout47[open]){overflow:hidden}
+#layout47{width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#edf3f1;--edline:#d3e1de;--leaf:#046959;--hover:#ecf6f2;--paper:#f8fbfa;--dim:#496470;overflow:hidden;isolation:isolate}
+#layout47[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+#layout47 :is(header,div,main,aside,section,nav,button,span,footer){min-width:0}
+#layout47 :is(h1,h2,h3,p){margin:0}
+#layout47 :is(button,input,textarea){font:inherit;line-height:1.35;color:inherit;border-radius:6px;font-size:13px}
+#layout47 [hidden]{display:none!important}
+#layout47 button{font-weight:600;gap:6px;min-height:34px;padding:6px 11px}
+#layout47 .i{width:17px;height:17px;flex:none;stroke-width:1.75}
+#layout47 .lc-icon{padding:5px;min-width:30px;min-height:30px;border-color:transparent;background-color:transparent;color:var(--dim)}
+#layout47 .lc-icon:hover{color:#074c45;background:#dcefe9}
+#layout47 :is(button,input,textarea):focus-visible{outline:3px solid #266f94;outline-offset:-3px}
+#layout47 :is(.lc-head button,.lc-main):focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
+.lc-head{display:flex;align-items:center;gap:16px;padding:10px clamp(12px,1.5vw,30px);background:var(--dark);color:#fff}
+.lc-head h1{display:flex;align-items:center;gap:12px;font:700 22px Georgia,serif;white-space:nowrap}
+#layout47 .lc-head h1 .i{width:30px;height:30px;color:var(--gold)}
+.lc-head>div,.lc-options,.lc-actions,.lc-devices{display:flex;align-items:center;gap:6px}
+.lc-history,.lc-finish{padding-left:16px;border-left:1px solid #ffffff36}
+.lc-files{margin-left:auto}
+#layout47 .lc-head button{background-color:#ffffff09;color:#f8ffff;border:1px solid #ffffff42;padding:8px 12px;min-height:36px}
+#layout47 .lc-head button:hover{background:#ffffff21}
+#layout47 .lc-head .lc-icon{padding:6px 8px;border-color:transparent;background:transparent}
+#layout47 .lc-head .lc-icon:hover{background:#ffffff18}
+#layout47 .lc-head .lc-apply{color:#102f3d;background:#f8cb7d;border-color:transparent;font-weight:700}
+#layout47 .lc-head .lc-apply:hover{background:#ffda9b}
+#layout47 .lc-head .lc-apply:focus-visible{outline-color:#102f3d}
+#layout47 .lc-head button[data-ed=cancel]{border-color:transparent;background:none}
+#layout47 .lc-head button[data-ed=cancel]:hover{background:#ffffff20}
+.lc-body{display:grid;grid-template-columns:clamp(321px,26vw,390px) minmax(0,1fr);min-height:0}
+.lc-side{background:white;border-right:1px solid var(--edline);display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0}
+.lc-modes{display:grid;grid-template-columns:.86fr .85fr .98fr 1.26fr;border-bottom:1px solid var(--edline)}
+#layout47 .lc-modes button{border:0;background:var(--paper);border-radius:0;font-size:12px;line-height:1.25;flex-direction:column;min-height:61px;gap:4px;padding:8px 2px;color:#3c5962}
+#layout47 .lc-modes button .i{width:19px;height:19px}
+#layout47 .lc-modes button[aria-pressed=true]{color:#005a4d;background:#e4f4ee;box-shadow:inset 0 -3px var(--leaf)}
+#layout47 .lc-modes button:hover{background:var(--hover)}
+.lc-edit{min-height:0;display:flex;flex-direction:column;gap:11px;padding:17px 16px 0}
+.lc-edit>*{flex:none}
+.lc-title,.lc-place,.lc-reorder,.lc-note>div{display:flex;gap:8px;align-items:center;justify-content:space-between}
+#layout47 .lc-title h2{font:700 23px/1.15 Georgia,serif;overflow-wrap:anywhere}
+#layout47 .lc-back{justify-content:flex-start}
+#layout47 .lc-back h2{font-size:20px}
+#layout47 .lc-back button{border:1px solid var(--edline)}
+#layout47 .lc-edit small{font-size:12px;font-weight:450;line-height:1.38;color:var(--dim)}
+#layout47 .lc-hint,.lc-edit p,.lc-edit li{font-size:13px;line-height:1.48;font-weight:400;color:#47616a;overflow-wrap:anywhere}
+.lc-actions{gap:8px}
+.lc-actions>*{flex:1}
+#layout47 .lc-actions button{padding:8px}
+#layout47 .lc-main{color:white;background:var(--leaf);border-color:var(--leaf)}
+#layout47 .lc-main:hover{background:#005649}
+#layout47 .lc-edit input[type=search]{font-size:14px;border-color:#a8c6bf}
+.lc-edit .lc-scroll{min-height:0;flex:1;overflow:auto;scroll-padding-block:10px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#a5c1b8 transparent;margin:1px -15px 0;padding:0 14px 16px}
+.lc-edit[data-detail] .lc-actions:last-child{border-top:1px solid var(--line);padding:12px 0 calc(14px + env(safe-area-inset-bottom))}
+.lc-scroll>.lc-hint{margin-top:10px!important}
+.lc-group+.lc-group,.lc-block{margin-top:11px}
+#layout47 .lc-row{border:1px solid transparent;display:flex;gap:2px;min-height:37px;align-items:center;user-select:none;padding:0 2px;border-radius:5px}
+#layout47 .lc-row+.lc-row{border-top-color:#edf2f1}
+#layout47 .lc-row[data-current],#layout47 .lc-row.lc-moved{background:#e2f3ed;color:#005c4c;border-color:#cce5dc}
+#layout47 .lc-row:hover{background:var(--hover)}
+#layout47 .lc-row .lc-rowtitle{background:transparent;padding:5px 3px;gap:9px;border:none;flex:1;justify-content:flex-start;overflow-wrap:anywhere;text-align:left;font-weight:550;min-height:32px;cursor:grab}
+#layout47 .lc-row .lc-rowtitle>.i{color:#50717b}
+#layout47 .lc-icon .i{width:16px;height:16px}
+#layout47 .lc-groupname,#layout47 .lc-groupname:hover{color:#304e5d;background:#eef4f4;border-color:#e0eae7}
+#layout47 .lc-groupname .lc-rowtitle{font-size:11px;text-transform:uppercase;letter-spacing:.09em;font-weight:750}
+#layout47 .lc-groupname .lc-icon:last-child{color:#006756;background:#ffffffa1}
+#layout47 .lc-row button[data-ed^="unpin:"]:hover,#layout47 .lc-remove:hover{background:#fff0e6;color:#932b16}
+.lc-handle{touch-action:none;display:inline-flex;justify-content:center;align-items:center;cursor:grab;min-height:30px;color:#789097;width:21px;flex:none}
+#layout47 .lc-handle .i{stroke-width:3.1;width:16px}
+#layout47 .lc-empty{width:100%;margin-top:6px;padding:13px 5px;border:1px dashed #8daea8;color:var(--leaf)}
+#layout47 .lc-summary{border:0;border-top:1px solid var(--edline);background:#f5faf8;color:#065c50;border-radius:0;justify-content:space-between;text-align:left;padding:12px 18px calc(12px + env(safe-area-inset-bottom))}
+#layout47 .lc-summary small{display:block;font-size:12px;font-weight:500;color:#496470;margin-top:2px}
+#layout47 .lc-summary:hover{background:#e7f4f0}
+.lc-locked{display:flex;gap:10px;align-items:center;background:#f4f7f7;color:#516970;padding:12px 12px 12px 29px;font-size:13px}
+.lc-locked small{margin-left:auto}
+.lc-tabrow small,.lc-picker small,.lc-anchor small{display:block;margin-top:3px}
+#layout47 .lc-tabrow .lc-rowtitle{padding-block:10px}
+/* Inline forms and the screen picker replace the list, leaving the canvas intact. */
+.lc-options,.lc-devices{display:flex;gap:2px;padding:3px;border-radius:7px;background:#eaf0ef}
+#layout47 .lc-options button,#layout47 .lc-devices button{background:none;color:#385563;min-height:30px;padding:5px 10px;border:1px solid transparent;font-size:12px}
+#layout47 :is(.lc-options,.lc-devices) button[aria-pressed=true]{background:#fff;color:#005c4f;border-color:#bcd4cd;box-shadow:0 1px 3px #002c2614}
+#layout47 :is(.lc-options,.lc-devices) button:hover{background:#f9fcfa}
+.lc-place,.lc-reorder{padding-block:9px;border-bottom:1px solid #e3ece8;font-size:13px}
+.lc-reorder{margin:12px 0}
+.lc-reorder button:first-child{margin-left:auto}
+#layout47 .lc-block h3,#layout47 .lc-scroll>h3{font:700 14px system-ui,sans-serif;margin:13px 0 6px;color:#173e4b}
+#layout47 .lc-wide,#layout47 .lc-remove{width:100%;margin-top:11px}
+#layout47 .lc-remove{color:#953535}
+#layout47 .lc-picker button{width:100%;justify-content:space-between;text-align:left;gap:12px;padding:10px 5px;border:0;border-radius:0;border-bottom:1px solid #e5ece8}
+.lc-picker button>span{flex:1;overflow-wrap:anywhere}
+.lc-picker button .i{color:#006a59}
+.lc-picker button[disabled]{opacity:.65}
+.lc-field{display:grid;gap:7px;font-size:13px;font-weight:650;margin-block:12px 8px}
+#layout47 .lc-field :is(input,textarea){font-size:15px;font-weight:450}
+#layout47 textarea{background:#fff;border:1px solid #9dbab3;padding:10px;resize:none;width:100%;line-height:1.5}
+#layout47 .lc-copyarea{flex:1;margin-bottom:18px}
+.lc-edit fieldset{border:0;padding:0;margin:16px 0 0;min-width:0}
+.lc-edit legend{font-weight:650;padding:0 0 6px;font-size:13px}
+.lc-edit fieldset label{display:flex;gap:8px;align-items:center;padding:8px;font-weight:500;border-radius:4px;cursor:pointer;overflow-wrap:anywhere}
+.lc-edit fieldset label:has(input:checked){background:var(--hover);color:#005c4f}
+#layout47 .lc-path{padding:9px 11px;background:#eef5f3;color:#184e4b;border-radius:4px}
+.lc-edit ul{padding-left:20px}
+#layout47 .lc-edit li{margin-bottom:9px}
+#layout47 .lc-reviewnote{text-align:left;width:100%;align-items:flex-start;flex-direction:column;font-weight:450;overflow-wrap:anywhere;white-space:pre-wrap;margin-top:6px}
+.lc-placeholder{text-align:center;margin:18px auto;max-width:255px}
+#layout47 .lc-placeholder .i{width:40px;height:40px;color:#578f84;stroke-width:1.25}
+#layout47 .lc-placeholder h3{font-size:19px;margin:12px auto 6px}
+.lc-note{border:1px solid var(--edline);border-radius:6px;margin-bottom:12px;overflow:hidden}
+.lc-note[data-current]{border-color:#0c816b}
+#layout47 .lc-note>button{padding:12px 10px 8px;align-items:start;width:100%;text-align:left;justify-content:flex-start;gap:10px;border:none;overflow-wrap:anywhere}
+.lc-note>button>b{display:grid;place-items:center;min-width:24px;height:24px;border-radius:50%;background:#085d55;color:#fff}
+.lc-note>button span>span{display:block;white-space:pre-wrap;font-weight:450;line-height:1.52;margin:7px 0}
+.lc-note small{display:block}
+.lc-note>div{padding:3px 10px;background:#f2f8f6}
+.lc-note>div small{flex:1}
+#layout47 .lc-note>div button{min-height:26px;font-size:12px;background:none;border-color:transparent;color:#14655b}
+#layout47 .lc-note>div button:hover{background:#deece8}
+.lc-anchor{display:flex;gap:8px;align-items:flex-start;background:#e7f3ef;border-left:3px solid var(--leaf);padding:12px 9px;margin:2px 0 10px;overflow-wrap:anywhere;font-size:14px}
+.lc-anchor .i{color:var(--leaf)}
+.lc-anchor button{margin-left:auto}
+.lc-kinds{margin-top:14px}
+#layout47 .lc-kinds button{flex:1;padding:5px 2px}
+/* Scaling the actual game frame preserves its breakpoints at both sizes. */
+.lc-stage{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0;background:#eaf1ef}
+.lc-previewbar,.lc-caption{background:var(--paper);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.lc-previewbar{border-bottom:1px solid var(--edline);padding:12px 19px}
+#layout47 .lc-switch{gap:10px;color:#163e49;background:white;justify-content:flex-start;font-size:14px;border:1px solid #b8d0c9;min-width:min(238px,46%);min-height:36px}
+#layout47 .lc-switch:hover{background:var(--hover)}
+#layout47 .lc-switch span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lc-switch .i:last-child{margin-left:auto;transform:rotate(90deg)}
+.lc-devices{margin-left:auto;flex:none}
+.lc-canvas{display:grid;place-items:center;min-height:0;position:relative;overflow:hidden;background-color:#e4ecea;background-image:radial-gradient(#b6ccc5 0.8px,transparent .85px);background-size:15px 15px}
+.lc-frame{overflow:hidden;box-shadow:0 4px 24px #0c343824,0 0 0 1px #13384129;border-radius:6px;background:white}
+#layout47[data-device=phone] .lc-frame{border-radius:14px;box-shadow:0 3px 20px #0b30313d,0 0 0 4px #10313f}
+.lc-frame iframe{display:block;border:0;transform-origin:top left;max-width:none}
+.lc-caption{border-top:1px solid var(--edline);min-height:54px;color:#405c66;font-size:13px;padding:8px 19px}
+#layout47 .lc-caption button{background:none;border-color:transparent;color:#005c50;white-space:nowrap}
+#layout47 .lc-caption button:hover{background:#e0f1ec}
+.lc-loading{position:absolute;padding:22px;background:white;text-align:center}
+#layout47.lc-expanded .lc-body{grid-template-columns:minmax(0,1fr)}
+#layout47.lc-expanded .lc-side,#layout47.lc-expanded .lc-caption,#layout47.lc-expanded .lc-head{display:none}
+#layout47.lc-expanded{grid-template-rows:minmax(0,1fr)}
+#layout47.lc-expanded button[data-ed=expand]{background:#07594f;color:#fff}
+#layout47 .lc-message:not(:empty){position:absolute;bottom:64px;right:16px;max-width:min(430px,92vw);box-shadow:0 4px 20px #0b39493d;padding:11px 16px;line-height:1.5;border-radius:7px;background:#133b44;color:#fff;pointer-events:none;z-index:60}
+.lc-ghost{position:fixed;z-index:100;pointer-events:none;max-width:240px;background:#004f44;color:white;font-size:13px;font-weight:600;padding:7px 13px;border-radius:5px;box-shadow:0 3px 16px #0a282946;transform:translate(-20%,10px)}
+[data-editmode] *{cursor:default!important;user-select:none!important;transition:none!important}
+[data-editmode] [data-move],[data-editmode] [data-move] *{cursor:grab!important}
+[data-editmode] [data-open],[data-editmode] [data-place]{cursor:pointer!important}
+[data-editmode=comments] *{cursor:crosshair!important}
+[data-editmode] [data-lc-hover]{outline:3px solid #eea839!important;outline-offset:-3px}
+[data-editmode] [data-dragging],#layout47 [data-dragging]{opacity:.43}
+[data-drop=copy]{outline:4px solid #d17a00;outline-offset:-4px}
+[data-drop=top]{box-shadow:inset 0 3px #d17a00!important}
+[data-drop=bottom]{box-shadow:inset 0 -3px #d17a00!important}
+[data-drop=left]{box-shadow:inset 3px 0 #d17a00!important}
+[data-drop=right]{box-shadow:inset -3px 0 #d17a00!important}
+[data-editmode] .lc-marker{display:grid;position:fixed;place-items:center;transform:translate(-50%,-50%);background:#075d50;color:white;border-radius:32px;border:3px solid white;min-width:32px;min-height:32px;font-size:15px;font-weight:750;box-shadow:0 2px 6px #0e313d66;z-index:20000;cursor:pointer!important}
+[data-editmode] .lc-marker[data-active]{background:var(--gold);color:#002a33;border-color:#123842}
+
+/* The preview stays beside the tools on a wide screen and above them on a
+   phone. Enlarging it gives touch users a precise surface for comment pins. */
+[data-editmode] [aria-disabled="true"]{opacity:.55}
+@media(max-width:1000px),(max-height:620px){
+ .lc-head{padding:7px 10px;gap:10px}
+ .lc-head h1{font-size:18px;gap:6px}
+ .lc-head>div{gap:3px}
+ .lc-history,.lc-finish{padding-left:10px}
+ #layout47 .lc-head button{padding:7px}
+ .lc-previewbar,.lc-caption{padding:6px 10px;gap:6px}
+ #layout47 .lc-switch{min-width:0;flex:1;padding-inline:7px;gap:5px;font-size:13px}
+ #layout47 .lc-devices button{padding:5px 7px}
+ .lc-caption{font-size:12px}
+ #layout47 .lc-caption button{padding-inline:4px}
+}
+@media(max-width:820px),(max-height:500px){
+ #layout47 .lc-head .lc-files .i,#layout47 .lc-apply .i,#layout47 .lc-devices button span{display:none}
+ .lc-finish{padding-left:6px}
+ .lc-head{gap:6px}
+ #layout47 .lc-head .lc-icon{padding:5px}
+ #layout47 .lc-modes button{flex-direction:row;gap:4px;min-height:42px}
+ #layout47 .lc-modes button .i{width:15px;height:15px}
+ .lc-edit{padding:10px 12px 0;gap:7px}
+ .lc-edit .lc-scroll{margin:0 -11px;padding:0 11px 10px}
+ #layout47 .lc-title h2{font-size:19px}
+ #layout47 .lc-summary{padding:7px 12px calc(7px + env(safe-area-inset-bottom))}
+ .lc-summary>span{display:flex;align-items:center;gap:9px}
+ #layout47 .lc-summary small{margin-top:0;font-size:11px}
+ #layout47 .lc-message:not(:empty){font-size:13px;right:9px;bottom:48px;padding:8px 11px}
+ #layout47 .lc-edit[data-detail] .lc-actions:last-child{padding:7px 0 calc(7px + env(safe-area-inset-bottom))}
+ #layout47 .lc-field :is(input,textarea),#layout47 .lc-edit input[type=search]{font-size:16px}
+}
+@media(max-width:820px) and (orientation:portrait),(max-width:620px){
+ #layout47:not(.lc-expanded) .lc-body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,39%) minmax(0,1fr)}
+ #layout47.lc-expanded .lc-body{grid-template-rows:minmax(0,1fr)}
+ .lc-stage{grid-area:1/1;grid-template-rows:auto minmax(0,1fr);border-bottom:1px solid var(--edline)}
+ .lc-side{grid-area:2/1;border:0}
+ .lc-caption{display:none}
+ #layout47 .lc-row{min-height:44px}
+ #layout47 .lc-row .lc-icon{min-width:36px;min-height:36px}
+ .lc-handle{min-width:28px;min-height:40px}
+ #layout47 .lc-placeholder .i{display:none}
+ #layout47 .lc-placeholder h3{margin:0 0 5px}
+ .lc-previewbar{padding:4px 8px;gap:4px}
+ #layout47 .lc-devices button{padding-inline:10px}
+ #layout47 .lc-edit .lc-actions button{padding:7px 3px}
+ #layout47 .lc-hint{font-size:12px}
+ #layout47:not(.lc-expanded):has(.lc-edit[data-detail]) .lc-body{grid-template-rows:minmax(0,31%) minmax(0,1fr)}
+}
+@media(max-width:660px){
+ .lc-head{display:grid;grid-template-columns:auto auto;gap:3px;padding:4px 8px 6px}
+ .lc-head h1{font-size:17px}
+ #layout47 .lc-head h1 .i{width:21px;height:21px}
+ .lc-head>div{gap:4px}
+ .lc-history,.lc-finish{justify-content:flex-end;padding:0;border:0}
+ .lc-files{margin:0}
+ #layout47 .lc-head .lc-icon{min-height:32px;min-width:36px}
+ #layout47 .lc-head button{padding:6px 8px;font-size:12px}
+ #layout47 .lc-head .lc-files button[data-ed=export]{color:#ffda92;border-color:#dfc490a6}
+}
+@media(max-width:620px) and (max-height:760px){
+ #layout47:not(.lc-expanded):has(.lc-edit[data-form=note]) .lc-body{grid-template-rows:minmax(0,22%) minmax(0,1fr)}
+ #layout47 .lc-edit[data-form=note] textarea{height:94px}
+ #layout47 .lc-edit[data-form=note] .lc-anchor{padding:6px;margin-bottom:6px}
+ #layout47 .lc-edit[data-form=note] .lc-kinds{margin-top:7px}
+}
+@media(max-width:365px){
+ #layout47 .lc-head button{padding:5px}
+ #layout47 .lc-modes button .i{display:none}
+ #layout47 .lc-edit .lc-actions button{font-size:12px}
+ #layout47 .lc-edit small{font-size:11px}
+ #layout47 .lc-title h2{font-size:17px}
+}
+@media(max-height:500px),(min-width:621px) and (max-width:820px) and (orientation:landscape){
+ .lc-body{grid-template-columns:292px minmax(0,1fr)}
+ .lc-stage{grid-template-rows:auto minmax(0,1fr)}
+ .lc-caption,#layout47 .lc-modes button .i{display:none}
+ .lc-head h1{font-size:16px}
+ #layout47 .lc-head h1 .i{display:none}
+ #layout47 .lc-head button{font-size:12px}
+ #layout47 .lc-modes button{min-height:34px;padding-block:4px}
+ #layout47 .lc-edit .lc-actions button{font-size:12px;padding:6px 3px}
+ #layout47 .lc-hint{font-size:12px;line-height:1.3}
+ .lc-edit{padding-top:5px;gap:4px;overflow-y:auto}
+ .lc-edit .lc-scroll{min-height:76px}
+ .lc-edit .lc-scroll:only-child{min-height:100%}
+}
+@media(max-height:530px) and (max-width:620px){
+ #layout47:not(.lc-expanded) .lc-body{grid-template-rows:auto minmax(0,1fr)}
+ #layout47:not(.lc-expanded) .lc-canvas{display:none}
+}
+</style><body><div id="app"></div><div id="connections" hidden></div><dialog id="box"></dialog><div id="toast" role="status"></div><input id="load" type="file" accept=".json" hidden><script id="bw-runtime">/* Core IIII · Advanced research supplements the existing operating models.
    A project is funded from normal project cash. No pending instructions
    are needed to reconstruct either benefits or prerequisites from a save. */
 (function(root){
@@ -19587,57 +19905,1399 @@ return {rows};
 };
 
 ;
+/* A layout is a list of destinations, never a list of game commands.
+   This catalog is shared by All tasks, the game shell and the layout editor.
+   View names match the data-topic45 landmarks in the existing screens. */
+(function(root){
+'use strict';
+const type='BranchWars.UI',version=1,slot='BranchWars.Remastered.UI.1';
+const departments=[
+ ['Bank','bank',[
+   ['pane:pricing','Rates & growth','trend'],
+   ['pane:treasury','Treasury','bank'],
+   ['pane:cards','Credit cards','card'],
+   ['pane:payments','Merchant services','terminal','boomtowns'],
+   ['pane:insurance','Insurance','shield','groups'],
+   ['pane:investment','Wealth','wealth'],
+   ['pane:accounts','Statements','book'],
+   ['page:compare','Compare plan','trend']
+ ]],
+ ['Markets','city',[
+   ['page:city','Branch map','city'],
+   ['page:country','U.S. map','globe','nation'],
+   ['page:government','Government','capitol','nation'],
+   ['page:districts','Districts','grid'],
+   ['page:branches','Branch performance','chart'],
+   ['page:opportunities','Opportunities','flag'],
+   ['pane:development','City development','project','boomtowns']
+ ]],
+ ['Lending & risk','shield',[
+   ['pane:loans','Loan mix','book'],
+   ['pane:processing','Loan processing','desk'],
+   ['pane:underwriting','Underwriting','shield'],
+   ['pane:portfolio','Portfolio & collections','folder'],
+   ['page:compliance','Capital & risk','shield']
+ ]],
+ ['Customers','companies',[
+   ['page:firms','Companies','companies'],
+   ['pane:street','Main Street','city','mainStreet'],
+   ['pane:merchantBids','Merchant bids','terminal','boomtowns'],
+   ['pane:affiliates','Affiliate cards','card','divisions'],
+   ['pane:bidding','Auto-bidding','desk','mainStreet']
+ ]],
+ ['Operations','people',[
+   ['pane:team','Bankers','people'],
+   ['pane:careers','Careers & training','person'],
+   ['pane:projects','Projects','project'],
+   ['page:cashops','Cash & checks','van','nation'],
+   ['pane:delegation','Limits & budgets','book'],
+   ['pane:managers','Managers','desk']
+ ]],
+ ['Strategy','path',[
+   ['pane:identity','Bank identity','bank'],
+   ['pane:research','Research','path'],
+   ['pane:marketing','Marketing','flag'],
+   ['pane:outlook','Economy','chart'],
+   ['page:board','Ownership & career','person']
+ ]],
+ ['Results','chart',[
+   ['page:report','Monthly report','chart'],
+   ['pane:overview','Divisions','grid','boomtowns'],
+   ['page:past','Forecast history','clock'],
+   ['page:history','Trends','trend'],
+   ['page:rivals','Compare banks','compare'],
+   ['page:rank','Standings','award']
+ ]]
+];
+const tasks=departments.flatMap(([group,,rows])=>rows.map(([id,name,icon,rule])=>({id,name,icon,rule,group})));
+const destinations=new Map(tasks.map(t=>[t.id,t]));
+const extra={'page:manage':'All tasks','setup':'Campaign setup','review':'Monthly review'};
+const route=id=>id.split('#')[0],view=id=>id.split('#')[1]||'';
+const name=id=>view(id)||destinations.get(id)?.name||extra[id]||'Whole game';
+const label=item=>item.label||name(item.id);
+const path=id=>view(id)?name(route(id))+' → '+view(id):name(id);
+const item=(id,label='')=>({id,label});
+const section=(name,...ids)=>({name,links:ids.map(id=>item(id))});
+function defaults(){
+ return {sidebar:[
+    section('Markets','page:city','page:country','page:government','page:firms'),
+    section('Bank','pane:pricing','pane:treasury','pane:loans','pane:cards','pane:payments','pane:insurance','pane:investment'),
+    section('Operations','pane:team','pane:projects','page:cashops','pane:research','pane:managers'),
+    section('Results','page:report','page:rivals')
+   ],
+   dock:[item('page:city','Map'),item('pane:pricing','Rates'),item('page:report','Results')],
+   tabs:{},positions:{sidebar:'left',bank:'right',figures:'top'},orders:{},comments:[]};
+}
+const views={
+ 'pane:pricing':['Rates & comparison','Accounts & services','Deposit products','Local offers','Balances & applications','Pricing & fit','Pricing presets'],
+ 'pane:treasury':['Cash & lending room','Maturities & stress tests','Funding & recovery'],
+ 'pane:payments':['Pricing & staff','Processing statement','Merchant coverage'],
+ 'pane:investment':['Investment firm','Wealth management'],
+ 'page:compliance':['Risk & corrective actions','Board assistance & exams'],
+ 'page:firms':['Company & credit','Service contracts'],
+ 'pane:team':['Assignments & time','Hiring & morale','Workload & coverage'],
+ 'pane:projects':['Technology & training','Construction','Existing offices'],
+ 'pane:research':['Research funding','Research tree','Combinations','Advanced research','Manager queue'],
+ 'page:report':['Profit & cash','Original forecast','Income & balances','News & orders'],
+ 'page:rank':['Victory progress','Competitive actions','Rival intelligence','Regional influence']
+};
+const native=task=>views[task]?.map(v=>item(task+'#'+v))||[item(task)];
+const tabs=(layout,task)=>layout.tabs[task]||native(task);
+const choices=tasks.flatMap(t=>[t.id,...(views[t.id]||[]).map(v=>t.id+'#'+v)]);
+const screens=['setup','page:manage','review',...choices,'pane:projects#Digital projects'];
+function allowed(id,g,b){
+ const key=route(id),def=destinations.get(key);
+ if(!def)return false;
+ if(!b&&!['page:report','page:rank','page:board'].includes(key))return false;
+ if(def.rule&&!g.opts[def.rule]||def.rule==='mainStreet'&&!g.opts.boomtowns)return false;
+ if(id==='pane:investment#Investment firm'&&!g.opts.groups)return false;
+ if(key==='page:report'&&view(id)){
+   const last=g.history?.at(-1);
+   if(!last?.month||!last.stats?.[b?.id]?.income)return false;
+   if(view(id)==='Original forecast'&&!b.private?.outlooks?.some(r=>r.month===last.month))return false;
+ }
+ if(key==='page:rank'&&['Competitive actions','Rival intelligence'].includes(view(id))&&(!b||g.ranks.length<2))return false;
+ return true;
+}
+// Only disjoint sets of peer controls move. Each set follows its own
+// breakpoint rules. Unknown or partial groups retain the authored order.
+const panels={
+ figures:['Financial strip','*','.live45',['Profit','Above reserve','Capital','Risk','Retail capacity']],
+ summary:['Bank snapshot','page:city','.bankrow45',['Capital','Risk','Deposits']],
+ overview:['Map overview','page:city','.home45',['Bank snapshot','Profit & divisions','Briefing']],
+ briefing:['Briefing','page:city','.brief45',['Monthly recap','Next action','Opening guide','Market news'],['.recap45','.action45','.guide43','.intel45']],
+ rates:['Rates & comparison','pane:pricing#Rates & comparison','.pricegrid',['Rates & growth','Plan comparison']],
+ services:['Account services','pane:pricing#Accounts & services','[data-topic45="Accounts & services"]',['Household banking','Business banking']],
+ offers:['Deposit products','pane:pricing#Deposit products','[data-topic45="Deposit products"]',['Deposit offer','Product catalog']],
+ flows:['Deposit activity','pane:pricing#Balances & applications','[data-topic45="Balances & applications"] > .g2',['Applications & upgrades','Household results']],
+ adjustments:['Pricing & fit','pane:pricing#Pricing & fit','[data-topic45="Pricing & fit"] > .g2',['Account rate adjustments','Six-month interest bill']],
+ presets:['Pricing presets','pane:pricing#Pricing presets','[data-topic45="Pricing presets"] .g3',['Deposit pricing','Lending standards','Capital strategy']],
+ cards:['Card program','pane:cards','[data-topic45="Credit cards"]',['Issuer statement','National distribution','Card lineup','Interchange & partners','Monthly results'],['#issuer46','#nationalCards47','.card-plan','.dGrid46','.g2:not(.card-plan)']],
+ cardTerms:['Card terms','pane:cards','.card-plan',['Credit cards','Card balance limit']],
+ cardFees:['Purchase fees','pane:cards','[data-topic45="Credit cards"] .dGrid46',['Where the fee comes from','Affiliate cards']],
+ treasury:['Cash & lending room','pane:treasury#Cash & lending room','[data-topic45="Cash & lending room"]',['Cash management','Lending room']],
+ recovery:['Funding & recovery','pane:treasury#Funding & recovery','[data-topic45="Funding & recovery"] > .g2',['Clearing bank','Recovery options']],
+ loanMix:['Loan mix','pane:loans','.work45 > .g2',['New loan mix','Balances & collections']],
+ balances:['Loan balances','pane:loans','.work45 > .g2 > .stack:not(.panel)',['Current balances','Collections']],
+ portfolio:['Portfolio','pane:portfolio','.work45 > .g2',['Loans by type','Portfolio health']],
+ merchant:['Merchant operations','pane:payments#Pricing & staff','.merchantDesk45',['Payments Center & shops','Pricing & equipment']],
+ processing:['Processing statement','pane:payments#Processing statement','#pay44-fees',['Processing statement','Settlement & pricing']],
+ merchantBid:['Merchant bids','pane:merchantBids','.quoteBody46',['Merchant quote','Expected earnings']],
+ affiliates:['Affiliate cards','pane:affiliates','.quoteBody46',['Brand offer','Affiliate manager']],
+ insurance:['Insurance','pane:insurance','.division46 > .dGrid46',['Agency strategy','Funding & credentials']],
+ firm:['Investment firm','pane:investment#Investment firm','[data-topic45="Investment firm"] .division46 > .dGrid46',['Firm strategy','Funding & earnings']],
+ advice:['Wealth management','pane:investment#Wealth management','[data-topic45="Wealth management"]',['Advisory program','Advice by district']],
+ wealth:['Advisory program','pane:investment#Wealth management','[data-topic45="Wealth management"] .division46 > .dGrid46',['Advisory services','Fees & investment firm']],
+ authority:['Limits & budgets','pane:delegation','.work45 > .g2',['Department authority','Monthly budgets']],
+ marketing:['Marketing','pane:marketing','#m43 > .g2',['Advertising & sponsorship','Campaign measures']],
+ development:['City development','pane:development','.growth44',['City strategy','Next proposals','City projects'],['section:nth-of-type(1)','section:nth-of-type(2)','section:nth-of-type(3)']],
+ ledger:['Statements','pane:accounts','.planning45',['Statements','Outlook']],
+ compare:['Plan comparison','page:compare','.planning45',['Compare plan','Forecast & assumptions']],
+ government:['Legislation','page:government','.laws47',['Federal','State']],
+ cash:['Cash & checks','page:cashops','.ops47',['Cash processing','Check imaging','Cash logistics']],
+ plans:['Lending desk','pane:processing','.loan-desk',['Loan processing','Processing center']],
+ training:['Underwriting','pane:underwriting','.planning45',['Underwriting','Lending room']],
+ risk:['Risk controls','page:compliance#Risk & corrective actions','[data-topic45="Risk & corrective actions"]',['Compliance risk','Corrective action']],
+ exams:['Board & exams','page:compliance#Board assistance & exams','[data-topic45="Board assistance & exams"]',['Board assistance','Examination record']],
+ hiring:['Hiring','pane:team#Hiring & morale','.bw-team',['Regular bankers','Employee morale']],
+ work:['Workload','pane:team#Workload & coverage','[data-topic45="Workload & coverage"]',['Department workload','Staffing plan']],
+ projects:['Construction','pane:projects#Construction','[data-topic45="Construction"] .g2',['Construction queue','Plan a project']],
+ forecasting:['Forecast review','page:report#Original forecast','[data-topic45="Original forecast"] .g2',['Assumptions','Expected lending']],
+ income:['Monthly figures','page:report#Income & balances','[data-topic45="Income & balances"] .g2',['Income','Changes since last month']],
+ report:['Report','page:report#News & orders','[data-topic45="News & orders"]',['News','Closing position']],
+ managers:['Auto-bidding','pane:bidding','.ms44-layout',['Auto-bidding','Bid report']],
+ street:['Main Street','pane:street','.ms44-summary',['Main Street','Small businesses']],
+ rivals:['Compare banks','page:rivals','.rivalGrid45',['Chart','Competitor']]
+};
+const order=(layout,key)=>layout.orders[key]||panels[key][3].map((_,i)=>i);
+const anchor=(task,topic)=>views[task]?.includes(topic)?task+'#'+topic:task;
+const positions={sidebar:['left','right'],bank:['left','right'],figures:['top','bottom']};
+const modes={sidebar:'Sidebar',bank:'Map financial panel',figures:'Financial strip'};
+function arrange(host,layout,preview=false){
+ const shell=host.querySelector('.shell45');
+ if(shell){
+   shell.dataset.sidebar=layout.positions.sidebar;
+   shell.dataset.bank=layout.positions.bank;
+   shell.dataset.figures=layout.positions.figures;
+ }
+ const screen=host.querySelector('.work45')?.dataset.route;
+ for(const key of preview?Object.keys(panels):Object.keys(layout.orders)){
+   const [,target,selector,labels,match]=panels[key];
+   if(target!=='*'&&route(target)!==screen)continue;
+   const holder=host.querySelector(selector);
+   if(!holder)continue;
+   // The multi-city selector stays above every development panel.
+   const children=[...holder.children].filter(el=>key!=='development'||!el.classList.contains('chiprow'));
+   const blocks=match?match.map(sel=>children.find(n=>n.matches(sel))):children;
+   if(blocks.length!==labels.length||new Set(blocks.filter(Boolean)).size!==children.length)continue;
+   if(preview)blocks.forEach((el,i)=>{if(el)el.dataset.moveBlock=key+':'+i});
+   if(layout.orders[key]){
+     holder.dataset.layoutOrder=key;
+     for(const n of layout.orders[key])if(blocks[n])holder.append(blocks[n]);
+   }
+ }
+}
+const limits={sections:12,shortcuts:64,tabs:12,comments:100,message:1600,label:32,dock:12,bytes:1500000};
+const kinds=['Suggestion','Problem','Question'];
+const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const clone=value=>JSON.parse(JSON.stringify(value));
+const check=(ok,message='This layout is incomplete or damaged.')=>{if(!ok)throw Error(message)};
+function record(a){
+ check(a&&typeof a==='object'&&!Array.isArray(a));
+ return a;
+}
+function string(a,max,empty=false){
+ check(typeof a==='string'&&a.length<=max&&(empty||a.trim())&&!/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(a),'Check the text and label lengths in this file.');
+ return a;
+}
+function list(a,n,least=0){
+ check(Array.isArray(a)&&a.length>=least&&a.length<=n);
+ return a;
+}
+function unique(items,key){
+ check(new Set(items.map(key)).size===items.length,'Each shortcut or tab can only appear once in its list.');
+}
+function links(a,n,min=0,dock=false){
+ const items=list(a,n,min).map(x=>{
+   check(choices.includes(record(x).id),'A shortcut points to an unknown screen.');
+   const value=string(x.label, dock?limits.dock:limits.label,true).trim();
+   if(dock)check((value||name(x.id)).length<=limits.dock,'Choose a shorter phone label.');
+   return item(x.id,value);
+ });
+ unique(items,x=>x.id);
+ return items;
+}
+function comment(x){
+ check(screens.includes(record(x).screen)&&['desktop','phone'].includes(x.device)&&kinds.includes(x.kind));
+ const result={screen:x.screen,device:x.device,kind:x.kind,text:string(x.text,limits.message).trim()};
+ if(x.host){check(destinations.has(x.host)&&route(x.screen)!==x.host);result.host=x.host}
+ if(x.pin){
+   const p=record(x.pin);
+   for(const v of [p.x,p.y])check(Number.isFinite(v)&&v>=0&&v<=1);
+   check(Number.isInteger(p.index)&&p.index>=0&&p.index<50000);
+   result.pin={key:string(p.key,180),index:p.index,label:string(p.label,100),x:p.x,y:p.y};
+ }
+ return result;
+}
+// Rebuild each field from an allowlist. Imported text is never used as
+// HTML, a CSS selector, a command or the key of an arbitrary game object.
+function validate(raw){
+ const data=record(raw),layout=defaults();
+ layout.sidebar=list(data.sidebar,limits.sections,1).map(g=>({
+   name:string(record(g).name,limits.label).trim(),links:links(g.links,limits.shortcuts)
+ }));
+ const all=layout.sidebar.flatMap(s=>s.links);
+ check(all.length<=limits.shortcuts,'Too many sidebar shortcuts.');
+ unique(all,x=>x.id);
+ layout.dock=links(data.dock,3,3,true);
+ for(const [id,rows] of Object.entries(record(data.tabs))){
+   check(destinations.has(id),'This file contains an unknown workspace.');
+   const items=links(rows,limits.tabs,1),own=native(id);
+   check(own.every(x=>items.some(y=>y.id===x.id))&&items.every(x=>route(x.id)!==id||own.some(y=>y.id===x.id)),
+     'Each original view must stay accessible.');
+   if(!equal(items,own))layout.tabs[id]=items;
+ }
+ for(const [id,options] of Object.entries(positions)){
+   const v=record(data.positions)[id];
+   check(options.includes(v));
+   layout.positions[id]=v;
+ }
+ for(const [key,a] of Object.entries(record(data.orders))){
+   check(Object.hasOwn(panels,key),'This layout has a panel the game cannot move.');
+   const slots=order(defaults(),key);
+   check(list(a,slots.length).length===slots.length&&slots.every(i=>a.includes(i)),'A panel is missing or duplicated.');
+   if(!equal(a,slots))layout.orders[key]=a.slice();
+ }
+ layout.comments=list(data.comments,limits.comments).map(comment);
+ return layout;
+}
+function changes(layout){
+ const original=defaults(),summary=[];
+ const labels=items=>items.map(x=>x.label&&x.label!==name(x.id)?x.label+' ('+path(x.id)+')':path(x.id)).join(' · ');
+ for(const [key,v] of Object.entries(layout.positions))if(v!==original.positions[key])summary.push(modes[key]+' on the '+v);
+ if(!equal(layout.sidebar,original.sidebar)){
+   const present=new Set(layout.sidebar.flatMap(s=>s.links.map(x=>x.id)));
+   const unpin=original.sidebar.flatMap(s=>s.links).filter(x=>!present.has(x.id));
+   if(unpin.length)summary.push('Remove from sidebar — '+labels(unpin));
+   if(!equal(layout.sidebar.map(s=>s.name),original.sidebar.map(s=>s.name)))
+     summary.push('Sidebar groups — '+layout.sidebar.map(s=>s.name).join(' → '));
+   layout.sidebar.forEach((s,i)=>{
+     if(!original.sidebar.some(x=>equal(x,s)))summary.push('Section '+(i+1)+' · '+s.name+' — '+(labels(s.links)||'empty'));
+   });
+ }
+ if(!equal(layout.dock,original.dock))summary.push('Phone shortcuts — '+labels(layout.dock));
+ for(const [task,rows] of Object.entries(layout.tabs))summary.push(name(task)+' tabs — '+labels(rows));
+ for(const [key,slots] of Object.entries(layout.orders))summary.push(panels[key][0]+' order — '+slots.map(i=>panels[key][3][i]).join(' → '));
+ return summary;
+}
+function file(value){
+ const {comments,...layout}=validate(value);
+ return {type,version,game:'Branch Wars · Core IIII 4.7',changes:changes(layout),layout,
+   comments:comments.map((c,i)=>({...c,number:i+1,location:path(c.screen),...(c.host?{linkedFrom:name(c.host)}:{})}))};
+}
+function decode(text){
+ check(typeof text==='string'&&text.length<=limits.bytes,'Choose a UI export under 1.5 MB.');
+ let data;
+ try{data=JSON.parse(text)}catch{throw Error('This is not readable JSON. Choose an exported UI file.')}
+ check(data?.type===type,'Choose a Branch Wars UI export. Use Open save for a campaign.');
+ check(data.version===version,'This UI file needs a different version of the customizer.');
+ return validate({...record(data.layout),comments:data.comments});
+}
+function brief(value){
+ const {changes,comments,game}=file(value);
+ return [game+' · UI feedback',...changes.map(s=>'• '+s),
+   ...comments.map(c=>c.number+'. '+c.kind+' · '+c.device+' · '+c.location+(c.linkedFrom?' (tab in '+c.linkedFrom+')':'')+(c.pin?' → '+c.pin.label:'')+'\n'+c.text)].join('\n');
+}
+function load(){
+ try{const raw=localStorage.getItem(slot);return raw?decode(raw):defaults()}catch{return defaults()}
+}
+function save(layout){
+ try{
+   if(equal(layout,defaults()))localStorage.removeItem(slot);
+   else localStorage.setItem(slot,JSON.stringify(file(layout)));
+   return true;
+ }catch{return false}
+}
+root.BWLayout={slot,type,departments,tasks,destinations,views,choices,screens,native,route,view,anchor,name,label,path,item,defaults,tabs,allowed,
+   panels,order,positions,modes,arrange,kinds,limits,clone,equal,validate,changes,brief,file,decode,load,save};
+})(globalThis);
+
+;
+/* The designer owns a draft and a private, read-only sample bank. Neither
+   the preview nor the editor receives a live game, seat, plan or save. */
+globalThis.openLayoutEditor=function(options){
+'use strict';
+const {layout,origin,group,icon,esc,apply}=options;
+const L=BWLayout;
+if(document.getElementById('layout47'))return;
+const opener=document.activeElement;
+const glyphs={
+ menu:'M3 4h18v16H3zM9 4v16M5.8 8h.4m-.4 4h.4',
+ tabs:'M3 8h18v12H3zM3 8V4h7v4m3-3h3m3 0h2',
+ panels:'M3 4h18v16H3zM3 9h18M15 9v11',
+ comments:'M4 4h16v12H9l-5 4zM8 8h8m-8 4h5',
+ desktop:'M2 4h20v13H2zM8 21h8m-4-4v4',
+ phone:'M6 2h12v20H6zM10 18h4',
+ edit:'M4 15 16 3l5 5L9 20 3 21zm10-10 5 5',
+ grip:'M8 5h.2M15 5h.2M8 12h.2M15 12h.2M8 19h.2M15 19h.2',
+ left:'M20 12H4m7-7-7 7 7 7',down:'M12 4v16m-6-6 6 6 6-6',
+ up:'M12 20V4m-6 6 6-6 6 6',import:'M4 15v5h16v-5M12 15V3m-5 5 5-5 5 5',
+ redo:'M14 5l5 5-5 5M19 10H8a6 6 0 0 0-6 6v2',
+ fit:'M9 3v6H3m12-6v6h6M9 21v-6H3m12 6v-6h6',
+ remove:'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15m-8 5v5m4-5v5',
+ copy:'M8 8h12v13H8zM16 8V3H3v13h5',check:'m4 13 5 5L20 6',
+ find:'M16 10a6 6 0 1 1-12 0 6 6 0 1 1 12 0zm-2 4 7 7',
+ reset:'M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6',swap:'M3 7h17l-4-4m5 14H4l4 4'
+};
+const art=k=>glyphs[k]?`<svg class="i lc-symbol-${k}" aria-hidden="true" viewBox="0 0 24 24"><path d="${glyphs[k]}"/></svg>`:icon(k);
+const button=(a,k,label,cls='',attrs='')=>`<button type="button" data-ed="${esc(a)}" class="${cls}" ${attrs}>${k?art(k):''}${label?'<span>'+esc(label)+'</span>':''}</button>`;
+const symbol=(a,k,title,attrs='')=>button(a,k,'','lc-icon',`title="${esc(title)}" aria-label="${esc(title)}" ${attrs}`);
+const pressed=test=>'aria-pressed="'+!!test+'"',disabled=test=>test?'disabled':'';
+const title=(name,more='')=>`<div class="lc-title"><h2>${esc(name)}</h2>${more}</div>`;
+const grip=`<span class="lc-handle" aria-hidden="true">${art('grip')}</span>`;
+const modes={menu:'Menu',tabs:'Tabs',panels:'Panels',comments:'Comments'};
+let draft=L.clone(layout),device=matchMedia('(max-width:700px)').matches?'phone':'desktop';
+let screen=L.screens.includes(origin)?origin:'page:city',context=group,mode='menu',detail=null;
+let expanded=false,ready=false,lastStatus,offset=0,drag=null,renderId=0,hover=null,activeNote=-1;
+const past=[],future=[];
+const dlg=document.createElement('dialog');
+dlg.id='layout47';dlg.setAttribute('aria-labelledby','layoutTitle47');
+dlg.innerHTML=`<header class="lc-head">
+ <h1 id="layoutTitle47">${icon('bank')}Customize UI</h1>
+ <div class="lc-history">${symbol('undo','undo','Undo layout edit (Ctrl+Z)')+symbol('redo','redo','Redo layout edit (Ctrl+Y)')+symbol('reset','reset','Reset layout')}</div>
+ <div class="lc-files">${button('import','import','Import','','title="Import layout" aria-label="Import layout"')}
+ ${button('export','save','Export JSON','','title="Download layout and comments" aria-label="Export JSON"')}</div>
+ <div class="lc-finish">${button('cancel',null,'Cancel')+button('apply','check','Apply layout','lc-apply')}</div>
+ </header>
+ <div class="lc-body">
+ <aside class="lc-side">
+  <nav class="lc-modes" aria-label="Layout tools">${Object.entries(modes).map(([key,label])=>button('mode:'+key,key,label)).join('')}</nav>
+  <div class="lc-edit"></div>
+  <button type="button" class="lc-summary" data-ed="summary"></button>
+ </aside>
+ <main class="lc-stage">
+  <div class="lc-previewbar">
+   ${button('screens','find','','lc-switch','title="Choose a preview screen"')}
+   <div class="lc-devices">${button('device:desktop','desktop','Desktop','','aria-label="Desktop preview"')+button('device:phone','phone','Phone','','aria-label="Phone preview"')}</div>
+   ${symbol('expand','expand','Enlarge preview')}
+  </div>
+  <div class="lc-canvas">
+   <div class="lc-frame"><iframe title="Sample bank layout preview" tabindex="-1"></iframe></div>
+   <p class="lc-loading" role="status">Opening sample bank…</p>
+  </div>
+  <footer class="lc-caption"><span></span>${button('comment','comments','Comment here')}</footer>
+ </main>
+ </div>
+ <div class="lc-message" role="status" aria-live="polite"></div>
+ <input type="file" accept=".json,application/json" hidden id="layoutImport47">`;
+document.body.append(dlg);dlg.showModal();
+const $=s=>dlg.querySelector(s),all=s=>[...dlg.querySelectorAll(s)];
+const side=$('.lc-edit'),frame=$('iframe'),canvas=$('.lc-canvas'),summary=$('.lc-summary');
+const doc=frame.contentDocument,win=frame.contentWindow;
+const actionEl=a=>all('[data-ed]').find(n=>n.dataset.ed===a);
+const task=()=>context?.owner||L.route(screen);
+const keyOf=()=>context?.target||screen;
+function clearMessage(){
+ clearTimeout(lastStatus);
+ $('.lc-message').textContent='';
+}
+function tell(text){
+ const status=$('.lc-message');status.textContent=text;
+ clearTimeout(lastStatus);lastStatus=setTimeout(()=>{status.textContent=''},5200);
+}
+function summaryText(){
+ const n=L.changes(draft).length,c=draft.comments.length;
+ return n+' layout change'+(n===1?'':'s')+' · '+c+' comment'+(c===1?'':'s');
+}
+function refresh(){
+ for(const id of Object.keys(modes))actionEl('mode:'+id).setAttribute('aria-pressed',String(id===mode));
+ for(const id of ['desktop','phone'])actionEl('device:'+id).setAttribute('aria-pressed',String(device===id));
+ actionEl('undo').disabled=!past.length;
+ actionEl('redo').disabled=!future.length;
+ summary.innerHTML=`<span>Review changes<small>${summaryText()}</small></span>${icon('chev')}`;
+ const current=$('.lc-switch');
+ current.innerHTML=art('find')+'<span>'+esc(L.name(L.route(screen)))+'</span>'+icon('chev');
+ current.setAttribute('aria-label','Choose screen · '+L.path(screen));
+ const guide={menu:'Select a task to preview it. Drag shortcuts to move them.',tabs:'Select a screen, then add a tab or change its position.',panels:'Drag matching panels to swap their positions.',comments:'Select any control in the preview to pin a comment.'};
+ $('.lc-caption span').textContent='Sample bank  ·  '+guide[mode];
+ actionEl('comment').hidden=mode==='comments';
+ dlg.dataset.device=device;dlg.dataset.mode=mode;
+ if(ready)doc.documentElement.dataset.editmode=mode;
+ if(detail)side.dataset.form=detail.type;
+ else delete side.dataset.form;
+}
+function close(){
+ cancelDrag();resize.disconnect();clearTimeout(lastStatus);
+ dlg.close();dlg.remove();
+ if(opener?.isConnected)opener.focus({preventScroll:true});
+}
+function exit(){
+ if(detail?.type==='leave'){back();return}
+ if(hasInput()||!L.equal(layout,draft))return show({type:'leave',previous:detail});
+ close();
+}
+function queueValue(next,redo=false){
+ if(L.equal(next,draft))return;
+ past.push(draft);
+ if(past.length>80)past.shift();
+ if(!redo)future.length=0;
+ draft=next;
+}
+function update(fn,message='',focus=''){
+ const next=L.clone(draft);
+ fn(next);queueValue(L.validate(next));
+ detail=null;
+ draw(focus);preview();
+ if(message)tell(message);
+}
+function history(undo){
+ if(hasInput())return tell('Save or cancel the edit first.');
+ if(undo&&past.length){future.push(draft);draft=past.pop()}
+ else if(!undo&&future.length)queueValue(future.pop(),true);
+ else return;
+ detail=null;activeNote=-1;
+ if(context&&!draft.tabs[context.owner]?.some(x=>x.id===context.target))context=null;
+ draw();preview();
+}
+function hasInput(){
+ if(!detail||detail.initial===undefined)return false;
+ if($('#layoutText47')?.value!==detail.initial)return true;
+ if(detail.type==='edit')return detail.selected!==undefined&&detail.selected!==+detail.key.split(':')[1];
+ if(detail.type==='note'){
+   const saved=draft.comments[detail.index];
+   return !!saved&&(saved.kind!==detail.kind||!L.equal(saved.pin,detail.pin));
+ }
+ return false;
+}
+function show(next){
+ if(expanded&&next)expand();
+ if(!detail)offset=$('.lc-scroll')?.scrollTop||0;
+ detail=next;draw();
+}
+function back(){
+ if(detail?.type==='leave'||detail?.type==='discard')return show(detail.previous);
+ if(hasInput())return show({type:'discard',previous:detail});
+ detail=null;activeNote=-1;draw();markers();
+}
+function switchMode(next){
+ mode=next;detail=null;activeNote=-1;offset=0;
+ if(!L.destinations.has(task())&&mode==='tabs'){screen='page:city';context=null;preview()}
+ draw('',false);markers();
+}
+function navigate(id,owner=''){
+ if(!L.screens.includes(id))return;
+ context=owner&&owner!==L.route(id)?{owner,target:id}:null;
+ screen=id;activeNote=-1;detail=null;offset=0;
+ if(!L.destinations.has(task())&&mode==='tabs')mode='comments';
+ if(expanded&&mode==='comments')expand();
+ draw('',false);preview();
+}
+// Rows share a move model with the preview. Move buttons, touch and
+// pointer drag all edit the same arrays of stable destination IDs.
+const help=text=>'<p class="lc-hint">'+esc(text)+'</p>';
+const scroll=html=>'<div class="lc-scroll">'+html+'</div>';
+const pair=html=>'<div class="lc-actions">'+html+'</div>';
+const rowButton=(a,k,label,attrs='')=>button(a,k,label,'lc-main',attrs);
+function moves(key,i,n,label){
+ return symbol('up:'+key,'up','Move '+label+' up',disabled(i===0))+
+   symbol('down:'+key,'down','Move '+label+' down',disabled(i===n-1));
+}
+function taskRow(it,key,enabled=true){
+ const current=keyOf(),active=current===it.id||L.route(current)===it.id;
+ const glyph=L.destinations.get(L.route(it.id)).icon;
+ return `<div class="lc-row" data-move="${key}" ${active?'data-current':''}>
+   ${grip}${button('see:'+key,glyph,L.label(it),'lc-rowtitle',`title="Preview ${esc(L.path(it.id))}"`)}
+   ${symbol('edit:'+key,'edit','Edit '+L.label(it))}${enabled?symbol('unpin:'+key,'close','Unpin '+L.label(it)):''}</div>`;
+}
+function menuView(){
+ const n=draft.sidebar.reduce((v,s)=>v+s.links.length,0);
+ if(device==='phone'){
+   return title('Phone shortcuts')+help('Choose three tasks for the bottom bar. All tasks and Review stay in reach.')+
+    scroll(`<div class="lc-dock">${draft.dock.map((it,i)=>
+      `${i===2?'<div class="lc-locked">'+icon('grid')+'All tasks <small>Fixed</small></div>':''}
+       ${taskRow(it,'dock:'+i,false)}`).join('')}
+     <div class="lc-locked">${icon('clock')}Review <small>Fixed</small></div></div>`+
+     help('Use the pencil to choose another task or edit its short name. For the sidebar, switch to Desktop.'));
+ }
+ const actions=rowButton('add','plus','Add shortcut',disabled(n>=L.limits.shortcuts))+
+   button('newGroup','folder','New group','',disabled(draft.sidebar.length>=L.limits.sections));
+ return title('Sidebar')+help('Drag between groups, or drop a shortcut onto the previewed task to add a tab. All tasks keeps every screen.')+pair(actions)+
+   scroll(draft.sidebar.map((section,i)=>`<section class="lc-group">
+   <div class="lc-row lc-groupname" data-move="group:${i}">${grip}
+    ${button('edit:group:'+i,null,section.name,'lc-rowtitle')}
+    ${symbol('edit:group:'+i,'edit','Edit group '+section.name)}
+    ${symbol('add:'+i,'plus','Add to '+section.name,disabled(n>=L.limits.shortcuts))}
+   </div>
+   ${section.links.map((link,j)=>taskRow(link,'link:'+i+':'+j)).join('')||
+    `<button data-move="empty:${i}" class="lc-empty" data-ed="add:${i}">Drop or add a shortcut</button>`}
+   </section>`).join(''));
+}
+function tabView(){
+ const owner=task(),rows=L.tabs(draft,owner);
+ const busy=rows.length>=L.limits.tabs;
+ return title(L.name(owner),symbol('screens','swap','Change workspace'))+
+  help('Drag tabs to reorder or drop one on the sidebar to pin it. Add tab links another task or view here.')+
+  pair(rowButton('addTab','plus','Add tab',disabled(busy))+button('screens','find','Switch screen'))+
+  scroll(rows.map((it,i)=>{
+    const linked=L.route(it.id)!==owner;
+    const key='tab:'+i;
+    return `<div class="lc-row lc-tabrow" data-move="${key}" ${it.id===keyOf()?'data-current':''}>
+     ${grip}<button class="lc-rowtitle" data-ed="see:${key}"><span>${esc(L.label(it))}
+       <small>${esc(linked?L.path(it.id):it.label?L.name(it.id):'Original view')}</small></span></button>
+     ${symbol('edit:'+key,'edit','Edit tab '+L.label(it))}${linked?symbol('unpin:'+key,'close','Remove tab '+L.label(it)):''}</div>`;
+   }).join('')+help(busy?'This screen has the maximum of 12 tabs. Remove a linked tab to add another.':
+    'The first original view opens from the sidebar. Original views stay available even after you link them elsewhere.'));
+}
+function position(key){
+ const choices=L.positions[key].map(k=>button('position:'+key+':'+k,null,k[0].toUpperCase()+k.slice(1),'',pressed(draft.positions[key]===k))).join('');
+ return `<div class="lc-place"><b>${esc(L.modes[key])}</b><div class="lc-options" role="group" aria-label="${esc(L.modes[key])}">${choices}</div></div>`;
+}
+function panelSection(key){
+ const [label,,,names]=L.panels[key],ids=L.order(draft,key);
+ return `<section class="lc-block"><h3>${esc(label)}</h3>
+  ${ids.map((id,i)=>{
+   const name=names[id],ref='block:'+key+':'+i;
+   return `<div class="lc-row" data-move="${ref}">${grip}${button('find:'+ref,null,name,'lc-rowtitle')}
+     ${moves(ref,i,ids.length,name)}</div>`;
+  }).join('')}</section>`;
+}
+function panelView(){
+ const keys=Object.keys(L.panels).filter(key=>L.panels[key][1]===screen);
+ const here=screen==='page:city',workspace=!['setup','review'].includes(screen);
+ if(workspace&&!here)keys.push('figures');
+ const text=keys.length?'Drag a panel or use the arrows. Changes follow this screen across campaigns.':'Choose a game screen to rearrange panels.';
+ const controls=(device==='desktop'?position('sidebar')+(here?position('bank'): ''):'')+
+   (workspace&&!here?position('figures'):'');
+ return title('Panels',symbol('screens','find','Choose another screen'))+help(text)+
+  scroll(controls+keys.map(panelSection).join('')+
+  (here?'':button('showMap','city','Map panels','lc-wide'))+
+  button('panelScreens','grid','Browse panel layouts','lc-wide')+
+  help('Some panels only appear after a close or a change in your bank. Use Comments to request other moves.'));
+}
+function notesView(){
+ const notes=draft.comments;
+ return title('Comments',`<small>${notes.length} / ${L.limits.comments}</small>`)+
+  help(device==='phone'?'Enlarge the preview, then tap a spot to pin a comment. Or write about the whole screen.':'Click a spot in the preview to pin a comment, or write about the whole screen.')+
+  pair(rowButton('newNote','plus','Screen note',disabled(notes.length>=L.limits.comments))+
+    button('screens','find','Switch screen'))+
+  scroll(!notes.length?`<div class="lc-placeholder">${art('comments')}<h3>No comments yet</h3><p>For example, select Expected profit and ask to see the change from last month.</p></div>`:
+   notes.map((note,i)=>`<div class="lc-note" ${activeNote===i?'data-current':''}>
+     <button data-ed="note:${i}"><b>${i+1}</b>
+     <span><strong>${esc(note.pin?.label||L.name(note.screen))}</strong>
+      <small>${esc(L.path(note.screen))} · ${note.device}</small><span>${esc(note.text)}</span></span></button>
+     <div><small>${esc(note.kind)}</small>${button('note:'+i,'edit','Edit')+symbol('delete:'+i,'remove','Delete comment '+(i+1))}</div>
+    </div>`).join(''));
+}
+function entry(ref,value=draft){
+ const [kind,a,b]=ref.split(':');
+ if(kind==='link')return value.sidebar[a].links[b];
+ if(kind==='group')return value.sidebar[a];
+ if(kind==='tab')return L.tabs(value,task())[a];
+ if(kind==='dock')return value.dock[a];
+}
+function refs(ref,value=draft){
+ const [kind,a,b]=ref.split(':');
+ if(kind==='link')return [value.sidebar[a].links,+b];
+ if(kind==='group')return [value.sidebar,+a];
+ if(kind==='tab')return [L.tabs(value,task()),+a];
+ if(kind==='dock')return [value.dock,+a];
+ if(kind==='block')return [L.order(value,a),+b];
+}
+function keepList(next,ref,list){
+ if(ref.startsWith('tab:'))next.tabs[task()]=list;
+ if(ref.startsWith('block:'))next.orders[ref.split(':')[1]]=list;
+}
+function accepts(from,to){
+ if(!to||from===to)return false;
+ const [a,x]=from.split(':'),[b,y]=to.split(':');
+ return a==='link'&&['group','empty'].includes(b)||a===b&&(a!=='block'||x===y);
+}
+function move(from,to,after=null){
+ if(!accepts(from,to))return;
+ const [type,a]=to.split(':'),transfer=from.startsWith('link:')&&['group','empty'].includes(type);
+ const [,i]=refs(from);
+ const same=!from.startsWith('link:')||from.split(':')[1]===a;
+ let [,j]=transfer?[draft.sidebar[a].links,0]:refs(to);
+ if(after!==null&&!transfer){
+   if(after)j++;
+   if(same&&i<j)j--;
+ }
+ const prefix=transfer?'link:'+a:to.slice(0,to.lastIndexOf(':'));
+ if(same&&j===i)return;
+ update(next=>{
+   const [rows]=refs(from,next);
+   const [object]=rows.splice(i,1);
+   const list=same?rows:next.sidebar[a].links;
+   list.splice(j,0,object);
+   keepList(next,from,rows);
+ },'','edit:'+prefix+':'+j);
+ const moved=side.querySelector(`[data-move="${prefix}:${j}"]`);
+ moved?.scrollIntoView({block:'nearest'});
+ moved?.classList.add('lc-moved');
+}
+function heading(text){
+ return `<div class="lc-title lc-back">${symbol('back','left','Back to '+modes[mode])}<h2>${esc(text)}</h2></div>`;
+}
+function chooseGroup(chosen){
+ return `<fieldset><legend>Sidebar group</legend>${draft.sidebar.map((s,i)=>`<label><input name="group47" type="radio" value="${i}" ${i===chosen?'checked':''}>${esc(s.name)}</label>`).join('')}</fieldset>`;
+}
+function editForm(){
+ const ref=detail.key,it=ref&&entry(ref),[kind,a]=ref?.split(':')||['group'];
+ const isGroup=kind==='group',newGroup=!it;
+ const value=detail.value??(isGroup?it?.name||'':L.label(it)),len=kind==='dock'?L.limits.dock:L.limits.label;
+ const headingText=newGroup?'New group':({group:'Edit group',link:'Edit shortcut',dock:'Phone shortcut',tab:'Edit tab'})[kind];
+ detail.initial??=value;
+ const [rows,index]=newGroup?[[],0]:refs(ref);
+ const start=pair(rowButton('saveEdit','check',newGroup?'Create group':'Save')+button('back',null,'Cancel'));
+ return heading(headingText)+scroll(
+  (isGroup?'':`<p class="lc-path">${esc(L.path(it.id))}</p>`)+
+  `<label class="lc-field">${isGroup?'Group name':'Display name'}<input id="layoutText47" maxlength="${len}" value="${esc(value)}" autocomplete="off"></label>`+
+  (kind==='link'?chooseGroup(detail.selected??+a):'')+
+  (kind==='dock'?button('replace:'+a,'swap','Choose another task','lc-wide'):'')+
+  (newGroup?'':`<div class="lc-reorder">Position ${index+1} of ${rows.length}
+     ${button('up:'+ref,'up','Up','',disabled(index===0))}
+     ${button('down:'+ref,'down','Down','',disabled(index===rows.length-1))}
+   </div>`)+
+  (isGroup?newGroup?'':draft.sidebar.length===1?help('At least one group stays available.'):
+    button('removeGroup:'+a,'remove','Remove group','lc-remove')+help('Shortcuts in this group will be unpinned. The tasks stay in All tasks.'):
+    (kind==='link'||kind==='tab'&&L.route(it.id)!==task())?button('unpin:'+ref,'remove',kind==='link'?'Unpin shortcut':'Remove tab','lc-remove'):'')
+ )+start;
+}
+function saveEdit(){
+ const ref=detail.key,value=$('#layoutText47').value.trim();
+ if(!value){$('#layoutText47').focus();return tell('Enter a name first.')}
+ const selected=$('input[name="group47"]:checked')?.value;
+ const [kind,a,b]=ref?.split(':')||['new'];
+ update(next=>{
+   if(!ref)return next.sidebar.push({name:value,links:[]});
+   const [rows,i]=refs(ref,next);
+   if(kind==='group')rows[i].name=value;
+   else rows[i].label=value===L.name(rows[i].id)?'':value;
+   keepList(next,ref,rows);
+   if(kind==='link'&&a!==selected)next.sidebar[selected].links.push(...rows.splice(+b,1));
+ },ref?'Saved to draft.':'Group created. Use + to add shortcuts.');
+ if(!ref)$('.lc-scroll').scrollTop=$('.lc-scroll').scrollHeight;
+}
+function picker(){
+ const {type,index}=detail;
+ const headingText={screens:'Choose a screen',add:'Add shortcut',replace:'Choose phone shortcut',addTab:'Add tab',panelScreens:'Panel layouts'}[type];
+ const blocked=new Set((type==='add'?draft.sidebar.flatMap(s=>s.links):type==='addTab'?L.tabs(draft,task()):type==='replace'?draft.dock:[]).map(x=>x.id));
+ const buttons=[];
+ const offer=(id,index,group)=>{
+   const def=L.destinations.get(L.route(id));
+   const pinned=blocked.has(id);
+   const title=L.name(id),subtitle=L.view(id)?L.name(L.route(id)):group;
+   if(type==='addTab'&&L.route(id)===task()&&!pinned)return;
+   const k=def?.icon||'grid';
+   buttons.push(`<button type="button" data-ed="pick:${index}" data-search="${esc([title,subtitle,group].join(' ').toLowerCase())}" ${disabled(pinned)}>
+    ${art(k)}<span>${esc(title)}<small>${esc(subtitle)}</small></span>${art(pinned?'check':type==='screens'||type==='panelScreens'?'chev':'plus')}</button>`);
+ };
+ L.screens.forEach((id,i)=>{
+   const def=L.destinations.get(L.route(id));
+   if(type==='panelScreens'){
+     if(!Object.values(L.panels).some(x=>x[1]===id))return;
+   }else if(type!=='screens'&&!L.choices.includes(id))return;
+   offer(id,i,def?.group||'Game');
+ });
+ const place=type==='add'?draft.sidebar[index].name:type==='addTab'?L.name(task()):null;
+ return heading(headingText)+(place?help('Adding to '+place+'. Choose a task or a specific view.'):'')+
+   '<input type="search" id="layoutFind47" aria-label="Find a screen" autocomplete="off" placeholder="Find a task or view">'+
+   scroll('<div class="lc-picker">'+buttons.join('')+'<p hidden>No matches. Try another name.</p></div>');
+}
+function pick(id){
+ const {type,index}=detail;
+ if(type==='screens'||type==='panelScreens')return navigate(id);
+ const owner=task(),entry=L.item(id);
+ if(type==='replace'){
+   const full=L.name(id);
+   const short={'page:city':'Map','pane:pricing':'Rates','page:report':'Results','pane:payments':'Merchants','pane:cards':'Cards',
+    'page:government':'Government','page:cashops':'Cash','pane:pricing#Deposit products':'Deposits','pane:research#Advanced research':'Advanced'}[id];
+   if(short||full.length>L.limits.dock)entry.label=short||full.slice(0,L.limits.dock-1).trimEnd()+'…';
+ }
+ const next=L.clone(draft);
+ let ref;
+ if(type==='addTab'){
+   const list=next.tabs[owner]=L.tabs(next,owner);
+   list.push(entry);ref='tab:'+(list.length-1);
+ }else if(type==='add'){
+   const list=next.sidebar[index].links;
+   list.push(entry);ref='link:'+index+':'+(list.length-1);
+ }else{
+   next.dock[index]=entry;ref='dock:'+index;
+ }
+ queueValue(L.validate(next));
+ navigate(id,type==='addTab'?owner:'');
+ side.querySelector(`[data-move="${ref}"]`)?.scrollIntoView({block:'nearest'});
+ if(type==='replace')show({type:'edit',key:ref});
+ else tell('Added '+L.name(id)+'. Use the pencil to rename or move it.');
+}
+function unpin(ref){
+ const row=entry(ref);
+ if(ref.startsWith('tab:')&&L.route(row.id)===task())return;
+ const owner=task(),reset=ref.startsWith('tab:')&&context?.target===row.id;
+ if(reset){screen=owner;context=null}
+ update(next=>{
+   const [rows,i]=refs(ref,next);
+   rows.splice(i,1);
+   keepList(next,ref,rows);
+ },L.label(row)+' removed. Undo to restore.');
+}
+// A pin names a control in the generated sample, plus a fractional offset
+// within it. No screenshots, field values or HTML are copied into the file.
+const targets='[data-place],button,label,input,select,h1,h2,h3,h4,h5,.kv,th,td,[data-move-block],.panel,.topbar,.rail45,.work45,.pulse45,nav,.home,.mapframe,.mapcard,.mapfoot,.dialogbody,.atlasBoard47,.lc-pinTarget';
+const targetKey=el=>{
+ for(const key of ['data-place','data-move-block','data-key','data-act','data-slider','id','aria-label']){
+   const s=el.getAttribute(key);
+   if(s)return (key+'='+s).slice(0,180);
+ }
+ const block=el.closest('[data-move-block]');
+ const base=block?.dataset.moveBlock||el.closest('[data-topic45]')?.dataset.topic45||'';
+ return (base+'/'+el.tagName+'.'+(el.classList[0]||'')+'/'+(el.textContent||'').trim().slice(0,60)).replace(/\s+/g,' ').slice(0,180);
+};
+let targetIndex;
+function targetList(key){
+ // The sample has static controls until the next preview render. Build
+ // their lookup once, even when many comments move during one scroll.
+ if(!targetIndex){
+   targetIndex=new Map();
+   for(const node of doc.querySelectorAll(targets)){
+     const id=targetKey(node);
+     if(!targetIndex.has(id))targetIndex.set(id,[]);
+     targetIndex.get(id).push(node);
+   }
+ }
+ return targetIndex.get(key)||[];
+}
+function pinAt(node,e){
+ const el=node.closest(targets)||doc.querySelector('.work45,.home');
+ if(!el)return;
+ const r=el.getBoundingClientRect(),key=targetKey(el);
+ const raw=el.getAttribute('aria-label')||el.title||el.labels?.[0]?.innerText||el.querySelector('h2,h3,h4')?.textContent||
+  el.innerText||el.getAttribute('placeholder')||key;
+ const fraction=n=>Math.round(Math.min(1,Math.max(0,n))*1000)/1000;
+ return {key,index:Math.max(0,targetList(key).indexOf(el)),label:raw.trim().replace(/\s+/g,' ').slice(0,96)||L.name(screen),
+   x:fraction((e.clientX-r.x)/Math.max(1,r.width)),y:fraction((e.clientY-r.y)/Math.max(1,r.height))};
+}
+function noteOwner(c){
+ return c.host&&draft.tabs[c.host]?.some(x=>x.id===c.screen)?c.host:'';
+}
+function matchesNote(c){
+ return c.screen===screen&&c.device===device&&noteOwner(c)===(context?.owner||'');
+}
+function markers(){
+ if(!ready)return;
+ doc.querySelectorAll('.lc-marker').forEach(el=>el.remove());
+ if(mode!=='comments')return;
+ const parent=doc.querySelector('dialog[open]')||doc.body;
+ function drawPin(pin,index){
+   const el=targetList(pin.key)[pin.index];
+   if(!el||!el.getClientRects().length)return;
+   const r=el.getBoundingClientRect(),x=r.left+r.width*pin.x,y=r.top+r.height*pin.y;
+   if(x<0||y<0||x>=win.innerWidth||y>=win.innerHeight)return;
+   const under=doc.elementFromPoint(x,y);
+   if(under&&!el.contains(under)&&!under.contains(el))return;
+   const marker=doc.createElement('span');marker.className='lc-marker';
+   marker.dataset.note=String(index);
+   marker.style.left=Math.max(15,Math.min(win.innerWidth-15,x))+'px';
+   marker.style.top=Math.max(15,Math.min(win.innerHeight-15,y))+'px';
+   marker.textContent=index<0?'+':String(index+1);
+   if(index===activeNote||index===-1)marker.dataset.active='';
+   parent.append(marker);
+ }
+ draft.comments.forEach((c,i)=>{if(c.pin&&matchesNote(c)&&!(detail?.type==='note'&&i===detail.index))drawPin(c.pin,i)});
+ if(detail?.type==='note'&&detail.pin)drawPin(detail.pin,detail.index);
+}
+function noteForm(){
+ const current=detail.index>=0,txt=detail.value??'';
+ detail.initial??=txt;
+ return heading(current?'Edit comment':'New comment')+scroll(
+  `<div class="lc-anchor">${art(detail.pin?'flag':'comments')}<div><strong>${esc(detail.pin?.label||L.name(screen))}</strong>
+   <small>${esc(L.path(screen))} · ${device}</small></div>
+   ${symbol('unpinNote','close','Remove pin, keep the comment',detail.pin?'':'hidden')}</div>`+
+   help('Select a different spot in the preview to move the pin.')+
+   `<div class="lc-options lc-kinds">${L.kinds.map((k,i)=>button('kind:'+i,null,k,'',pressed(k===detail.kind))).join('')}</div>
+    <label class="lc-field">What would you like changed?
+     <textarea id="layoutText47" rows="5" maxlength="${L.limits.message}" placeholder="Describe the change you want here…">${esc(txt)}</textarea></label>`+
+   (current?button('delete:'+detail.index,'remove','Delete comment','lc-remove'):'')
+ )+pair(rowButton('saveNote','check','Save comment')+button('back',null,'Cancel'));
+}
+function editNote(i=-1,pin){
+ const c=draft.comments[i];
+ if(!c&&draft.comments.length>=L.limits.comments)return tell('This layout already has 100 notes. Remove one before adding another.');
+ mode='comments';activeNote=i;
+ if(c){
+   screen=c.screen;device=c.device;
+   context=noteOwner(c)?{owner:c.host,target:c.screen}:null;
+ }
+ if(expanded)expand();
+ show({type:'note',index:i,kind:c?.kind||L.kinds[0],value:c?.text||'',pin:pin||c?.pin});
+ if(c)preview(true);
+ else markers();
+}
+function saveNote(){
+ const text=$('#layoutText47').value.trim();
+ if(!text){$('#layoutText47').focus();tell('Write your comment before saving.');return}
+ const {kind,index,pin}=detail;
+ activeNote=index<0?draft.comments.length:index;
+ const note={kind,screen,device,text,pin,host:context?.owner};
+ update(next=>{next.comments[activeNote]=note},'Comment saved to the draft.','note:'+activeNote);
+ actionEl('note:'+activeNote)?.scrollIntoView({block:'nearest'});
+}
+function exportFile(){
+ const a=document.createElement('a');
+ const json=JSON.stringify(L.file(draft),null,2);
+ const url=URL.createObjectURL(new Blob([json],{type:'application/json'}));
+ a.download='Branch-Wars-UI-4.7.json';a.href=url;
+ dlg.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+ tell('Attach Branch-Wars-UI-4.7.json to this chat. It contains your layout and saved comments.');
+}
+async function importFile(file){
+ if(!file)return;
+ try{
+   if(file.size>L.limits.bytes)throw Error('Choose a UI export under 1.5 MB.');
+   const next=L.decode(await file.text());
+   if(!dlg.open)return;
+   queueValue(next);detail=null;context=null;activeNote=-1;
+   show({type:'summary'});preview();
+   tell('Layout loaded as a draft. Apply to keep it or Undo to return.');
+ }catch(err){tell(err.message)}
+}
+async function copyBrief(){
+ const text=L.brief(draft);
+ try{await navigator.clipboard.writeText(text);tell('Summary copied. Paste it into chat or attach the JSON for exact positions.')}
+ catch{
+   if(!dlg.open)return;
+   show({type:'copy'});
+   const field=$('.lc-copyarea');field.focus();field.select();
+ }
+}
+function reviewView(){
+ const lines=L.changes(draft);
+ return heading('Review changes')+help('Export the JSON and attach it to your chat. It includes this layout and your saved comments. Your bank and orders stay private.')+
+   scroll(`<h3>Layout · ${lines.length}</h3>${lines.length?'<ul>'+lines.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul>':help('Default layout')}
+    <h3>Comments · ${draft.comments.length}</h3>${draft.comments.map((c,i)=>`<button class="lc-reviewnote" data-ed="note:${i}"><b>${i+1}. ${esc(L.path(c.screen))} · ${c.device}</b>${esc(c.text)}</button>`).join('')}
+    ${button('reset','reset','Restore default layout','lc-wide')}`)+
+   pair(rowButton('export','save','Export JSON')+button('copy','copy','Copy brief'));
+}
+function panel(){
+ switch(detail?.type){
+   case 'screens':case 'panelScreens':case 'add':case 'addTab':case 'replace':return picker();
+   case 'edit':return editForm();
+   case 'note':return noteForm();
+   case 'summary':return reviewView();
+   case 'copy':return heading('Copy brief')+help('Select and copy this text, then paste it into chat.')+
+     `<textarea aria-label="Layout brief" class="lc-copyarea" readonly>${esc(L.brief(draft))}</textarea>`;
+   case 'leave':case 'discard':{
+     const leave=detail.type==='leave';
+     return title(leave?'Leave the editor?':'Discard this edit?')+help(leave?'Your draft has not been applied. A JSON download you already made will stay available.':'The rest of your layout will stay in the editor.')+
+      pair(rowButton('back',null,'Keep editing')+button(leave?'discardAll':'discard',null,leave?'Discard draft':'Discard edit'));
+   }
+ }
+ return {menu:menuView,tabs:tabView,panels:panelView,comments:notesView}[mode]();
+}
+function draw(focus='',preserve=true){
+ if(!preserve)offset=0;
+ else if(!detail&&$('.lc-scroll')&&!side.hasAttribute('data-detail'))offset=$('.lc-scroll').scrollTop;
+ side.toggleAttribute('data-detail',!!detail);
+ side.innerHTML=panel();
+ if(!detail&&$('.lc-scroll'))$('.lc-scroll').scrollTop=offset;
+ summary.hidden=!!detail;
+ refresh();
+ const field=$('#layoutFind47,#layoutText47');
+ const dest=focus?actionEl(focus):field;
+ if(dest&&(!field||device==='desktop'||focus)){
+   dest.focus({preventScroll:true});
+   if(field?.tagName==='INPUT'&&field.value)field.select();
+ }
+}
+// The embedded build can run offline. Use the exact bundled stylesheet and
+// trusted game script, with a separate document/renderer and no live inputs.
+// User-defined JSON only reaches the typed renderer, never the script or style.
+function boot(){
+ doc.open();
+ doc.write('<!doctype html><html lang="en"><head></head><body><div id="app"></div><div id="connections" hidden></div><dialog id="box"></dialog><div id="toast"></div><input id="load" type="file" hidden></body></html>');
+ doc.close();
+ doc.head.append(doc.importNode(document.querySelector('style'),true));
+ const runtime=doc.createElement('script');
+ runtime.setAttribute('data-layout-preview','');
+ runtime.textContent=document.getElementById('bw-runtime').textContent;
+ doc.body.append(runtime);
+ if(!win.renderLayoutSample)throw Error('Cannot open the sample.');
+ for(const k of ['input','change','submit','beforeinput','contextmenu','keydown','mousedown','dragstart']){
+   doc.addEventListener(k,e=>{
+     if(e.key==='Escape'){if(drag)cancelDrag();else if(expanded)expand();else if(detail)back();else exit()}
+     if(k==='keydown'&&(e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase()))
+       history(e.key.toLowerCase()==='z'&&!e.shiftKey);
+     e.stopImmediatePropagation();
+     if(k!=='mousedown'&&e.key!=='Tab')e.preventDefault();
+   },true);
+ }
+ doc.addEventListener('wheel',e=>e.stopImmediatePropagation(),{capture:true,passive:true});
+ doc.addEventListener('pointerdown',e=>{
+   e.stopImmediatePropagation();
+   const node=e.target.closest('[data-move]');
+   if(node&&mode!=='comments'&&!detail&&e.pointerType!=='touch')startDrag(e,node);
+ },true);
+ doc.addEventListener('pointerup',e=>{if(drag)endDrag(e);e.stopImmediatePropagation()},true);
+ doc.addEventListener('pointermove',e=>{
+   e.stopImmediatePropagation();
+   if(drag){dragMove(e);return}
+   const node=e.target.closest(mode==='comments'?targets:'[data-move],[data-place],[data-open]');
+   outline(node);
+ },true);
+ doc.addEventListener('pointercancel',cancelDrag,true);
+ doc.addEventListener('pointerleave',()=>outline(),true);
+ doc.addEventListener('click',sampleClick,true);
+ let tick=0;
+ doc.addEventListener('scroll',()=>{
+   if(tick||mode!=='comments')return;
+   tick=requestAnimationFrame(()=>{tick=0;markers()});
+ },{capture:true,passive:true});
+ ready=true;
+ fit();preview();$('.lc-loading').hidden=true;
+}
+function fit(){
+ const phone=device==='phone',w=phone?390:1366,h=phone?844:768;
+ const dx=Math.max(0,canvas.clientWidth-(expanded?8:24)),dy=Math.max(0,canvas.clientHeight-(expanded?8:24));
+ const scale=Math.min(dx/w,dy/h,phone?1:1.45);
+ const holder=$('.lc-frame');
+ holder.style.width=(w*scale)+'px';holder.style.height=(h*scale)+'px';
+ frame.width=w;frame.height=h;frame.style.transform='scale('+scale+')';
+ if(ready)markers();
+}
+function expand(){
+ expanded=!expanded;
+ dlg.classList.toggle('lc-expanded',expanded);
+ const el=actionEl('expand');
+ el.innerHTML=art(expanded?'fit':'expand')+(expanded?'<span>Done</span>':'');
+ el.title=expanded?'Return to editor':'Enlarge preview';el.setAttribute('aria-label',el.title);
+ fit();
+}
+function outline(node){
+ if(hover===node)return;
+ hover?.removeAttribute('data-lc-hover');
+ hover=node;
+ hover?.setAttribute('data-lc-hover','');
+}
+function markRows(){
+ targetIndex=null;
+ for(const el of doc.querySelectorAll('[data-pin]')){
+   const ref=el.dataset.pin;
+   el.dataset.move=ref.startsWith('dock:')?ref:'link:'+ref;
+ }
+ for(const el of doc.querySelectorAll('[data-pin-group] h3'))el.dataset.move='group:'+el.parentElement.dataset.pinGroup;
+ for(const el of doc.querySelectorAll('.topics45 [data-place]:not(.openOriginal47)')){
+   const i=L.tabs(draft,task()).findIndex(x=>x.id===el.dataset.place);
+   if(i!==-1)el.dataset.move='tab:'+i;
+ }
+ for(const el of doc.querySelectorAll('[data-move-block]')){
+   const [k,n]=el.dataset.moveBlock.split(':');
+   el.dataset.move='block:'+k+':'+L.order(draft,k).indexOf(+n);
+ }
+ for(const el of doc.querySelectorAll('button[data-act]')){
+   if(L.screens.includes(el.dataset.act))el.dataset.open=el.dataset.act;
+ }
+ for(const node of doc.querySelectorAll('button,input,textarea,select,[tabindex]')){
+   node.tabIndex=-1;
+   if(node.disabled){node.setAttribute('aria-disabled','true');node.disabled=false}
+ }
+}
+function preview(jump=false){
+ if(!ready)return;
+ const ticket=++renderId,requested=screen;
+ const work=doc.querySelector('.work45'),rail=doc.querySelector('.shortcuts45');
+ const y=work?.dataset.route===L.route(screen)&&(!L.view(screen)||work.dataset.view===L.view(screen))?work.scrollTop:0,sideY=rail?.scrollTop||0;
+ outline();fit();
+ win.renderLayoutSample(L.clone(draft),screen,context?L.clone(context):null);
+ const place=doc.querySelector('.work45');
+ if(place&&L.destinations.has(L.route(screen))&&!context&&place.dataset.view!=='Digital projects')
+   screen=L.anchor(place.dataset.route,place.dataset.view);
+ markRows();
+ if(!detail&&screen!==requested)draw();else refresh();
+ if(place)place.scrollTop=y;
+ const nav=doc.querySelector('.shortcuts45');
+ if(nav)nav.scrollTop=sideY;
+ if(!y&&!jump)nav?.querySelector('[aria-current]')?.scrollIntoView({block:'nearest'});
+ requestAnimationFrame(()=>{
+   if(ticket!==renderId||!dlg.open)return;
+   if(jump&&detail?.pin)targetList(detail.pin.key)[detail.pin.index]?.scrollIntoView({block:'center',inline:'nearest'});
+   markers();
+ });
+}
+function sampleClick(e){
+ clearMessage();
+ e.stopImmediatePropagation();e.preventDefault();
+ if(cancelClick(e))return;
+ const node=e.target;
+ if(detail&&['leave','discard'].includes(detail.type))return;
+ if(mode==='comments'){
+   if(node.dataset.note!==undefined){
+     if(hasInput())return tell('Save or cancel your comment first.');
+     if(+node.dataset.note>=0)editNote(+node.dataset.note);
+     return;
+   }
+   const pin=pinAt(node,e);
+   if(!pin)return;
+   if(detail?.type==='note'){
+     detail.pin=pin;$('.lc-anchor strong').textContent=pin.label;
+     actionEl('unpinNote').hidden=false;markers();
+     if(expanded)expand();
+     return;
+   }
+   if(!detail||detail.type==='summary')editNote(-1,pin);
+   return;
+ }
+ if(hasInput())return tell('Save or cancel the edit first.');
+ const navigation=node.closest('[data-place],[data-open]');
+ if(navigation){
+   const id=navigation.dataset.place||navigation.dataset.open;
+   const owner=navigation.classList.contains('openOriginal47')?'':navigation.closest('.topics45')?.dataset.for;
+   return navigate(id,owner);
+ }
+ const ref=node.closest('[data-move]')?.dataset.move;
+ if(ref){
+   if(ref.startsWith('group:')){switchMode('menu');return show({type:'edit',key:ref})}
+   if(ref.startsWith('block:')){
+     switchMode('panels');const block=side.querySelector(`[data-move="${ref}"]`);
+     block?.scrollIntoView({block:'center'});block?.classList.add('lc-moved');return;
+   }
+ }
+ tell('The preview cannot place orders. Choose Comments to mark this control.');
+}
+let suppress=null;
+function cancelClick(e){
+ const skip=suppress&&suppress.doc===e.target.ownerDocument&&performance.now()-suppress.at<420&&e.detail!==0;
+ suppress=null;
+ return skip;
+}
+function startDrag(e,node){
+ clearMessage();
+ if(e.button!==0||drag||detail||node.dataset.move.startsWith('empty:'))return;
+ if(e.pointerType==='touch'&&!e.target.closest('.lc-handle'))return;
+ const source=node.dataset.move;
+ const inside=node.ownerDocument===doc;
+ drag={source,node,inside,x:e.clientX,y:e.clientY,pointer:e.pointerId};
+ if(!inside&&e.target.closest('.lc-handle'))e.preventDefault();
+}
+// Moving between tools copies the destination. The shortcut or original
+// view stays put. A drop on the canvas never fires the game's own controls.
+function crossDrop(ref,under){
+ if(!under)return;
+ if(ref.startsWith('link:')||ref.startsWith('dock:')){
+   const surface=under.closest('.workbody45');
+   if(!surface||!L.destinations.has(task()))return;
+   const item=entry(ref),tabs=L.tabs(draft,task());
+   const reason=L.route(item.id)===task()||tabs.some(x=>x.id===item.id)?'Already in this task':
+     tabs.length>=L.limits.tabs?'This task already has 12 tabs':'';
+   return {target:surface,item,reason,label:'Add tab in '+L.name(task())};
+ }
+ if(ref.startsWith('tab:')){
+   const target=under.closest('.pinset45,.lc-group');
+   if(!target)return;
+   const index=Number(target.dataset.pinGroup??target.querySelector('.lc-groupname').dataset.move.split(':')[1]);
+   const item=entry(ref),list=draft.sidebar.flatMap(s=>s.links);
+   const reason=list.some(x=>x.id===item.id)?'Already on the sidebar':
+     list.length>=L.limits.shortcuts?'The sidebar is full':'';
+   return {target,item,index,reason,label:'Pin in '+draft.sidebar[index].name};
+ }
+}
+function linkDrop({item,index,reason}){
+ if(reason)return tell(reason);
+ const next=L.clone(draft),owner=task(),pin=index!==undefined;
+ const rows=pin?next.sidebar[index].links:L.tabs(next,owner);
+ rows.push(L.clone(item));
+ if(!pin)next.tabs[owner]=rows;
+ queueValue(L.validate(next));
+ mode=pin?'menu':'tabs';
+ navigate(item.id,pin?'':owner);
+ const key=(pin?'link:'+index:'tab')+':'+(rows.length-1);
+ side.querySelector(`[data-move="${key}"]`)?.scrollIntoView({block:'nearest'});
+ tell(L.label(item)+(pin?' pinned in '+draft.sidebar[index].name:' added to '+L.name(owner))+'. Undo to restore.');
+}
+function scrollAtEdge(d,under,localY,event){
+ if(d.scrollTick)cancelAnimationFrame(d.scrollTick);
+ const scroller=under?.closest(d.source.startsWith('block:')?'.lc-scroll,.work45':'.lc-scroll,.shortcuts45');
+ if(!scroller||scroller.scrollHeight<=scroller.clientHeight)return;
+ const area=scroller.getBoundingClientRect(),distance=Math.min(28,area.height*.15);
+ const step=localY<area.top+distance?-9:localY>area.bottom-distance?9:0;
+ if(!step)return;
+ d.scrollTick=requestAnimationFrame(()=>{
+   if(drag!==d)return;
+   const old=scroller.scrollTop;
+   scroller.scrollTop+=step;
+   // Recheck the element now underneath a stationary pointer.
+   if(old!==scroller.scrollTop)dragMove(event);
+ });
+}
+function dragMove(e){
+ if(!drag||e.pointerId!==drag.pointer)return;
+ const d=drag,{source,node,inside}=d;
+ const x=e.clientX,y=e.clientY;
+ if(!d.moving&&Math.hypot(x-d.x,y-d.y)<6)return;
+ if(!d.moving){
+   outline();d.moving=true;node.setPointerCapture(e.pointerId);
+   d.node.dataset.dragging='';
+   d.badge=document.createElement('div');d.badge.className='lc-ghost';
+   const [type,k,i]=source.split(':');
+   d.badge.textContent=type==='block'?L.panels[k][3][L.order(draft,k)[i]]:type==='group'?entry(source).name:L.label(entry(source));
+   d.label=d.badge.textContent;
+   dlg.append(d.badge);
+ }
+ const r=frame.getBoundingClientRect(),ratio=r.width/win.innerWidth;
+ d.badge.style.left=(inside?r.left+x*ratio:x)+'px';
+ d.badge.style.top=(inside?r.top+y*ratio:y)+'px';
+ if(d.over)delete d.over.dataset.drop;
+ d.over=null;
+ const px=inside?r.left+x*ratio:x,py=inside?r.top+y*ratio:y;
+ const onFrame=px>=r.left&&px<r.right&&py>=r.top&&py<r.bottom;
+ const localX=onFrame?(px-r.left)/ratio:px,localY=onFrame?(py-r.top)/ratio:py;
+ const under=(onFrame?doc:document).elementFromPoint(localX,localY);
+ scrollAtEdge(d,under,localY,e);
+ d.copy=crossDrop(source,under);
+ d.badge.textContent=d.copy?d.copy.reason||d.copy.label:d.label;
+ if(d.copy){
+   d.over=d.copy.target;
+   if(!d.copy.reason)d.over.dataset.drop='copy';
+   return;
+ }
+ let target=under?.closest('[data-move]');
+ if(source.startsWith('group:'))target=under?.closest('.lc-group,.pinset45')?.querySelector('[data-move^="group:"]');
+ if(source.startsWith('block:'))target=under?.closest('[data-move^="block:'+source.split(':')[1]+':"]');
+ if(target&&accepts(source,target.dataset.move)){
+   const [type]=target.dataset.move.split(':');
+   const horizontal=onFrame&&['block','tab','dock'].includes(type)&&
+     Math.abs(target.getBoundingClientRect().x-node.getBoundingClientRect().x)>10;
+   const box=target.getBoundingClientRect();
+   d.after=horizontal?localX>box.left+box.width/2:localY>box.top+box.height/2;
+   d.over=target;
+   target.dataset.drop=horizontal?(d.after?'right':'left'):(d.after?'bottom':'top');
+ }
+}
+function cancelDrag(){
+ const d=drag;if(!d)return;
+ if(d.scrollTick)cancelAnimationFrame(d.scrollTick);
+ if(d.over)delete d.over.dataset.drop;
+ if(d.node.hasPointerCapture(d.pointer))d.node.releasePointerCapture(d.pointer);
+ delete d.node.dataset.dragging;
+ d.badge?.remove();drag=null;
+}
+function endDrag(e){
+ if(!drag||e.pointerId!==drag.pointer)return;
+ const {source,over,after,moving,node,copy}=drag;
+ cancelDrag();
+ if(!moving)return;
+ e.preventDefault();suppress={doc:node.ownerDocument,at:performance.now()};
+ if(copy)linkDrop(copy);
+ else if(over)move(source,over.dataset.move,after);
+}
+function goButton(ref){
+ const t=entry(ref);
+ if(!t)return;
+ navigate(t.id,ref.startsWith('tab:')?task():'');
+}
+function handle(action){
+ const [op,a]=action.split(':'),key=action.slice(op.length+1);
+ clearMessage();
+ if(['discard','leave'].includes(detail?.type)&&!['back','cancel','discard','discardAll'].includes(op))return back();
+ // Explicit sharing and applying include a filled-in form, even if the
+ // player goes straight to the header instead of pressing Save first.
+ if(hasInput()&&['export','apply','summary'].includes(op)){
+   if(detail.type==='note')saveNote();else saveEdit();
+   if(detail)return;
+ }
+ if(hasInput()&&!['saveEdit','saveNote','kind','back','cancel','delete','expand','unpinNote'].includes(op))
+   return tell('Save or cancel this edit first.');
+ switch(op){
+ case 'back':return back();
+ case 'discard':detail=null;return back();
+ case 'discardAll':return close();
+ case 'cancel':return exit();
+ case 'apply':{
+   const checked=L.validate(draft);close();apply(checked);return;
+ }
+ case 'reset':{
+   const original=L.defaults();original.comments=draft.comments;
+   queueValue(original);context=null;detail=null;
+   draw();preview();return tell('Default layout restored. Comments kept. Undo to return.');
+ }
+ case 'mode':return switchMode(a);
+ case 'device':
+   device=a;detail=null;activeNote=-1;
+   draw('',false);preview();return;
+ case 'expand':return expand();
+ case 'showMap':return navigate('page:city');
+ case 'screens':case 'panelScreens':case 'summary':case 'addTab':return show({type:op});
+ case 'comment':return switchMode('comments');
+ case 'import':return $('#layoutImport47').click();
+ case 'export':return exportFile();
+ case 'copy':return copyBrief();
+ case 'undo':case 'redo':return history(op==='undo');
+ case 'add':case 'replace':return show({type:op,index:Number(a??0)});
+ case 'pick':return pick(L.screens[a]);
+ case 'newGroup':return show({type:'edit'});
+ case 'edit':return show({type:'edit',key});
+ case 'see':return goButton(key);
+ case 'unpin':return unpin(key);
+ case 'removeGroup':return update(next=>{if(next.sidebar.length>1)next.sidebar.splice(+a,1)},'Group unpinned. Undo to restore.');
+ case 'saveEdit':return saveEdit();
+ case 'up':case 'down':{
+   const [rows,i]=refs(key),j=i+(op==='up'?-1:1);
+   if(j<0||j>=rows.length)return;
+   return move(key,key.slice(0,key.lastIndexOf(':')+1)+j);
+ }
+ case 'find':{
+   const target=doc.querySelector(`[data-move="${key}"]`);
+   if(!target||!target.getClientRects().length)return tell('This panel is hidden at this size or point in the sample.');
+   target.scrollIntoView({block:'center'});outline(target);return;
+ }
+ case 'position':{
+   const [field,to]=key.split(':');
+   return update(next=>{next.positions[field]=to},'',action);
+ }
+ case 'unpinNote':
+   detail.pin=undefined;
+   $('.lc-anchor strong').textContent=L.name(screen);
+   actionEl('unpinNote').hidden=true;
+   markers();return;
+ case 'newNote':return editNote();
+ case 'note':return editNote(+a);
+ case 'kind':detail.kind=L.kinds[a];all('.lc-kinds button').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===+a)));return;
+ case 'delete':return update(next=>{next.comments.splice(+a,1)},'Comment deleted. Undo to restore.');
+ case 'saveNote':return saveNote();
+ }
+}
+function safely(fn){
+ try{fn()}catch(error){console.error(error);tell(error.message)}
+}
+dlg.addEventListener('click',e=>{
+ e.stopPropagation();
+ const el=e.target.closest('[data-ed]');
+ if(!el||el.disabled||cancelClick(e))return;
+ safely(()=>handle(el.dataset.ed));
+});
+dlg.addEventListener('input',e=>{
+ e.stopPropagation();
+ const field=e.target;
+ clearMessage();
+ if(field.id==='layoutText47')detail.value=field.value;
+ if(field.name==='group47')detail.selected=+field.value;
+ if(field.id!=='layoutFind47')return;
+ const words=field.value.trim().toLowerCase().split(/\s+/);
+ for(const el of all('[data-search]'))el.hidden=!words.every(w=>el.dataset.search.includes(w));
+ $('.lc-picker p').hidden=!!$('.lc-picker button:not([hidden])');
+ $('.lc-scroll').scrollTop=0;
+});
+dlg.addEventListener('change',e=>{
+ e.stopPropagation();
+ if(e.target.id==='layoutImport47'){
+   const file=e.target.files[0];e.target.value='';importFile(file);
+ }
+});
+dlg.addEventListener('keydown',e=>{
+ e.stopPropagation();
+ if(e.isComposing||e.repeat)return;
+ if(e.key==='Escape'){
+   e.preventDefault();
+   if(drag)cancelDrag();else if(expanded)expand();else if(detail)back();else exit();
+   return;
+ }
+ const ctrl=e.ctrlKey||e.metaKey;
+ if(e.key==='Enter'){
+   if(e.target.id==='layoutFind47'){e.preventDefault();$('.lc-picker button:enabled:not([hidden])')?.click()}
+   if(e.target.id==='layoutText47'&&(ctrl||e.target.tagName==='INPUT')){
+     e.preventDefault();safely(()=>handle(detail.type==='edit'?'saveEdit':'saveNote'));
+   }
+ }
+ if(!ctrl||e.target.matches('input,textarea'))return;
+ const key=e.key.toLowerCase();
+ if(key==='y'||key==='z'){e.preventDefault();history(key==='z'&&!e.shiftKey)}
+});
+dlg.addEventListener('cancel',e=>{e.preventDefault();if(detail)back();else exit()});
+side.addEventListener('pointerdown',e=>{
+ const node=e.target.closest('[data-move]');
+ if(!node||e.target.closest('.lc-icon'))return;
+ startDrag(e,node);
+});
+side.addEventListener('pointermove',e=>{
+ if(drag)return dragMove(e);
+ if(!ready||detail)return;
+ const ref=e.target.closest('[data-move]')?.dataset.move;
+ outline(ref?doc.querySelector(`[data-move="${ref}"]`):null);
+});
+side.addEventListener('pointerleave',()=>outline());
+side.addEventListener('pointerup',endDrag);
+side.addEventListener('pointercancel',cancelDrag);
+const resize=new ResizeObserver(fit);
+resize.observe(canvas);
+draw();
+requestAnimationFrame(()=>{
+ if(!dlg.open)return;
+ try{boot()}catch(err){console.error(err);$('.lc-loading').textContent='The sample could not load. You can still edit the menu and export your changes.'}
+});
+};
+
+;
 /* Task routes, keyboard position and controls for the game shell. */
 globalThis.createWorkspace=function(UI){
 'use strict';
 
-const {btn,icon,esc}=UI;
+const {btn,icon,esc}=UI,L=BWLayout;
 const page=k=>'page:'+k,part=k=>'pane:'+k;
-function navigation(g,b,tab,pane,{active,watching,closed}){
- const books=!!g.opts.boomtowns,street=Street.enabled(g);
- const groups=[
-  ['Bank','bank',[[part('pricing'),'Rates & growth'],[part('treasury'),'Treasury'],[part('cards'),'Credit cards'],books&&[part('payments'),'Merchant services'],g.opts.groups&&[part('insurance'),'Insurance'],[part('investment'),'Wealth'],[part('accounts'),'Statements'],[page('compare'),'Compare plan']]],
-  ['Markets','city',[[page('city'),'Branch map'],g.opts.nation&&[page('country'),'U.S. map'],g.opts.nation&&[page('government'),'Government'],[page('districts'),'Districts'],[page('branches'),'Branch performance'],[page('opportunities'),'Opportunities'],books&&[part('development'),'City development']]],
-  ['Lending & risk','shield',[[part('loans'),'Loan mix'],[part('processing'),'Loan processing'],[part('underwriting'),'Underwriting'],[part('portfolio'),'Portfolio & collections'],[page('compliance'),'Capital & risk']]],
-  ['Customers','companies',[[page('firms'),'Companies'],street&&[part('street'),'Main Street'],books&&[part('merchantBids'),'Merchant bids'],g.opts.divisions&&[part('affiliates'),'Affiliate cards'],street&&[part('bidding'),'Auto-bidding']]],
-  ['Operations','people',[[part('team'),'Bankers'],[part('careers'),'Careers & training'],[part('projects'),'Projects'],g.opts.nation&&[page('cashops'),'Cash & checks'],[part('delegation'),'Limits & budgets'],[part('managers'),'Managers']]],
-  ['Strategy','path',[[part('identity'),'Bank identity'],[part('research'),'Research'],[part('marketing'),'Marketing'],[part('outlook'),'Economy'],[page('board'),'Ownership & career']]],
-  ['Results','chart',[[page('report'),'Monthly report'],books&&[part('overview'),'Divisions'],b&&[page('past'),'Forecast history'],b&&[page('history'),'Trends'],b&&[page('rivals'),'Compare banks'],[page('rank'),'Standings']]]
- ].map(([label,glyph,list])=>({label,glyph,list:list.filter(Boolean)}));
+function navigation(g,b,tab,pane,{active,watching,closed,owner}){
  const route=['finance','desk','growth','strategy'].includes(tab)?part(pane):page(tab);
+ const layout=UI.layout();
  const blocked=a=>!b&&!['page:report','page:rank','page:board'].includes(a);
- // Shortcuts always lead to a task. Departments are headings in the index,
- // never buttons that open an unrelated first item on the player's behalf.
- const names=new Map(groups.flatMap(q=>q.list));
- const title=names.get(route)||'All tasks';
- const pinned=[
-   ['Markets',[[page('city'),'city'],g.opts.nation&&[page('country'),'globe'],g.opts.nation&&[page('government'),'capitol'],[page('firms'),'companies']]],
-   ['Bank',[[part('pricing'),'trend'],[part('treasury'),'bank'],[part('loans'),'book'],[part('cards'),'card'],books&&[part('payments'),'terminal'],g.opts.groups&&[part('insurance'),'shield'],[part('investment'),'wealth']]],
-   ['Operations',[[part('team'),'people'],[part('projects'),'project'],g.opts.nation&&[page('cashops'),'van'],[part('research'),'path'],[part('managers'),'desk']]],
-   ['Results',[[page('report'),'chart'],[page('rivals'),'compare'],!b&&[page('board'),'person'],!b&&[page('rank'),'award']]]
- ];
- const shortcuts=pinned.map(([name,items])=>{
-   const links=items.filter(item=>item&&!blocked(item[0])).map(([key,glyph,label])=>{
-     const act=key===part('pricing')?page('finance'):key;
-     return `<button data-act="${act}" ${route===key?'aria-current="page"':''}>${icon(glyph)}<span>${esc(label||names.get(key))}</span></button>`;
-   }).join('');
-   return links?'<div class="pinset45"><h3>'+name+'</h3>'+links+'</div>':'';
+ const visible=id=>L.allowed(id,g,b);
+ const groups=L.departments.map(([label,glyph,items])=>({label,glyph,list:items.filter(([key])=>
+   (b||!['page:past','page:history','page:rivals'].includes(key))&&visibleForRules(key))}));
+ function visibleForRules(key){return L.allowed(key,g,true)}
+ const title=L.name(route);
+ const pinned=b?layout.sidebar:[{name:'Results',links:['page:report','page:board','page:rank'].map(k=>L.item(k))}];
+ function shortcut(link,group,index){
+   const key=link.id,glyph=L.destinations.get(L.route(key)).icon;
+   const act=L.view(key)?'layoutView':key===part('pricing')?page('finance'):key;
+   return `<button data-act="${act}" data-place="${esc(key)}" data-pin="${group}:${index}" ${(owner||route)===key?'aria-current="page"':''}>${icon(glyph)}<span>${esc(L.label(link))}</span></button>`;
+ }
+ const shortcuts=pinned.map(({name,links},i)=>{
+   const buttons=links.map((link,j)=>visible(link.id)?shortcut(link,i,j):'').join('');
+   return buttons?`<div class="pinset45" data-pin-group="${i}"><h3>${esc(name)}</h3>${buttons}</div>`:'';
  }).join('');
  const nav=`<nav class="shortcuts45" aria-label="Bank tasks">${shortcuts}</nav>
  <button data-act="page:manage" class="allTasks45" aria-keyshortcuts="/" ${tab==='manage'?'aria-current="page"':''}>${icon('grid')}All tasks <kbd>/</kbd></button>`;
- const directory=`<div class="taskSearch45"><h2>All tasks</h2><input type="search" placeholder="Search tasks or features" aria-label="Search tasks or features" id="taskSearch" value="${esc(query)}" autocomplete="off"></div>
+ const directory=`<div class="taskSearch45"><h2>All tasks</h2><input type="search" placeholder="Search tasks or features" aria-label="Search tasks or features" id="taskSearch" value="${esc(query)}" autocomplete="off">
+   ${btn('customize',icon('gear')+'<span>Customize UI</span>','editLayout47')}</div>
   <div class="directory45">${groups.map(({label,glyph,list})=>`<section><h3>${icon(glyph)} ${label}</h3>${list.map(([a,k])=>btn(a,esc(k),'',blocked(a))).join('')}</section>`).join('')}</div>
   <div class="taskMatches45" aria-live="polite" hidden></div>`;
  const finish=g.over?['page:rank','award','Final']:watching?['observe','clock','Advance']:!active?['page:board','desk','Spectate']:['review','clock',closed?'Locked':'Review'];
- const mobile=[['page:city','city','Map'],['page:finance','bank','Rates'],['page:manage','grid','All tasks'],['page:report','chart','Results'],finish];
- const dock=mobile.map(([a,k,t],i)=>btn(a,icon(k)+t,(i===0&&tab==='city'||i===1&&pane==='pricing'||i===3&&tab==='report'||i===2&&tab==='manage')?'on':'',(!b&&i<2)||(a==='review'&&closed))).join('');
+ // Replace unavailable phone choices with distinct usable defaults. Keep
+ // All tasks and the current end-of-turn action in their familiar slots.
+ const fallback=[...L.defaults().dock,L.item('page:board','Career'),L.item('page:rank','Standings')];
+ const used=new Set(layout.dock.filter(x=>visible(x.id)).map(x=>x.id));
+ const slots=layout.dock.map((x,i)=>{
+   const choice=visible(x.id)?x:fallback.find(w=>visible(w.id)&&!used.has(w.id))||fallback[i];
+   used.add(choice.id);
+   return shortcut(choice,'dock',i);
+ });
+ const dock=slots[0]+slots[1]+btn('page:manage',icon('grid')+'All tasks',tab==='manage'?'on':'')+
+   slots[2]+btn(finish[0],icon(finish[1])+finish[2],'',finish[0]==='review'&&closed);
  const last=trail.at(-1);
  const back=last?`<button class="return45" data-act="back45" aria-label="Back to ${esc(last.label)}" title="Back to ${esc(last.label)} (Esc)">${icon('chev')}<span><span>Back to </span>${esc(last.label)}</span></button>`:'';
  return {nav,directory,dock,route,title,back};
 }
+function highlight(host,owner,active){
+ for(const el of host.querySelectorAll('[data-place][data-pin]')){
+   const group=el.closest('nav');
+   const exact=[...group.querySelectorAll('[data-place]')].some(node=>node.dataset.place===active);
+   const selected=el.dataset.place===(exact?active:owner);
+   if(selected)el.setAttribute('aria-current','page');
+   else el.removeAttribute('aria-current');
+   if(group.classList.contains('mobile45'))el.classList.toggle('on',selected);
+ }
+}
 // Terms refer to the task and, when useful, the exact editor. Alias matches
 // beat incidental mentions in other departments.
 const intents=[
+ ['customize','Customize UI',null,'customize|customise|customizer|layout|edit layout|sidebar|organize tabs|customize ui|ui customizer|feedback|comments|custom tabs'],
  ['page:government','Government & lobbying','nation','government|legislation|law|laws|federal|federal law|state law|federal regulations|state regulations|compliance costs|lobby|lobbying|vote|votes|state rules|federal rules|regulation|regulations|interchange cap|deposit insurance|branch oversight|proposals|bills'],
  ['page:cashops','Cash & checks','nation','cash processing|cash processing center|cash processing centers|cash logistics|cash transport|cash delivery|vault|armored|armored vans|checks|check processing|check imaging|check imaging center|check imaging centers|cash and checks|cash services|cash operations|cash center|cash centres|logistics|outsourcing'],
  ['page:country','U.S. map','nation','usa|us|us map|u.s. map|united states|united states map|country|map of country|nation|national map|states|state map|country map|acquisitions|state|nationwide|national expansion'],
@@ -19698,6 +21358,8 @@ function searchTasks(host,entries,projects,g){
  const results=host.querySelector('.taskMatches45'),all=host.querySelector('.directory45');
  const names=new Map([...all.querySelectorAll('button:enabled')].map(el=>[el.dataset.act,el.textContent]));
  const index=new Map(names);
+ const layout=UI.layout(),aliases=[...layout.sidebar.flatMap(s=>s.links),...layout.dock,...Object.values(layout.tabs).flat()]
+   .filter(x=>x.label&&L.allowed(x.id,g,entries.length>0));
  for(const [name,key,,keywords=''] of entries){
    index.set(key,(index.get(key)||'')+' '+name+' '+keywords);
    if(!names.has(key))names.set(key,name);
@@ -19716,6 +21378,8 @@ function searchTasks(host,entries,projects,g){
        hits.push([node.key==='digital'?'software:'+id:'study45:'+id,node.name+' · Advanced research']);
      }
    }
+   for(const x of aliases)if(matches(x.label)&&!hits.some(([key])=>key===x.id))
+     hits.push([x.id,x.label+' · '+L.path(x.id)]);
    const pick=q&&entries.length&&intentFor(q,g);
    if(pick&&!pick.reason){
      const dupe=hits.findIndex(([a])=>a===pick.key);
@@ -19723,7 +21387,7 @@ function searchTasks(host,entries,projects,g){
      hits.unshift([pick.key,pick.label]);
    }
    results.innerHTML=q?pick?.reason?'<p><b>'+esc(pick.label)+'</b><br>'+esc(pick.reason)+'</p>':
-     hits.map(([key,label])=>btn(key,esc(label)+icon('chev'),'listbtn')).join('')||
+     hits.map(([key,label])=>key.includes('#')?`<button class="listbtn" data-act="layoutView" data-place="${esc(key)}">${esc(label)}${icon('chev')}</button>`:btn(key,esc(label)+icon('chev'),'listbtn')).join('')||
      '<p>No matches. Try a shorter search.</p>':'';
    host.querySelector('.work45').scrollTop=0;
  };
@@ -19862,47 +21526,72 @@ const narrow={
  'Profit & cash':'Profit','Original forecast':'Forecast','Income & balances':'Balances','News & orders':'News',
  'Regional influence':'Region','Rival intelligence':'Rivals','Competitive actions':'Actions','Victory progress':'Goals'
 };
-function topics(host,view,fallback){
+function topics(host,view,fallback,g,b,context){
  const root=host.querySelector('.work45'),route=root.dataset.route;
- const groups=[...root.querySelectorAll('[data-topic45]')];
- if(groups.length<2){
-   if(groups.length)root.dataset.view=groups[0].dataset.topic45;
-   return;
- }
+ const groups=[...root.querySelectorAll('[data-topic45]')],layout=UI.layout();
+ const owner=context?.owner||route,guest=owner!==route;
+ const custom=layout.tabs[owner];
+ const indexOf=id=>groups.findIndex(node=>node.dataset.topic45===L.view(id));
+ const current=groups.map(node=>L.item(L.anchor(route,node.dataset.topic45)));
+ const available=custom?.filter(x=>L.route(x.id)!==route?L.allowed(x.id,g,b):
+   (!L.view(x.id)||indexOf(x.id)!==-1));
+ const useLayout=available?.length&&!(groups.length===1&&groups[0].dataset.topic45==='Digital projects');
+ const rows=useLayout?available:current;
+ // A report may have only its opening balance, with no monthly tabs yet.
+ if(useLayout&&!guest&&!rows.some(x=>L.route(x.id)===owner))rows.unshift(L.item(owner));
+ const first=rows.find(x=>L.route(x.id)===route);
+ const active=guest?context.target:L.anchor(route,view||selected.get(route)||fallback||'');
+ let idx=indexOf(active);
+ if(idx===-1)idx=Math.max(0,indexOf(first?.id||''));
  const bar=document.createElement('nav');
- bar.className='topics45';bar.dataset.size=String(groups.length);bar.dataset.for=route;bar.setAttribute('aria-label','Task views');
- root.before(bar);
- const choose=(idx,initial=false)=>{
-   const view=groups[idx].dataset.topic45;
+ bar.className='topics45';bar.dataset.size=String(rows.length);bar.dataset.for=owner;bar.setAttribute('aria-label','Task views');
+ if(useLayout)bar.classList.add('personal47');
+ if(rows.length>=2)root.before(bar);
+ const choose=(i,initial=false)=>{
+   const topic=groups[i]?.dataset.topic45;
    if(!initial){
-     if(root.dataset.view===view)return;
+     if(root.dataset.view===topic)return;
      capture(host,scope);
    }
-   selected.set(route,view);root.dataset.view=view;
-   for(const [i,node] of groups.entries()){
-     node.hidden=i!==idx;
-     bar.children[i].setAttribute('aria-pressed',String(i===idx));
+   if(topic){
+     selected.set(route,topic);root.dataset.view=topic;
+     for(const [j,node] of groups.entries())node.hidden=i!==j;
    }
+   const key=guest?context.target:L.anchor(route,topic);
+   for(const el of bar.querySelectorAll('[data-place]'))el.setAttribute('aria-pressed',String(el.dataset.place===key));
+   highlight(host,owner,guest?owner:key);
    if(!initial){
      root.scrollTop=0;
      restorePosition(host,route,true);
    }
  };
- for(const [i,node] of groups.entries()){
-   const button=document.createElement('button'),name=node.dataset.topic45;
+ for(const row of rows){
+   const button=document.createElement('button'),name=L.label(row),id=row.id;
    button.type='button';
+   button.dataset.place=id;
    button.setAttribute('aria-label',name);
-   const label=({'Balances & applications':'Balances','Pricing & fit':'Pricing & fit','Accounts & services':'Services','Rates & comparison':'Rates & growth','Pricing presets':'Presets'})[name]||name;
-   if(narrow[name])button.innerHTML=`<span>${esc(label)}</span><span>${esc(narrow[name])}</span>`;
+   const label=(!row.label&&({'Balances & applications':'Balances','Pricing & fit':'Pricing & fit','Accounts & services':'Services','Rates & comparison':'Rates & growth','Pricing presets':'Presets'})[name])||name;
+   if(!row.label&&Object.hasOwn(narrow,name))button.innerHTML=`<span>${esc(label)}</span><span>${esc(narrow[name])}</span>`;
    else button.textContent=name;
-   button.dataset.view45=String(i);
-   button.onclick=()=>choose(i);
+   if(guest||L.route(id)!==route){
+     button.dataset.act='layoutTab';button.dataset.owner=owner;
+     button.title=L.path(id);
+   }else{
+     const i=indexOf(id);
+     button.dataset.view45=String(i);
+     if(i!==-1)button.onclick=()=>choose(i);
+   }
    bar.append(button);
  }
- choose(Math.max(0,groups.findIndex(n=>n.dataset.topic45===(view||selected.get(route)||fallback))),true);
+ choose(idx,true);
+ if(guest){
+   const original=document.createElement('button');
+   original.title='Open '+L.name(route)+' on its own';
+   original.setAttribute('aria-label',original.title);
+   original.dataset.act='layoutView';original.dataset.place=context.target;
+   original.className='openOriginal47';original.innerHTML=icon('expand');bar.append(original);
+ }
 }
-// A link can point to a specific field, including an enhanced select. Give
-// keyboard focus to that field without opening its picker or spending money.
 function locate(host,selector){
  const root=host.querySelector('.work45,.dialogbody');
  let node=root?.querySelector(selector);
@@ -20976,6 +22665,8 @@ return {government,cashops,bind};
 
 ;
 (()=>{'use strict';
+const sample=document.currentScript?.hasAttribute('data-layout-preview');
+let layout=sample?BWLayout.defaults():BWLayout.load(),tabGroup=null;
 const $=q=>document.querySelector(q),app=$('#app'),box=$('#box'),connect=$('#connections'),slot='BranchWars.Remastered.IIII.1';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=(n=0)=>Number.isFinite(n)?(n<0?'−':'')+'$'+Math.round(Math.abs(n)).toLocaleString('en-US'):'—',short=(n=0)=>Math.abs(n)>=1e6?(n<0?'−':'')+'$'+(Math.abs(n)/1e6).toFixed(2)+'m':Math.abs(n)>9999?(n<0?'−':'')+'$'+(Math.abs(n)/1000).toFixed(1)+'k':money(n),pct=n=>Number.isFinite(n)?n.toFixed(1)+'%':'—',nfmt=n=>Number(n||0).toLocaleString('en-US'),bank=(g,id)=>g.banks.find(b=>b.id===id);
@@ -21243,6 +22934,7 @@ function boardChoice(){
 let rival='',compareWith='',historyRange=9,historyStyle='line';
 let damaged=false;
 function readSlot(){
+ if(sample)return null;
  try{const raw=localStorage.getItem(slot);const record=JSON.parse(BWStorage.unpack(raw));damaged=false;return record}
  catch{damaged=true;return null}
 }
@@ -21291,7 +22983,7 @@ function start(){
  ${s.ownership?sel('s.governance','Shareholder rights',{passive:'Passive · invest and collect dividends',strategic:'Strategic · vote on major transactions',full:'Full · directors and executive appointments'},s.governance):''}
  ${check('s.hostile','Allow hostile takeover attempts',s.hostile)}<div class="hint">Selling a portfolio keeps your bank in play. A whole-bank sale transfers control and can end your tenure. A bank’s funds and your personal holdings have separate accounts.</div>`;
  const room=`<h3>Turn management</h3>${['hosted','github'].includes(m)?check('s.lobby','Wait for every player to confirm before starting the clock',s.lobby)+check('s.recall','Allow players to recall a locked plan before settlement',s.recall):''}${['hosted','github'].includes(m)?`<div class="g2">${inp('s.deadline','Deadline · minutes',s.deadline,0,43200)}${inp('s.grace','Grace period · minutes',s.grace,0,10080)}</div>${sel('s.absence','If a player misses the cutoff',{choice:'Each player chooses their cover',wait:'Wait for every plan',delegate:'Departmental delegation only',ai:'Temporary AI executive'},s.absence)}<p>Set 0 minutes to wait indefinitely. ${m==='github'?'The host browser must be active to settle turns.':'The room service must be running to settle unattended deadlines.'}</p>`:`<p>In ${modeLabels[m]}, the month ends after every player locks a plan. Online and GitHub campaigns have additional deadline settings.</p>`}${inp('s.seed','World seed',s.seed,1,2147483646)}<small>Reuse a seed with the same campaign settings to compare strategies.</small>`;
- app.innerHTML=`<header class="topbar">${logo}<div class="row">${btn('load',icon('folder')+' Open save')+icbtn('help','help','How to play')}</div></header><main class="home">
+ app.innerHTML=`<header class="topbar">${logo}<div class="row">${btn('customize',icon('gear')+' Customize UI','startLayout47')+btn('load',icon('folder')+' Open save')+icbtn('help','help','How to play')}</div></header><main class="home">
  ${damaged?'<div class="hint alert">Local save could not be read. If you have a backup, choose Open save. Starting a new campaign will replace the current slot.</div>':''}
  ${a?.game?`<div class="between panel resume45"><div><div class="upper">Last local campaign</div><h3>${esc(a.game.opts.name)} · Month ${+a.game.month}</h3></div>${btn('resume','Continue '+icon('chev'),'primary')}</div>`:''}
  <section class="setupbox">${s.nation?National.poster(s):`<div class="poster"><div class="posterart"></div><div class="posterbody"><div class="upper">Remastered Edition　 /　 Core IIII</div><h1>${esc(s.name)}</h1><div class="row chiprow">${tag(s.cities===1?Nation.towns(s)[0]:s.cities+' cities')+tag(n+' districts')+tag(s.banks+' banks')}</div><p class="top">${briefs[s.scenario]}</p><p class="small"><b>Mandate</b> · ${s.goals.map(k=>BW.labels[k]).join(s.requireAll?' + ':' or ')||'Open play'}</p></div></div>`}
@@ -21302,11 +22994,12 @@ function start(){
  fields.scrollTop=y;
  if(focus)fields.querySelector('[data-choice45="'+CSS.escape(focus)+'"]')?.focus({preventScroll:true});
 }
-function home(){National.reset();projectFocus='';Workspace.reset();box.close();BranchMap.reset();if(network)Net.close();network=false;G=null;g=null;b=null;p=null;locked=false;locks={};handoff=false;pid='p0';tab='city';district='d0';company='c3';city=0;filter='all';stage='start';plan={};journal=0;connect.hidden=true;app.hidden=false;start()}
+function home(){tabGroup=null;National.reset();projectFocus='';Workspace.reset();box.close();BranchMap.reset();if(network)Net.close();network=false;G=null;g=null;b=null;p=null;locked=false;locks={};handoff=false;pid='p0';tab='city';district='d0';company='c3';city=0;filter='all';stage='start';plan={};journal=0;connect.hidden=true;app.hidden=false;start()}
 // BW.settle replaces G on a close. Do not recompress the same completed months
 // for each slider step, task switch or pass-and-play seat.
 const saveFrames=new WeakMap();
 function saveLocal(download=false){
+ if(sample)return;
  if(network){if(!download)Net.saveDraft(plan);return} if(!G)return;
  if(!saveFrames.has(G))saveFrames.set(G,{head:'{"type":"BW4","game":'+JSON.stringify(G)+','});
  const frame=saveFrames.get(G);
@@ -21344,6 +23037,7 @@ function restore(data){
  if(moved&&!handoff)toast('A branch exceeded its new limit. Extra bankers returned to the regional team. Everyone stayed employed.');
 }
 function enterLocal(){
+ tabGroup=null;
  if(handoff){BranchMap.reset();app.innerHTML=`<div class="topbar">${logo}</div><main class="panel handoff"><div class="upper">Private handoff　 /　 Month ${G.month}</div><h2>${esc(G.players.find(x=>x.id===pid)?.name)}</h2><p>Pass this device to the next executive. Their plan stays hidden until they take over.</p>${btn('take','Open my desk '+icon('chev'),'primary big top')}</main>`;saveLocal();return}
  g=BW.view(G,pid);render();window.scrollTo(0,0);saveLocal();
 }
@@ -21352,7 +23046,7 @@ function openNet(join,role){
  Net.open(s.mode,join&&s.mode!=='peer'?null:BW.clone(s),{toast,close:home,role:role||(join?'guest':'host'),
   hosted:guest=>{home();s.mode='hosted';s.humans=2;openNet(guest)},enter:(view,id,recovered)=>{const fresh=!g||g.month!==view.month||pid!==id||!!recovered||g.id!==view.id;
  pid=id;g=view;Econ.upgrade(g);network=true;connect.hidden=true;app.hidden=false;box.close();locked=!!Net.locked?.();
- if(fresh){plan=recovered||{};tab=g.over?'rank':'city';journal=0}
+ if(fresh){tabGroup=null;plan=recovered||{};tab=g.over?'rank':'city';journal=0}
  render();if(fresh)window.scrollTo(0,0)}});
 }
 function begin(){National.reset();Workspace.reset();if(isNet(s.mode))return openNet(false);G=BW.create(s);pid='p0';locks={};plan={};tab='city';handoff=false;enterLocal()}
@@ -21379,6 +23073,7 @@ function undoDraft(){
  if(box.open)review();
 }
 function change(patch){
+ if(sample)return;
  if(!Object.keys(patch).length)return render();
  if(locked||g.over)return toast('This plan is closed.');
  if(['refit','branch','people','hire'].some(k=>Object.hasOwn(patch,k))){
@@ -21409,7 +23104,7 @@ function plot(points,format=short){
  return `<svg class="plot" viewBox="0 0 320 79" preserveAspectRatio="none"><path d="M0 10h320 M0 39h320 M0 68h320" stroke="#dce9e4" stroke-dasharray="4 3"/><polygon points="4,76 ${pts} 316,76" fill="#15896e13"/><polyline points="${pts}" fill="none" stroke="#08816b" stroke-width="2.5"/>${vals.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="#fff" stroke="#08816b" stroke-width="2"><title>${format(v)}</title></circle>`).join('')}</svg><div class="between small muted"><span>${format(vals[0])} opening</span><strong>${format(vals.at(-1))} latest</strong></div>`
 }
 const Planner=createPlanningUI({esc,money,pct,short,btn,kv,nfmt,icon,sel});
-const Workspace=createWorkspace({btn,icon,esc});
+const Workspace=createWorkspace({btn,icon,esc,layout:()=>layout});
 UI.choices=Workspace.choices;
 UI.reveal=Workspace.reveal;
 UI.combination=name=>navigate('research',{view:'Combinations',target:'[data-st-combination="'+CSS.escape(name)+'"]'});
@@ -21445,7 +23140,9 @@ function render(options={}){
  clearTimeout(priceTimer);dragSource=null;
  if(b)StrategyUI.select(g,b,{});
  Workspace.capture(app,g.id+'~'+pid+'~'+b?.id+'~'+g.month);
- const ws=Workspace.navigation(g,b,tab,pane,{active:p.active,watching,closed});
+ if(tabGroup&&(!BWLayout.allowed(tabGroup.target,g,b)||!BWLayout.allowed(tabGroup.owner,g,b)||
+   !layout.tabs[tabGroup.owner]?.some(x=>x.id===tabGroup.target)))tabGroup=null;
+ const ws=Workspace.navigation(g,b,tab,pane,{active:p.active,watching,closed,owner:tabGroup?.owner});
  const showRivals=()=>{
    const other=g.banks.find(x=>x.active&&x!==b&&x.id===compareWith)||g.banks.find(x=>x.active&&x!==b);
    compareWith=other?.id||'';
@@ -21462,7 +23159,7 @@ function render(options={}){
  const name=esc(b?.name||p.name),count=planCount();
  app.innerHTML=`<div class="shell45${tab==='city'?' atmap45':''}">
  <header class="topbar gaming">${logo}${ws.back}<div class="when45"><b>Month ${monthly()}${o.duration?' / '+o.duration:''}</b><span>${esc(g.phase)} · ${g.baseRate.toFixed(2)}%</span></div>
- <div class="row tools45">${!end?'<button title="Undo last change" aria-label="Undo last change" class="square" data-act="undo45" '+(closed||!undoHistory.get(plan)?.length?'disabled':'')+'>'+icon('undo')+'</button>':''}${tools+icbtn('help','help','Game guide')+icbtn('exit','home','Campaign menu')}</div>
+ <div class="row tools45">${!end?'<button title="Undo last change" aria-label="Undo last change" class="square" data-act="undo45" '+(closed||!undoHistory.get(plan)?.length?'disabled':'')+'>'+icon('undo')+'</button>':''}${tools+icbtn('customize','gear','Customize UI')+icbtn('help','help','Game guide')+icbtn('exit','home','Campaign menu')}</div>
  ${b&&!end?btn('page:compare',icon('trend')+' Compare plan <span id="count45">'+count+'</span>','topCompare45'):''}${close}</header>
  <main class="desk45">
  <aside class="rail45">${ws.nav}</aside>
@@ -21499,10 +23196,11 @@ function render(options={}){
    for(const row of table.rows)for(const cell of row.cells)if(cell.tagName==='TD')cell.dataset.title=cols[cell.cellIndex];
  }
  if(tab==='manage')Workspace.searchTasks(app,b?directory.filter(([,,rule])=>!rule||g.opts[rule]):[],b?Studies.nodes:{},g);
- Workspace.topics(app,options.view,pane==='projects'&&(plan.works||b?.queue?.length)?'Construction':null);
+ Workspace.topics(app,options.view,pane==='projects'&&(plan.works||b?.queue?.length)?'Construction':null,g,b,tabGroup);
+ BWLayout.arrange(app,layout,sample);
  Workspace.choices(app);
  Workspace.restore(app,ws.route,false,options.returning,options.position);
- deskContext={atlas:National.snapshot(),tab,pane,projectFocus,district,city,company,filter,quoteFilters,journal,compareSpan,scenario45,chart,compareWith,ranking45,
+ deskContext={atlas:National.snapshot(),tabGroup,tab,pane,projectFocus,district,city,company,filter,quoteFilters,journal,compareSpan,scenario45,chart,compareWith,ranking45,
     research:StrategyUI.selection(),person:PeopleUI.selection(),board:Board.selection(g,p)};
  if(options.start)app.querySelector('.work45').scrollTop=0;
  if(options.target)Workspace.locate(app,options.target);
@@ -21521,11 +23219,12 @@ function render(options={}){
 // back a draft. The trail is scoped to this bank, seat and month.
 function page(to,keepPane=false,options={}){
  const origin=box.open&&box.querySelector('.review45')?reviewPosition(options.edit&&'edit45:'+options.edit):null;
- if(origin||deskContext?.tab!==to||keepPane&&deskContext?.pane!==pane||options.detour)
+ if(!options.switchTab&&(origin||deskContext?.tab!==to||keepPane&&deskContext?.pane!==pane||options.detour||tabGroup))
    Workspace.visit(app,deskContext&&{...deskContext,staffQuery:StaffingUI.filter(plan)},origin);
  // Direct entry means the whole directory. Back restores the prior search
  // and focused match from the visit above, including the user's exact text.
  if(to==='manage'){Workspace.clearSearch();options={...options,start:true}}
+ tabGroup=options.tabGroup||null;
  box.close();if(!keepPane)pane='';tab=to;projectFocus=options.projectFocus||'';
  render({...options,enter:true});saveLocal();
 }
@@ -21533,7 +23232,7 @@ function goBack(){
  const prev=Workspace.back();
  if(!prev)return;
  const state=prev.context;
- ({tab,pane,projectFocus,district,city,company,filter,quoteFilters,journal,compareSpan,scenario45,chart,compareWith,ranking45}=state);
+ ({tabGroup,tab,pane,projectFocus,district,city,company,filter,quoteFilters,journal,compareSpan,scenario45,chart,compareWith,ranking45}=state);
  National.restore(state.atlas);
  StrategyUI.select(g,b,state.research);
  PeopleUI.select(state.person);
@@ -21563,7 +23262,7 @@ function pickCase(){
  return ['Your desk is clear','Managers are working within your limits. Inspect this month’s forecast or review the plan.','review','Review plan'];
 }
 let mapRank='loss',incoming=null,saveWarning=false;
-const getPref=k=>{try{return localStorage.getItem('BW43.'+k)==='on'}catch{return false}};
+const getPref=k=>{if(sample)return false;try{return localStorage.getItem('BW43.'+k)==='on'}catch{return false}};
 function setPref(k,v){try{localStorage.setItem('BW43.'+k,v?'on':'off')}catch{}}
 function openingLesson(){
  if(!b||g.over||g.opts.mode!=='solo'||getPref('hideGuide')||g.month>3||!['city','report'].includes(tab))return '';
@@ -21700,6 +23399,7 @@ function explain(f,stat){
  (receipts.length?'<section class="art45"><h4>Order results · '+receipts.length+' entries</h4>'+receipts.map(e=>'<p>'+esc(e.text)+'</p>').join('')+'</section>':'')+'</section>';
 }
 function confirmImport(data){
+ if(data?.type===BWLayout.type)throw Error('This is a layout. Open Customize UI and choose Import.');
  if(data?.type!=='BW4'||data?.game?.version!==1||!Array.isArray(data.game.banks)||!['solo','pass'].includes(data.game.opts?.mode))throw Error('Choose an offline Core IIII save.');
  const prior=readSlot();
  if(!prior?.game)return restore(data);
@@ -22240,6 +23940,7 @@ function refreshPrices(){
    $('#priceImpact45').innerHTML=Planner.priceImpact(g,b,plan);
  }
  quick.innerHTML=Planner.quick(g,b,plan);
+ BWLayout.arrange(quick,layout);
  if($('#exception46'))$('#exception46').innerHTML=Planner.urgent(g,b,plan,tab==='city');
  if($('#undoReserve46'))$('#undoReserve46').disabled=locked||plan.policy?.reserve===undefined;
  if($('#count45'))$('#count45').textContent=planCount();
@@ -22522,7 +24223,7 @@ function review(saved){
  if(button)button.focus({preventScroll:true});
 }
 async function submit(){
- if(submitting||locked||g.over)return;
+ if(sample||submitting||locked||g.over)return;
  const err=BW.validate(g,pid,plan);if(err)return toast(err);
  submitting=true;box.close();
  try{
@@ -22606,10 +24307,65 @@ function help(topic='month'){
  <section class="stack">${guide[topic]}</section>
  <section>${check('pref.hideGuide','Hide the opening guide',getPref('hideGuide'))+check('pref.compact','Compact layout',getPref('compact'))+check('pref.still','Reduce motion',getPref('still'))}</section></div>`,btn('dismiss','Got it','primary'));
 }
+// Layout links may only select a task or view in the game's own directory.
+function openPlace(id,owner=''){
+ const L=BWLayout;
+ if(!L.choices.includes(id)||!L.allowed(id,g,b))return;
+ const route=L.route(id),[kind,key]=route.split(':');
+ if(owner&&!L.tabs(layout,owner).some(x=>x.id===id))return;
+ const options={view:L.view(id)||undefined,switchTab:!!owner,
+   tabGroup:owner&&owner!==route?{owner,target:id}:null};
+ if(kind==='pane')navigate(key,options);
+ else{if(key==='report'&&(tab!=='report'||options.view))journal=0;page(key,false,options)}
+}
+function customize(){
+ if(sample||handoff||app.hidden)return;
+ const current=app.querySelector('.work45')?.dataset;
+ const origin=current?BWLayout.anchor(current.route,current.view):'page:city';
+ if(box.open)box.close();
+ openLayoutEditor({layout,origin,group:tabGroup,icon,esc,apply:value=>{
+   layout=value;
+   if(!handoff&&!app.hidden&&g)render();
+   const saved=BWLayout.save(layout);
+   toast(saved?'Layout and comments saved in this browser.':'Applied for this session. Storage is full or blocked. Export a copy.');
+ }});
+}
+// This branch runs only in the private preview document. Build a sample
+// locally so the editor never needs the active bank, its draft or the save slot.
+function installPreview(){
+ G=BW.settle(BW.create({...newCampaign(),banks:3,seed:4167}),{
+   p0:{industry:[{type:'agency'},{type:'brokerage'}]}
+ });
+ g=BW.view(G,pid);
+ window.renderLayoutSample=(config,id,group)=>{
+   layout=BWLayout.validate(config);
+   tabGroup=group;
+   if(box.open)box.close();
+   const route=BWLayout.route(id);
+   const first=BWLayout.tabs(layout,route).find(x=>BWLayout.route(x.id)===route);
+   const view=BWLayout.view(id)||BWLayout.view(first?.id||'');
+   if(id==='setup')return start();
+   if(id==='review'){
+     pane='';tab='city';tabGroup=null;render();return review();
+   }
+   if(!BWLayout.screens.includes(id))return;
+   const [kind,k]=route.split(':');
+   if(kind==='pane')navigate(k,{view,tabGroup,projectFocus:view==='Digital projects'?'research':''});
+   else page(k,false,{view,tabGroup});
+ };
+}
 function act(event){
+ if(sample)return;
  const el=event.target.closest('[data-act]');if(!el||el.disabled)return;
  const [a,z]=el.dataset.act.split(':');
+ if(el.dataset.pin){
+   const first=layout.tabs[el.dataset.place]?.find(x=>BWLayout.allowed(x.id,g,b)&&BWLayout.route(x.id)===el.dataset.place);
+   if(first&&BWLayout.view(first.id))return openPlace(first.id);
+ }
  switch(a){
+ case 'customize':return customize();
+ case 'layoutView':return openPlace(el.dataset.place);
+ case 'layoutTab':if(el.getAttribute('aria-pressed')!=='true')openPlace(el.dataset.place,el.dataset.owner);return;
  case 'observe':if(!network&&!G.over&&!BW.players(G).length){G=BW.settle(G,{});tab=G.over?'rank':'city';enterLocal()}return;
  case 'edition':{
    const books=z!=='classic';
@@ -22857,6 +24613,7 @@ function act(event){
  }
 }
 function input(e){
+ if(sample)return;
  const el=e.target,key=el.dataset.key;
  if(el.dataset.development)return GrowthUI.update(g,b,plan,city,el.dataset.development,el.value,change);
  if(!key||el.dataset.slider)return;
@@ -22953,6 +24710,7 @@ document.addEventListener('input',e=>{
 }});
 $('#load').onchange=async e=>{try{const file=e.target.files[0];if(file)confirmImport(JSON.parse(await file.text()))}catch(err){toast('Save could not open. '+err.message)}finally{e.target.value=''}};
 function applyDisplay(){for(const pref of ['compact','still'])document.documentElement.classList.toggle(pref,getPref(pref))}
-applyDisplay();start();
+if(sample)installPreview();
+else {applyDisplay();start()}
 })();
 </script></body></html>

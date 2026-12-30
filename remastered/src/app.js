@@ -1,4 +1,6 @@
 (()=>{'use strict';
+const sample=document.currentScript?.hasAttribute('data-layout-preview');
+let layout=sample?BWLayout.defaults():BWLayout.load(),tabGroup=null;
 const $=q=>document.querySelector(q),app=$('#app'),box=$('#box'),connect=$('#connections'),slot='BranchWars.Remastered.IIII.1';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=(n=0)=>Number.isFinite(n)?(n<0?'−':'')+'$'+Math.round(Math.abs(n)).toLocaleString('en-US'):'—',short=(n=0)=>Math.abs(n)>=1e6?(n<0?'−':'')+'$'+(Math.abs(n)/1e6).toFixed(2)+'m':Math.abs(n)>9999?(n<0?'−':'')+'$'+(Math.abs(n)/1000).toFixed(1)+'k':money(n),pct=n=>Number.isFinite(n)?n.toFixed(1)+'%':'—',nfmt=n=>Number(n||0).toLocaleString('en-US'),bank=(g,id)=>g.banks.find(b=>b.id===id);
@@ -266,6 +268,7 @@ function boardChoice(){
 let rival='',compareWith='',historyRange=9,historyStyle='line';
 let damaged=false;
 function readSlot(){
+ if(sample)return null;
  try{const raw=localStorage.getItem(slot);const record=JSON.parse(BWStorage.unpack(raw));damaged=false;return record}
  catch{damaged=true;return null}
 }
@@ -314,7 +317,7 @@ function start(){
  ${s.ownership?sel('s.governance','Shareholder rights',{passive:'Passive · invest and collect dividends',strategic:'Strategic · vote on major transactions',full:'Full · directors and executive appointments'},s.governance):''}
  ${check('s.hostile','Allow hostile takeover attempts',s.hostile)}<div class="hint">Selling a portfolio keeps your bank in play. A whole-bank sale transfers control and can end your tenure. A bank’s funds and your personal holdings have separate accounts.</div>`;
  const room=`<h3>Turn management</h3>${['hosted','github'].includes(m)?check('s.lobby','Wait for every player to confirm before starting the clock',s.lobby)+check('s.recall','Allow players to recall a locked plan before settlement',s.recall):''}${['hosted','github'].includes(m)?`<div class="g2">${inp('s.deadline','Deadline · minutes',s.deadline,0,43200)}${inp('s.grace','Grace period · minutes',s.grace,0,10080)}</div>${sel('s.absence','If a player misses the cutoff',{choice:'Each player chooses their cover',wait:'Wait for every plan',delegate:'Departmental delegation only',ai:'Temporary AI executive'},s.absence)}<p>Set 0 minutes to wait indefinitely. ${m==='github'?'The host browser must be active to settle turns.':'The room service must be running to settle unattended deadlines.'}</p>`:`<p>In ${modeLabels[m]}, the month ends after every player locks a plan. Online and GitHub campaigns have additional deadline settings.</p>`}${inp('s.seed','World seed',s.seed,1,2147483646)}<small>Reuse a seed with the same campaign settings to compare strategies.</small>`;
- app.innerHTML=`<header class="topbar">${logo}<div class="row">${btn('load',icon('folder')+' Open save')+icbtn('help','help','How to play')}</div></header><main class="home">
+ app.innerHTML=`<header class="topbar">${logo}<div class="row">${btn('customize',icon('gear')+' Customize UI','startLayout47')+btn('load',icon('folder')+' Open save')+icbtn('help','help','How to play')}</div></header><main class="home">
  ${damaged?'<div class="hint alert">Local save could not be read. If you have a backup, choose Open save. Starting a new campaign will replace the current slot.</div>':''}
  ${a?.game?`<div class="between panel resume45"><div><div class="upper">Last local campaign</div><h3>${esc(a.game.opts.name)} · Month ${+a.game.month}</h3></div>${btn('resume','Continue '+icon('chev'),'primary')}</div>`:''}
  <section class="setupbox">${s.nation?National.poster(s):`<div class="poster"><div class="posterart"></div><div class="posterbody"><div class="upper">Remastered Edition　 /　 Core IIII</div><h1>${esc(s.name)}</h1><div class="row chiprow">${tag(s.cities===1?Nation.towns(s)[0]:s.cities+' cities')+tag(n+' districts')+tag(s.banks+' banks')}</div><p class="top">${briefs[s.scenario]}</p><p class="small"><b>Mandate</b> · ${s.goals.map(k=>BW.labels[k]).join(s.requireAll?' + ':' or ')||'Open play'}</p></div></div>`}
@@ -325,11 +328,12 @@ function start(){
  fields.scrollTop=y;
  if(focus)fields.querySelector('[data-choice45="'+CSS.escape(focus)+'"]')?.focus({preventScroll:true});
 }
-function home(){National.reset();projectFocus='';Workspace.reset();box.close();BranchMap.reset();if(network)Net.close();network=false;G=null;g=null;b=null;p=null;locked=false;locks={};handoff=false;pid='p0';tab='city';district='d0';company='c3';city=0;filter='all';stage='start';plan={};journal=0;connect.hidden=true;app.hidden=false;start()}
+function home(){tabGroup=null;National.reset();projectFocus='';Workspace.reset();box.close();BranchMap.reset();if(network)Net.close();network=false;G=null;g=null;b=null;p=null;locked=false;locks={};handoff=false;pid='p0';tab='city';district='d0';company='c3';city=0;filter='all';stage='start';plan={};journal=0;connect.hidden=true;app.hidden=false;start()}
 // BW.settle replaces G on a close. Do not recompress the same completed months
 // for each slider step, task switch or pass-and-play seat.
 const saveFrames=new WeakMap();
 function saveLocal(download=false){
+ if(sample)return;
  if(network){if(!download)Net.saveDraft(plan);return} if(!G)return;
  if(!saveFrames.has(G))saveFrames.set(G,{head:'{"type":"BW4","game":'+JSON.stringify(G)+','});
  const frame=saveFrames.get(G);
@@ -367,6 +371,7 @@ function restore(data){
  if(moved&&!handoff)toast('A branch exceeded its new limit. Extra bankers returned to the regional team. Everyone stayed employed.');
 }
 function enterLocal(){
+ tabGroup=null;
  if(handoff){BranchMap.reset();app.innerHTML=`<div class="topbar">${logo}</div><main class="panel handoff"><div class="upper">Private handoff　 /　 Month ${G.month}</div><h2>${esc(G.players.find(x=>x.id===pid)?.name)}</h2><p>Pass this device to the next executive. Their plan stays hidden until they take over.</p>${btn('take','Open my desk '+icon('chev'),'primary big top')}</main>`;saveLocal();return}
  g=BW.view(G,pid);render();window.scrollTo(0,0);saveLocal();
 }
@@ -375,7 +380,7 @@ function openNet(join,role){
  Net.open(s.mode,join&&s.mode!=='peer'?null:BW.clone(s),{toast,close:home,role:role||(join?'guest':'host'),
   hosted:guest=>{home();s.mode='hosted';s.humans=2;openNet(guest)},enter:(view,id,recovered)=>{const fresh=!g||g.month!==view.month||pid!==id||!!recovered||g.id!==view.id;
  pid=id;g=view;Econ.upgrade(g);network=true;connect.hidden=true;app.hidden=false;box.close();locked=!!Net.locked?.();
- if(fresh){plan=recovered||{};tab=g.over?'rank':'city';journal=0}
+ if(fresh){tabGroup=null;plan=recovered||{};tab=g.over?'rank':'city';journal=0}
  render();if(fresh)window.scrollTo(0,0)}});
 }
 function begin(){National.reset();Workspace.reset();if(isNet(s.mode))return openNet(false);G=BW.create(s);pid='p0';locks={};plan={};tab='city';handoff=false;enterLocal()}
@@ -402,6 +407,7 @@ function undoDraft(){
  if(box.open)review();
 }
 function change(patch){
+ if(sample)return;
  if(!Object.keys(patch).length)return render();
  if(locked||g.over)return toast('This plan is closed.');
  if(['refit','branch','people','hire'].some(k=>Object.hasOwn(patch,k))){
@@ -432,7 +438,7 @@ function plot(points,format=short){
  return `<svg class="plot" viewBox="0 0 320 79" preserveAspectRatio="none"><path d="M0 10h320 M0 39h320 M0 68h320" stroke="#dce9e4" stroke-dasharray="4 3"/><polygon points="4,76 ${pts} 316,76" fill="#15896e13"/><polyline points="${pts}" fill="none" stroke="#08816b" stroke-width="2.5"/>${vals.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="#fff" stroke="#08816b" stroke-width="2"><title>${format(v)}</title></circle>`).join('')}</svg><div class="between small muted"><span>${format(vals[0])} opening</span><strong>${format(vals.at(-1))} latest</strong></div>`
 }
 const Planner=createPlanningUI({esc,money,pct,short,btn,kv,nfmt,icon,sel});
-const Workspace=createWorkspace({btn,icon,esc});
+const Workspace=createWorkspace({btn,icon,esc,layout:()=>layout});
 UI.choices=Workspace.choices;
 UI.reveal=Workspace.reveal;
 UI.combination=name=>navigate('research',{view:'Combinations',target:'[data-st-combination="'+CSS.escape(name)+'"]'});
@@ -468,7 +474,9 @@ function render(options={}){
  clearTimeout(priceTimer);dragSource=null;
  if(b)StrategyUI.select(g,b,{});
  Workspace.capture(app,g.id+'~'+pid+'~'+b?.id+'~'+g.month);
- const ws=Workspace.navigation(g,b,tab,pane,{active:p.active,watching,closed});
+ if(tabGroup&&(!BWLayout.allowed(tabGroup.target,g,b)||!BWLayout.allowed(tabGroup.owner,g,b)||
+   !layout.tabs[tabGroup.owner]?.some(x=>x.id===tabGroup.target)))tabGroup=null;
+ const ws=Workspace.navigation(g,b,tab,pane,{active:p.active,watching,closed,owner:tabGroup?.owner});
  const showRivals=()=>{
    const other=g.banks.find(x=>x.active&&x!==b&&x.id===compareWith)||g.banks.find(x=>x.active&&x!==b);
    compareWith=other?.id||'';
@@ -485,7 +493,7 @@ function render(options={}){
  const name=esc(b?.name||p.name),count=planCount();
  app.innerHTML=`<div class="shell45${tab==='city'?' atmap45':''}">
  <header class="topbar gaming">${logo}${ws.back}<div class="when45"><b>Month ${monthly()}${o.duration?' / '+o.duration:''}</b><span>${esc(g.phase)} · ${g.baseRate.toFixed(2)}%</span></div>
- <div class="row tools45">${!end?'<button title="Undo last change" aria-label="Undo last change" class="square" data-act="undo45" '+(closed||!undoHistory.get(plan)?.length?'disabled':'')+'>'+icon('undo')+'</button>':''}${tools+icbtn('help','help','Game guide')+icbtn('exit','home','Campaign menu')}</div>
+ <div class="row tools45">${!end?'<button title="Undo last change" aria-label="Undo last change" class="square" data-act="undo45" '+(closed||!undoHistory.get(plan)?.length?'disabled':'')+'>'+icon('undo')+'</button>':''}${tools+icbtn('customize','gear','Customize UI')+icbtn('help','help','Game guide')+icbtn('exit','home','Campaign menu')}</div>
  ${b&&!end?btn('page:compare',icon('trend')+' Compare plan <span id="count45">'+count+'</span>','topCompare45'):''}${close}</header>
  <main class="desk45">
  <aside class="rail45">${ws.nav}</aside>
@@ -522,10 +530,11 @@ function render(options={}){
    for(const row of table.rows)for(const cell of row.cells)if(cell.tagName==='TD')cell.dataset.title=cols[cell.cellIndex];
  }
  if(tab==='manage')Workspace.searchTasks(app,b?directory.filter(([,,rule])=>!rule||g.opts[rule]):[],b?Studies.nodes:{},g);
- Workspace.topics(app,options.view,pane==='projects'&&(plan.works||b?.queue?.length)?'Construction':null);
+ Workspace.topics(app,options.view,pane==='projects'&&(plan.works||b?.queue?.length)?'Construction':null,g,b,tabGroup);
+ BWLayout.arrange(app,layout,sample);
  Workspace.choices(app);
  Workspace.restore(app,ws.route,false,options.returning,options.position);
- deskContext={atlas:National.snapshot(),tab,pane,projectFocus,district,city,company,filter,quoteFilters,journal,compareSpan,scenario45,chart,compareWith,ranking45,
+ deskContext={atlas:National.snapshot(),tabGroup,tab,pane,projectFocus,district,city,company,filter,quoteFilters,journal,compareSpan,scenario45,chart,compareWith,ranking45,
     research:StrategyUI.selection(),person:PeopleUI.selection(),board:Board.selection(g,p)};
  if(options.start)app.querySelector('.work45').scrollTop=0;
  if(options.target)Workspace.locate(app,options.target);
@@ -544,11 +553,12 @@ function render(options={}){
 // back a draft. The trail is scoped to this bank, seat and month.
 function page(to,keepPane=false,options={}){
  const origin=box.open&&box.querySelector('.review45')?reviewPosition(options.edit&&'edit45:'+options.edit):null;
- if(origin||deskContext?.tab!==to||keepPane&&deskContext?.pane!==pane||options.detour)
+ if(!options.switchTab&&(origin||deskContext?.tab!==to||keepPane&&deskContext?.pane!==pane||options.detour||tabGroup))
    Workspace.visit(app,deskContext&&{...deskContext,staffQuery:StaffingUI.filter(plan)},origin);
  // Direct entry means the whole directory. Back restores the prior search
  // and focused match from the visit above, including the user's exact text.
  if(to==='manage'){Workspace.clearSearch();options={...options,start:true}}
+ tabGroup=options.tabGroup||null;
  box.close();if(!keepPane)pane='';tab=to;projectFocus=options.projectFocus||'';
  render({...options,enter:true});saveLocal();
 }
@@ -556,7 +566,7 @@ function goBack(){
  const prev=Workspace.back();
  if(!prev)return;
  const state=prev.context;
- ({tab,pane,projectFocus,district,city,company,filter,quoteFilters,journal,compareSpan,scenario45,chart,compareWith,ranking45}=state);
+ ({tabGroup,tab,pane,projectFocus,district,city,company,filter,quoteFilters,journal,compareSpan,scenario45,chart,compareWith,ranking45}=state);
  National.restore(state.atlas);
  StrategyUI.select(g,b,state.research);
  PeopleUI.select(state.person);
@@ -586,7 +596,7 @@ function pickCase(){
  return ['Your desk is clear','Managers are working within your limits. Inspect this month’s forecast or review the plan.','review','Review plan'];
 }
 let mapRank='loss',incoming=null,saveWarning=false;
-const getPref=k=>{try{return localStorage.getItem('BW43.'+k)==='on'}catch{return false}};
+const getPref=k=>{if(sample)return false;try{return localStorage.getItem('BW43.'+k)==='on'}catch{return false}};
 function setPref(k,v){try{localStorage.setItem('BW43.'+k,v?'on':'off')}catch{}}
 function openingLesson(){
  if(!b||g.over||g.opts.mode!=='solo'||getPref('hideGuide')||g.month>3||!['city','report'].includes(tab))return '';
@@ -723,6 +733,7 @@ function explain(f,stat){
  (receipts.length?'<section class="art45"><h4>Order results · '+receipts.length+' entries</h4>'+receipts.map(e=>'<p>'+esc(e.text)+'</p>').join('')+'</section>':'')+'</section>';
 }
 function confirmImport(data){
+ if(data?.type===BWLayout.type)throw Error('This is a layout. Open Customize UI and choose Import.');
  if(data?.type!=='BW4'||data?.game?.version!==1||!Array.isArray(data.game.banks)||!['solo','pass'].includes(data.game.opts?.mode))throw Error('Choose an offline Core IIII save.');
  const prior=readSlot();
  if(!prior?.game)return restore(data);
@@ -1263,6 +1274,7 @@ function refreshPrices(){
    $('#priceImpact45').innerHTML=Planner.priceImpact(g,b,plan);
  }
  quick.innerHTML=Planner.quick(g,b,plan);
+ BWLayout.arrange(quick,layout);
  if($('#exception46'))$('#exception46').innerHTML=Planner.urgent(g,b,plan,tab==='city');
  if($('#undoReserve46'))$('#undoReserve46').disabled=locked||plan.policy?.reserve===undefined;
  if($('#count45'))$('#count45').textContent=planCount();
@@ -1545,7 +1557,7 @@ function review(saved){
  if(button)button.focus({preventScroll:true});
 }
 async function submit(){
- if(submitting||locked||g.over)return;
+ if(sample||submitting||locked||g.over)return;
  const err=BW.validate(g,pid,plan);if(err)return toast(err);
  submitting=true;box.close();
  try{
@@ -1629,10 +1641,65 @@ function help(topic='month'){
  <section class="stack">${guide[topic]}</section>
  <section>${check('pref.hideGuide','Hide the opening guide',getPref('hideGuide'))+check('pref.compact','Compact layout',getPref('compact'))+check('pref.still','Reduce motion',getPref('still'))}</section></div>`,btn('dismiss','Got it','primary'));
 }
+// Layout links may only select a task or view in the game's own directory.
+function openPlace(id,owner=''){
+ const L=BWLayout;
+ if(!L.choices.includes(id)||!L.allowed(id,g,b))return;
+ const route=L.route(id),[kind,key]=route.split(':');
+ if(owner&&!L.tabs(layout,owner).some(x=>x.id===id))return;
+ const options={view:L.view(id)||undefined,switchTab:!!owner,
+   tabGroup:owner&&owner!==route?{owner,target:id}:null};
+ if(kind==='pane')navigate(key,options);
+ else{if(key==='report'&&(tab!=='report'||options.view))journal=0;page(key,false,options)}
+}
+function customize(){
+ if(sample||handoff||app.hidden)return;
+ const current=app.querySelector('.work45')?.dataset;
+ const origin=current?BWLayout.anchor(current.route,current.view):'page:city';
+ if(box.open)box.close();
+ openLayoutEditor({layout,origin,group:tabGroup,icon,esc,apply:value=>{
+   layout=value;
+   if(!handoff&&!app.hidden&&g)render();
+   const saved=BWLayout.save(layout);
+   toast(saved?'Layout and comments saved in this browser.':'Applied for this session. Storage is full or blocked. Export a copy.');
+ }});
+}
+// This branch runs only in the private preview document. Build a sample
+// locally so the editor never needs the active bank, its draft or the save slot.
+function installPreview(){
+ G=BW.settle(BW.create({...newCampaign(),banks:3,seed:4167}),{
+   p0:{industry:[{type:'agency'},{type:'brokerage'}]}
+ });
+ g=BW.view(G,pid);
+ window.renderLayoutSample=(config,id,group)=>{
+   layout=BWLayout.validate(config);
+   tabGroup=group;
+   if(box.open)box.close();
+   const route=BWLayout.route(id);
+   const first=BWLayout.tabs(layout,route).find(x=>BWLayout.route(x.id)===route);
+   const view=BWLayout.view(id)||BWLayout.view(first?.id||'');
+   if(id==='setup')return start();
+   if(id==='review'){
+     pane='';tab='city';tabGroup=null;render();return review();
+   }
+   if(!BWLayout.screens.includes(id))return;
+   const [kind,k]=route.split(':');
+   if(kind==='pane')navigate(k,{view,tabGroup,projectFocus:view==='Digital projects'?'research':''});
+   else page(k,false,{view,tabGroup});
+ };
+}
 function act(event){
+ if(sample)return;
  const el=event.target.closest('[data-act]');if(!el||el.disabled)return;
  const [a,z]=el.dataset.act.split(':');
+ if(el.dataset.pin){
+   const first=layout.tabs[el.dataset.place]?.find(x=>BWLayout.allowed(x.id,g,b)&&BWLayout.route(x.id)===el.dataset.place);
+   if(first&&BWLayout.view(first.id))return openPlace(first.id);
+ }
  switch(a){
+ case 'customize':return customize();
+ case 'layoutView':return openPlace(el.dataset.place);
+ case 'layoutTab':if(el.getAttribute('aria-pressed')!=='true')openPlace(el.dataset.place,el.dataset.owner);return;
  case 'observe':if(!network&&!G.over&&!BW.players(G).length){G=BW.settle(G,{});tab=G.over?'rank':'city';enterLocal()}return;
  case 'edition':{
    const books=z!=='classic';
@@ -1880,6 +1947,7 @@ function act(event){
  }
 }
 function input(e){
+ if(sample)return;
  const el=e.target,key=el.dataset.key;
  if(el.dataset.development)return GrowthUI.update(g,b,plan,city,el.dataset.development,el.value,change);
  if(!key||el.dataset.slider)return;
@@ -1976,5 +2044,6 @@ document.addEventListener('input',e=>{
 }});
 $('#load').onchange=async e=>{try{const file=e.target.files[0];if(file)confirmImport(JSON.parse(await file.text()))}catch(err){toast('Save could not open. '+err.message)}finally{e.target.value=''}};
 function applyDisplay(){for(const pref of ['compact','still'])document.documentElement.classList.toggle(pref,getPref(pref))}
-applyDisplay();start();
+if(sample)installPreview();
+else {applyDisplay();start()}
 })();

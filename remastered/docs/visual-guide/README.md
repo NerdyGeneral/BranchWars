@@ -2,6 +2,8 @@
 
 Start with the [4.7 national field guide](Branch-Wars-4.7-Field-Guide.html). It covers the U.S. map, [small towns](Branch-Wars-4.7-Field-Guide.html#towns), [state and federal rules](Branch-Wars-4.7-Field-Guide.html#rules), [lobbying](Branch-Wars-4.7-Field-Guide.html#lobbying), [cash and checks](Branch-Wars-4.7-Field-Guide.html#cash), nationwide cards, brand contracts, deposit products, research and both specialist firms. The last page lists proposed ways to simplify All tasks. Each image opens at full size. The Small towns and Brand contracts pages include playable solo saves. Export your current campaign first, then choose **Open save** in the game.
 
+[Customize your interface](Branch-Wars-UI-Guide.html) walks through the editor using actual game screens. Download the [example layout](../Branch-Wars-UI-Example.json) and choose **Customize UI → Import** to try it. The [text guide](../customizer.md) also explains how to send pinned feedback.
+
 Download the [4.6 financial services field guide](Branch-Wars-4.6-Field-Guide.html) for a tour of the actual game, from the map through pricing, affiliate cards, insurance, wealth and the monthly close. The [text guide](../4.6.md) explains fees, capacity, timing and who pays.
 
 ## Planning, projects and comparisons
