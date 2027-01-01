@@ -1,7 +1,7 @@
 /* Branch Wars Remastered Core IIII. All money is integer-valued at posting.
    Markets use stable identities and seeded draws so a different order of arrival
    cannot change a credit event, the sales cycle or a tie in an auction. */
-if(typeof module==='object'&&module.exports)for(const name of ['studies','strategy','people','products','opportunities','network-office','works','council','managers','treasury','recovery','markets43','development','payments44','street','commerce46','affiliates46','specialists46','atlas47','cash-ops47','government47','nation47','policy48','scale48','world49','links49','regions49','bids49','events49','wealth49','partners49','global49','rivals49','towns49','outlook'])require('./'+name+'.js');
+if(typeof module==='object'&&module.exports)for(const name of ['studies','strategy','people','products','opportunities','network-office','works','council','managers','treasury','recovery','markets43','development','payments44','street','commerce46','affiliates46','specialists46','atlas47','cash-ops47','government47','nation47','policy48','scale48','world49','links49','regions49','bids49','events49','services49','wealth49','partners49','global49','rivals49','towns49','outlook'])require('./'+name+'.js');
 (function (root) {
   'use strict';
   const min=Math.min, max=Math.max, round=Math.round, floor=Math.floor;

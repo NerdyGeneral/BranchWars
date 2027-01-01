@@ -117,6 +117,7 @@ function flight(g,banks,ctx){
  }
 }
 function failure(g,b,ctx){
+ Services49.failure(g,b);
  const w=g.world;
  w.failures++;w.trust=max(55,w.trust-4);w.credit=max(55,w.credit-5);w.confidence=max(55,w.confidence-3);
  for(const k of b.branches)if(w.districts[k])w.districts[k].demand=max(50,w.districts[k].demand-9);

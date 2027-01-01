@@ -323,6 +323,7 @@ function decisions(g,b,p={},staff=null){
  const people48=staff??grow(book(b).staff.analysts,q.analysts),each=level(b,'cards')>=3?520:260;
  const lenders=root.Econ.control(b,p).lending||0,tools=1+b.digital/200;
  const rows=[['Underwriters',people48*each],['Lending bankers',lenders*55],['Processing centers',c.processing*1400],['Payments centers',c.payments*700],['Automatic decisions',b.digital*3]];
+ if(g.world)rows.push(['Card specialists',Services49.staff(b,p,'cards')*350]);
  return {rows:rows.map(([n,v])=>[n,round(v*(n==='Automatic decisions'?1:tools))]),total:round(sum(rows,([n,v])=>v*(n==='Automatic decisions'?1:tools)))};
 }
 // Card debt owed by this district's share of the bank's own customers.
@@ -385,7 +386,7 @@ function cards(g,b,p,x,room){
  const left=min(c.accounts,ceil(c.accounts*leave));
  const each=own?t.bal*l.bal*(q.business?1.1:1)*clamp(1-q.apr*.02,.85,1.1):0;
  const factor=loss(g,b,p)*(1-.1*min(2,level(b,'cards')));
- const lossRate=t.loss*l.loss*factor/12*clamp(1+q.apr*.03,.9,1.25);
+ const lossRate=t.loss*l.loss*factor*(g.world?Services49.protection(b,p,'cards'):1)/12*clamp(1+q.apr*.03,.9,1.25);
  const lost=round(now*lossRate),runoff=own?(c.accounts?round((now-lost)*left/c.accounts):0):round((now-lost)*.09);
  const kept=now-lost-runoff,need=max(0,(c.accounts-left)*each-kept);
  const limited=[];
@@ -464,7 +465,7 @@ function business(g,b,p,x,room){
  const left=min(f.count,ceil(f.count*(lapse+(g.world?Events49.pressure(b,'firm'):0)))),count=f.count-left+added;
  const wantDeposits=count*19500*o.dep*clamp(1+(rate-2)*.1,.75,1.2)*(g.world?Links49.savings(g,b,rate)*g.world.jobs/100:g.phase==='Downturn'?.93:1);
  const moved=round((g.world?1+(b.private.world.flight||0)/100-Events49.pressure(b,'firm'):1)*(f.deposits+(wantDeposits-f.deposits)*.14-(f.count?f.deposits*left/f.count*.5:0)));
- const lossRate=.021*s.loss*loss(g,b,p)*(1-(level(b,'business')>=2?.2:0))*(q.guarantee?.45:1)*(1+com.lending*.004)/12;
+ const lossRate=.021*s.loss*loss(g,b,p)*(g.world?Services49.protection(b,p,'business'):1)*(1-(level(b,'business')>=2?.2:0))*(q.guarantee?.45:1)*(1+com.lending*.004)/12;
  const lost=round(f.loans*lossRate),paid=round(f.loans*.027),kept=f.loans-lost-paid;
  const wantLoans=count*17500*o.loan*(q.guarantee?1.15:1)*clamp(1-q.rate*.05,.7,1.15);
  const fresh=round(clamp((wantLoans-kept)*.16,0,max(0,room+f.loans-kept))),want=round(max(0,(wantLoans-kept)*.16));
@@ -579,7 +580,8 @@ function insurance(g,b,p,x,actual){
    const written=round(avg*c.premium*(1+q.price/100)),base=avg*c.premium*c.claims*(level(b,'insurance')>=2?.94:1);
    const luck=actual&&!g.world?.88+Nation.seed(g,k.length*7+k.charCodeAt(0),9300+g.month)*.24:1;
    const hit=hits&&c.storm?avg*c.premium*c.storm*event.size*hits*(level(b,'insurance')>=4?.65:1):0;
-   const ordinary=round(base*luck*keep),extra=round(hit*keep*(q.reinsure?.25:1));
+   const specialist=g.world?Services49.protection(b,p,'adjusters'):1;
+   const ordinary=round(base*luck*keep*specialist*(g.world?Services49.protection(b,p,'insurance'):1)),extra=round(hit*keep*(q.reinsure?.25:1)*specialist);
    rows[k]={count:next,added:add,left:lose,premium:written,claims:ordinary+extra};
    premium+=written;keptBase+=written;commission+=round(written*c.commission*(1-keep));claims+=ordinary;stormLoss+=extra;count+=next;added+=add;left+=lose;
  }
@@ -667,7 +669,7 @@ function month(g,b,p={},room={cash:0,capital:0},actual=false){
  const connected=g.world?World49.quote(g,b,p,rows,left-max(0,card.held-old.cards.held),actual):null;
  if(connected)for(const k of Object.keys(total))total[k]+=connected.totals[k];
  return {month:g.month,...rows,...(connected?{connected}:{}),policy,staff:x.staff,wages,hiring,lab,total,net:total.interest+total.fees-total.overhead-total.losses,
-   deposits:firms.deposits-old.firms.deposits+(connected?.totals.deposits||0),loans:card.held+firms.loans+shops.advances-loans(b)+(b.private.world?.loans||0)+(connected?.totals.loans||0),room:{...room}};
+   deposits:firms.deposits-old.firms.deposits+(connected?.totals.deposits||0),loans:card.held+firms.loans+shops.advances-loans(b)+(b.private.world?.loans||0)+(connected?.totals.loans||0)-(connected?.book.services?.sold||0),room:{...room}};
 }
 function research(g,b,p,x){
  const want=config(b,p,'research').line,active=x.lab;

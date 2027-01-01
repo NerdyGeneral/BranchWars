@@ -513,6 +513,10 @@
     if(g.opts?.scale){
       const x=Scale48.book(b);
       out.cards+=x?.cards.held||0;out.business+=(x?.firms.loans||0)+(x?.advances||0)+(b.private.world?.loans||0);
+      if(g.world){
+        const s=b.private.world.services.loans;
+        for(const key of ['equity','boats','aircraft']){const n=s[key]||0;out.business-=n;out[key==='equity'?'mortgage':'consumer']+=n}
+      }
       if(g.world)for(const o of Object.values(b.private.nation.offices))for(const k of ['mortgage','consumer']){const n=o.loans?.[k]?.principal||0;out.business-=n;out[k]+=n}
     }
     return out;
@@ -537,7 +541,8 @@
       const parts=cohorts(entry,k);
       const performing=max(0,principal-late);
       const exposure=card?principal:sum(parts,([balance,,months,pace])=>balance*(1+(pace-50)/500)*(months>=terms[k]-2?1.08:1));
-      const baseLoss=round((exposure*lossRate*risk+past90*.22)*collections);
+      const factor=b.private?.world&&k==='mortgage'?Services49.protection(b,{},'home'):1;
+      const baseLoss=round((exposure*lossRate*risk*factor+past90*.22)*collections);
       let loss=min(principal,round(baseLoss*stress));
       const interest=round(performing*rate/1200);
       let payment=0;

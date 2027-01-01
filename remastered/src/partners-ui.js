@@ -23,7 +23,7 @@ function states(g,b,p,s){
  'Forecast for the nationwide processor. Existing merchants keep their state. New signings follow reach and local offices. Income and profit are allocated by account count. Separate Main Street contracts stay on the Merchant services page.');
 }
 function more(g,b,p,s,r){
- const buttons=({acquiring:[['channels','Distribution channels'],['states','By state']],cards:[['channels','Sponsor an app']],wealth:[['advice','Advisers, funds and institutions']],business:[['international','International']]})[s]||[];
+ const buttons=({acquiring:[['channels','Distribution channels'],['states','By state']],cards:[['channels','Sponsor an app'],['underwriting','Specialists']],wealth:[['advice','Advisers, funds and institutions']],insurance:[['underwriting','Specialists']],business:[['international','International'],['lending','Loans & services']]})[s]||[];
  if(!buttons.length&&!r.sources)return '';
  const extra=Object.entries(r.sources||{}).filter(([k,n])=>n!==0).map(([k,n])=>esc(({international:'International',advice:'Wealth services',sponsor:'App customers',rivalProcessing:'Processing for banks'})[k]||k)+' '+signed(n)).join(' · ');
  return '<div class="chiprow">'+buttons.map(([k,t])=>btn('goto.services.'+k,t)).join('')+(extra?'<small>Included in profit · '+extra+'</small>':'')+'</div>';
