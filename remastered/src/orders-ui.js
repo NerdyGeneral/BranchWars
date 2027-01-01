@@ -41,6 +41,10 @@ function rows(g,b,p){
  const cash=target=>go(pane('treasury'),'Cash & lending room',target);
  const company=(id,credit,target)=>go(page('firms'),credit?'Company & credit':'Service contracts',target,{company:id});
  const note=(module,patch)=>module.summary(g,b,patch).join(' · ');
+ if(g.world)for(const [k,v] of Object.entries(p.world||{})){
+   const f=WorldUI.features[k];
+   if(f)add('world~'+k,f.title,Object.keys(v).length+' instruction groups · review terms in '+f.title,go(({world:pane('outlook'),bids:page('opportunities'),cities:pane('development'),services:pane('services49'),people:pane('people49')})[f.page],null,null,{world:k}));
+ }
  if(p.response)add('response','Board response',p.response==='defer'?'Defer decision':Council.event(b)[p.response==='a'?3:4],here('.boardcall'));
  if(p.invest){
    const titles={digital:'App quality',training:'Underwriting training',marketing:'Short ad',audit:'Compliance audit'};

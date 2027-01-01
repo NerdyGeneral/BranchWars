@@ -70,7 +70,7 @@ function population(g,town,j,base){
 function economy(g,state){
  const s=states[state],region=regions[s.region],offset=floor(seed(g,s.region,1)*24);
  const cycle=(g.month+offset)%24;
- const trend=(cycle<5?-8:cycle<11?0:cycle<20?9:3)+(g.phase==='Downturn'?-6:0);
+ const trend=g.world?round(g.world.regions[s.region].demand-100):(cycle<5?-8:cycle<11?0:cycle<20?9:3)+(g.phase==='Downturn'?-6:0);
  const demand=round(94+seed(g,state,2)*13)+trend;
  return {region,trend,demand,climate:trend<=-4?'Cooling':trend>=5?'Growing':'Steady'};
 }
@@ -371,7 +371,7 @@ function prepare(g,b,p){
 // debt stays out of the home loan markets and can never be sold with one city.
 const remoteDebt=b=>b.private?.book?.national?.cards?.principal||0;
 function cardCycle(g,b,loss,stress=1){
- return Products.run({id:'national',stress:1,loans:{}},b,g.phase==='Downturn',loss,stress);
+ return Products.run({id:'national',stress:1,loans:{}},b,g.world?World49.slump(g.world):g.phase==='Downturn',loss,stress);
 }
 function collect(g,b,loss,stress=1){
  if(!enabled(g)||!remoteDebt(b))return 0;

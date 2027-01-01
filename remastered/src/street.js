@@ -52,10 +52,10 @@ function init(g){
 }
 function market(g,d){
  const s=d.small,i=+d.id.slice(1),slump=g.phase==='Downturn',boom=g.phase==='Expansion';
- const cycle=slump?.81:boom?1.09:1,stress=d.stress||0;
+ const cycle=g.world?World49.district(g,d).demand/100*(1-.19*World49.slump(g.world)):slump?.81:boom?1.09:1,stress=d.stress||0;
  const season=((g.seed+i*11+g.month*7)%17-8)/100;
  const sales=round([11500,14300,9400,17100,12000,15700][i%6]*max(.48,cycle+season-min(.3,stress/240))*(1+.05*(d.landmark?.tier||0)));
- const risk=min(92,round(17+(g.seed+i*13+g.month*5)%21+stress*.42+(slump?16:0)));
+ const risk=min(92,round(17+(g.seed+i*13+g.month*5)%21+stress*.42+(g.world?16*World49.slump(g.world):slump?16:0)));
  const [purpose,months,markup,multiple]=purposes[(i+g.month+g.seed)%purposes.length];
  const ticket=max(5000,round(sales*multiple/1000)*1000);
  // A changing fraction of firms seek credit. Recent funding dampens demand.
@@ -252,7 +252,7 @@ function service(g,d,banks,orders,m){
  }
  // One growing firm is tracked statistically inside the pool. Its savings
  // are already part of the deposit liability when it becomes a named client.
- if(count&&total(s.merchants)&&s.funded&&m.risk<56&&g.phase!=='Downturn'){
+ if(count&&total(s.merchants)&&s.funded&&m.risk<56&&(g.world?World49.slump(g.world)<.45:g.phase!=='Downturn')){
    const rivals=g.companies.filter(c=>c.localOrigin&&c.district===d.id&&c.status!=='Closed').length;
    s.reserve+=round(m.sales*(.33+.07*min(4,s.funded))/(1+rivals));
  }
@@ -297,8 +297,8 @@ function tradeMonth(g,banks,orders,ctx,opening){
  for(const d of g.districts){
    const s=d.small,season=(g.month*13+(+d.id.slice(1))*11+g.seed)%19;
    const target=round(s.base*d.population/max(1,d.migration?.base||d.population)*(1+.06*(d.landmark?.tier||0)));
-   s.openings=Number(s.count<target*1.24&&season<(g.phase==='Downturn'?2:5)+min(3,s.funded));
-   s.closures=Number(s.count>target*.7&&season>=19-(g.phase==='Downturn'?8:3)-min(4,floor(d.stress/15)));
+   s.openings=Number(s.count<target*1.24&&season<(g.world?5-3*World49.slump(g.world):g.phase==='Downturn'?2:5)+min(3,s.funded));
+   s.closures=Number(s.count>target*.7&&season>=19-(g.world?3+5*World49.slump(g.world):g.phase==='Downturn'?8:3)-min(4,floor(d.stress/15)));
    s.count+=s.openings-s.closures;
    // Reserve surviving clients across the whole bank before taking on any
    // new ones. A staffing cut slows intake without cancelling existing accounts.

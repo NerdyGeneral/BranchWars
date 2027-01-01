@@ -12,12 +12,13 @@ function navigation(g,b,tab,pane,{active,watching,closed,owner}){
  const groups=L.departments.map(([label,glyph,items])=>({label,glyph,list:items.filter(([key])=>
    (b||!['page:past','page:history','page:rivals'].includes(key))&&visibleForRules(key))}));
  function visibleForRules(key){return L.allowed(key,g,true)}
- const title=L.name(route);
+ const label=(k,t)=>g.world&&({'pane:outlook':'World'})[k]||t;
+ const title=label(route,L.name(route));
  const pinned=b?layout.sidebar:[{name:'Results',links:['page:report','page:board','page:rank'].map(k=>L.item(k))}];
  function shortcut(link,group,index){
    const key=link.id,glyph=L.destinations.get(L.route(key)).icon;
    const act=L.view(key)?'layoutView':key===part('pricing')?page('finance'):key;
-   return `<button data-act="${act}" data-place="${esc(key)}" data-pin="${group}:${index}" ${(owner||route)===key?'aria-current="page"':''}>${icon(glyph)}<span>${esc(L.label(link))}</span></button>`;
+   return `<button data-act="${act}" data-place="${esc(key)}" data-pin="${group}:${index}" ${(owner||route)===key?'aria-current="page"':''}>${icon(glyph)}<span>${esc(link.label||label(key,L.label(link)))}</span></button>`;
  }
  const shortcuts=pinned.map(({name,links},i)=>{
    const buttons=links.map((link,j)=>visible(link.id)?shortcut(link,i,j):'').join('');
@@ -27,7 +28,7 @@ function navigation(g,b,tab,pane,{active,watching,closed,owner}){
  <button data-act="page:manage" class="allTasks45" aria-keyshortcuts="/" ${tab==='manage'?'aria-current="page"':''}>${icon('grid')}All tasks <kbd>/</kbd></button>`;
  const directory=`<div class="taskSearch45"><h2>All tasks</h2><input type="search" placeholder="Search tasks or features" aria-label="Search tasks or features" id="taskSearch" value="${esc(query)}" autocomplete="off">
    ${btn('customize',icon('gear')+'<span>Customize UI</span>','editLayout47')}</div>
-  <div class="directory45">${groups.map(({label,glyph,list})=>`<section><h3>${icon(glyph)} ${label}</h3>${list.map(([a,k])=>btn(a,esc(k),'',blocked(a))).join('')}</section>`).join('')}</div>
+  <div class="directory45">${groups.map(({label,glyph,list})=>`<section><h3>${icon(glyph)} ${label}</h3>${list.map(([a,k])=>btn(a,esc(g.world&&a==='pane:outlook'?'World':k),'',blocked(a))).join('')}</section>`).join('')}</div>
   <div class="taskMatches45" aria-live="polite" hidden></div>`;
  const last=trail.at(-1);
  const back=last?`<button class="return45" data-act="back45" aria-label="Back to ${esc(last.label)}" title="Back to ${esc(last.label)} (Esc)">${icon('chev')}<span><span>Back to </span>${esc(last.label)}</span></button>`:'';
@@ -61,6 +62,7 @@ const intents=[
  ['jump45:national','Nationwide credit cards','nation','nationwide credit cards|nationwide cards|national cards|card reach|issuing nationwide|issue nationwide|national credit cards'],
  ['atlas:deals','National partnerships','nation','national brands|national contracts|national partnerships|national affiliates|national merchants|chains'],
  ['atlas:ads','National advertising','nation','national advertising|regional advertising|national marketing'],
+ ['pane:outlook','World','world','world|economy|conditions|growth limits|company services|forecast rates'],
  ['pane:studies','Advanced research · Research',null,'advanced research|studies|advanced studies|advanced projects'],
  ['pane:research','Research',null,'research|research funding|research projects'],
  ['pane:investment','Wealth',null,'wealth|wealth firm|personal wealth|wealth department'],

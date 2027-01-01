@@ -1895,6 +1895,39 @@ dialog.netdlg .netbox.directPair{height:min(664px,86dvh)}
 .limits48{display:grid;gap:10px}
 .scroll48{display:grid;gap:6px;max-height:340px;overflow:auto}
 
+.world49{font-variant-numeric:tabular-nums;min-width:0;gap:14px}
+.world49 :is(.panel,.stack,.split49,.split49>*){min-width:0}
+.world49 .panel{padding:clamp(14px,1.3vw,22px);gap:12px}
+.world49 .switch49,.world49 .controls49{display:flex;align-items:end;flex-wrap:wrap;gap:6px}
+.world49 .switch49{border-bottom:1px solid var(--line);padding:0 0 10px}
+.world49 button{font-size:13px;min-height:34px}
+.world49 button.on{color:white;background:#096654;border-color:#096654}
+.world49 :is(button,input,select):focus-visible{outline:3px solid #b46b13;outline-offset:2px}
+.world49 .headline49{background:#123b47;color:white;border-radius:14px;padding:19px 24px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.world49 .headline49 h2{font:700 30px Georgia,serif;margin:6px 0;color:white}
+.world49 .headline49 .upper{color:#f9cd85}
+.world49 .headline49 p{color:#d0e4e5}
+.world49 .headline49 button{color:#11323d;background:#ffe1a6;border:0}
+.world49 p,.world49 h3{margin:0}
+.world49 .split49{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:14px;align-items:start}
+.world49 .meters49{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));background:#eef5f3;border-radius:10px;gap:8px;padding:12px 14px}
+.world49 .meters49 b{display:block;font-size:18px;margin:3px 0;color:#143d47}
+.world49 .meters49 small,.world49 td small{display:block;color:#536770;line-height:1.45}
+.world49 .ledger49{overflow-x:auto;max-width:100%}
+.world49 .ledger49 table{width:100%;border-collapse:collapse;text-align:left;font-size:13px;white-space:normal}
+.world49 .ledger49 th{background:#f1f5f5;font-size:12px;color:#3f5a63;letter-spacing:0;text-transform:none}
+.world49 .ledger49 :is(th,td){padding:10px 8px;vertical-align:middle;border-bottom:1px solid #e0e9e7;line-height:1.4;text-align:left;white-space:normal}
+.world49 .ledger49 tr:hover td{background:#f6faf8}
+.world49 .bar49{width:85px;height:9px;background:#e7eeee;position:relative;border-radius:3px}
+.world49 .bar49:after{content:'';position:absolute;left:50%;width:2px;top:-3px;height:15px;background:#5d767a}
+.world49 .bar49 i{position:absolute;top:0;height:100%;background:#13826d;border-radius:3px}
+.world49 .bullet49{border-left:4px solid #cb8e32;padding:10px 14px;background:#fff5df;color:#5e4518}
+.world49 .sub49{font-size:13px;color:#526873}
+.world49 .controls49 label{flex:1;min-width:112px}
+.world49 input,.world49 select{max-width:100%;font-size:13px;min-height:34px;color:var(--ink)}
+.world49 .ledger49 :is(select,input){min-width:85px}
+.world49 button:disabled{opacity:.6}
+
 /* Game layout choices. The turn button and All tasks always keep their slots. */
 .rail45 .pinset45 h3,.rail45 .pinset45 button span{min-width:0;overflow-wrap:anywhere;max-width:100%}
 .rail45 .pinset45{grid-template-columns:minmax(0,1fr)}
@@ -2270,6 +2303,7 @@ body:has(#layout47[open]){overflow:hidden}
     return ((x^(x>>>16))>>>0)/4294967296;
   }
   function cycle(g,month=g.month){
+    if(g.world)return World49.cycle(g,month);
     const j=Math.max(0,month-1),mode=climateKey(g),fixed=mode==='repeat'||mode==='classic';
     const t=j%(fixed?(mode==='repeat'?18:16):24),block=Math.floor(j/24);
     const peak=fixed?3:3+Math.floor(5*sample(g,block*3+1));
@@ -2288,6 +2322,7 @@ body:has(#layout47[open]){overflow:hidden}
   const goodEvents=['Hospital expansion','Tourism surge','Enrollment boost','Factory expansion','New homes','Transit opening'];
   const badEvents=['Clinic layoffs','Hotel closures','Campus cuts','Factory slowdown','Housing slump','Transit strike'];
   function shock(g,month=g.month){
+    if(g.world)return {i:0,district:null,good:true,name:'Local conditions',left:0};
     const t=Math.max(0,month-1),n=Math.floor(t/2),mode=climateKey(g);
     const fixed=n===0||mode==='classic'||mode==='repeat',size=g.districts?.length||6;
     const city=Math.floor(n/6)%(size/6);
@@ -2299,7 +2334,7 @@ body:has(#layout47[open]){overflow:hidden}
   function setClimate(g,ctx){
     const c=cycle(g);
     g.phase=c.phase;g.baseRate=c.rate;
-    if(!ctx)return;
+    if(!ctx||g.world)return;
     if(g.opts?.policyRates&&g.month>1&&g.month%2===1)ctx.log('Policy review · base rate '+c.rate.toFixed(2)+'% after '+cycle(g,g.month-1).rate.toFixed(2)+'%.');
     if(g.month>1&&c.phase!==cycle(g,g.month-1).phase)
       ctx.log('Economic cycle entered '+c.phase.toLowerCase()+'. Base rate '+c.rate.toFixed(2)+'%.');
@@ -2315,9 +2350,11 @@ body:has(#layout47[open]){overflow:hidden}
     return q?.next>=3&&q.route===1?-.5:-1;
   }
   function cityDemand(g,d){
+    if(g.world)return cycle(g).deposits*World49.district(g,d).demand/100;
     return cycle(g).deposits*(1+.42*localShock(g,d));
   }
   function loanDemand(g,d,b){
+    if(g.world)return cycle(g).demand*World49.district(g,d).demand/100;
     return cycle(g).demand*(1+.42*localShock(g,d,b));
   }
   function localAppeal(g,d,b){
@@ -2329,6 +2366,7 @@ body:has(#layout47[open]){overflow:hidden}
   function credit(g){
     const c=cycle(g);
     // Products.run already multiplies risk by 2.8 in a downturn.
+    if(g.world)return c.loss/(1+1.8*c.slump);
     return c.loss/(c.phase==='Downturn'?2.8:1);
   }
   function districtData(g,d,b,p={}){
@@ -2594,7 +2632,7 @@ body:has(#layout47[open]){overflow:hidden}
     const flagship=sites.some(s=>s.district===d.id&&s.type==='flagship');
     const sensitive=root.Products.sensitivity?.(d,b)||0;
     // 4.8 savers leave much faster once the rate falls far below the market.
-    const short=g.opts.scale?Math.max(0,g.baseRate-2.75-rate):0;
+    const short=g.world?Math.max(0,Links49.market(g)-.27-rate)*(1.5+g.baseRate*.13):g.opts.scale?Math.max(0,g.baseRate-2.75-rate):0;
     const churn=.029+(g.baseRate-2.25-rate)*.004+short*short*.0115*(Scale48.level(b,'treasury')>=2?.7:1)+(75-b.rep)*.0002-
       (local?.006:0)-(flagship?.002:0)+pressure+sensitive;
     return Math.round(accounts*clamp(churn*effects(b,p).churn*localChurn(b,d.id),.005,.4));
@@ -3496,9 +3534,10 @@ body:has(#layout47[open]){overflow:hidden}
   }
   function serviceCost(g,b,p={}){
     // Four Core III service units are equivalent to six contract slots.
-    return treasuryLoad(b,p)+Math.ceil(sum(clients(g,b),c=>nonBasic(scheduled(b,c,p)))*1.5);
+    return treasuryLoad(b,p)+Math.ceil(sum(clients(g,b),c=>g.world?Links49.work(b,c,p,scheduled(b,c,p)):nonBasic(scheduled(b,c,p)))*1.5);
   }
   function serviceReport(g,b,p={},settling=false){
+    if(g.world)return Links49.serve(g,b,p,settling);
     const current=clients(g,b),info={},staff=people(b,p);
     const slots=root.Econ.serviceSlots(b,p);
     const reserved=serviceCost(g,b,p);
@@ -3537,6 +3576,7 @@ body:has(#layout47[open]){overflow:hidden}
         if(entry.misses>=2){
           ctx?.log?.(c.name+' ended its '+plans[entry.plan][0].toLowerCase()+' service plan. Its separate contracts remain in place.',b.id,'risk');
           entry.plan='deposit';entry.misses=0;
+          if(g.world)delete b.private.world.settings.links[c.id];
         }else if(entry.misses){
           ctx?.log?.(c.name+' may cancel its service plan next month. Review staff coverage, district loyalty and satisfaction.',b.id,'risk');
         }
@@ -3943,7 +3983,7 @@ body:has(#layout47[open]){overflow:hidden}
     if(g.opts?.nation)out.cards+=Nation.remoteDebt(b);
     if(g.opts?.scale){
       const x=Scale48.book(b);
-      out.cards+=x?.cards.held||0;out.business+=(x?.firms.loans||0)+(x?.advances||0);
+      out.cards+=x?.cards.held||0;out.business+=(x?.firms.loans||0)+(x?.advances||0)+(b.private.world?.loans||0);
     }
     return out;
   }
@@ -3958,8 +3998,8 @@ body:has(#layout47[open]){overflow:hidden}
     const workout=active&&s.recovery==='workout',fast=active&&s.recovery==='fast';
     const collections=active?.83-.2*share-(fast?.04:0):1;
     const property=(b.household?.property||0)/max(1,b.loans||0);
-    const concentration=1+max(0,property-.2)*(slump?1.6:.4);
-    const risk=(1+(slump?1.8:0)+d.stress*.065)*trainingFactor(b.training)*lossMultiplier*concentration;
+    const concentration=1+max(0,property-.2)*(typeof slump==='number'?.4+1.2*slump:slump?1.6:.4);
+    const risk=(1+(typeof slump==='number'?1.8*slump:slump?1.8:0)+d.stress*.065)*trainingFactor(b.training)*lossMultiplier*concentration;
     for(const k of types){
       const entry=source[k]||{principal:0,rate:0,late:0};
       const {principal,rate,late,past60=0,past90=0}=entry;
@@ -3973,12 +4013,12 @@ body:has(#layout47[open]){overflow:hidden}
       let payment=0;
       if(card){
         const minimum=min(principal,Math.ceil(principal*.05));
-        const disputed=round(principal*(.0005+(slump?.0003:0)));
+        const disputed=round(principal*(.0005+(typeof slump==='number'?.0003*slump:slump?.0003:0)));
         const refund=min(principal-loss,round(disputed*.75));
         const denied=min(principal-loss-refund,disputed-refund);
         loss=min(principal-refund,round((baseLoss+denied)*stress));
         // Full payers, revolvers and minimum payers all service the opening statement.
-        const paid=min(principal-loss-refund,round(performing*(slump?.06:.09)+minimum*.18));
+        const paid=min(principal-loss-refund,round(performing*(typeof slump==='number'?.09-.03*slump:slump?.06:.09)+minimum*.18));
         payment=paid+refund;
         x.card={opening:principal,minimum,paid,interest,disputed:denied+refund,refund,denied,loss};
       }else{
@@ -3987,7 +4027,7 @@ body:has(#layout47[open]){overflow:hidden}
         payment=min(principal-loss,round(sum(due)*performing/max(1,principal)));
       }
       const early=max(0,late-past60-past90);
-      const cure=clamp(.29+studyCure+(active?.08:0)+share*.15+(workout?.12:0)-(slump?.08:0),.1,.8);
+      const cure=clamp(.29+studyCure+(active?.08:0)+share*.15+(workout?.12:0)-(typeof slump==='number'?.08*slump:slump?.08:0),.1,.8);
       const cured=min(max(0,late-loss),round((early+.65*past60+.28*past90)*cure));
       const recovery=fast?min(max(0,late-loss-cured),round(late*.12)):0;
       payment=min(principal-loss,payment+recovery);
@@ -4054,7 +4094,7 @@ body:has(#layout47[open]){overflow:hidden}
     // In 4.8 borrowers look elsewhere once the rate passes the market by 5 points.
     const dear=root.Scale48?.on(g)?max(0,pol.loanRate-g.baseRate-5):0;
     const appetite=clamp((12-pol.loanRate)/4,.06,1.6)*max(.04,1-dear*.24);
-    const target=round(d.deposits[b.id]*(.48+pol.growth*.006));
+    const target=g.world?Links49.demand(g,d,b):round(d.deposits[b.id]*(.48+pol.growth*.006));
     // Card debt owed by local customers still counts toward what they borrow.
     const cards=united(b)?Scale48.homeDebt(g,b,d):0;
     return round(max(0,target-balance-cards)*.25*appetite*demand(b)*root.Strategy.loanDemand(g,d,b)*(1+(b.response?.demand||0)/100));
@@ -4316,7 +4356,7 @@ body:has(#layout47[open]){overflow:hidden}
     const s=next.products,r=s.cardMonth,pol=next.policy;
     let other=0;
     for(const [i,d] of g.districts.entries()){
-      const cycle=retail?.[i]||run(d,next,g.phase==='Downturn');
+      const cycle=retail?.[i]||run(d,next,g.world?World49.slump(g.world):g.phase==='Downturn');
       for(const [k,n] of Object.entries(cycle.card))r[k]+=n;
       other+=loanDemand(g,d,next,cycle.remaining);
     }
@@ -5117,7 +5157,7 @@ function personal(g,b){
  case 'digital':
   goal(b.digital+' / 85 digital capability',b.digital>=85);goal(tier('digital')+' / 2 Digital tiers',tier('digital')>=2);goal('Straight-Through Processing',tier('digital')>=2&&tier('operations')>=3);break;
  case 'network':{
-  const n=total(Works.sites(b),s=>s.level);
+  const n=total(Works.sites(b),s=>s.level)+(g.world?total(Object.values(b.private.nation.offices),s=>s.level):0);
   goal(n+' / '+districts+' office levels',n>=districts);break}
  }
  const m=g.month-(g.over?1:0),span=g.opts.duration||72;
@@ -6654,10 +6694,10 @@ function init(g){
 }
 function market(g,d){
  const s=d.small,i=+d.id.slice(1),slump=g.phase==='Downturn',boom=g.phase==='Expansion';
- const cycle=slump?.81:boom?1.09:1,stress=d.stress||0;
+ const cycle=g.world?World49.district(g,d).demand/100*(1-.19*World49.slump(g.world)):slump?.81:boom?1.09:1,stress=d.stress||0;
  const season=((g.seed+i*11+g.month*7)%17-8)/100;
  const sales=round([11500,14300,9400,17100,12000,15700][i%6]*max(.48,cycle+season-min(.3,stress/240))*(1+.05*(d.landmark?.tier||0)));
- const risk=min(92,round(17+(g.seed+i*13+g.month*5)%21+stress*.42+(slump?16:0)));
+ const risk=min(92,round(17+(g.seed+i*13+g.month*5)%21+stress*.42+(g.world?16*World49.slump(g.world):slump?16:0)));
  const [purpose,months,markup,multiple]=purposes[(i+g.month+g.seed)%purposes.length];
  const ticket=max(5000,round(sales*multiple/1000)*1000);
  // A changing fraction of firms seek credit. Recent funding dampens demand.
@@ -6854,7 +6894,7 @@ function service(g,d,banks,orders,m){
  }
  // One growing firm is tracked statistically inside the pool. Its savings
  // are already part of the deposit liability when it becomes a named client.
- if(count&&total(s.merchants)&&s.funded&&m.risk<56&&g.phase!=='Downturn'){
+ if(count&&total(s.merchants)&&s.funded&&m.risk<56&&(g.world?World49.slump(g.world)<.45:g.phase!=='Downturn')){
    const rivals=g.companies.filter(c=>c.localOrigin&&c.district===d.id&&c.status!=='Closed').length;
    s.reserve+=round(m.sales*(.33+.07*min(4,s.funded))/(1+rivals));
  }
@@ -6899,8 +6939,8 @@ function tradeMonth(g,banks,orders,ctx,opening){
  for(const d of g.districts){
    const s=d.small,season=(g.month*13+(+d.id.slice(1))*11+g.seed)%19;
    const target=round(s.base*d.population/max(1,d.migration?.base||d.population)*(1+.06*(d.landmark?.tier||0)));
-   s.openings=Number(s.count<target*1.24&&season<(g.phase==='Downturn'?2:5)+min(3,s.funded));
-   s.closures=Number(s.count>target*.7&&season>=19-(g.phase==='Downturn'?8:3)-min(4,floor(d.stress/15)));
+   s.openings=Number(s.count<target*1.24&&season<(g.world?5-3*World49.slump(g.world):g.phase==='Downturn'?2:5)+min(3,s.funded));
+   s.closures=Number(s.count>target*.7&&season>=19-(g.world?3+5*World49.slump(g.world):g.phase==='Downturn'?8:3)-min(4,floor(d.stress/15)));
    s.count+=s.openings-s.closures;
    // Reserve surviving clients across the whole bank before taking on any
    // new ones. A staffing cut slows intake without cancelling existing accounts.
@@ -8434,7 +8474,7 @@ function population(g,town,j,base){
 function economy(g,state){
  const s=states[state],region=regions[s.region],offset=floor(seed(g,s.region,1)*24);
  const cycle=(g.month+offset)%24;
- const trend=(cycle<5?-8:cycle<11?0:cycle<20?9:3)+(g.phase==='Downturn'?-6:0);
+ const trend=g.world?round(g.world.regions[s.region].demand-100):(cycle<5?-8:cycle<11?0:cycle<20?9:3)+(g.phase==='Downturn'?-6:0);
  const demand=round(94+seed(g,state,2)*13)+trend;
  return {region,trend,demand,climate:trend<=-4?'Cooling':trend>=5?'Growing':'Steady'};
 }
@@ -8735,7 +8775,7 @@ function prepare(g,b,p){
 // debt stays out of the home loan markets and can never be sold with one city.
 const remoteDebt=b=>b.private?.book?.national?.cards?.principal||0;
 function cardCycle(g,b,loss,stress=1){
- return Products.run({id:'national',stress:1,loans:{}},b,g.phase==='Downturn',loss,stress);
+ return Products.run({id:'national',stress:1,loans:{}},b,g.world?World49.slump(g.world):g.phase==='Downturn',loss,stress);
 }
 function collect(g,b,loss,stress=1){
  if(!enabled(g)||!remoteDebt(b))return 0;
@@ -9373,8 +9413,8 @@ function summary(b,p={}){
 }
 
 // ---- shared measures ----------------------------------------------------
-const loans=b=>{const x=book(b);return x?x.cards.held+x.firms.loans+x.advances:0};
-const deposits=b=>book(b)?.firms.deposits||0;
+const loans=b=>{const x=book(b);return x?x.cards.held+x.firms.loans+x.advances+(b.private.world?.loans||0):0};
+const deposits=b=>(book(b)?.firms.deposits||0)+(b.private?.world?.deposits||0);
 const merchants=x=>sum(Object.values(x.merchants));
 const policies=x=>sum(Object.values(x.policies));
 const assets=b=>book(b)?.wealth.assets||0;
@@ -9416,16 +9456,18 @@ function territory(g,q){
  return sum([...new Set(Nation.local(g.opts).map(c=>c.state))],i=>people[i])/residents;
 }
 const quality=b=>clamp(.72+(b.rep-60)*.011+(b.digital-45)*.0035,.35,1.6);
-const loss=(g,b,p={})=>root.People.effects(b,p).loss*root.Strategy.effects(b,p).loss*root.Strategy.credit(g)*(1+(root.Council.answer(b,p).loss||0)/100)*(g.phase==='Downturn'?1.75:1)*(1-.018*min(10,b.training||0));
+const loss=(g,b,p={})=>root.People.effects(b,p).loss*root.Strategy.effects(b,p).loss*root.Strategy.credit(g)*(1+(root.Council.answer(b,p).loss||0)/100)*(g.world?1+.75*World49.slump(g.world):g.phase==='Downturn'?1.75:1)*(1-.018*min(10,b.training||0));
 const grow=(now,want)=>want<=now?want:min(want,now+max(2,ceil(now*.25)));
 const roll=(g,k)=>Nation.seed(g,k,9100+g.month*13);
 // One public market return and at most one storm a month, from the campaign seed.
 function market(g){
+ if(g.world)return g.world.change;
  const noise=(roll(g,1)+roll(g,2)+roll(g,3)-1.5)*.052;
  return (g.phase==='Downturn'?-.011:.0085)+noise;
 }
-const expectedMarket=g=>g.phase==='Downturn'?-.011:.0085;
+const expectedMarket=g=>g.world?g.world.change:g.phase==='Downturn'?-.011:.0085;
 function storm(g){
+ if(g.world)return g.world.storm||null;
  if(roll(g,4)>=.055)return null;
  const region=floor(roll(g,5)*Nation.regions.length);
  return {region,size:.9+roll(g,6)*2.6};
@@ -9468,7 +9510,7 @@ function cardholders(g,b){
 function cardStatement(g,b,p={}){
  const q=config(b,p,'cards'),t=tiers[q.tier],c=book(b).cards,o=root.Products.options(b,p),program=o.cards,own=program==='issued';
  const home=c.accounts?min(1,c.home/c.accounts):0,lift=root.Affiliates46.lift(g,b,'cashback');
- const base=c.accounts*t.spend*(q.business?1.22:1)*clamp(1+(q.rewards-100)*.001,.9,1.15);
+ const base=(g.world?g.world.confidence/100:1)*c.accounts*t.spend*(q.business?1.22:1)*clamp(1+(q.rewards-100)*.001,.9,1.15);
  const purchases=program==='off'?0:round(base*(1+home*((1+lift)*(o.retail==='rewards'?1.08:1)-1))),reversed=round(purchases*.008),cleared=purchases-reversed;
  const fee=own?min(Government47.rule(g,'US').interchange,180)/10000:.0055,reward=own?q.rewards/10000:0;
  const row={accounts:c.accounts,purchases,reversed,cleared,fee,reward,fees:round(cleared*fee),accountFees:0,rewards:round(cleared*reward),credit:0,financed:0,declined:0,support:0};
@@ -9491,7 +9533,7 @@ function cards(g,b,p,x,room){
  const fromAds=round(spend/t.cpa*draw*space*spread);
  const fromPartners=shut?0:round(partnerApplications(g,b,q)*draw*space);
  // Bank customers apply without advertising until most of them hold the card.
- const fromOwn=shut?0:round(mine*.12*draw*space*clamp(1-c.home/max(1,mine*.55),0,1)*(1+.05*min(6,b.private.localRewards||0)));
+ const fromOwn=shut?0:round((mine*.12+(g.world?Links49.leads(g,b,x).cards:0))*draw*space*clamp(1-c.home/max(1,mine*.55),0,1)*(1+.05*min(6,b.private.localRewards||0)));
  const applied=fromAds+fromPartners+fromOwn,capacity=decisions(g,b,p,x.staff.analysts),decided=min(applied,capacity.total);
  let opened=round(decided*t.approve),openedHome=min(opened,round(min(fromOwn,decided)*t.approve));
  const leave=min(.2,.0105+(q.rewards<75?.003:0)+q.fee*.00006+max(0,q.apr)*.0012+(b.rep<50?.004:0)+(off?.07:0));
@@ -9545,15 +9587,15 @@ function acquiring(g,b,p,x,room){
  const capacity=room48(g,b,p).total,inHouse=max(0,capacity-homeMerchants(g,b));
  const near=1+min(.5,b.branches.length*.03+(b.footprint?.length||0)*.02)*({home:1,region:.5,nation:.25})[q.reach];
  const keys=Object.keys(industries),weights=keys.map(k=>industries[k].firms*(q.focus===k?6:1)*(q.focus==='all'||q.focus===k?1:.35));
- const total=sum(weights),power=team*7*quality(b)*z.draw*(level(b,'payments')>=4?1.2:1)*(1+.2*min(3,c.payments))*near;
+ const total=sum(weights),power=(team*7+(g.world?Links49.leads(g,b,x).shops:0))*quality(b)*z.draw*(level(b,'payments')>=4?1.2:1)*(1+.2*min(3,c.payments))*near;
  let used=0;let count=0,revenue=0,losses=0,volume=0,signed=0,gone=0;
  for(const [i,k] of keys.entries()){
    const s=industries[k],n=x.merchants[k],extra=base+q[k],space=clamp(1-n/(s.firms*part*.12),0,1);used+=(1-space)*weights[i]/total;
    const add=round(power*weights[i]/total*clamp(1-extra*.018,.25,1.5)*space);
    const lapse=clamp((.0175+max(-.006,extra*.00032))*z.churn*d.churn*(level(b,'payments')>=3?.8:1)*(b.rep<50?1.2:1)*(held>inHouse*1.5?1.12:1)*(c.payments?.9:1),.004,.08);
    const lose=min(n,ceil(n*lapse)),next=n-lose+add,avg=(n+next)/2;
-   const sales=round(avg*s.volume*(g.phase==='Downturn'?.91:1));
-   const income=round(sales*(s.spread+extra/10000)+avg*z.fee),hurt=round(sales*s.loss*d.loss*(level(b,'payments')>=2?.65:1)*(g.phase==='Downturn'?1.3:1));
+   const sales=round(avg*s.volume*(g.world?(g.world.confidence*.65+g.world.trade*.35)/100:g.phase==='Downturn'?.91:1));
+   const income=round(sales*(s.spread+extra/10000)+avg*z.fee),hurt=round(sales*s.loss*d.loss*(level(b,'payments')>=2?.65:1)*(g.world?1+.3*World49.slump(g.world):g.phase==='Downturn'?1.3:1));
    rows[k]={count:next,added:add,left:lose,volume:sales,revenue:income,losses:hurt,lapse,net:0};
    count+=next;revenue+=income;losses+=hurt;volume+=sales;signed+=add;gone+=lose;
  }
@@ -9570,11 +9612,11 @@ function acquiring(g,b,p,x,room){
 function business(g,b,p,x,room){
  const q=config(b,p,'business'),o=offers[q.offer],s=standards[q.standards],team=x.staff.bankers,f=x.firms,com=config(b,p,'community');
  const space=clamp(1-(f.count+rivalsIn(g,b,'firms')*.5)/(US.firms*.1),0,1),near=1+min(.5,(b.footprint?.length||0)*.02+b.branches.length*.03);
- const added=round(team*11.5*quality(b)*near*s.draw*clamp(1-q.rate*.07,.6,1.2)*(level(b,'business')>=1?1.2:1)*space);
+ const added=round((team*11.5+(g.world?Links49.leads(g,b,x).business:0))*quality(b)*near*s.draw*clamp(1-q.rate*.07,.6,1.2)*(level(b,'business')>=1?1.2:1)*space);
  const rate=root.Econ.control(b,p).depositRate;
  const lapse=clamp((.0125+max(0,g.baseRate-2.25-rate)*.0018+(b.rep<55?.003:0))*(level(b,'business')>=4?.8:1)*(team?f.count>team*420?1.5:1:2),.004,.06);
  const left=min(f.count,ceil(f.count*lapse)),count=f.count-left+added;
- const wantDeposits=count*19500*o.dep*clamp(1+(rate-2)*.1,.75,1.2)*(g.phase==='Downturn'?.93:1);
+ const wantDeposits=count*19500*o.dep*clamp(1+(rate-2)*.1,.75,1.2)*(g.world?Links49.savings(g,b,rate)*g.world.jobs/100:g.phase==='Downturn'?.93:1);
  const moved=round(f.deposits+(wantDeposits-f.deposits)*.14-(f.count?f.deposits*left/f.count*.5:0));
  const lossRate=.021*s.loss*loss(g,b,p)*(1-(level(b,'business')>=2?.2:0))*(q.guarantee?.45:1)*(1+com.lending*.004)/12;
  const lost=round(f.loans*lossRate),paid=round(f.loans*.027),kept=f.loans-lost-paid;
@@ -9597,14 +9639,14 @@ const centerServes=27e6,centerFinds=12e6;
 function wealth(g,b,p,x,actual){
  const q=config(b,p,'wealth'),k=portfolios[q.portfolio],aim=goals[q.goal],team=x.staff.advisers,a=x.wealth.assets,mix=x.wealth.mix,plans=x.plans;
  const personal=sum(g.districts,d=>(d.deposits[b.id]||0))+(b.private.nation?Nation.balance(b):0)+deposits(b);
- const owned=personal*.85*clamp(.55+b.rep/150,.6,1.2),each=level(b,'wealth')>=1?69e6:55e6,branch=desk(b,p);
+ const owned=(personal*(g.world?1.05*clamp(1+(.066*(root.Econ.control(b,p).depositRate-Links49.market(g))),.7,1.26):.85)+(g.world?Links49.leads(g,b,x).wealth:0))*clamp(.55+b.rep/150,.6,1.2),each=level(b,'wealth')>=1?69e6:55e6,branch=desk(b,p);
  const found=round(team*9e6*quality(b)),potential=round(owned+branch.finds)+found,capacity=team*each+branch.capacity,mine=a-mix.workplace;
  const space=max(0,min(potential-mine,capacity-a));
  const fit=aim.best===q.portfolio?1:.86,price=clamp(1-(q.fee-85)*.006,.55,1.3);
- const keys=Object.keys(clients),open=keys.filter(c=>q[c]),weight=c=>clients[c].share*(c==='owners'?1+min(1,x.firms.count/3000):1),all=sum(keys,weight);
+ const keys=Object.keys(clients),open=keys.filter(c=>q[c]),weight=c=>clients[c].share*(c==='owners'?1+min(1,x.firms.count/(g.world?800:3000)):1),all=sum(keys,weight);
  // Advisers work where there is room, so a full group never wastes their time.
  const room=Object.fromEntries(open.map(c=>[c,max(0,potential*weight(c)/all-mix[c])])),free=sum(Object.values(room));
- const power=(team*2.6e6*quality(b)*(level(b,'wealth')>=3?1.3:1)+branch.capacity*.04)*price*k.draw*fit*(.85+.05*max(0,open.length-1)),want=min(power,space*.2,free*.25);
+ const power=(team*(g.world?4e6:2.6e6)*quality(b)*(level(b,'wealth')>=3?1.3:1)+branch.capacity*.04)*price*k.draw*fit*(.85+.05*max(0,open.length-1)),want=min(power,space*(g.world?.31:.2),free*(g.world?.35:.25));
  const move=(actual?market(g):expectedMarket(g))*k.beta;
  const unhappy=clamp(.0055+max(0,q.fee-85)*.00006+(fit<1?.0025:0)+max(0,-x.wealth.gain)*.05+(a>capacity?.012:0),.002,.05)*(level(b,'wealth')>=2?.8:1)/aim.keep;
  const rows={},extra=level(b,'wealth')>=4?6:0;
@@ -9674,11 +9716,11 @@ function struck(g,q,event){
 }
 function insurance(g,b,p,x,actual){
  const q=config(b,p,'insurance'),team=x.staff.producers,keys=Object.keys(cover).filter(k=>q[k]),big=x.major||noMajor(),part=territory(g,q);
- const heavy=k=>k==='business'||k==='workers'?1+min(2,x.firms.count/3000):1,mix=sum(keys,k=>cover[k].mix*heavy(k));
+ const heavy=k=>k==='business'||k==='workers'?1+min(2,x.firms.count/(g.world?900:3000)):1,mix=sum(keys,k=>cover[k].mix*heavy(k));
  const own=customers(g,b)+x.cards.accounts*.4+x.firms.count,warm=clamp(.75+own/(team*900+4000)*.5,.75,1.35);
  const near=1+min(.4,b.branches.length*.03+(b.footprint?.length||0)*.015)*({home:1,region:.5,nation:0})[q.reach];
- const power=team*38*quality(b)*warm*near*(1+.05*max(0,keys.length-1))*clamp(1-q.price*.023,.3,1.5)*(level(b,'insurance')>=1?1.25:1);
- const event=actual?storm(g):null,hits=struck(g,q,event),rows={};
+ const power=(team*38+(g.world?Links49.leads(g,b,x).cover:0))*quality(b)*warm*near*(1+.05*max(0,keys.length-1))*clamp(1-q.price*.023,.3,1.5)*(level(b,'insurance')>=1?1.25:1);
+ const event=actual||g.world?storm(g):null,hits=struck(g,q,event),rows={};
  let premium=big.premium,commission=big.commission,claims=big.claims,stormLoss=0,count=big.count,added=0,left=0,used=0,keptBase=0;
  const equity=max(0,b.equity),inForce=sum(Object.keys(cover),k=>x.policies[k]*cover[k].premium)*(1+q.price/100)+big.premium;
  // Keeping risk needs capital. A small bank keeps only part of a large book.
@@ -9775,8 +9817,10 @@ function month(g,b,p={},room={cash:0,capital:0},actual=false){
  const total={interest:0,fees:0,overhead:sum(Object.values(wages))+hiring+lab.cost,losses:0};
  for(const r of Object.values(rows))for(const k of Object.keys(total))total[k]+=r[k];
  const policy=root.Policy48.month(g,b,p);total.overhead+=policy.overhead;
- return {month:g.month,...rows,policy,staff:x.staff,wages,hiring,lab,total,net:total.interest+total.fees-total.overhead-total.losses,
-   deposits:firms.deposits-old.firms.deposits,loans:card.held+firms.loans+shops.advances-loans(b),room:{...room}};
+ const connected=g.world?World49.quote(g,b,p,rows,left-max(0,card.held-old.cards.held),actual):null;
+ if(connected)for(const k of Object.keys(total))total[k]+=connected.totals[k];
+ return {month:g.month,...rows,...(connected?{connected}:{}),policy,staff:x.staff,wages,hiring,lab,total,net:total.interest+total.fees-total.overhead-total.losses,
+   deposits:firms.deposits-old.firms.deposits+(connected?.totals.deposits||0),loans:card.held+firms.loans+shops.advances-loans(b)+(b.private.world?.loans||0)+(connected?.totals.loans||0),room:{...room}};
 }
 function research(g,b,p,x){
  const want=config(b,p,'research').line,active=x.lab;
@@ -9815,6 +9859,7 @@ function commit(g,b,r,ctx){
  if(x.history.length>60)x.history.shift();
  // Rivals and the league table see only the public size of each division.
  root.Policy48.settle(g,b,r.policy,ctx);
+ if(g.world)World49.commit(g,b,r,ctx);
  b.publicScale={cards:r.cards.managed,sellers:r.acquiring.count,merchants:r.acquiring.count+homeMerchants(g,b),firms:r.business.count,assets:r.wealth.assets,policies:r.insurance.count};
  if(r.net||r.loans||r.deposits)ctx.log('Divisions · '+(r.net<0?'−':'+')+cash(Math.abs(r.net))+' this month. Cards '+cash(r.cards.managed)+', small firms '+r.business.count.toLocaleString('en-US')+', wealth '+cash(r.wealth.assets)+'.',b.id,'receipt');
 }
@@ -9836,6 +9881,7 @@ function settle(g,banks,room,ctx){
 function transfer(g,a,b){
  if(!on(g)||!book(a)||!book(b))return;
  const x=book(a),y=book(b);
+ if(g.world)World49.transfer(g,a,b);
  for(const k of ['accounts','home','held','trust','promo'])y.cards[k]+=x.cards[k];
  for(const k of Object.keys(y.merchants))y.merchants[k]+=x.merchants[k];
  for(const k of Object.keys(y.policies))y.policies[k]+=x.policies[k];
@@ -9913,6 +9959,301 @@ root.Scale48={unite,uniteCover,uniteWealth,agencyOrders,firmOrders,clients,desk,
 })(globalThis);
 
 ;
+/* Shared public conditions. Only advance() draws from the campaign RNG.
+   Subsystems quote changes without touching opening books. They settle together
+   before Econ reconciles principal, cash, interest, income and equity. */
+(function(root){
+'use strict';
+const {min,max,round,abs}=Math, bound=(n,l,h)=>max(l,min(h,n)),sum=(a,f=x=>x)=>a.reduce((s,x)=>s+f(x),0);
+const normal={jobs:100,housing:100,stocks:100,confidence:100,trust:100,credit:100,prices:2,trade:100};
+const labels={jobs:'Jobs',housing:'House prices',stocks:'Stock market',confidence:'Confidence',trust:'Trust in banks',credit:'Ease of credit',prices:'Inflation',trade:'Trade'};
+const fields=Object.keys(normal),money=v=>'$'+round(v).toLocaleString('en-US');
+const tenths=n=>round(n*10)/10;
+const modules=[],register=mod=>modules.push(mod);
+const record=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+const plain=(v,keys)=>record(v)&&Object.keys(v).every(k=>keys.includes(k));
+const within=(n,l,h)=>Number.isInteger(n)&&n>=l&&n<=h;
+const local=()=>({jobs:100,housing:100,demand:100});
+function upgrade(g){
+ if(!g.opts.world)return;
+ const w=g.world??={...normal,rate:4.25,month:g.month,history:[],push:{},change:.005,
+   regions:Nation.regions.map(local),districts:{},headlines:[],failures:0};
+ for(const d of g.districts)w.districts[d.id]??={...local(),baseJobs:max(1,sum(g.companies.filter(c=>c.district===d.id),c=>c.baseJobs)),basePop:d.population};
+ for(const m of modules)m.upgrade?.(g,w);
+ for(const b of g.banks)if(b.private&&b.policy){
+   const x=b.private.world??={loans:0,deposits:0,balances:{},last:{},settings:{}};
+   b.trust??=75;
+   for(const m of modules)m.init?.(g,b,x);
+ }
+}
+const slump=w=>bound((98-w.confidence)*.032+(98-w.jobs)*.045+(98-w.credit)*.012,0,1);
+function describe(w){
+ const s=slump(w),phase=s>.35?'Downturn':w.prices>3.2?'Tightening':w.jobs<99?'Recovery':w.confidence>101?'Expansion':'Steady';
+ return {month:w.month,phase,rate:w.rate,slump:s,i:['Expansion','Tightening','Downturn','Recovery','Steady'].indexOf(phase),
+ demand:bound((w.jobs*.44+w.confidence*.31+w.credit*.25)/100-(w.rate-4.25)*.04,.36,1.52),
+ deposits:bound(.01*(w.jobs*.55+w.trust*.25+w.confidence*.2),.52,1.35),loss:bound(1+1.8*s+(100-w.housing)*.01,.68,3.3),
+ text:'Jobs '+w.jobs+' · confidence '+w.confidence+' · annual inflation '+w.prices+'%.'};
+}
+function move(w,push,shock={}){
+ const n={month:w.month+1,push};
+ for(const k of fields){
+   const x=w[k]+(normal[k]-w[k])*(k==='stocks'||k==='housing'?.052:.14)+(push[k]||0)+(shock[k]||0);
+   n[k]=tenths(k==='prices'?bound(x,-2,13):bound(x,55,158));
+ }
+ const target=bound(4.25+.82*(n.prices-2)+.17*(n.jobs-100),.5,12);
+ n.rate=round((w.rate+bound((target-w.rate)*.48,-.75,.75))*4)/4;
+ n.change=bound(n.stocks/w.stocks-1+.004,-.4,.26);
+ return n;
+}
+function cycle(g,month=g.month){
+ const w=g.world;
+ if(month<w.month)return w.history.find(c=>c.month===month)||describe(w);
+ let f=w;
+ while(f.month<month)f=move(f,w.push);
+ return describe(f);
+}
+function drift(g,stress=false){
+ const w=g.world;
+ const shock=stress?root.Events49?.downside(g):undefined;
+ Object.assign(w,move(w,w.push,shock));
+ for(const r of [...w.regions,...Object.values(w.districts)])for(const k of ['jobs','housing','demand'])r[k]=tenths(r[k]*.88+.12*w[k==='demand'?'confidence':k]);
+ for(const m of modules)m.drift?.(g,w,stress);
+}
+const district=(g,d)=>g.world?.districts[d?.id||d]||local();
+function advance(g,banks,ctx){
+ const w=g.world;
+ if(!w||w.month!==g.month)throw Error('World and settlement months disagree.');
+ const loans=sum(banks,b=>b.loans),deposits=sum(banks,b=>b.deposits),loss=sum(banks,b=>b.income.losses),profits=sum(banks,b=>b.profit);
+ const utilization=loans/max(1,deposits),stress=bound(loss/max(1,loans)*500,0,5);
+ const ratio=bound(loans/5e8,.12,1),lending=bound((utilization-.68)*6,-2,2)*ratio;
+ const credit=(w.credit-100),jobs=w.jobs-100,confidence=w.confidence-100,wealth=w.stocks-100;
+ const construction=sum(banks,b=>b.income.projects)/max(1,deposits);
+ const firms=sum(banks,b=>b.publicScale?.firms||0);
+ const newJobs=bound((firms-(w.firms??firms))/1000,-2,2);
+ const push={
+  jobs:bound(.035*credit+.025*confidence+.28*lending+min(.35,construction*28)+.3*newJobs,-1,1),
+  housing:bound(.36*lending+.038*jobs-.28*(w.rate-4.25)+.015*confidence,-1.4,1.4),
+  stocks:bound(.04*confidence+.025*jobs-.28*(w.rate-4.25)+ratio*bound(profits/max(loans,1)*140,-1,1),-1.8,1.8),
+  confidence:bound(.05*jobs+.025*wealth+.02*(w.trust-100)-w.failures*2,-4,1.3),
+  trust:bound(.27-.26*stress-3*w.failures,-5,.45),
+  credit:bound(.08*(w.trust-100)+lending-.15*stress-w.failures*3,-5,1.7),
+  prices:bound(.015*jobs+.008*confidence-.15*(w.rate-4.25)+.003*(100-w.trade),-.5,.5),
+  trade:bound(.015*jobs-.03*(w.prices-2),-.6,.6)
+ };
+ w.failures=0;w.firms=firms;w.headlines=[];
+ const shocks={};
+ for(const m of modules)m.beforeMove?.(g,banks,ctx,push,shocks);
+ if(g.opts.events!=='off'){
+   for(const [k,a] of Object.entries({stocks:2.5,jobs:.55,confidence:1.1,trade:1.1,prices:.16}))
+     shocks[k]=(shocks[k]||0)+(ctx.rng()+ctx.rng()-1)*a;
+ }
+ const n=move(w,push,shocks);
+ const home=Nation.local(g.opts);
+ for(const [i,r] of w.regions.entries()){
+   const market=home.flatMap((c,j)=>Nation.states[c.state].region===i?[j]:[]);
+   const offices=banks.flatMap(b=>Object.entries(b.private.nation.offices).filter(([id])=>Nation.stateFor(+id).region===i).map(([,o])=>o));
+   const growth=bound(sum(offices,o=>o.accounts)/32000+market.length*.2,0,2);
+   const wind=g.opts.events==='off'?0:ctx.rng()-.5;
+   for(const k of ['jobs','housing','demand'])r[k]=tenths(bound(r[k]*.78+.22*n[k==='demand'?'confidence':k]+growth*.2+wind+(r.hit||0),54,156));
+   delete r.hit;
+ }
+ for(const d of g.districts){
+   const q=district(g,d),reg=w.regions[Nation.states[home[d.city].state].region];
+   const activity=bound(d.jobs/q.baseJobs,.25,1.75),loans=sum(Object.values(d.loans));
+   const loanLift=bound((loans/max(1,d.population*3600)-1)*2,-1.8,1.8);
+   const lost=(q.workers??d.jobs)-d.jobs;
+   q.workers=d.jobs;
+   q.jobs=tenths(bound(q.jobs*.75+reg.jobs*.25+(activity-1)*5+loanLift*.28,52,160));
+   q.housing=tenths(bound(q.housing*.83+reg.housing*.17+loanLift*.35+bound(d.population/q.basePop-1,-.4,.4),52,165));
+   q.demand=tenths(bound((q.jobs*.52+reg.demand*.33+q.housing*.15)-d.stress*.18,50,158));
+   if(lost>=6)ctx.log(d.name+' lost '+lost+' jobs. Local demand is now '+q.demand+' and missed payments become more likely.',null,'jobs');
+ }
+ if(n.rate!==w.rate)ctx.log('The Fed '+(n.rate>w.rate?'raised':'cut')+' rates to '+n.rate.toFixed(2)+'% with inflation at '+n.prices+'% and jobs at '+n.jobs+'.',null,'market');
+ w.history.push(describe(w));Object.assign(w,n);
+ for(const m of modules)m.afterMove?.(g,banks,ctx);
+}
+function validate(g,b,p){
+ const order=p.world;
+ if(order===undefined)return '';
+ if(!g.opts.world||!plain(order,modules.map(m=>m.id)))return 'Choose a valid 4.9 order.';
+ for(const m of modules)if(Object.hasOwn(order,m.id)){
+   const e=m.validate?.(g,b,order[m.id],p);
+   if(!m.validate||e)return e||'Unknown world order.';
+ }
+ return '';
+}
+function prepare(g,b,p,ctx){
+ const x=b.private.world;
+ x.pending=p.world||{};
+ for(const m of modules)m.prepare?.(g,b,x,x.pending[m.id],p,ctx);
+}
+function quote(g,b,p,rows,room,actual){
+ const x=b.private.world,book={},totals={fees:0,interest:0,overhead:0,losses:0,loans:0,deposits:0};
+ const available=max(0,Math.floor(room)),draft=p.world||x.pending||{};
+ let left=available;
+ for(const m of modules)if(m.quote){
+   const prior=x.balances[m.id]||{loans:0,deposits:0};
+   const result=m.quote(g,b,draft[m.id],rows,left,actual,p,prior);
+   if(!result)continue;
+   book[m.id]=result;
+   for(const k of Object.keys(totals)){
+     const balance=k==='loans'||k==='deposits',v=result[k]??(balance?prior[k]:0);
+     if(!Number.isSafeInteger(v)||balance&&v<0)throw Error(m.id+' invalid '+k+' '+v);
+     totals[k]+=v-(balance?prior[k]:0);
+     if(k==='loans')left=max(0,left-max(0,v-prior.loans));
+   }
+ }
+ return {book,totals};
+}
+function commit(g,b,r,ctx){
+ const x=b.private.world,{book,totals}=r.connected;
+ x.loans+=totals.loans;x.deposits+=totals.deposits;x.last=book;
+ for(const m of modules){
+   const z=book[m.id];
+   if(z){
+     const a=x.balances[m.id]??={loans:0,deposits:0};
+     a.loans=z.loans??a.loans;a.deposits=z.deposits??a.deposits;
+   }
+   m.commit?.(g,b,z,ctx,r);
+ }
+ delete x.pending;
+}
+function transfer(g,a,b){
+ const src=a.private.world,dst=b.private.world;
+ for(const [k,v] of Object.entries(src.balances)){
+   const line=dst.balances[k]??={loans:0,deposits:0};
+   line.loans+=v.loans;line.deposits+=v.deposits;
+ }
+ dst.loans+=src.loans;dst.deposits+=src.deposits;
+ for(const m of modules)m.transfer?.(g,a,b);
+ src.loans=src.deposits=0;src.balances={};
+}
+function ai(g,b,base){
+ let plan=base;
+ for(const m of modules)if(m.ai){
+   const next=m.ai(g,b,plan);
+   if(next)plan=next;
+ }
+ return plan;
+}
+root.World49={register,modules,upgrade,advance,drift,cycle,slump,district,labels,normal,validate,prepare,quote,commit,transfer,ai,bound,sum,plain,within,money};
+})(globalThis);
+
+;
+/* Referral funnels use last month's client populations. Each receiving team
+   can service only a bounded number of referrals in addition to cold leads. */
+(function(root){
+'use strict';
+const {sum,bound,plain}=World49,{min,max,round}=Math;
+const extras=['payroll','treasury','equipment','line'];
+const settings=(b,p={})=>({...b.private.world.settings.links,...p.world?.links});
+function products(b,c,p,base){
+ const set=settings(b,p)[c.id]||[];
+ return [...new Set([base,...set])].filter(k=>k!=='deposit'&&!(k==='treasury'&&c.treasury));
+}
+function work(b,c,p,base){return sum(products(b,c,p,base),k=>Products.plans[k][1]-.25)}
+function serve(g,b,p,settling){
+ const id=b.id,slots=Econ.serviceSlots(b,p),reserved=Products.serviceCost(g,b,p);
+ const held=sum(g.companies,c=>c.status==='Closed'?0:['deposit','merchant','payroll','treasury'].filter(k=>c[k]===id).length);
+ const teams=Products.people(b,p),info={},load=reserved-Products.treasuryLoad(b,p);
+ const capacity=load?bound((slots-held-Products.treasuryLoad(b,p))/load,0,1):1;
+ let employerFees=0,creditBoost=0;
+ for(const c of g.companies)if(c.status!=='Closed'&&c.deposit===id){
+   const prev=b.products.clients?.[c.id]||{},plan=p.products?.services?.[c.id]||prev.plan||'deposit';
+   const list=products(b,c,p,plan);
+   const coverage=!teams.service||settling&&c.misses.deposit?0:list.length?capacity:1;
+   const earns=k=>!['equipment','line'].includes(k)||teams.lending&&g.loans.some(l=>l.company===c.id&&l.bank===id&&l.principal>0&&l.opened===g.month&&!!l.line===(k==='line'));
+   const billed=list.filter(earns),revenue=min(c.cash,round(min(c.cash,c.baseJobs*27500)*sum(billed,k=>Products.plans[k][2])*coverage));
+   const score=bound((prev.score??75)+round(coverage*8)-5,0,100);
+   const penetration=bound((prev.penetration||0)+(list.includes('payroll')?round(5*coverage):-2),0,80);
+   const misses=list.length&&(coverage<.75||score<40)?(prev.misses||0)+1:0;
+   creditBoost+=sum(billed,k=>k==='equipment'?.15:k==='line'?.08:0)*coverage;
+   info[c.id]={plan,score,penetration,revenue,misses,coverage,list,billed};
+   employerFees+=revenue;
+ }
+ return {info,held,slots,reserved,employerFees,creditBoost:min(.8,creditBoost)};
+}
+function leads(g,b,x){
+ const merchants=Scale48.merchants(x),policies=Scale48.policies(x),firms=x.firms.count;
+ const owners=x.wealth.mix.owners,assets=x.wealth.assets;
+ const accounts=Scale48.customers(g,b),mortgages=b.household.property||0;
+ const workers=sum(g.companies,c=>c.payroll===b.id||b.products.clients?.[c.id]?.list?.includes('payroll')?c.employees:0);
+ const renewals=x.last?.business,departed=renewals?.left||0;
+ const branches=b.branches.length,service=bound((b.staff+branches)/15,.5,1.5);
+ const shops=bound((firms*.034+owners/3500000+policies*.002-departed*.15),0,x.staff.sellers*15);
+ const business=bound((merchants*.038+policies*.004+assets/6500000),0,x.staff.bankers*24);
+ const cover=bound(firms*.07+merchants*.045+mortgages/400000+assets/2300000,0,x.staff.producers*95);
+ return {shops,business,cover,workers,policies,firms,merchants,service,
+   cards:round((firms*.26+workers*.2+policies*.06+assets/350000)*service),
+   wealth:round(firms*5500+merchants*3300+policies*650+mortgages*.18+workers*2200)};
+}
+const market=g=>max(0,g.baseRate-2.25);
+function savings(g,b,rate=b.policy.depositRate){
+ const gap=rate-market(g);
+ return bound(1+min(.042,gap*.047)+min(0,gap+.25)*.115,.49,1.042);
+}
+function demand(g,d,b){
+ const q=World49.district(g,d),own=d.households[b.id]||0;
+ const firms=d.small?.accounts?.[b.id]||0,workers=sum(g.companies,c=>c.district===d.id&&c.payroll===b.id?c.employees:0);
+ const opportunity=(own*.68+d.population*.32/max(1,g.banks.filter(z=>z.active).length))*7500;
+ return round((opportunity+firms*18000+workers*2100)*(.52+b.policy.growth*.006)*bound((q.housing+q.jobs)/200,.6,1.4)*(.55+.45*g.world.credit/100));
+}
+function quote(g,b,order,r,room,actual,p,prior){
+ const x=Scale48.book(b),l=leads(g,b,x),rate=p.policy?.depositRate??b.policy.depositRate;
+ const payroll=round(min(r.business.count,b.staff*150)*.55);
+ // Idle cash balances are separate customer deposits, never client securities.
+ const target=round((r.wealth.assets*(.14+bound(-g.world.change,0,.14)*.5)+payroll*2600+l.workers*900+r.insurance.count*620)*savings(g,b,rate));
+ const deposits=max(0,round(prior.deposits*.72+target*.28));
+ const fees=payroll*12,overhead=payroll*4;
+ return {deposits,fees,overhead,payroll,workers:l.workers,change:deposits-prior.deposits,assets:r.wealth.assets,shops:round(l.shops),cover:round(l.cover),firms:round(l.business)};
+}
+function validate(g,b,v){
+ if(!plain(v,g.companies.filter(c=>c.status!=='Closed'&&c.deposit===b.id).map(c=>c.id)))return 'Keep the operating account to sell company services.';
+ for(const [id,list] of Object.entries(v)){
+   if(!Array.isArray(list)||list.length!==new Set(list).size||list.some(k=>!extras.includes(k)))return 'Choose each company service once.';
+   if(list.includes('treasury')&&g.companies.find(c=>c.id===id).treasury)return 'Treasury is already contracted.';
+ }
+ return '';
+}
+function commit(g,b,r,ctx){
+ const q=b.private.world.settings.links;
+ for(const id of Object.keys(q)){
+   const c=g.companies.find(c=>c.id===id);
+   if(!c||c.deposit!==b.id||c.status==='Closed')delete q[id];
+ }
+ if(Math.abs(r.change)>50000)ctx.log('Payroll for '+r.payroll+' firms, insurance customers and wealth clients '+(r.change>0?'brought in ':'withdrew ')+World49.money(Math.abs(r.change))+' in linked deposits.',b.id,'receipt');
+}
+function ai(g,b,p){
+ const clients=g.companies.filter(c=>c.deposit===b.id&&c.status!=='Closed'),links={};
+ let free=Econ.serviceSlots(b,p)-sum(g.companies,c=>['deposit','payroll','merchant','treasury'].filter(k=>c[k]===b.id).length);
+ for(const c of clients){
+   const choices=['payroll',...(!c.treasury?['treasury']:[]),...(c.request?[c.need==='line'?'line':'equipment']:[])];
+   links[c.id]=choices.filter(k=>{const n=(Products.plans[k][1]-.25)*1.5;if(free<n)return false;free-=n;return true});
+ }
+ return {...p,world:{...p.world,links}};
+}
+function ordered(g){
+ const shift=g.month%max(1,g.companies.length);
+ return [...g.companies.slice(shift),...g.companies.slice(0,shift)].sort((a,b)=>max(...Object.values(b.misses))-max(...Object.values(a.misses)));
+}
+function fixes(g,b,p,months=3){
+ const base=Outlook.project(g,b,p,months).expected?.at(-1);
+ if(!base)return [];
+ return Object.entries(Scale48.teamOf).filter(([s])=>s!=='community').map(([s,k])=>{
+   const current=Scale48.config(b,p,s)[k],n=current+1;
+   const draft={...p,scale:{...p.scale,[s]:{...p.scale?.[s],[k]:n}}};
+   const report=Outlook.project(g,b,draft,months),row=report.expected?.at(-1);
+   return {s,k,n,change:row&&row.month===base.month?row.cumulative-base.cumulative:null,months:base.month-g.month+1,
+    cost:Scale48.pay[k],limit:report.committed.national[s].limit.join(', '),error:report.error};
+ });
+}
+root.Links49={settings,extras,products,work,serve,leads,savings,demand,market,ordered,fixes};
+World49.register({id:'links',init(g,b,x){x.settings.links??={}},validate,quote,commit,ai,
+ prepare(g,b,x,order){if(order)Object.assign(x.settings.links,order)},
+ transfer(g,a,b){Object.assign(b.private.world.settings.links,a.private.world.settings.links)}});
+})(globalThis);
+
+;
 /* Read-only financial planning. A path advances one copy of the visible bank.
    No settlement draws, undisclosed competitor orders or saved UI values are inputs. */
 (function(root){
@@ -9946,7 +10287,7 @@ function limits(g,b,p,f=Econ.forecast(g,b,p)){
    reserve:Econ.ratioReserve(b,pol),above:b.cash-Econ.ratioReserve(b,pol)};
 }
 function copyMarket(g,b){
- const local=copy({opts:g.opts,month:g.month,seed:g.seed,phase:g.phase,baseRate:g.baseRate,
+ const local=copy({opts:g.opts,world:g.world,month:g.month,seed:g.seed,phase:g.phase,baseRate:g.baseRate,
    districts:g.districts,companies:g.companies,records:g.records,development:g.development,national:g.national,
    loans:g.loans.filter(l=>l.bank===b.id),loanSerial:g.loanSerial||0,
    players:g.players.map(({id,active,bank})=>({id,active,bank})),
@@ -10117,7 +10458,7 @@ function household(g,b,stress,awards){
    d.households[id]=max(0,(d.households[id]||0)+count[0]-f.exits);
    d.deposits[id]=max(0,(d.deposits[id]||0)+cash[0]-f.out);
    net+=cash[0]-f.out;
-   const cycle=Products.run(d,b,g.phase==='Downturn',creditRisk,stress?1.5:1);
+   const cycle=Products.run(d,b,g.world?World49.slump(g.world):g.phase==='Downturn',creditRisk,stress?1.5:1);
    Products.track(b,f.out,cycle,d);
    b.income.fees+=d.households[id]*5;b.income.interest+=cycle.interest;
    b.income.losses+=cycle.loss;principal+=cycle.principal;
@@ -10184,7 +10525,7 @@ function path(game,bank,first,assumptions,stress,months){
      managers:sum(proposal.results,x=>x.applied?x.cost:0)});
    if(b.distress>=3&&g.opts.contest!=='sandbox')break;
    People.finish(g,b,silent);Council.finish(g,b,p);Strategy.finish(g,b,silent);
-   Works.age(b);Works.finish(g,b,silent);g.month++;
+   Works.age(b);Works.finish(g,b,silent);if(g.world)World49.drift(g,stress&&!i);g.month++;
  }
  return rows;
 }
@@ -10199,7 +10540,7 @@ function estimate(g,b,p={}){
  return path(g,b,proposal,basis(g,b),false,1)[0];
 }
 function project(g,b,draft={},months=3){
- if(months!==1&&months!==3)throw new RangeError('Choose this month or three months.');
+ if(months!==1&&months!==3&&!(g.world&&[6,12].includes(months)))throw new RangeError('Choose this month or three months.');
  const proposal=Managers.propose(g,b,draft);
  const committed=Econ.forecast(g,b,proposal.plan),assumptions=basis(g,b);
  const horizon=min(months,g.opts.duration?max(1,g.opts.duration-g.month+1):months);
@@ -10234,14 +10575,14 @@ function variances(actual,estimate){
    change:(actual[key]-estimate[key])*(['interest','fees'].includes(key)?1:-1)}))
    .filter(q=>q.change).sort((a,z)=>Math.abs(z.change)-Math.abs(a.change));
 }
-root.Outlook={project,estimate,commitment,snapshot,limits,investment,variances};
+root.Outlook={copyMarket,path,basis,project,estimate,commitment,snapshot,limits,investment,variances};
 })(globalThis);
 
 ;
 /* Branch Wars Remastered Core IIII. All money is integer-valued at posting.
    Markets use stable identities and seeded draws so a different order of arrival
    cannot change a credit event, the sales cycle or a tie in an auction. */
-if(typeof module==='object'&&module.exports)for(const name of ['studies','strategy','people','products','opportunities','network-office','works','council','managers','treasury','recovery','markets43','development','payments44','street','commerce46','affiliates46','specialists46','atlas47','cash-ops47','government47','nation47','policy48','scale48','outlook'])require('./'+name+'.js');
+if(typeof module==='object'&&module.exports)for(const name of ['studies','strategy','people','products','opportunities','network-office','works','council','managers','treasury','recovery','markets43','development','payments44','street','commerce46','affiliates46','specialists46','atlas47','cash-ops47','government47','nation47','policy48','scale48','world49','links49','outlook'])require('./'+name+'.js');
 (function (root) {
   'use strict';
   const min=Math.min, max=Math.max, round=Math.round, floor=Math.floor;
@@ -10340,6 +10681,7 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
   }
   function upgrade(g) {
     const returned={};
+    if(g.opts.world)World49.upgrade(g);
     Strategy.setClimate(g);
     for(const b of g.banks){
       if(!b.policy)continue;
@@ -10607,6 +10949,7 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
     return Recovery.validate(g,b,{...p,funding:t.kind});
   }
   function validate(g,b,p) {
+    if(p?.world!==undefined){const issue=World49.validate(g,b,p);if(issue)return issue}
     if(!p||typeof p!=='object'||Array.isArray(p))return 'Choose a valid monthly plan.';
     if(p.policy!==undefined) {
       if(!p.policy||typeof p.policy!=='object'||Array.isArray(p.policy))return 'Invalid policy settings.';
@@ -10685,7 +11028,7 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
     const projected={...b,policy:control(b,p),products:Products.options(b,p),training:min(10,b.training+(p.invest==='training'?1:0))};
     const loss=People.effects(b,p).loss*Strategy.effects(b,p).loss;
     const multiplier=loss*Strategy.credit(g)*(1+(Council.answer(b,p).loss||0)/100);
-    const book=g.districts.map(d=>Products.run(d,projected,g.phase==='Downturn',multiplier));
+    const book=g.districts.map(d=>Products.run(d,projected,g.world?World49.slump(g.world):g.phase==='Downturn',multiplier));
     if(g.opts.nation&&Nation.remoteDebt(b))book.push(Nation.cardCycle(g,projected,multiplier));
     return book;
   }
@@ -10765,7 +11108,7 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
   // This is a sensitivity analysis. Roll the same household book forward without
   // assuming future applications, customer switches or a known competitor response.
   function runway(game,bank,plan={}) { const clone=v=>JSON.parse(JSON.stringify(v));
-    const g={...game,districts:clone(game.districts),loans:clone(game.loans.filter(l=>l.bank===bank.id))};
+    const g={...game,...(game.world?{world:clone(game.world)}:{}),districts:clone(game.districts),loans:clone(game.loans.filter(l=>l.bank===bank.id))};
     const b=clone(bank),rows=[];
     let extraLoss=0;
     for(let t=0;t<3;t++){
@@ -10795,6 +11138,7 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
       if(g.opts.nation){Nation.prepare(g,b,p);Nation.project(g,b,silent);b.deposits+=b.private.nation.last.change}
       if(g.opts.scale){
         Scale48.prepare(g,b,p);
+        if(g.world)World49.prepare(g,b,p,silent);
         const r=Scale48.post(g,b,f.national.room,silent,false);
         b.deposits+=r.deposits;b.loans+=r.loans;b.securities+=f.move;
       }
@@ -10802,7 +11146,7 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
       People.prepare(g,b,p,silent);Strategy.prepare(g,b,p,silent);Products.prepare(g,b,p,silent);
       Products.finish(g,b,silent);People.finish(g,b,silent);Strategy.finish(g,b,silent);
       b.controls.restrictions=max(0,b.controls.restrictions-1);
-      Works.age(b);Works.finish(g,b);g.month++;Strategy.setClimate(g);
+      Works.age(b);Works.finish(g,b);if(g.world)World49.drift(g);g.month++;Strategy.setClimate(g);
       b.loans+=f.netLoans-f.principal-f.income.losses;b.cash=f.cash;
       extraLoss+=round(f.income.losses*.5);
       rows.push({month:g.month-1,loans:b.loans,capital:capital(b),profit:f.profit,
@@ -10908,6 +11252,7 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
     if(g.opts.divisions){Commerce46.prepare(g,b,p);Specialists46.prepare(g,b,p)}
     if(g.opts.nation)Nation.prepare(g,b,p);
     if(g.opts.scale)Scale48.prepare(g,b,p);
+    if(g.opts.world)World49.prepare(g,b,p,ctx);
     People.prepare(g,b,p,ctx);Strategy.prepare(g,b,p,ctx);Products.prepare(g,b,p,ctx);
     if(g.opts.boomtowns){Development.prepare(g,b,p);Payments44.prepare(g,b,p,ctx);Street.prepare(g,b,p)}
     const w=p.workout;
@@ -10933,8 +11278,8 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
   }
   function bidOf(p,c,k) {return p.bids?.find(q=>q.company===c.id&&q.service===k)}
   function reserveServices(g,orders,capacity,ctx,only){
-    // Reserve capacity to serve current clients before offering new work.
-    for(const c of g.companies)if(c.status!=='Closed')for(const k of SERVICES){
+    // Give the next available slot to a client who missed service, rotating ties.
+    for(const c of g.world?Links49.ordered(g):g.companies)if(c.status!=='Closed')for(const k of SERVICES){
       const bid=c[k];
       if(only&&bid!==only)continue;
       if(k==='treasury'&&bid===undefined)continue;
@@ -11131,7 +11476,7 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
   const due=l=>l.line?l.term>1?0:l.principal:Math.ceil(l.principal/max(l.term,1));
   const needs={term:'Term loan',line:'Credit line',refinance:'Refinancing'};
   function firms(g,ctx) {
-    const slump=g.phase==='Downturn', impact={},receipts={};
+    const slump=g.world?World49.slump(g.world):g.phase==='Downturn', impact={},receipts={};
     // Adjacent cities share demand. A stronger project can divert sales
     // from a competitor while increasing the size of the whole market.
     const competition={};
@@ -11141,14 +11486,14 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
       const pool=sum(bids);
       for(const [i,c] of firms.entries())competition[c.id]=bids[i]*firms.length/pool;
     }
-    if(g.month%18===4) {
+    if(!g.world&&g.month%18===4) {
       const pool=g.companies.filter(c=>c.status!=='Closed');
       g.shockTarget=g.month===4?'c3':pool[floor(ctx.rng()*pool.length)]?.id||null;
     }
     for(const d of g.districts){impact[d.id]=0;d.jobs=0}
     for(const c of g.companies)if(c.status!=='Closed'){
       const incoming=c.bonus;
-      if(g.month%18===4&&c.id===g.shockTarget){
+      if(!g.world&&g.month%18===4&&c.id===g.shockTarget){
         c.shock=2;
         ctx.log(c.name+' lost a key order. Fewer shifts put nearby suppliers and households at risk.',null,'risk');
       }
@@ -11158,13 +11503,13 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
       c.age++;
       c.status=c.project>10000||incoming?'Expanding':c.risk>60?'Watch':'Trading';
       const normal=max(4,c.baseJobs+floor(c.project/70000));
-      const actual=max(1,round(normal*(shock?.57:slump?.89:1)+incoming/62000));
+      const actual=max(1,round(normal*(shock?.57:g.world?1-.11*slump:slump?.89:1)+incoming/62000));
       c.employees+=clamp(actual-c.employees,-max(1,round(before*.25)),5);
       if(c.employees<before)impact[c.district]+=before-c.employees;
       if((incoming||shock||c.project>20000)&&absChange(before,c.employees)>=2)
         ctx.log(c.name+' '+(before<c.employees?'added ':'cut ')+absChange(before,c.employees)+' jobs following '+(shock?'an order loss.':incoming?'a supplier order.':before<c.employees?'expansion.':'a demand slowdown.'),null,'jobs');
       const wageCost=c.employees*4300;
-      const sales=round(c.employees*8400*(.93+ctx.rng()*.14)*(shock?.62:slump?.90:g.phase==='Expansion'?1.04:1)
+      const sales=round(c.employees*8400*(.93+ctx.rng()*.14)*(shock?.62:g.world?clamp(.48+.52*World49.district(g,c.district).demand/100-.09*slump,.76,1.12):slump?.90:g.phase==='Expansion'?1.04:1)
         *(.75+.25*competition[c.id]));
       const purchase=round(sales*.08),supplier=company(g,c.supplier);
       if(supplier&&supplier.status!=='Closed')receipts[supplier.id]=(receipts[supplier.id]||0)+purchase;
@@ -11205,7 +11550,7 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
       }
       c.cash=min(c.cash,max(120000,c.baseJobs*27500)); // excess distributed to outside owners
       c.shortage=c.cash<wageCost*.17?c.shortage+1:max(0,c.shortage-1);
-      c.risk=clamp(round(.75*c.risk+.25*(21+(slump?21:0)+(shock?55:0)+max(0,(wageCost-c.cash)/max(1,wageCost))*63)),4,100);
+      c.risk=clamp(round(.75*c.risk+.25*(21+(g.world?21*slump:slump?21:0)+(shock?55:0)+max(0,(wageCost-c.cash)/max(1,wageCost))*63)),4,100);
       if(c.shortage>=3){
         c.status='Closed';impact[c.district]+=c.employees;c.employees=0;c.request=0;
         c.cash=0;c.deposit=c.payroll=c.merchant=c.treasury=null;
@@ -11254,7 +11599,7 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
         }
         ctx.log(c.name+' missed loan payment '+l.arrears+'/3. Review repayment terms or collateral.',b.id,'risk');
         if(l.arrears>=3||c.status==='Closed'){
-          const recovery=round(min(l.principal,l.collateral)*(g.phase==='Downturn'?.58:.8));
+          const recovery=round(min(l.principal,l.collateral)*(g.world?.housing?clamp(.8*g.world.housing/100-.22*World49.slump(g.world),.24,.95):g.phase==='Downturn'?.58:.8));
           b.income.losses+=l.principal-recovery;
           ctx.log(c.name+' defaulted. Recovered '+money(recovery)+' on '+money(l.principal)+' outstanding.',b.id,'risk');
           l.principal=0;
@@ -11279,12 +11624,12 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
     const affinity=max(.15,1+(b.digital-48)*immediate.household+(b.rep-65)*.007 +localBonus+ad+Markets43.bonus(g,d,b)+specialty+
       (pol.focus===d.id?.46:0)+(pol.depositRate-2)*.13+b.training*immediate.training);
     const cap=capital(b),reachLimit=cap<2?.15:cap<4?.35:cap<6?.6:1;
-    const appeal=reachLimit*100*affinity*affinity*Strategy.localAppeal(g,d,b)*(1+(b.response?.appeal||0)/100);
+    const appeal=(g.world?Links49.savings(g,b)**3:1)*reachLimit*100*affinity*affinity*Strategy.localAppeal(g,d,b)*(1+(b.response?.appeal||0)/100);
     return served?max(1,appeal*(1-pressure*4)):0;
   }
 
   function retail(g,banks,room,ctx,used={},pooled={}) {
-    const slump=g.phase==='Downturn';
+    const slump=g.world?World49.slump(g.world):g.phase==='Downturn';
     const pressure={};
     for(const b of banks){
       const run=(b.rep<43||b.distress||b.compliance>77)&&ctx.rng()<(b.distress?.44:.20);
@@ -11312,7 +11657,7 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
         Markets43.track(g,d,b,intake[i],balances[i]);
         const old=d.deposits[id]||0;
         const accounts=d.households[id]=(d.households[id]||0)+intake[i]-exits[i];
-        d.deposits[id]=max(0,old+balances[i]-moneyOut[i]);
+        d.deposits[id]=max(0,old+balances[i]-moneyOut[i]+(g.world?round(old*clamp((b.policy.depositRate-Links49.market(g))*.006,-.022,.005)):0));
         const cycle=runBook(g,d,b,slump);Products.track(b,moneyOut[i],cycle,d);
         b.income.fees+=round(accounts*5);b.income.interest+=cycle.interest;b.income.losses+=cycle.loss;
         d.loans[id]=cycle.remaining;
@@ -11448,7 +11793,8 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
     const proposal=Managers.ai(g,b,ai(g,b));
     const plan=g.opts.boomtowns?Payments44.ai(g,b,proposal):proposal;
     const wide=g.opts.nation?Nation.ai(g,b,plan):plan;
-    return g.opts.scale?Scale48.ai(g,b,wide):wide;
+    const base=g.opts.scale?Scale48.ai(g,b,wide):wide;
+    return g.world?World49.ai(g,b,base):base;
   }
   function step(g,plans,ctx,forecasts={}) {
     const banks=g.banks.filter(b=>b.active);
@@ -11501,6 +11847,7 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
       if(!g.opts.boomtowns)closeProducts(b);
       settleBank(g,b,ctx,orders[b.id]);People.finish(g,b,ctx);Council.finish(g,b,orders[b.id]);Strategy.finish(g,b,ctx);Works.age(b);Works.finish(g,b,ctx);managed[b.id].receipt?.();
     }
+    if(g.world)World49.advance(g,banks,ctx);
   }
   root.Econ={needs,dueOn:due,cashRate,priority,cashInterest,rivalCost,nationalRoom,funding,flowOf,debtLimit,WIDE,immediate,digitalPreview,reserveServices,intakeWeight,prepare,settleBank,fundRetail,createLoan,lendingRoom,ratioReserve,divide,names:RIVALS,fees,priority,rates,moneyCost,aiPlan,sitePlan,siteCost,siteMonthly,impact,office,offices,branchPrice,upgrade,control,loanSlots,serviceSlots,payroll,assistance,riskReport,remedies,init,step,makeBank,quote,transfer,validate,forecast,trainingPreview,distressReasons,capital,runway};
 })(globalThis);
@@ -13025,7 +13372,7 @@ function safe(x,depth=0){
 }
 // Every order a plan may hold. A misspelled order is an error, never a silent skip.
 const orders=new Set(('bidding policy products nation network regions rights cashOps lobbyLimit lobbying industry development mandates payments commerce affiliates advisory '+
- 'brandBids bids remedy invest funding hire branch office opportunity pitch response works refit platform marketing contest aid workout hold statement people strategy advance fallback scale trade').split(' '));
+ 'brandBids bids remedy invest funding hire branch office opportunity pitch response works refit platform marketing contest aid workout hold statement people strategy advance fallback scale trade world').split(' '));
 function validate(g,pid,plan){
  try{
  if(!players(g).includes(pid))return 'This seat is not active.';
@@ -13034,6 +13381,7 @@ function validate(g,pid,plan){
  if(g.banks.some(b=>b.policy&&(!b.controls||!b.queue||b.people?.morale===undefined))){g=clone(g);Econ.upgrade(g)}
  const player=g.players.find(p=>p.id===pid),b=g.banks.find(b=>b.id===player.bank);
  if(!b&&[plan.commerce,plan.brandBids,plan.affiliates,plan.advisory,plan.nation,plan.regions,plan.rights,plan.network,plan.cashOps,plan.lobbying,plan.lobbyLimit].some(v=>v!==undefined))return 'Lead a bank to direct a division.';
+ if(!b&&plan.world!==undefined)return 'Lead a bank to issue 4.9 orders.';
  if(b&&g.opts.boardCalls==='required'&&!plan.response)return 'Choose a board response in Review.';
  if(plan.fallback&&!['delegate','ai'].includes(plan.fallback))return 'Unknown absence rule.';
  return (b&&Econ.validate(g,b,plan))||Industry.validate(g,player,plan)||'';
@@ -22386,6 +22734,104 @@ return {names,keyOf,render,overview,treasury,reserve,rates,bind,alerts,tradeName
 };
 
 ;
+/* Local navigation belongs to the seat. All orders use the normal draft,
+   review, undo and save paths, including orders entered from a linked screen. */
+(function(root){
+'use strict';
+const {min,max,round}=Math,esc=s=>UI.esc(String(s)),cash=n=>Scale48.cash(n),num=n=>round(n).toLocaleString('en-US');
+const signed=n=>(n>0?'+':'')+cash(n);
+const state=new Map(),pages={},features={},buttons={};
+function seat(g,b){
+ const id=g.id+'/'+(g.privateSeat||'')+'/'+b.id;
+ if(!state.has(id))state.set(id,{});
+ return state.get(id);
+}
+const btn=(key,label,active=false,disabled=false)=>'<button type="button" data-act="w49:'+esc(key)+'" class="'+(active?'on':'')+'" aria-pressed="'+!!active+'" '+(disabled?'disabled':'')+'>'+esc(label)+'</button>';
+const jump=(route,label)=>'<button type="button" data-act="'+esc(route)+'">'+esc(label)+'</button>';
+const panel=(title,html,subtitle='')=>'<section class="panel stack"><h3>'+esc(title)+'</h3>'+(subtitle?'<p class="sub49">'+esc(subtitle)+'</p>':'')+html+'</section>';
+const table=(heading,body)=>'<div class="ledger49"><table><thead><tr>'+heading.map(t=>'<th>'+esc(t)+'</th>').join('')+'</tr></thead><tbody>'+body.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+const metrics=rows=>'<div class="meters49">'+rows.map(([k,v,desc])=>'<div><small>'+esc(k)+'</small><b>'+esc(v)+'</b>'+(desc?'<small>'+esc(desc)+'</small>':'')+'</div>').join('')+'</div>';
+const grid=(...sections)=>'<div class="split49">'+sections.join('')+'</div>';
+const field=(key,title,value,lo,hi,step=1)=>'<label>'+esc(title)+'<input type="number" data-w49="'+esc(key)+'" min="'+lo+'" max="'+hi+'" step="'+step+'" value="'+esc(value)+'"></label>';
+const pick=(key,title,value,options)=>'<label>'+esc(title)+'<select data-w49="'+esc(key)+'">'+Object.entries(options).map(([k,t])=>'<option value="'+esc(k)+'" '+(String(value)===k?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label>';
+function add(page,key,label,fn){
+ const group=pages[page]??={};
+ group[key]={label,fn};
+}
+function feature(id,title,page,key,handler,guide){
+ features[id]={title,page,key,guide};buttons[id]=handler;
+}
+function frame(page,g,b,p){
+ const s=seat(g,b),items=pages[page],active=Object.hasOwn(items,s[page])?s[page]:Object.keys(items)[0];
+ const tabs=Object.entries(items).map(([k,v])=>btn('tab.'+page+'.'+k,v.label,active===k)).join('');
+ return '<div class="world49 stack" data-world-page="'+page+'"><nav class="switch49" aria-label="'+esc(page)+' sections">'+tabs+'</nav>'+items[active].fn(g,b,p,s)+'</div>';
+}
+function route(id,g,b){
+ const f=features[id];if(f)seat(g,b)[f.page]=f.key;
+ return ({world:'pane:outlook',bids:'page:opportunities',cities:'pane:development',people:'pane:people49',services:'pane:services49'})[f?.page]||'pane:outlook';
+}
+function act(g,b,p,change,key,value,render){
+ const [id,...path]=key.split('.'),s=seat(g,b);
+ if(id==='tab'){s[path[0]]=path[1];return render()}
+ if(!buttons[id])return;
+ const update=patch=>change({world:{...p.world,[id]:patch}});
+ buttons[id]({g,b,p,s,path,value,change,update,render,draft:p.world?.[id]});
+}
+function outlook(g,b,p){
+ const w=g.world,next=World49.cycle(g,g.month+1);
+ const notes={jobs:'Wages and repayments',housing:'Home demand and collateral',stocks:'Client wealth and shares',confidence:'Spending and borrowing',trust:'Withdrawals and funding',credit:'Company refinancing',prices:'Fed decisions and costs',trade:'Exports and payments'};
+ const rows=Object.entries(World49.labels).map(([k,title])=>{
+   const v=w[k],v0=World49.normal[k],length=min(48,Math.abs(v-v0)*(k==='prices'?6:1.5)),neg=v<v0;
+   return ['<strong>'+title+'</strong>',v+(k==='prices'?'%':''),'<div class="bar49"><i style="left:'+(neg?50-length:50)+'%;width:'+length+'%"></i></div>',notes[k]];
+ });
+ const leads=Links49.leads(g,b,Scale48.book(b)),r=Econ.forecast(g,b,p).national.connected.book.links;
+ const local=Nation.regions.map((a,i)=>{const z=w.regions[i];return [esc(a.name),z.jobs,z.housing,z.demand]});
+ const news=(w.headlines||[]).map(t=>'<p class="bullet49">'+esc(t)+'</p>').join('');
+ return '<section class="headline49"><div><div class="upper">Economic report &nbsp; / &nbsp; Month '+g.month+'</div><h2>'+esc(g.phase)+'</h2><p>Fed rate '+w.rate.toFixed(2)+'% · Savings benchmark '+Links49.market(g).toFixed(2)+'% · Next rate estimate '+next.rate.toFixed(2)+'%</p></div>'+jump('pane:pricing','Review rates')+'</section>'+news+
+ grid(panel('National conditions',table(['Indicator','Now','vs normal','Affects'],rows),'Normal is 100 for each index and 2% for inflation.'),
+ panel('Regional conditions',table(['Region','Jobs','Homes','Demand'],local),'Local needs shape applications, payments and deposit growth.'))+
+ panel('Your customer relationships',metrics([['Linked deposits',cash(r.deposits),signed(r.change)+' expected'],['Payroll',num(r.payroll)+' firms',num(leads.workers)+' company employees'],['Merchant leads',num(r.shops),'From existing clients'],['Insurance leads',num(r.cover),'Before pricing and demand']])+
+ '<div class="chiprow">'+btn('tab.world.links','Offer company services')+btn('tab.world.limits','Compare capacity')+jump('page:compare','Forecast cash flow')+'</div>');
+}
+function companies(g,b,p){
+ const clients=g.companies.filter(c=>c.deposit===b.id&&c.status!=='Closed'),report=Products.serviceReport(g,b,p);
+ const selected=Links49.settings(b,p);
+ const rows=clients.map(c=>{
+   const a=report.info[c.id];
+   const buttons=Links49.extras.map(k=>btn('links.'+c.id+'.'+k,Products.plans[k][0],a.list.includes(k),!!(k==='treasury'&&c.treasury)||a.plan===k)).join('');
+   return [esc(c.name),'<div class="chiprow">'+buttons+'</div>',round(a.coverage*100)+'%',cash(a.revenue)];
+ });
+ return panel('Services for deposit clients',metrics([['Company contracts',report.held],['Add-on capacity used',report.reserved+' slots'],['Total service capacity',report.slots+' slots'],['Estimated fees',cash(report.employerFees)]])+
+ (rows.length?table(['Client','Add services','Coverage','Fees'],rows):'<p>Win a company deposit contract to offer additional services.</p>')+
+ '<p>Payroll brings workers to your branch. Credit lines and equipment finance earn a referral fee only when the right loan opens. Existing primary plans are set in Companies. Independent treasury contracts already include treasury service.</p><div class="chiprow">'+jump('page:firms','Companies')+jump('pane:team','Assign service staff')+'</div>');
+}
+function limits(g,b,p){
+ const rows=Links49.fixes(g,b,p,12).map(r=>['<strong>'+esc(Scale48.sectionNames[r.s])+'</strong><small>'+esc(r.limit)+'</small>',esc(Scale48.teamNames[r.k]),cash(r.cost),r.change===null?'Unavailable':signed(r.change),btn('hire.'+r.s,'Raise target to '+r.n,false,!!r.error)]);
+ return panel('Where another hire pays',table(['Business and limit','Add one','Monthly pay','Profit change','Draft order'],rows),'Estimated change over the next 12 months or to the campaign end, including hiring costs. The estimate holds public trends and leaves future events unknown.')+
+ '<p class="hint">A negative result means the extra salary and hiring cost exceed expected new income over the forecast period. Check demand, capital and lending limits before expanding.</p>';
+}
+add('world','conditions','Conditions',outlook);
+add('world','links','Company services',companies);
+add('world','limits','Growth limits',limits);
+buttons.hire=({b,p,path,change})=>{
+ const [k]=path,f=Scale48.teamOf[k];
+ change({scale:{...p.scale,[k]:{...p.scale?.[k],[f]:Scale48.config(b,p,k)[f]+1}}});
+};
+feature('links','Company services','world','links',({b,p,path,update,draft})=>{
+ const [id,k]=path,list=Links49.settings(b,p)[id]||[];
+ update({...draft,[id]:list.includes(k)?list.filter(t=>t!==k):[...list,k]});
+},'Use World to follow jobs, lending, rates and trade. A savings rate below the benchmark drives away customers. Offer several services to each deposit client and compare the cost of hiring under Growth limits.');
+function guide(){
+ return Object.values(features).filter(f=>f.guide).map(f=>'<p><b>'+esc(f.title)+'</b> '+esc(f.guide)+'</p>').join('');
+}
+function summary(g,b,p){
+ const totals=Econ.forecast(g,b,p).national.connected.totals;
+ return '<div class="hint small"><b>Connected businesses</b> · '+signed(totals.fees+totals.interest-totals.losses-totals.overhead)+' net before funding · '+signed(totals.deposits)+' deposits · '+signed(totals.loans)+' loans</div>';
+}
+root.WorldUI={seat,features,frame,add,feature,act,guide,summary,route,esc,cash,num,signed,btn,jump,panel,table,metrics,grid,field,pick};
+})(globalThis);
+
+;
 /* Review is an index of individual draft orders, not a second copy of the
    budget. An order owns its label, its exact editor and its reversible change.
    These descriptors live in the UI only and are never saved or sent. */
@@ -22429,6 +22875,10 @@ function rows(g,b,p){
  const cash=target=>go(pane('treasury'),'Cash & lending room',target);
  const company=(id,credit,target)=>go(page('firms'),credit?'Company & credit':'Service contracts',target,{company:id});
  const note=(module,patch)=>module.summary(g,b,patch).join(' · ');
+ if(g.world)for(const [k,v] of Object.entries(p.world||{})){
+   const f=WorldUI.features[k];
+   if(f)add('world~'+k,f.title,Object.keys(v).length+' instruction groups · review terms in '+f.title,go(({world:pane('outlook'),bids:page('opportunities'),cities:pane('development'),services:pane('services49'),people:pane('people49')})[f.page],null,null,{world:k}));
+ }
  if(p.response)add('response','Board response',p.response==='defer'?'Defer decision':Council.event(b)[p.response==='a'?3:4],here('.boardcall'));
  if(p.invest){
    const titles={digital:'App quality',training:'Underwriting training',marketing:'Short ad',audit:'Compliance audit'};
@@ -24135,12 +24585,13 @@ function navigation(g,b,tab,pane,{active,watching,closed,owner}){
  const groups=L.departments.map(([label,glyph,items])=>({label,glyph,list:items.filter(([key])=>
    (b||!['page:past','page:history','page:rivals'].includes(key))&&visibleForRules(key))}));
  function visibleForRules(key){return L.allowed(key,g,true)}
- const title=L.name(route);
+ const label=(k,t)=>g.world&&({'pane:outlook':'World'})[k]||t;
+ const title=label(route,L.name(route));
  const pinned=b?layout.sidebar:[{name:'Results',links:['page:report','page:board','page:rank'].map(k=>L.item(k))}];
  function shortcut(link,group,index){
    const key=link.id,glyph=L.destinations.get(L.route(key)).icon;
    const act=L.view(key)?'layoutView':key===part('pricing')?page('finance'):key;
-   return `<button data-act="${act}" data-place="${esc(key)}" data-pin="${group}:${index}" ${(owner||route)===key?'aria-current="page"':''}>${icon(glyph)}<span>${esc(L.label(link))}</span></button>`;
+   return `<button data-act="${act}" data-place="${esc(key)}" data-pin="${group}:${index}" ${(owner||route)===key?'aria-current="page"':''}>${icon(glyph)}<span>${esc(link.label||label(key,L.label(link)))}</span></button>`;
  }
  const shortcuts=pinned.map(({name,links},i)=>{
    const buttons=links.map((link,j)=>visible(link.id)?shortcut(link,i,j):'').join('');
@@ -24150,7 +24601,7 @@ function navigation(g,b,tab,pane,{active,watching,closed,owner}){
  <button data-act="page:manage" class="allTasks45" aria-keyshortcuts="/" ${tab==='manage'?'aria-current="page"':''}>${icon('grid')}All tasks <kbd>/</kbd></button>`;
  const directory=`<div class="taskSearch45"><h2>All tasks</h2><input type="search" placeholder="Search tasks or features" aria-label="Search tasks or features" id="taskSearch" value="${esc(query)}" autocomplete="off">
    ${btn('customize',icon('gear')+'<span>Customize UI</span>','editLayout47')}</div>
-  <div class="directory45">${groups.map(({label,glyph,list})=>`<section><h3>${icon(glyph)} ${label}</h3>${list.map(([a,k])=>btn(a,esc(k),'',blocked(a))).join('')}</section>`).join('')}</div>
+  <div class="directory45">${groups.map(({label,glyph,list})=>`<section><h3>${icon(glyph)} ${label}</h3>${list.map(([a,k])=>btn(a,esc(g.world&&a==='pane:outlook'?'World':k),'',blocked(a))).join('')}</section>`).join('')}</div>
   <div class="taskMatches45" aria-live="polite" hidden></div>`;
  const last=trail.at(-1);
  const back=last?`<button class="return45" data-act="back45" aria-label="Back to ${esc(last.label)}" title="Back to ${esc(last.label)} (Esc)">${icon('chev')}<span><span>Back to </span>${esc(last.label)}</span></button>`:'';
@@ -24184,6 +24635,7 @@ const intents=[
  ['jump45:national','Nationwide credit cards','nation','nationwide credit cards|nationwide cards|national cards|card reach|issuing nationwide|issue nationwide|national credit cards'],
  ['atlas:deals','National partnerships','nation','national brands|national contracts|national partnerships|national affiliates|national merchants|chains'],
  ['atlas:ads','National advertising','nation','national advertising|regional advertising|national marketing'],
+ ['pane:outlook','World','world','world|economy|conditions|growth limits|company services|forecast rates'],
  ['pane:studies','Advanced research · Research',null,'advanced research|studies|advanced studies|advanced projects'],
  ['pane:research','Research',null,'research|research funding|research projects'],
  ['pane:investment','Wealth',null,'wealth|wealth firm|personal wealth|wealth department'],
@@ -25757,6 +26209,7 @@ function editOrder(id){
  if(!entry)return review();
  const {route,view,target,research,person,board,...state}=entry.dest;
  if(!route)return Workspace.locate(box,target);
+ if(state.world)WorldUI.route(state.world,g,b);
  if(state.atlas)National.jump(g,b,state.atlas.side,state.atlas);
  if(state.district){district=state.district;city=D(district).city}
  if(state.city!==undefined)city=state.city;
@@ -25859,7 +26312,7 @@ function start(){
  const world=`<div class="g2">
  ${sel('s.construction','Office construction',{standard:'Standard · 1 to 4 months',rapid:'Rapid · one month of work'},s.construction)}
  ${sel('s.productRules','Product access',{open:'Open · full catalog',classic:'Classic · unlock through research'},s.productRules)}
- ${sel('s.climate','Economic cycle',{repeat:'Repeating · 18 months',classic:'Classic · 16 months',variable:'Variable · seeded',stress:'Long downturns'},s.climate)}
+ ${s.world?'<p class="hint">Interest rates follow inflation and jobs. Lending and employment affect your markets.</p>':sel('s.climate','Economic cycle',{repeat:'Repeating · 18 months',classic:'Classic · 16 months',variable:'Variable · seeded',stress:'Long downturns'},s.climate)}
  ${sel('s.boardCalls','Monthly board questions',{optional:'Optional',required:'Required · may defer at a cost',off:'Off'},s.boardCalls)}</div>
  <div class="g2">${sel('s.difficulty','Computer rivals',{relaxed:'Relaxed · steady growth',standard:'Standard · active competitors',expert:'Expert · reacts to market share',legacy:'Classic 4.2 · original behavior'},s.difficulty)}<small>Rivals use the same budgets as you. Difficulty changes how often they plan, train and compete. Classic 4.2 keeps earlier decisions.</small></div>
  ${sel('s.economy','Board priorities',{balanced:'Balanced · usual rotation',adaptive:'Respond to my bank and the economy',rates:'Rate war · pressure on funding',growth:'Growth rush · new business',regulation:'Regulatory pressure · frequent reviews'},s.economy)}
@@ -25868,8 +26321,8 @@ function start(){
  ${check('s.staged','Open new office locations in stages',s.staged)}
  ${check('s.covenants','Apply emergency funding limits and recovery deadlines',s.covenants)}
  ${check('s.migration','Households move as local employment changes',s.migration)}
- ${check('s.policyRates','Separate interest rate reviews every two months',s.policyRates)}
- ${StrategyUI.climate(s)}
+ ${s.world?'':check('s.policyRates','Separate interest rate reviews every two months',s.policyRates)}
+ ${s.world?'':StrategyUI.climate(s)}
  ${check('s.raids','Allow deposit, business and talent raids',s.raids)}
  ${s.contest==='sandbox'?'':check('s.buyouts','Allow victory by forced buyout after two years',s.buyouts)}
  <small>Forced buyouts end the campaign after a two-month advantage over a weak rival. Ordinary bank purchases follow the Ownership settings.</small>`;
@@ -26590,6 +27043,7 @@ function navigate(k,options={}){
  pane=k;page(section,true,options);
 }
 function strategy(){
+ if(g.world&&pane==='outlook')return WorldUI.frame('world',g,b,plan);
  if(pane==='marketing')return Markets43.render(g,b,plan);
  if(pane==='research')return StrategyUI.render(g,b,plan,pane)+
    '<div data-topic45="Advanced research">'+StrategyUI.render(g,b,plan,'studies')+'</div>'+goalEditor();
@@ -27150,6 +27604,7 @@ function review(saved){
  <div class="stack">
  ${err?'<div class="hint alert" role="alert">'+esc(err)+'</div>':''}
  ${b?Planner.reviewSummary(g,b,plan):''}
+ ${g.world&&b&&!err?WorldUI.summary(g,b,plan):''}
  ${b?reviewHealth(f,proposal.plan):''}
  ${b&&!err&&Street.enabled(g)?StreetUI.breakEven(b,proposal.plan,g):''}
  ${b&&g.opts.boomtowns&&!err?GrowthUI.review(g,b,proposal.plan,ledger()):''}
@@ -27205,9 +27660,10 @@ async function submit(){
  finally{submitting=false;if(g&&!handoff)render()}
 }
 function help(topic='month'){
- const topics={month:'Your month',cash:'Cash & risk',branches:'Branches',business:'Business',owner:'Ownership',saves:'Saving'};
+ const topics={...(g?.world?{world:'4.9 guide'}:{}),month:'Your month',cash:'Cash & risk',branches:'Branches',business:'Business',owner:'Ownership',saves:'Saving'};
  const link=(key,text)=>b?btn(key,text+' '+icon('chev'),'flat'):'';
  const guide={
+ world:g?.world?'<h3>One connected economy</h3>'+WorldUI.guide()+'<div class="chiprow">'+link('pane:outlook','World')+'</div>':'',
  month:`<h3>Compare one plan before closing</h3>
  <p>Start on the map. Cash above reserve is what you have <b>now</b>. The profit estimate shows what you might earn by month-end. Use the shortcuts beside the map or open <b>All tasks</b> on any screen. Press <b>/</b> to search for a task or research project. The back button shows where you’ll return. Esc does the same when a dialog is closed.</p>
  <p><b>Rates &amp; growth → Deposit products</b> contains the catalog and promotions. Under <b>Research → Advanced research</b> each project shows what changes and how much it costs.</p>
@@ -27331,6 +27787,7 @@ function act(event){
    if(first&&BWLayout.view(first.id))return openPlace(first.id);
  }
  switch(a){
+ case 'w49':if(g.world&&b)return WorldUI.act(g,b,plan,change,z,undefined,render);return;
  case 'customize':return customize();
  case 'layoutView':return openPlace(el.dataset.place);
  case 'layoutTab':if(el.getAttribute('aria-pressed')!=='true')openPlace(el.dataset.place,el.dataset.owner);return;
@@ -27583,6 +28040,7 @@ function act(event){
 function input(e){
  if(sample)return;
  const el=e.target,key=el.dataset.key;
+ if(el.dataset.w49&&g?.world&&b){if(!el.checkValidity()){el.reportValidity();return}return WorldUI.act(g,b,plan,change,el.dataset.w49,el.type==='number'?Number(el.value):el.value,render)}
  if(el.dataset.development)return GrowthUI.update(g,b,plan,city,el.dataset.development,el.value,change);
  if(!key||el.dataset.slider)return;
  const [kind,k]=key.split('.');let v=el.type==='checkbox'?el.checked:el.type==='number'?Number(el.value):el.value;

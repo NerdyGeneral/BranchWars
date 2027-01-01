@@ -63,9 +63,10 @@
   }
   function serviceCost(g,b,p={}){
     // Four Core III service units are equivalent to six contract slots.
-    return treasuryLoad(b,p)+Math.ceil(sum(clients(g,b),c=>nonBasic(scheduled(b,c,p)))*1.5);
+    return treasuryLoad(b,p)+Math.ceil(sum(clients(g,b),c=>g.world?Links49.work(b,c,p,scheduled(b,c,p)):nonBasic(scheduled(b,c,p)))*1.5);
   }
   function serviceReport(g,b,p={},settling=false){
+    if(g.world)return Links49.serve(g,b,p,settling);
     const current=clients(g,b),info={},staff=people(b,p);
     const slots=root.Econ.serviceSlots(b,p);
     const reserved=serviceCost(g,b,p);
@@ -104,6 +105,7 @@
         if(entry.misses>=2){
           ctx?.log?.(c.name+' ended its '+plans[entry.plan][0].toLowerCase()+' service plan. Its separate contracts remain in place.',b.id,'risk');
           entry.plan='deposit';entry.misses=0;
+          if(g.world)delete b.private.world.settings.links[c.id];
         }else if(entry.misses){
           ctx?.log?.(c.name+' may cancel its service plan next month. Review staff coverage, district loyalty and satisfaction.',b.id,'risk');
         }
@@ -510,7 +512,7 @@
     if(g.opts?.nation)out.cards+=Nation.remoteDebt(b);
     if(g.opts?.scale){
       const x=Scale48.book(b);
-      out.cards+=x?.cards.held||0;out.business+=(x?.firms.loans||0)+(x?.advances||0);
+      out.cards+=x?.cards.held||0;out.business+=(x?.firms.loans||0)+(x?.advances||0)+(b.private.world?.loans||0);
     }
     return out;
   }
@@ -525,8 +527,8 @@
     const workout=active&&s.recovery==='workout',fast=active&&s.recovery==='fast';
     const collections=active?.83-.2*share-(fast?.04:0):1;
     const property=(b.household?.property||0)/max(1,b.loans||0);
-    const concentration=1+max(0,property-.2)*(slump?1.6:.4);
-    const risk=(1+(slump?1.8:0)+d.stress*.065)*trainingFactor(b.training)*lossMultiplier*concentration;
+    const concentration=1+max(0,property-.2)*(typeof slump==='number'?.4+1.2*slump:slump?1.6:.4);
+    const risk=(1+(typeof slump==='number'?1.8*slump:slump?1.8:0)+d.stress*.065)*trainingFactor(b.training)*lossMultiplier*concentration;
     for(const k of types){
       const entry=source[k]||{principal:0,rate:0,late:0};
       const {principal,rate,late,past60=0,past90=0}=entry;
@@ -540,12 +542,12 @@
       let payment=0;
       if(card){
         const minimum=min(principal,Math.ceil(principal*.05));
-        const disputed=round(principal*(.0005+(slump?.0003:0)));
+        const disputed=round(principal*(.0005+(typeof slump==='number'?.0003*slump:slump?.0003:0)));
         const refund=min(principal-loss,round(disputed*.75));
         const denied=min(principal-loss-refund,disputed-refund);
         loss=min(principal-refund,round((baseLoss+denied)*stress));
         // Full payers, revolvers and minimum payers all service the opening statement.
-        const paid=min(principal-loss-refund,round(performing*(slump?.06:.09)+minimum*.18));
+        const paid=min(principal-loss-refund,round(performing*(typeof slump==='number'?.09-.03*slump:slump?.06:.09)+minimum*.18));
         payment=paid+refund;
         x.card={opening:principal,minimum,paid,interest,disputed:denied+refund,refund,denied,loss};
       }else{
@@ -554,7 +556,7 @@
         payment=min(principal-loss,round(sum(due)*performing/max(1,principal)));
       }
       const early=max(0,late-past60-past90);
-      const cure=clamp(.29+studyCure+(active?.08:0)+share*.15+(workout?.12:0)-(slump?.08:0),.1,.8);
+      const cure=clamp(.29+studyCure+(active?.08:0)+share*.15+(workout?.12:0)-(typeof slump==='number'?.08*slump:slump?.08:0),.1,.8);
       const cured=min(max(0,late-loss),round((early+.65*past60+.28*past90)*cure));
       const recovery=fast?min(max(0,late-loss-cured),round(late*.12)):0;
       payment=min(principal-loss,payment+recovery);
@@ -621,7 +623,7 @@
     // In 4.8 borrowers look elsewhere once the rate passes the market by 5 points.
     const dear=root.Scale48?.on(g)?max(0,pol.loanRate-g.baseRate-5):0;
     const appetite=clamp((12-pol.loanRate)/4,.06,1.6)*max(.04,1-dear*.24);
-    const target=round(d.deposits[b.id]*(.48+pol.growth*.006));
+    const target=g.world?Links49.demand(g,d,b):round(d.deposits[b.id]*(.48+pol.growth*.006));
     // Card debt owed by local customers still counts toward what they borrow.
     const cards=united(b)?Scale48.homeDebt(g,b,d):0;
     return round(max(0,target-balance-cards)*.25*appetite*demand(b)*root.Strategy.loanDemand(g,d,b)*(1+(b.response?.demand||0)/100));
@@ -883,7 +885,7 @@
     const s=next.products,r=s.cardMonth,pol=next.policy;
     let other=0;
     for(const [i,d] of g.districts.entries()){
-      const cycle=retail?.[i]||run(d,next,g.phase==='Downturn');
+      const cycle=retail?.[i]||run(d,next,g.world?World49.slump(g.world):g.phase==='Downturn');
       for(const [k,n] of Object.entries(cycle.card))r[k]+=n;
       other+=loanDemand(g,d,next,cycle.remaining);
     }

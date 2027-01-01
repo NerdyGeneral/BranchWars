@@ -258,8 +258,8 @@ function summary(b,p={}){
 }
 
 // ---- shared measures ----------------------------------------------------
-const loans=b=>{const x=book(b);return x?x.cards.held+x.firms.loans+x.advances:0};
-const deposits=b=>book(b)?.firms.deposits||0;
+const loans=b=>{const x=book(b);return x?x.cards.held+x.firms.loans+x.advances+(b.private.world?.loans||0):0};
+const deposits=b=>(book(b)?.firms.deposits||0)+(b.private?.world?.deposits||0);
 const merchants=x=>sum(Object.values(x.merchants));
 const policies=x=>sum(Object.values(x.policies));
 const assets=b=>book(b)?.wealth.assets||0;
@@ -301,16 +301,18 @@ function territory(g,q){
  return sum([...new Set(Nation.local(g.opts).map(c=>c.state))],i=>people[i])/residents;
 }
 const quality=b=>clamp(.72+(b.rep-60)*.011+(b.digital-45)*.0035,.35,1.6);
-const loss=(g,b,p={})=>root.People.effects(b,p).loss*root.Strategy.effects(b,p).loss*root.Strategy.credit(g)*(1+(root.Council.answer(b,p).loss||0)/100)*(g.phase==='Downturn'?1.75:1)*(1-.018*min(10,b.training||0));
+const loss=(g,b,p={})=>root.People.effects(b,p).loss*root.Strategy.effects(b,p).loss*root.Strategy.credit(g)*(1+(root.Council.answer(b,p).loss||0)/100)*(g.world?1+.75*World49.slump(g.world):g.phase==='Downturn'?1.75:1)*(1-.018*min(10,b.training||0));
 const grow=(now,want)=>want<=now?want:min(want,now+max(2,ceil(now*.25)));
 const roll=(g,k)=>Nation.seed(g,k,9100+g.month*13);
 // One public market return and at most one storm a month, from the campaign seed.
 function market(g){
+ if(g.world)return g.world.change;
  const noise=(roll(g,1)+roll(g,2)+roll(g,3)-1.5)*.052;
  return (g.phase==='Downturn'?-.011:.0085)+noise;
 }
-const expectedMarket=g=>g.phase==='Downturn'?-.011:.0085;
+const expectedMarket=g=>g.world?g.world.change:g.phase==='Downturn'?-.011:.0085;
 function storm(g){
+ if(g.world)return g.world.storm||null;
  if(roll(g,4)>=.055)return null;
  const region=floor(roll(g,5)*Nation.regions.length);
  return {region,size:.9+roll(g,6)*2.6};
@@ -353,7 +355,7 @@ function cardholders(g,b){
 function cardStatement(g,b,p={}){
  const q=config(b,p,'cards'),t=tiers[q.tier],c=book(b).cards,o=root.Products.options(b,p),program=o.cards,own=program==='issued';
  const home=c.accounts?min(1,c.home/c.accounts):0,lift=root.Affiliates46.lift(g,b,'cashback');
- const base=c.accounts*t.spend*(q.business?1.22:1)*clamp(1+(q.rewards-100)*.001,.9,1.15);
+ const base=(g.world?g.world.confidence/100:1)*c.accounts*t.spend*(q.business?1.22:1)*clamp(1+(q.rewards-100)*.001,.9,1.15);
  const purchases=program==='off'?0:round(base*(1+home*((1+lift)*(o.retail==='rewards'?1.08:1)-1))),reversed=round(purchases*.008),cleared=purchases-reversed;
  const fee=own?min(Government47.rule(g,'US').interchange,180)/10000:.0055,reward=own?q.rewards/10000:0;
  const row={accounts:c.accounts,purchases,reversed,cleared,fee,reward,fees:round(cleared*fee),accountFees:0,rewards:round(cleared*reward),credit:0,financed:0,declined:0,support:0};
@@ -376,7 +378,7 @@ function cards(g,b,p,x,room){
  const fromAds=round(spend/t.cpa*draw*space*spread);
  const fromPartners=shut?0:round(partnerApplications(g,b,q)*draw*space);
  // Bank customers apply without advertising until most of them hold the card.
- const fromOwn=shut?0:round(mine*.12*draw*space*clamp(1-c.home/max(1,mine*.55),0,1)*(1+.05*min(6,b.private.localRewards||0)));
+ const fromOwn=shut?0:round((mine*.12+(g.world?Links49.leads(g,b,x).cards:0))*draw*space*clamp(1-c.home/max(1,mine*.55),0,1)*(1+.05*min(6,b.private.localRewards||0)));
  const applied=fromAds+fromPartners+fromOwn,capacity=decisions(g,b,p,x.staff.analysts),decided=min(applied,capacity.total);
  let opened=round(decided*t.approve),openedHome=min(opened,round(min(fromOwn,decided)*t.approve));
  const leave=min(.2,.0105+(q.rewards<75?.003:0)+q.fee*.00006+max(0,q.apr)*.0012+(b.rep<50?.004:0)+(off?.07:0));
@@ -430,15 +432,15 @@ function acquiring(g,b,p,x,room){
  const capacity=room48(g,b,p).total,inHouse=max(0,capacity-homeMerchants(g,b));
  const near=1+min(.5,b.branches.length*.03+(b.footprint?.length||0)*.02)*({home:1,region:.5,nation:.25})[q.reach];
  const keys=Object.keys(industries),weights=keys.map(k=>industries[k].firms*(q.focus===k?6:1)*(q.focus==='all'||q.focus===k?1:.35));
- const total=sum(weights),power=team*7*quality(b)*z.draw*(level(b,'payments')>=4?1.2:1)*(1+.2*min(3,c.payments))*near;
+ const total=sum(weights),power=(team*7+(g.world?Links49.leads(g,b,x).shops:0))*quality(b)*z.draw*(level(b,'payments')>=4?1.2:1)*(1+.2*min(3,c.payments))*near;
  let used=0;let count=0,revenue=0,losses=0,volume=0,signed=0,gone=0;
  for(const [i,k] of keys.entries()){
    const s=industries[k],n=x.merchants[k],extra=base+q[k],space=clamp(1-n/(s.firms*part*.12),0,1);used+=(1-space)*weights[i]/total;
    const add=round(power*weights[i]/total*clamp(1-extra*.018,.25,1.5)*space);
    const lapse=clamp((.0175+max(-.006,extra*.00032))*z.churn*d.churn*(level(b,'payments')>=3?.8:1)*(b.rep<50?1.2:1)*(held>inHouse*1.5?1.12:1)*(c.payments?.9:1),.004,.08);
    const lose=min(n,ceil(n*lapse)),next=n-lose+add,avg=(n+next)/2;
-   const sales=round(avg*s.volume*(g.phase==='Downturn'?.91:1));
-   const income=round(sales*(s.spread+extra/10000)+avg*z.fee),hurt=round(sales*s.loss*d.loss*(level(b,'payments')>=2?.65:1)*(g.phase==='Downturn'?1.3:1));
+   const sales=round(avg*s.volume*(g.world?(g.world.confidence*.65+g.world.trade*.35)/100:g.phase==='Downturn'?.91:1));
+   const income=round(sales*(s.spread+extra/10000)+avg*z.fee),hurt=round(sales*s.loss*d.loss*(level(b,'payments')>=2?.65:1)*(g.world?1+.3*World49.slump(g.world):g.phase==='Downturn'?1.3:1));
    rows[k]={count:next,added:add,left:lose,volume:sales,revenue:income,losses:hurt,lapse,net:0};
    count+=next;revenue+=income;losses+=hurt;volume+=sales;signed+=add;gone+=lose;
  }
@@ -455,11 +457,11 @@ function acquiring(g,b,p,x,room){
 function business(g,b,p,x,room){
  const q=config(b,p,'business'),o=offers[q.offer],s=standards[q.standards],team=x.staff.bankers,f=x.firms,com=config(b,p,'community');
  const space=clamp(1-(f.count+rivalsIn(g,b,'firms')*.5)/(US.firms*.1),0,1),near=1+min(.5,(b.footprint?.length||0)*.02+b.branches.length*.03);
- const added=round(team*11.5*quality(b)*near*s.draw*clamp(1-q.rate*.07,.6,1.2)*(level(b,'business')>=1?1.2:1)*space);
+ const added=round((team*11.5+(g.world?Links49.leads(g,b,x).business:0))*quality(b)*near*s.draw*clamp(1-q.rate*.07,.6,1.2)*(level(b,'business')>=1?1.2:1)*space);
  const rate=root.Econ.control(b,p).depositRate;
  const lapse=clamp((.0125+max(0,g.baseRate-2.25-rate)*.0018+(b.rep<55?.003:0))*(level(b,'business')>=4?.8:1)*(team?f.count>team*420?1.5:1:2),.004,.06);
  const left=min(f.count,ceil(f.count*lapse)),count=f.count-left+added;
- const wantDeposits=count*19500*o.dep*clamp(1+(rate-2)*.1,.75,1.2)*(g.phase==='Downturn'?.93:1);
+ const wantDeposits=count*19500*o.dep*clamp(1+(rate-2)*.1,.75,1.2)*(g.world?Links49.savings(g,b,rate)*g.world.jobs/100:g.phase==='Downturn'?.93:1);
  const moved=round(f.deposits+(wantDeposits-f.deposits)*.14-(f.count?f.deposits*left/f.count*.5:0));
  const lossRate=.021*s.loss*loss(g,b,p)*(1-(level(b,'business')>=2?.2:0))*(q.guarantee?.45:1)*(1+com.lending*.004)/12;
  const lost=round(f.loans*lossRate),paid=round(f.loans*.027),kept=f.loans-lost-paid;
@@ -482,14 +484,14 @@ const centerServes=27e6,centerFinds=12e6;
 function wealth(g,b,p,x,actual){
  const q=config(b,p,'wealth'),k=portfolios[q.portfolio],aim=goals[q.goal],team=x.staff.advisers,a=x.wealth.assets,mix=x.wealth.mix,plans=x.plans;
  const personal=sum(g.districts,d=>(d.deposits[b.id]||0))+(b.private.nation?Nation.balance(b):0)+deposits(b);
- const owned=personal*.85*clamp(.55+b.rep/150,.6,1.2),each=level(b,'wealth')>=1?69e6:55e6,branch=desk(b,p);
+ const owned=(personal*(g.world?1.05*clamp(1+(.066*(root.Econ.control(b,p).depositRate-Links49.market(g))),.7,1.26):.85)+(g.world?Links49.leads(g,b,x).wealth:0))*clamp(.55+b.rep/150,.6,1.2),each=level(b,'wealth')>=1?69e6:55e6,branch=desk(b,p);
  const found=round(team*9e6*quality(b)),potential=round(owned+branch.finds)+found,capacity=team*each+branch.capacity,mine=a-mix.workplace;
  const space=max(0,min(potential-mine,capacity-a));
  const fit=aim.best===q.portfolio?1:.86,price=clamp(1-(q.fee-85)*.006,.55,1.3);
- const keys=Object.keys(clients),open=keys.filter(c=>q[c]),weight=c=>clients[c].share*(c==='owners'?1+min(1,x.firms.count/3000):1),all=sum(keys,weight);
+ const keys=Object.keys(clients),open=keys.filter(c=>q[c]),weight=c=>clients[c].share*(c==='owners'?1+min(1,x.firms.count/(g.world?800:3000)):1),all=sum(keys,weight);
  // Advisers work where there is room, so a full group never wastes their time.
  const room=Object.fromEntries(open.map(c=>[c,max(0,potential*weight(c)/all-mix[c])])),free=sum(Object.values(room));
- const power=(team*2.6e6*quality(b)*(level(b,'wealth')>=3?1.3:1)+branch.capacity*.04)*price*k.draw*fit*(.85+.05*max(0,open.length-1)),want=min(power,space*.2,free*.25);
+ const power=(team*(g.world?4e6:2.6e6)*quality(b)*(level(b,'wealth')>=3?1.3:1)+branch.capacity*.04)*price*k.draw*fit*(.85+.05*max(0,open.length-1)),want=min(power,space*(g.world?.31:.2),free*(g.world?.35:.25));
  const move=(actual?market(g):expectedMarket(g))*k.beta;
  const unhappy=clamp(.0055+max(0,q.fee-85)*.00006+(fit<1?.0025:0)+max(0,-x.wealth.gain)*.05+(a>capacity?.012:0),.002,.05)*(level(b,'wealth')>=2?.8:1)/aim.keep;
  const rows={},extra=level(b,'wealth')>=4?6:0;
@@ -559,11 +561,11 @@ function struck(g,q,event){
 }
 function insurance(g,b,p,x,actual){
  const q=config(b,p,'insurance'),team=x.staff.producers,keys=Object.keys(cover).filter(k=>q[k]),big=x.major||noMajor(),part=territory(g,q);
- const heavy=k=>k==='business'||k==='workers'?1+min(2,x.firms.count/3000):1,mix=sum(keys,k=>cover[k].mix*heavy(k));
+ const heavy=k=>k==='business'||k==='workers'?1+min(2,x.firms.count/(g.world?900:3000)):1,mix=sum(keys,k=>cover[k].mix*heavy(k));
  const own=customers(g,b)+x.cards.accounts*.4+x.firms.count,warm=clamp(.75+own/(team*900+4000)*.5,.75,1.35);
  const near=1+min(.4,b.branches.length*.03+(b.footprint?.length||0)*.015)*({home:1,region:.5,nation:0})[q.reach];
- const power=team*38*quality(b)*warm*near*(1+.05*max(0,keys.length-1))*clamp(1-q.price*.023,.3,1.5)*(level(b,'insurance')>=1?1.25:1);
- const event=actual?storm(g):null,hits=struck(g,q,event),rows={};
+ const power=(team*38+(g.world?Links49.leads(g,b,x).cover:0))*quality(b)*warm*near*(1+.05*max(0,keys.length-1))*clamp(1-q.price*.023,.3,1.5)*(level(b,'insurance')>=1?1.25:1);
+ const event=actual||g.world?storm(g):null,hits=struck(g,q,event),rows={};
  let premium=big.premium,commission=big.commission,claims=big.claims,stormLoss=0,count=big.count,added=0,left=0,used=0,keptBase=0;
  const equity=max(0,b.equity),inForce=sum(Object.keys(cover),k=>x.policies[k]*cover[k].premium)*(1+q.price/100)+big.premium;
  // Keeping risk needs capital. A small bank keeps only part of a large book.
@@ -660,8 +662,10 @@ function month(g,b,p={},room={cash:0,capital:0},actual=false){
  const total={interest:0,fees:0,overhead:sum(Object.values(wages))+hiring+lab.cost,losses:0};
  for(const r of Object.values(rows))for(const k of Object.keys(total))total[k]+=r[k];
  const policy=root.Policy48.month(g,b,p);total.overhead+=policy.overhead;
- return {month:g.month,...rows,policy,staff:x.staff,wages,hiring,lab,total,net:total.interest+total.fees-total.overhead-total.losses,
-   deposits:firms.deposits-old.firms.deposits,loans:card.held+firms.loans+shops.advances-loans(b),room:{...room}};
+ const connected=g.world?World49.quote(g,b,p,rows,left-max(0,card.held-old.cards.held),actual):null;
+ if(connected)for(const k of Object.keys(total))total[k]+=connected.totals[k];
+ return {month:g.month,...rows,...(connected?{connected}:{}),policy,staff:x.staff,wages,hiring,lab,total,net:total.interest+total.fees-total.overhead-total.losses,
+   deposits:firms.deposits-old.firms.deposits+(connected?.totals.deposits||0),loans:card.held+firms.loans+shops.advances-loans(b)+(b.private.world?.loans||0)+(connected?.totals.loans||0),room:{...room}};
 }
 function research(g,b,p,x){
  const want=config(b,p,'research').line,active=x.lab;
@@ -700,6 +704,7 @@ function commit(g,b,r,ctx){
  if(x.history.length>60)x.history.shift();
  // Rivals and the league table see only the public size of each division.
  root.Policy48.settle(g,b,r.policy,ctx);
+ if(g.world)World49.commit(g,b,r,ctx);
  b.publicScale={cards:r.cards.managed,sellers:r.acquiring.count,merchants:r.acquiring.count+homeMerchants(g,b),firms:r.business.count,assets:r.wealth.assets,policies:r.insurance.count};
  if(r.net||r.loans||r.deposits)ctx.log('Divisions · '+(r.net<0?'−':'+')+cash(Math.abs(r.net))+' this month. Cards '+cash(r.cards.managed)+', small firms '+r.business.count.toLocaleString('en-US')+', wealth '+cash(r.wealth.assets)+'.',b.id,'receipt');
 }
@@ -721,6 +726,7 @@ function settle(g,banks,room,ctx){
 function transfer(g,a,b){
  if(!on(g)||!book(a)||!book(b))return;
  const x=book(a),y=book(b);
+ if(g.world)World49.transfer(g,a,b);
  for(const k of ['accounts','home','held','trust','promo'])y.cards[k]+=x.cards[k];
  for(const k of Object.keys(y.merchants))y.merchants[k]+=x.merchants[k];
  for(const k of Object.keys(y.policies))y.policies[k]+=x.policies[k];

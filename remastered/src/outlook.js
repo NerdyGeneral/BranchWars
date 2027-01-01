@@ -31,7 +31,7 @@ function limits(g,b,p,f=Econ.forecast(g,b,p)){
    reserve:Econ.ratioReserve(b,pol),above:b.cash-Econ.ratioReserve(b,pol)};
 }
 function copyMarket(g,b){
- const local=copy({opts:g.opts,month:g.month,seed:g.seed,phase:g.phase,baseRate:g.baseRate,
+ const local=copy({opts:g.opts,world:g.world,month:g.month,seed:g.seed,phase:g.phase,baseRate:g.baseRate,
    districts:g.districts,companies:g.companies,records:g.records,development:g.development,national:g.national,
    loans:g.loans.filter(l=>l.bank===b.id),loanSerial:g.loanSerial||0,
    players:g.players.map(({id,active,bank})=>({id,active,bank})),
@@ -202,7 +202,7 @@ function household(g,b,stress,awards){
    d.households[id]=max(0,(d.households[id]||0)+count[0]-f.exits);
    d.deposits[id]=max(0,(d.deposits[id]||0)+cash[0]-f.out);
    net+=cash[0]-f.out;
-   const cycle=Products.run(d,b,g.phase==='Downturn',creditRisk,stress?1.5:1);
+   const cycle=Products.run(d,b,g.world?World49.slump(g.world):g.phase==='Downturn',creditRisk,stress?1.5:1);
    Products.track(b,f.out,cycle,d);
    b.income.fees+=d.households[id]*5;b.income.interest+=cycle.interest;
    b.income.losses+=cycle.loss;principal+=cycle.principal;
@@ -269,7 +269,7 @@ function path(game,bank,first,assumptions,stress,months){
      managers:sum(proposal.results,x=>x.applied?x.cost:0)});
    if(b.distress>=3&&g.opts.contest!=='sandbox')break;
    People.finish(g,b,silent);Council.finish(g,b,p);Strategy.finish(g,b,silent);
-   Works.age(b);Works.finish(g,b,silent);g.month++;
+   Works.age(b);Works.finish(g,b,silent);if(g.world)World49.drift(g,stress&&!i);g.month++;
  }
  return rows;
 }
@@ -284,7 +284,7 @@ function estimate(g,b,p={}){
  return path(g,b,proposal,basis(g,b),false,1)[0];
 }
 function project(g,b,draft={},months=3){
- if(months!==1&&months!==3)throw new RangeError('Choose this month or three months.');
+ if(months!==1&&months!==3&&!(g.world&&[6,12].includes(months)))throw new RangeError('Choose this month or three months.');
  const proposal=Managers.propose(g,b,draft);
  const committed=Econ.forecast(g,b,proposal.plan),assumptions=basis(g,b);
  const horizon=min(months,g.opts.duration?max(1,g.opts.duration-g.month+1):months);
@@ -319,5 +319,5 @@ function variances(actual,estimate){
    change:(actual[key]-estimate[key])*(['interest','fees'].includes(key)?1:-1)}))
    .filter(q=>q.change).sort((a,z)=>Math.abs(z.change)-Math.abs(a.change));
 }
-root.Outlook={project,estimate,commitment,snapshot,limits,investment,variances};
+root.Outlook={copyMarket,path,basis,project,estimate,commitment,snapshot,limits,investment,variances};
 })(globalThis);

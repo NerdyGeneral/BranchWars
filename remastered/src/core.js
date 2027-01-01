@@ -134,7 +134,7 @@ function safe(x,depth=0){
 }
 // Every order a plan may hold. A misspelled order is an error, never a silent skip.
 const orders=new Set(('bidding policy products nation network regions rights cashOps lobbyLimit lobbying industry development mandates payments commerce affiliates advisory '+
- 'brandBids bids remedy invest funding hire branch office opportunity pitch response works refit platform marketing contest aid workout hold statement people strategy advance fallback scale trade').split(' '));
+ 'brandBids bids remedy invest funding hire branch office opportunity pitch response works refit platform marketing contest aid workout hold statement people strategy advance fallback scale trade world').split(' '));
 function validate(g,pid,plan){
  try{
  if(!players(g).includes(pid))return 'This seat is not active.';
@@ -143,6 +143,7 @@ function validate(g,pid,plan){
  if(g.banks.some(b=>b.policy&&(!b.controls||!b.queue||b.people?.morale===undefined))){g=clone(g);Econ.upgrade(g)}
  const player=g.players.find(p=>p.id===pid),b=g.banks.find(b=>b.id===player.bank);
  if(!b&&[plan.commerce,plan.brandBids,plan.affiliates,plan.advisory,plan.nation,plan.regions,plan.rights,plan.network,plan.cashOps,plan.lobbying,plan.lobbyLimit].some(v=>v!==undefined))return 'Lead a bank to direct a division.';
+ if(!b&&plan.world!==undefined)return 'Lead a bank to issue 4.9 orders.';
  if(b&&g.opts.boardCalls==='required'&&!plan.response)return 'Choose a board response in Review.';
  if(plan.fallback&&!['delegate','ai'].includes(plan.fallback))return 'Unknown absence rule.';
  return (b&&Econ.validate(g,b,plan))||Industry.validate(g,player,plan)||'';

@@ -195,6 +195,7 @@ function editOrder(id){
  if(!entry)return review();
  const {route,view,target,research,person,board,...state}=entry.dest;
  if(!route)return Workspace.locate(box,target);
+ if(state.world)WorldUI.route(state.world,g,b);
  if(state.atlas)National.jump(g,b,state.atlas.side,state.atlas);
  if(state.district){district=state.district;city=D(district).city}
  if(state.city!==undefined)city=state.city;
@@ -297,7 +298,7 @@ function start(){
  const world=`<div class="g2">
  ${sel('s.construction','Office construction',{standard:'Standard · 1 to 4 months',rapid:'Rapid · one month of work'},s.construction)}
  ${sel('s.productRules','Product access',{open:'Open · full catalog',classic:'Classic · unlock through research'},s.productRules)}
- ${sel('s.climate','Economic cycle',{repeat:'Repeating · 18 months',classic:'Classic · 16 months',variable:'Variable · seeded',stress:'Long downturns'},s.climate)}
+ ${s.world?'<p class="hint">Interest rates follow inflation and jobs. Lending and employment affect your markets.</p>':sel('s.climate','Economic cycle',{repeat:'Repeating · 18 months',classic:'Classic · 16 months',variable:'Variable · seeded',stress:'Long downturns'},s.climate)}
  ${sel('s.boardCalls','Monthly board questions',{optional:'Optional',required:'Required · may defer at a cost',off:'Off'},s.boardCalls)}</div>
  <div class="g2">${sel('s.difficulty','Computer rivals',{relaxed:'Relaxed · steady growth',standard:'Standard · active competitors',expert:'Expert · reacts to market share',legacy:'Classic 4.2 · original behavior'},s.difficulty)}<small>Rivals use the same budgets as you. Difficulty changes how often they plan, train and compete. Classic 4.2 keeps earlier decisions.</small></div>
  ${sel('s.economy','Board priorities',{balanced:'Balanced · usual rotation',adaptive:'Respond to my bank and the economy',rates:'Rate war · pressure on funding',growth:'Growth rush · new business',regulation:'Regulatory pressure · frequent reviews'},s.economy)}
@@ -306,8 +307,8 @@ function start(){
  ${check('s.staged','Open new office locations in stages',s.staged)}
  ${check('s.covenants','Apply emergency funding limits and recovery deadlines',s.covenants)}
  ${check('s.migration','Households move as local employment changes',s.migration)}
- ${check('s.policyRates','Separate interest rate reviews every two months',s.policyRates)}
- ${StrategyUI.climate(s)}
+ ${s.world?'':check('s.policyRates','Separate interest rate reviews every two months',s.policyRates)}
+ ${s.world?'':StrategyUI.climate(s)}
  ${check('s.raids','Allow deposit, business and talent raids',s.raids)}
  ${s.contest==='sandbox'?'':check('s.buyouts','Allow victory by forced buyout after two years',s.buyouts)}
  <small>Forced buyouts end the campaign after a two-month advantage over a weak rival. Ordinary bank purchases follow the Ownership settings.</small>`;
@@ -1028,6 +1029,7 @@ function navigate(k,options={}){
  pane=k;page(section,true,options);
 }
 function strategy(){
+ if(g.world&&pane==='outlook')return WorldUI.frame('world',g,b,plan);
  if(pane==='marketing')return Markets43.render(g,b,plan);
  if(pane==='research')return StrategyUI.render(g,b,plan,pane)+
    '<div data-topic45="Advanced research">'+StrategyUI.render(g,b,plan,'studies')+'</div>'+goalEditor();
@@ -1588,6 +1590,7 @@ function review(saved){
  <div class="stack">
  ${err?'<div class="hint alert" role="alert">'+esc(err)+'</div>':''}
  ${b?Planner.reviewSummary(g,b,plan):''}
+ ${g.world&&b&&!err?WorldUI.summary(g,b,plan):''}
  ${b?reviewHealth(f,proposal.plan):''}
  ${b&&!err&&Street.enabled(g)?StreetUI.breakEven(b,proposal.plan,g):''}
  ${b&&g.opts.boomtowns&&!err?GrowthUI.review(g,b,proposal.plan,ledger()):''}
@@ -1643,9 +1646,10 @@ async function submit(){
  finally{submitting=false;if(g&&!handoff)render()}
 }
 function help(topic='month'){
- const topics={month:'Your month',cash:'Cash & risk',branches:'Branches',business:'Business',owner:'Ownership',saves:'Saving'};
+ const topics={...(g?.world?{world:'4.9 guide'}:{}),month:'Your month',cash:'Cash & risk',branches:'Branches',business:'Business',owner:'Ownership',saves:'Saving'};
  const link=(key,text)=>b?btn(key,text+' '+icon('chev'),'flat'):'';
  const guide={
+ world:g?.world?'<h3>One connected economy</h3>'+WorldUI.guide()+'<div class="chiprow">'+link('pane:outlook','World')+'</div>':'',
  month:`<h3>Compare one plan before closing</h3>
  <p>Start on the map. Cash above reserve is what you have <b>now</b>. The profit estimate shows what you might earn by month-end. Use the shortcuts beside the map or open <b>All tasks</b> on any screen. Press <b>/</b> to search for a task or research project. The back button shows where you’ll return. Esc does the same when a dialog is closed.</p>
  <p><b>Rates &amp; growth → Deposit products</b> contains the catalog and promotions. Under <b>Research → Advanced research</b> each project shows what changes and how much it costs.</p>
@@ -1769,6 +1773,7 @@ function act(event){
    if(first&&BWLayout.view(first.id))return openPlace(first.id);
  }
  switch(a){
+ case 'w49':if(g.world&&b)return WorldUI.act(g,b,plan,change,z,undefined,render);return;
  case 'customize':return customize();
  case 'layoutView':return openPlace(el.dataset.place);
  case 'layoutTab':if(el.getAttribute('aria-pressed')!=='true')openPlace(el.dataset.place,el.dataset.owner);return;
@@ -2021,6 +2026,7 @@ function act(event){
 function input(e){
  if(sample)return;
  const el=e.target,key=el.dataset.key;
+ if(el.dataset.w49&&g?.world&&b){if(!el.checkValidity()){el.reportValidity();return}return WorldUI.act(g,b,plan,change,el.dataset.w49,el.type==='number'?Number(el.value):el.value,render)}
  if(el.dataset.development)return GrowthUI.update(g,b,plan,city,el.dataset.development,el.value,change);
  if(!key||el.dataset.slider)return;
  const [kind,k]=key.split('.');let v=el.type==='checkbox'?el.checked:el.type==='number'?Number(el.value):el.value;

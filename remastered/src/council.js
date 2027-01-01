@@ -106,7 +106,7 @@ function personal(g,b){
  case 'digital':
   goal(b.digital+' / 85 digital capability',b.digital>=85);goal(tier('digital')+' / 2 Digital tiers',tier('digital')>=2);goal('Straight-Through Processing',tier('digital')>=2&&tier('operations')>=3);break;
  case 'network':{
-  const n=total(Works.sites(b),s=>s.level);
+  const n=total(Works.sites(b),s=>s.level)+(g.world?total(Object.values(b.private.nation.offices),s=>s.level):0);
   goal(n+' / '+districts+' office levels',n>=districts);break}
  }
  const m=g.month-(g.over?1:0),span=g.opts.duration||72;

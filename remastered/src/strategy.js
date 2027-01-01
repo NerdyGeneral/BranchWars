@@ -19,6 +19,7 @@
     return ((x^(x>>>16))>>>0)/4294967296;
   }
   function cycle(g,month=g.month){
+    if(g.world)return World49.cycle(g,month);
     const j=Math.max(0,month-1),mode=climateKey(g),fixed=mode==='repeat'||mode==='classic';
     const t=j%(fixed?(mode==='repeat'?18:16):24),block=Math.floor(j/24);
     const peak=fixed?3:3+Math.floor(5*sample(g,block*3+1));
@@ -37,6 +38,7 @@
   const goodEvents=['Hospital expansion','Tourism surge','Enrollment boost','Factory expansion','New homes','Transit opening'];
   const badEvents=['Clinic layoffs','Hotel closures','Campus cuts','Factory slowdown','Housing slump','Transit strike'];
   function shock(g,month=g.month){
+    if(g.world)return {i:0,district:null,good:true,name:'Local conditions',left:0};
     const t=Math.max(0,month-1),n=Math.floor(t/2),mode=climateKey(g);
     const fixed=n===0||mode==='classic'||mode==='repeat',size=g.districts?.length||6;
     const city=Math.floor(n/6)%(size/6);
@@ -48,7 +50,7 @@
   function setClimate(g,ctx){
     const c=cycle(g);
     g.phase=c.phase;g.baseRate=c.rate;
-    if(!ctx)return;
+    if(!ctx||g.world)return;
     if(g.opts?.policyRates&&g.month>1&&g.month%2===1)ctx.log('Policy review · base rate '+c.rate.toFixed(2)+'% after '+cycle(g,g.month-1).rate.toFixed(2)+'%.');
     if(g.month>1&&c.phase!==cycle(g,g.month-1).phase)
       ctx.log('Economic cycle entered '+c.phase.toLowerCase()+'. Base rate '+c.rate.toFixed(2)+'%.');
@@ -64,9 +66,11 @@
     return q?.next>=3&&q.route===1?-.5:-1;
   }
   function cityDemand(g,d){
+    if(g.world)return cycle(g).deposits*World49.district(g,d).demand/100;
     return cycle(g).deposits*(1+.42*localShock(g,d));
   }
   function loanDemand(g,d,b){
+    if(g.world)return cycle(g).demand*World49.district(g,d).demand/100;
     return cycle(g).demand*(1+.42*localShock(g,d,b));
   }
   function localAppeal(g,d,b){
@@ -78,6 +82,7 @@
   function credit(g){
     const c=cycle(g);
     // Products.run already multiplies risk by 2.8 in a downturn.
+    if(g.world)return c.loss/(1+1.8*c.slump);
     return c.loss/(c.phase==='Downturn'?2.8:1);
   }
   function districtData(g,d,b,p={}){
@@ -343,7 +348,7 @@
     const flagship=sites.some(s=>s.district===d.id&&s.type==='flagship');
     const sensitive=root.Products.sensitivity?.(d,b)||0;
     // 4.8 savers leave much faster once the rate falls far below the market.
-    const short=g.opts.scale?Math.max(0,g.baseRate-2.75-rate):0;
+    const short=g.world?Math.max(0,Links49.market(g)-.27-rate)*(1.5+g.baseRate*.13):g.opts.scale?Math.max(0,g.baseRate-2.75-rate):0;
     const churn=.029+(g.baseRate-2.25-rate)*.004+short*short*.0115*(Scale48.level(b,'treasury')>=2?.7:1)+(75-b.rep)*.0002-
       (local?.006:0)-(flagship?.002:0)+pressure+sensitive;
     return Math.round(accounts*clamp(churn*effects(b,p).churn*localChurn(b,d.id),.005,.4));
