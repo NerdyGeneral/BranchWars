@@ -103,6 +103,8 @@ test('Custom shortcuts respect campaigns, unavailable records and spectator limi
  assert.equal(visible('page:report#Income & balances'),true);
  assert.equal(visible('page:report#Original forecast'),false);
  bank.private.outlooks=[{month:1}];
+ for(const t of L.tasks.filter(t=>t.rule==='world'))assert.equal(visible(t.id),false,t.id);
+ g.opts.world=true;
  for(const k of L.choices)assert.equal(visible(k),true,k);
  for(const k of ['page:report','page:rank','page:board'])assert.equal(L.allowed(k,g,null),true);
  for(const k of ['pane:pricing','pane:cards','page:government','page:rank#Competitive actions'])assert.equal(L.allowed(k,g,null),false);

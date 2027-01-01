@@ -12,6 +12,7 @@ const departments=[
    ['pane:payments','Merchant services','terminal','boomtowns'],
    ['pane:insurance','Insurance','shield','groups'],
    ['pane:investment','Wealth','wealth'],
+   ['pane:services49','Partners & services','globe','world'],
    ['pane:accounts','Statements','book'],
    ['page:compare','Compare plan','trend']
  ]],
@@ -75,8 +76,8 @@ const item=(id,label='')=>({id,label});
 const section=(name,...ids)=>({name,links:ids.map(id=>item(id))});
 function defaults(){
  return {sidebar:[
-    section('Markets','page:city','page:country','page:government'),
-    section('Business','page:firms','pane:street','pane:bidding','pane:development'),
+    section('Markets','page:city','page:country','page:government','pane:outlook'),
+    section('Business','page:firms','pane:street','pane:bidding','pane:development','pane:services49'),
     section('Bank','pane:pricing','pane:treasury','pane:loans','pane:cards','pane:payments','pane:insurance','pane:investment'),
     section('Operations','pane:team','pane:projects','page:cashops','pane:research','pane:managers'),
     section('Results','page:report','page:rank','page:rivals')

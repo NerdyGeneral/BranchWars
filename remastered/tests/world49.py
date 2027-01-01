@@ -39,6 +39,9 @@ def check(browser,width):
         click('w49:tab.world.regional');shot('regions')
         click('w49:regional.view.0')
         click('w49:regional.0.train')
+        click('pane:services49');shot('international')
+        ui.choose(page.locator('[data-w49="international.0"]'),'partner')
+        assert page.locator('[data-w49="international.0"]').input_value()=='partner'
         click('pane:development');shot('cities')
         click('w49:towns.propose.1')
         click('w49:tab.cities.work');shot('construction')

@@ -145,6 +145,13 @@ function quote(g,b,p,rows,room,actual){
  }
  return {book,totals};
 }
+// The main statement was totaled before extensions. Attribute each extra
+// flow to the serving team for its own report without counting it twice.
+function attribute(row,{fees=0,interest=0,losses=0,overhead=0},source){
+ const net=fees+interest-losses-overhead;
+ row.fees+=fees;row.interest+=interest;row.losses+=losses;row.overhead+=overhead;
+ row.net+=net;(row.sources??={})[source]=(row.sources[source]||0)+net;
+}
 function commit(g,b,r,ctx){
  const x=b.private.world,{book,totals}=r.connected;
  x.loans+=totals.loans;x.deposits+=totals.deposits;x.last=book;
@@ -176,5 +183,5 @@ function ai(g,b,base){
  }
  return plan;
 }
-root.World49={register,modules,upgrade,advance,drift,cycle,slump,district,labels,normal,validate,prepare,quote,commit,transfer,ai,bound,sum,plain,within,money};
+root.World49={attribute,register,modules,upgrade,advance,drift,cycle,slump,district,labels,normal,validate,prepare,quote,commit,transfer,ai,bound,sum,plain,within,money};
 })(globalThis);
