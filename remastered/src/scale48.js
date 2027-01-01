@@ -432,7 +432,7 @@ function acquiring(g,b,p,x,room){
  const capacity=room48(g,b,p).total,inHouse=max(0,capacity-homeMerchants(g,b));
  const near=1+min(.5,b.branches.length*.03+(b.footprint?.length||0)*.02)*({home:1,region:.5,nation:.25})[q.reach];
  const keys=Object.keys(industries),weights=keys.map(k=>industries[k].firms*(q.focus===k?6:1)*(q.focus==='all'||q.focus===k?1:.35));
- const total=sum(weights),power=(team*7+(g.world?Links49.leads(g,b,x).shops:0))*quality(b)*z.draw*(level(b,'payments')>=4?1.2:1)*(1+.2*min(3,c.payments))*near;
+ const total=sum(weights),power=(g.world?Regions49.lift(g,b,p,q):1)*(team*7+(g.world?Links49.leads(g,b,x).shops:0))*quality(b)*z.draw*(level(b,'payments')>=4?1.2:1)*(1+.2*min(3,c.payments))*near;
  let used=0;let count=0,revenue=0,losses=0,volume=0,signed=0,gone=0;
  for(const [i,k] of keys.entries()){
    const s=industries[k],n=x.merchants[k],extra=base+q[k],space=clamp(1-n/(s.firms*part*.12),0,1);used+=(1-space)*weights[i]/total;
@@ -457,7 +457,7 @@ function acquiring(g,b,p,x,room){
 function business(g,b,p,x,room){
  const q=config(b,p,'business'),o=offers[q.offer],s=standards[q.standards],team=x.staff.bankers,f=x.firms,com=config(b,p,'community');
  const space=clamp(1-(f.count+rivalsIn(g,b,'firms')*.5)/(US.firms*.1),0,1),near=1+min(.5,(b.footprint?.length||0)*.02+b.branches.length*.03);
- const added=round((team*11.5+(g.world?Links49.leads(g,b,x).business:0))*quality(b)*near*s.draw*clamp(1-q.rate*.07,.6,1.2)*(level(b,'business')>=1?1.2:1)*space);
+ const added=round((g.world?Regions49.lift(g,b,p,{reach:'nation'}):1)*(team*11.5+(g.world?Links49.leads(g,b,x).business:0))*quality(b)*near*s.draw*clamp(1-q.rate*.07,.6,1.2)*(level(b,'business')>=1?1.2:1)*space);
  const rate=root.Econ.control(b,p).depositRate;
  const lapse=clamp((.0125+max(0,g.baseRate-2.25-rate)*.0018+(b.rep<55?.003:0))*(level(b,'business')>=4?.8:1)*(team?f.count>team*420?1.5:1:2),.004,.06);
  const left=min(f.count,ceil(f.count*(lapse+(g.world?Events49.pressure(b,'firm'):0)))),count=f.count-left+added;
@@ -485,7 +485,7 @@ function wealth(g,b,p,x,actual){
  const q=config(b,p,'wealth'),k=portfolios[q.portfolio],aim=goals[q.goal],team=x.staff.advisers,a=x.wealth.assets,mix=x.wealth.mix,plans=x.plans;
  const personal=sum(g.districts,d=>(d.deposits[b.id]||0))+(b.private.nation?Nation.balance(b):0)+deposits(b);
  const owned=(personal*(g.world?1.05*clamp(1+(.066*(root.Econ.control(b,p).depositRate-Links49.market(g))),.7,1.26):.85)+(g.world?Links49.leads(g,b,x).wealth:0))*clamp(.55+b.rep/150,.6,1.2),each=level(b,'wealth')>=1?69e6:55e6,branch=desk(b,p);
- const found=round(team*9e6*quality(b)),potential=round(owned+branch.finds)+found,capacity=team*each+branch.capacity,mine=a-mix.workplace;
+ const found=round(team*9e6*quality(b)*(g.world?Regions49.lift(g,b,p,{reach:'nation'}):1)),potential=round(owned+branch.finds)+found,capacity=team*each+branch.capacity,mine=a-mix.workplace;
  const space=max(0,min(potential-mine,capacity-a));
  const fit=aim.best===q.portfolio?1:.86,price=clamp(1-(q.fee-85)*.006,.55,1.3);
  const keys=Object.keys(clients),open=keys.filter(c=>q[c]),weight=c=>clients[c].share*(c==='owners'?1+min(1,x.firms.count/(g.world?800:3000)):1),all=sum(keys,weight);
@@ -564,7 +564,7 @@ function insurance(g,b,p,x,actual){
  const heavy=k=>k==='business'||k==='workers'?1+min(2,x.firms.count/(g.world?900:3000)):1,mix=sum(keys,k=>cover[k].mix*heavy(k));
  const own=customers(g,b)+x.cards.accounts*.4+x.firms.count,warm=clamp(.75+own/(team*900+4000)*.5,.75,1.35);
  const near=1+min(.4,b.branches.length*.03+(b.footprint?.length||0)*.015)*({home:1,region:.5,nation:0})[q.reach];
- const power=(team*38+(g.world?Links49.leads(g,b,x).cover:0))*quality(b)*warm*near*(1+.05*max(0,keys.length-1))*clamp(1-q.price*.023,.3,1.5)*(level(b,'insurance')>=1?1.25:1);
+ const power=(g.world?Regions49.lift(g,b,p,q):1)*(team*38+(g.world?Links49.leads(g,b,x).cover:0))*quality(b)*warm*near*(1+.05*max(0,keys.length-1))*clamp(1-q.price*.023,.3,1.5)*(level(b,'insurance')>=1?1.25:1);
  const event=actual||g.world?storm(g):null,hits=struck(g,q,event),rows={};
  let premium=big.premium,commission=big.commission,claims=big.claims,stormLoss=0,count=big.count,added=0,left=0,used=0,keptBase=0;
  const equity=max(0,b.equity),inForce=sum(Object.keys(cover),k=>x.policies[k]*cover[k].premium)*(1+q.price/100)+big.premium;

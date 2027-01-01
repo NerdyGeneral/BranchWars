@@ -513,6 +513,7 @@
     if(g.opts?.scale){
       const x=Scale48.book(b);
       out.cards+=x?.cards.held||0;out.business+=(x?.firms.loans||0)+(x?.advances||0)+(b.private.world?.loans||0);
+      if(g.world)for(const o of Object.values(b.private.nation.offices))for(const k of ['mortgage','consumer']){const n=o.loans?.[k]?.principal||0;out.business-=n;out[k]+=n}
     }
     return out;
   }

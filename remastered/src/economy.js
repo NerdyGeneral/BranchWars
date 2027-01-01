@@ -1,7 +1,7 @@
 /* Branch Wars Remastered Core IIII. All money is integer-valued at posting.
    Markets use stable identities and seeded draws so a different order of arrival
    cannot change a credit event, the sales cycle or a tie in an auction. */
-if(typeof module==='object'&&module.exports)for(const name of ['studies','strategy','people','products','opportunities','network-office','works','council','managers','treasury','recovery','markets43','development','payments44','street','commerce46','affiliates46','specialists46','atlas47','cash-ops47','government47','nation47','policy48','scale48','world49','links49','bids49','events49','outlook'])require('./'+name+'.js');
+if(typeof module==='object'&&module.exports)for(const name of ['studies','strategy','people','products','opportunities','network-office','works','council','managers','treasury','recovery','markets43','development','payments44','street','commerce46','affiliates46','specialists46','atlas47','cash-ops47','government47','nation47','policy48','scale48','world49','links49','regions49','bids49','events49','outlook'])require('./'+name+'.js');
 (function (root) {
   'use strict';
   const min=Math.min, max=Math.max, round=Math.round, floor=Math.floor;
@@ -644,7 +644,8 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
     b.cash+=flow;
     Treasury.mature(g,b,ctx);
     b.staff+=p.hire||0;
-    if(p.hire<0){b.rep=max(0,b.rep-1);ctx.log('Consolidated '+(-p.hire)+' positions. Severance cost '+money(-6000*p.hire)+'. Reputation fell one point.',b.id,'staff');}
+    if(p.hire<0&&p.world?.regional&&Object.values(p.world.regional).some(v=>v.move))ctx.log('Relocated '+(-p.hire)+' home bankers to regional teams at $6,000 per person.',b.id,'staff');
+    else if(p.hire<0){b.rep=max(0,b.rep-1);ctx.log('Consolidated '+(-p.hire)+' positions. Severance cost '+money(-6000*p.hire)+'. Reputation fell one point.',b.id,'staff');}
     if(p.aid){
       b.cash+=aid(p);b.equity+=aid(p);b.controls.assistance++;b.controls.restrictions=6;
       ctx.log('Board contributed $250,000 in rescue capital. Six months of monitoring and a pause on new branches begin now.',b.id,'risk');

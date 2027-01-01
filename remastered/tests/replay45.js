@@ -9,10 +9,10 @@ if(!process.argv[2])throw Error('Pass the prior build’s src directory as an ar
 function engine(src){
  const context=vm.createContext({});
  for(const file of ['studies','strategy','people','products','opportunities','network-office','works',
-    'council','managers','treasury','recovery','markets43','development','payments44','street','commerce46','affiliates46','specialists46','atlas47','cash-ops47','government47','nation47','policy48','scale48','world49','links49','bids49','events49',
+    'council','managers','treasury','recovery','markets43','development','payments44','street','commerce46','affiliates46','specialists46','atlas47','cash-ops47','government47','nation47','policy48','scale48','world49','links49','regions49','bids49','events49',
     'outlook','economy','groups44','industry','core']){
    const filename=path.join(src,file+'.js');
-   if(['outlook','commerce46','affiliates46','specialists46','atlas47','cash-ops47','government47','nation47','policy48','scale48','world49','links49','bids49','events49'].includes(file)&&!fs.existsSync(filename))continue;
+   if(['outlook','commerce46','affiliates46','specialists46','atlas47','cash-ops47','government47','nation47','policy48','scale48','world49','links49','regions49','bids49','events49'].includes(file)&&!fs.existsSync(filename))continue;
    vm.runInContext(fs.readFileSync(filename,'utf8'),context,{filename});
  }
  return context.BW;

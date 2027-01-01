@@ -3984,6 +3984,7 @@ body:has(#layout47[open]){overflow:hidden}
     if(g.opts?.scale){
       const x=Scale48.book(b);
       out.cards+=x?.cards.held||0;out.business+=(x?.firms.loans||0)+(x?.advances||0)+(b.private.world?.loans||0);
+      if(g.world)for(const o of Object.values(b.private.nation.offices))for(const k of ['mortgage','consumer']){const n=o.loans?.[k]?.principal||0;out.business-=n;out[k]+=n}
     }
     return out;
   }
@@ -8556,7 +8557,7 @@ function siteQuote(g,b,p,site,type='open',rivals=null){
  const peers=rivals??g.banks.filter(z=>z.active&&z.id!==b.id&&z.footprint?.includes(site)).length;
  const promotion=q.advert==='nation'?9:q.advert==='region'&&q.region===m.region.id?15:0;
  const potential=bound((m.demand+Government47.serviceBoost(g,m.state.id)+(b.rep-68)*.45+(b.digital-50)*.12+(rate-2)*9+(hq?10:0)+promotion)/100,.46,1.45);
- const target=round(min(m.population/(1.8+peers),m.capacity*(expanded?1.65:1)*potential/(1+peers*.27)));
+ const target=round(min(m.population/(1.8+peers),m.capacity*(g.world?Regions49.service(g,b,p,site):1)*(expanded?1.65:1)*potential/(1+peers*.27)));
  const supervision=type==='exit'?0:Government47.oversight(g,m.state.id);
  const base=round((expanded?charges.expand:charges.open)*m.rent*(hq?.87:1))+supervision;
  // Service receipts per active account. Business-heavy districts collect
@@ -8921,6 +8922,7 @@ function schedule(g,b,p={},rivals=null){
    const q=siteQuote(g,b,p,id,up[key]||'open',rivals?.[key]??null);
    const row={level:up[key]==='expand'?2:old.level||1,accounts:q.next,deposits:q.deposits,opened:old.opened??g.month,
      sales:q.sales,net:q.net,monthly:q.monthly,funding:q.funding};
+   if(g.world&&old.loans)row.loans=old.loans;
    summary.offices[key]=row;
    summary.balances+=row.deposits;summary.accounts+=row.accounts;
    summary.operations+=row.monthly;summary.supervision+=q.supervision;summary.sales+=row.sales;summary.funding+=row.funding;
@@ -9037,6 +9039,7 @@ function transfer(g,a,b){
  for(const [site,v] of Object.entries(from.offices)){
    const existing=to.offices[site];
    if(existing){
+     if(g.world)Regions49.merge(existing,v);
      existing.accounts+=v.accounts;existing.deposits+=v.deposits;
      existing.level=2;existing.opened=min(existing.opened,v.opened);
    }else to.offices[site]=v;
@@ -9596,7 +9599,7 @@ function acquiring(g,b,p,x,room){
  const capacity=room48(g,b,p).total,inHouse=max(0,capacity-homeMerchants(g,b));
  const near=1+min(.5,b.branches.length*.03+(b.footprint?.length||0)*.02)*({home:1,region:.5,nation:.25})[q.reach];
  const keys=Object.keys(industries),weights=keys.map(k=>industries[k].firms*(q.focus===k?6:1)*(q.focus==='all'||q.focus===k?1:.35));
- const total=sum(weights),power=(team*7+(g.world?Links49.leads(g,b,x).shops:0))*quality(b)*z.draw*(level(b,'payments')>=4?1.2:1)*(1+.2*min(3,c.payments))*near;
+ const total=sum(weights),power=(g.world?Regions49.lift(g,b,p,q):1)*(team*7+(g.world?Links49.leads(g,b,x).shops:0))*quality(b)*z.draw*(level(b,'payments')>=4?1.2:1)*(1+.2*min(3,c.payments))*near;
  let used=0;let count=0,revenue=0,losses=0,volume=0,signed=0,gone=0;
  for(const [i,k] of keys.entries()){
    const s=industries[k],n=x.merchants[k],extra=base+q[k],space=clamp(1-n/(s.firms*part*.12),0,1);used+=(1-space)*weights[i]/total;
@@ -9621,7 +9624,7 @@ function acquiring(g,b,p,x,room){
 function business(g,b,p,x,room){
  const q=config(b,p,'business'),o=offers[q.offer],s=standards[q.standards],team=x.staff.bankers,f=x.firms,com=config(b,p,'community');
  const space=clamp(1-(f.count+rivalsIn(g,b,'firms')*.5)/(US.firms*.1),0,1),near=1+min(.5,(b.footprint?.length||0)*.02+b.branches.length*.03);
- const added=round((team*11.5+(g.world?Links49.leads(g,b,x).business:0))*quality(b)*near*s.draw*clamp(1-q.rate*.07,.6,1.2)*(level(b,'business')>=1?1.2:1)*space);
+ const added=round((g.world?Regions49.lift(g,b,p,{reach:'nation'}):1)*(team*11.5+(g.world?Links49.leads(g,b,x).business:0))*quality(b)*near*s.draw*clamp(1-q.rate*.07,.6,1.2)*(level(b,'business')>=1?1.2:1)*space);
  const rate=root.Econ.control(b,p).depositRate;
  const lapse=clamp((.0125+max(0,g.baseRate-2.25-rate)*.0018+(b.rep<55?.003:0))*(level(b,'business')>=4?.8:1)*(team?f.count>team*420?1.5:1:2),.004,.06);
  const left=min(f.count,ceil(f.count*(lapse+(g.world?Events49.pressure(b,'firm'):0)))),count=f.count-left+added;
@@ -9649,7 +9652,7 @@ function wealth(g,b,p,x,actual){
  const q=config(b,p,'wealth'),k=portfolios[q.portfolio],aim=goals[q.goal],team=x.staff.advisers,a=x.wealth.assets,mix=x.wealth.mix,plans=x.plans;
  const personal=sum(g.districts,d=>(d.deposits[b.id]||0))+(b.private.nation?Nation.balance(b):0)+deposits(b);
  const owned=(personal*(g.world?1.05*clamp(1+(.066*(root.Econ.control(b,p).depositRate-Links49.market(g))),.7,1.26):.85)+(g.world?Links49.leads(g,b,x).wealth:0))*clamp(.55+b.rep/150,.6,1.2),each=level(b,'wealth')>=1?69e6:55e6,branch=desk(b,p);
- const found=round(team*9e6*quality(b)),potential=round(owned+branch.finds)+found,capacity=team*each+branch.capacity,mine=a-mix.workplace;
+ const found=round(team*9e6*quality(b)*(g.world?Regions49.lift(g,b,p,{reach:'nation'}):1)),potential=round(owned+branch.finds)+found,capacity=team*each+branch.capacity,mine=a-mix.workplace;
  const space=max(0,min(potential-mine,capacity-a));
  const fit=aim.best===q.portfolio?1:.86,price=clamp(1-(q.fee-85)*.006,.55,1.3);
  const keys=Object.keys(clients),open=keys.filter(c=>q[c]),weight=c=>clients[c].share*(c==='owners'?1+min(1,x.firms.count/(g.world?800:3000)):1),all=sum(keys,weight);
@@ -9728,7 +9731,7 @@ function insurance(g,b,p,x,actual){
  const heavy=k=>k==='business'||k==='workers'?1+min(2,x.firms.count/(g.world?900:3000)):1,mix=sum(keys,k=>cover[k].mix*heavy(k));
  const own=customers(g,b)+x.cards.accounts*.4+x.firms.count,warm=clamp(.75+own/(team*900+4000)*.5,.75,1.35);
  const near=1+min(.4,b.branches.length*.03+(b.footprint?.length||0)*.015)*({home:1,region:.5,nation:0})[q.reach];
- const power=(team*38+(g.world?Links49.leads(g,b,x).cover:0))*quality(b)*warm*near*(1+.05*max(0,keys.length-1))*clamp(1-q.price*.023,.3,1.5)*(level(b,'insurance')>=1?1.25:1);
+ const power=(g.world?Regions49.lift(g,b,p,q):1)*(team*38+(g.world?Links49.leads(g,b,x).cover:0))*quality(b)*warm*near*(1+.05*max(0,keys.length-1))*clamp(1-q.price*.023,.3,1.5)*(level(b,'insurance')>=1?1.25:1);
  const event=actual||g.world?storm(g):null,hits=struck(g,q,event),rows={};
  let premium=big.premium,commission=big.commission,claims=big.claims,stormLoss=0,count=big.count,added=0,left=0,used=0,keptBase=0;
  const equity=max(0,b.equity),inForce=sum(Object.keys(cover),k=>x.policies[k]*cover[k].premium)*(1+q.price/100)+big.premium;
@@ -10061,7 +10064,7 @@ function advance(g,banks,ctx){
  for(const [i,r] of w.regions.entries()){
    const market=home.flatMap((c,j)=>Nation.states[c.state].region===i?[j]:[]);
    const offices=banks.flatMap(b=>Object.entries(b.private.nation.offices).filter(([id])=>Nation.stateFor(+id).region===i).map(([,o])=>o));
-   const growth=bound(sum(offices,o=>o.accounts)/32000+market.length*.2,0,2);
+   const growth=bound(sum(offices,o=>o.accounts)/32000+sum(offices,o=>Regions49.bookTotal(o.loans))/5e7+market.length*.2,0,2);
    const wind=g.opts.events==='off'?0:ctx.rng()-.5;
    for(const k of ['jobs','housing','demand'])r[k]=tenths(bound(r[k]*.78+.22*n[k==='demand'?'confidence':k]+growth*.2+wind+(r.hit||0),54,156));
    delete r.hit;
@@ -10261,6 +10264,122 @@ root.Links49={settings,extras,products,work,serve,leads,savings,demand,market,or
 World49.register({id:'links',init(g,b,x){x.settings.links??={}},validate,quote,commit,ai,
  prepare(g,b,x,order){if(order)Object.assign(x.settings.links,order)},
  transfer(g,a,b){Object.assign(b.private.world.settings.links,a.private.world.settings.links)}});
+})(globalThis);
+
+;
+/* Regional operating teams and amortizing branch portfolios. The branch owns
+   the loan cohorts. The extension balance is their reconciled control total. */
+(function(root){
+'use strict';
+const {max,min,round,floor}=Math,{plain,within,sum,bound,money}=World49;
+const base={team:0,train:false,auto:false,lend:true,budget:180000,staffLimit:4};
+const region=id=>Nation.stateFor(+id).region;
+const wage=5400;
+const config=(b,p,i)=>({...base,...b.private.world.settings.regional[i],...p?.world?.regional?.[i]});
+function plan(b,p,i){
+ const q=config(b,p,i),held=b.private.world.teams[i]||0;
+ const offices=b.footprint.filter(site=>region(site)===i).length;
+ const target=q.auto?min(q.staffLimit,offices*2):q.team;
+ const next=max(0,held+bound(target-held,-6,6));
+ return {...q,held,next,offices};
+}
+function validate(g,b,v,p){
+ if(!plain(v,Nation.regions.map(r=>String(r.id))))return 'Choose a U.S. region.';
+ let transfers=0;
+ for(const k of Object.keys(v)){
+   const r=plan(b,p,+k);
+   if(!plain(v[k],[...Object.keys(base),'move'])||!within(r.team,0,500)||!within(r.staffLimit,0,500)||!within(r.budget,0,1e9)||!within(r.move??0,0,max(0,r.next-r.held))||[r.lend,r.auto,r.train].some(x=>typeof x!=='boolean'))return 'Check regional staffing and credit limits.';
+   transfers+=r.move||0;
+ }
+ if(transfers&&p.hire!==-transfers)return 'Each transfer must release one home position. Restore the home assignment or clear the regional move.';
+ return '';
+}
+function service(g,b,p,site){
+ const i=region(site),z=plan(b,p,i),morale=bound(b.people.morale/72,.6,1.2);
+ const staff=z.next/max(1,z.offices);
+ const card=Scale48.book(b).cards;
+ const leads=min(.08,max(0,card.accounts-card.home)/max(1,b.footprint.length)/18000);
+ return bound(.84+min(.54,staff*.17)*morale*(1+.035*b.training+(z.train?.2:0))+leads,.72,1.5);
+}
+function lift(g,b,p,q){
+ if(!g.world)return 1;
+ const sites=b.footprint.filter(id=>q.reach==='nation'||q.reach==='region'&&region(id)===q.region||q.reach==='home'&&Nation.local(g.opts).some(c=>c.state===Nation.stateFor(id).id));
+ return 1+min(.45,sum(sites,id=>service(g,b,p,id)*.038));
+}
+function merge(to,from){
+ if(!from.loans)return;
+ to.loans??={};Products.add(to.loans,from.loans);
+}
+const products=['mortgage','consumer','business'];
+function bookTotal(z){return sum(products,k=>z?.[k]?.principal||0)}
+function quote(g,b,v,rows,room,actual,p,prior){
+ const x=b.private.world,opened=b.private.nation.last?.month===g.month;
+ const offices=opened?b.private.nation.offices:Nation.schedule(g,b,p).offices;
+ const data=Nation.regions.map(({id})=>{
+   const q=plan(b,p,id),move=v?.[id]?.move||0;
+   const cost=q.next*(wage+(q.train?550:0))+max(0,q.next-q.held-move)*3500+max(0,q.held-q.next)*5000;
+   return {team:q.next,cost,accounts:0,deposits:0,newLoans:0,interest:0,losses:0,loans:0,byType:{mortgage:0,consumer:0,business:0}};
+ });
+ let principal=0,fresh=0,interest=0,losses=0,opening=0;
+ const details={},byType={mortgage:0,consumer:0,business:0};
+ const rate=Econ.control(b,p).loanRate;
+ for(const [id,o] of Object.entries(offices)){
+   const i=region(id),mgr=plan(b,p,i),t=data[i],r=g.world.regions[i],source=b.private.nation.offices[id]?.loans||{};
+   const stress=max(0,(100-r.jobs)*.65+(100-r.housing)*.35),income=Nation.economy(g,Nation.stateFor(+id).id).demand;
+   const st={...b,private:{book:{local:source}}};
+   const collected=Products.run({id:'local',stress,loans:{}},st,World49.slump(g.world),Strategy.credit(g)*(mgr.train?.84:1));
+   const next=collected.next,old=bookTotal(source);
+   opening+=old;
+   const target=o.deposits*.65*service(g,b,p,id)*bound(income/100,.55,1.3)*bound(1-(rate-g.baseRate-4)*.1,.3,1.3);
+   const draw=mgr.lend&&b.compliance<80?max(0,floor(min(room-fresh,mgr.budget-t.newLoans,(target-collected.remaining)*.11,42000+mgr.next*73000))):0;
+   const split=Econ.divide(draw,[50*r.housing/100,22,28*r.jobs/100]);
+   const added={};
+   for(const [j,k] of products.entries()){
+     const amount=split[j],coupon=max(2,rate+Products.loans[k][1]+(mgr.train?-.1:0));
+     if(amount)added[k]={principal:amount,rate:coupon,late:0,cohorts:[[amount,coupon,[120,48,42][j],50]]};
+   }
+   Products.add(next,added);
+   for(const k of products){
+     t.byType[k]+=next[k].principal;byType[k]+=next[k].principal;
+     // Fold nearby vintages to keep the portable save compact.
+     const line=next[k],parts=line.cohorts;
+     if(parts?.length>12){
+       const head=parts.splice(0,4),n=sum(head,a=>a[0]);
+       if(n)parts.unshift([n,sum(head,a=>a[0]*a[1])/n,max(1,round(sum(head,a=>a[0]*a[2])/n)),50]);
+     }
+   }
+   t.accounts+=o.accounts;t.deposits+=o.deposits;
+   t.newLoans+=draw;t.interest+=collected.interest;t.losses+=collected.loss;t.loans+=bookTotal(next);
+   principal+=bookTotal(next);fresh+=draw;interest+=collected.interest;losses+=collected.loss;
+   details[id]=Object.fromEntries(products.map(k=>[k,next[k]]));
+ }
+ const sold=max(0,prior.loans-opening);
+ return {loans:principal,overhead:sum(data,r=>r.cost),losses:losses+round(sold*.015),sold,interest,fresh,data,details,byType};
+}
+function commit(g,b,r,ctx){
+ const x=b.private.world;
+ for(const [id,book] of Object.entries(r.details))b.private.nation.offices[id].loans=book;
+ delete r.details;
+ x.teams=r.data.map(t=>t.team);
+ if(r.fresh||r.sold)ctx.log('Regional lending · '+money(r.fresh)+' approved, '+money(r.interest)+' interest and '+money(r.losses)+' losses.'+(r.sold?' Closing branches sold '+money(r.sold)+' of loans at 98.5% of face.':''),b.id,'receipt');
+}
+function ai(g,b,p){
+ const regional={};
+ for(const i of new Set(b.footprint.map(region))){
+   const weak=b.distress||Econ.capital(b)<10;
+   regional[i]={auto:true,lend:!weak,budget:weak?0:250000,staffLimit:weak?0:b.profit>65000?3:b.profit>20000?1:0,train:!weak&&b.profit>90000};
+ }
+ return {...p,world:{...p.world,regional}};
+}
+function transfer(g,a,b){
+ const src=a.private.world,dst=b.private.world;
+ for(const r of Nation.regions)dst.teams[r.id]+=src.teams[r.id]||0;
+ src.teams.fill(0);
+}
+root.Regions49={region,plan,config,service,lift,merge,bookTotal,wage,products};
+World49.register({id:'regional',init(g,b,x){x.settings.regional??={};x.teams??=Nation.regions.map(()=>0)},
+ validate,prepare(g,b,x,v){for(const [id,row] of Object.entries(v||{})){const {move,...q}=row;x.settings.regional[id]={...x.settings.regional[id],...q}}},
+ quote,commit,ai,transfer});
 })(globalThis);
 
 ;
@@ -10967,7 +11086,7 @@ root.Outlook={copyMarket,path,basis,project,estimate,commitment,snapshot,limits,
 /* Branch Wars Remastered Core IIII. All money is integer-valued at posting.
    Markets use stable identities and seeded draws so a different order of arrival
    cannot change a credit event, the sales cycle or a tie in an auction. */
-if(typeof module==='object'&&module.exports)for(const name of ['studies','strategy','people','products','opportunities','network-office','works','council','managers','treasury','recovery','markets43','development','payments44','street','commerce46','affiliates46','specialists46','atlas47','cash-ops47','government47','nation47','policy48','scale48','world49','links49','bids49','events49','outlook'])require('./'+name+'.js');
+if(typeof module==='object'&&module.exports)for(const name of ['studies','strategy','people','products','opportunities','network-office','works','council','managers','treasury','recovery','markets43','development','payments44','street','commerce46','affiliates46','specialists46','atlas47','cash-ops47','government47','nation47','policy48','scale48','world49','links49','regions49','bids49','events49','outlook'])require('./'+name+'.js');
 (function (root) {
   'use strict';
   const min=Math.min, max=Math.max, round=Math.round, floor=Math.floor;
@@ -11610,7 +11729,8 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
     b.cash+=flow;
     Treasury.mature(g,b,ctx);
     b.staff+=p.hire||0;
-    if(p.hire<0){b.rep=max(0,b.rep-1);ctx.log('Consolidated '+(-p.hire)+' positions. Severance cost '+money(-6000*p.hire)+'. Reputation fell one point.',b.id,'staff');}
+    if(p.hire<0&&p.world?.regional&&Object.values(p.world.regional).some(v=>v.move))ctx.log('Relocated '+(-p.hire)+' home bankers to regional teams at $6,000 per person.',b.id,'staff');
+    else if(p.hire<0){b.rep=max(0,b.rep-1);ctx.log('Consolidated '+(-p.hire)+' positions. Severance cost '+money(-6000*p.hire)+'. Reputation fell one point.',b.id,'staff');}
     if(p.aid){
       b.cash+=aid(p);b.equity+=aid(p);b.controls.assistance++;b.controls.restrictions=6;
       ctx.log('Board contributed $250,000 in rescue capital. Six months of monitoring and a pause on new branches begin now.',b.id,'risk');
@@ -23298,6 +23418,40 @@ WorldUI.feature('safety','Bank trust and rescue','world','safety',({path,draft={
  const [k]=path;
  update(k==='relief'?{...draft,relief:!(draft.relief??b.private.world.settings.relief)}:{...draft,action:draft.action===k?'none':k});
 },'Watch public warnings in World. Trouble can spread from other banks. Rebuild liquidity or seek public capital before three distress warnings. Emergency loans earn fees and help struggling employers.');
+})();
+
+;
+(function(){
+'use strict';
+const {region,plan,wage}=Regions49,{esc,cash,num,btn,jump,field,metrics,table,panel}=WorldUI;
+function render(g,b,p,s){
+ const active=s.region??(b.footprint.length?region(b.footprint[0]):Nation.states[Nation.hometown(g.opts).state].region);
+ const quote=Econ.forecast(g,b,p).national.connected.book.regional;
+ const rows=Nation.regions.map(({id,name})=>{
+   const a=quote.data[id];
+   return [btn('regional.view.'+id,name,active===id),a.team,num(a.accounts),cash(a.deposits),cash(a.loans),cash(a.interest),cash(a.losses),cash(a.cost)];
+ });
+ const q=plan(b,p,active),k='regional.'+active+'.',row=quote.data[active];
+ const controls='<div class="controls49">'+field(k+'team','Team target',q.team,0,500)+field(k+'staffLimit','Auto hire limit',q.staffLimit,0,500)+field(k+'budget','New loans / month $',q.budget,0,1e9)+
+ btn(k+'auto',q.auto?'Manager staffs':'Staff manually',q.auto)+btn(k+'train','Training',q.train)+btn(k+'lend','Make loans',q.lend)+btn(k+'move','Move one home banker',false,q.auto||q.next>=q.held+6)+'</div>';
+ return panel('Regional teams',table(['Region','Bankers','Accounts','Deposits','Loans','Interest','Losses','Team cost'],rows),'Estimated closing books. Select a region to adjust its team. A manager aims for two bankers per branch, up to your limit.')+
+ panel(Nation.regions[active].name+' · '+q.offices+' branches',metrics([['Mortgages',cash(row.byType.mortgage)],['Auto loans',cash(row.byType.consumer)],['Business loans',cash(row.byType.business)],['New lending',cash(row.newLoans)]])+controls+
+ '<p>Each banker costs '+cash(wage)+' monthly, plus $3,500 to hire or $6,000 to relocate from home. Training adds $550 per banker. A director can change the team by up to six people a month. Closing a branch sells its loans at 98.5% of face.</p><div class="chiprow">'+jump('page:country','Branch expansion & managers')+jump('pane:pricing','Loan rates')+'</div>');
+}
+WorldUI.add('world','regional','Regional teams',render);
+WorldUI.feature('regional','Regional teams','world','regional',({g,b,p,s,path,value,draft={},update,render,change})=>{
+ if(path[0]==='view'){s.region=+path[1];return render()}
+ const [i,key]=path,q=plan(b,p,+i),old=draft[i]||{},next={...old,[key]:value??!q[key]};
+ if(key==='move'){
+   next.move=(old.move||0)+1;next.team=maxTeam(q);
+   const patch={world:{...p.world,regional:{...draft,[i]:next}},hire:(p.hire||0)-1};
+   const reason=Econ.validate(g,b,{...p,...patch});
+   if(reason)return UI.toast(reason);
+   return change(patch);
+ }
+ update({...draft,[i]:next});
+},'Assign regional bankers in World. Branches attract cardholders and sell local loans. Training and morale improve customer retention. Use U.S. map managers for expansion.');
+function maxTeam(q){return Math.max(q.held,q.team)+1}
 })();
 
 ;

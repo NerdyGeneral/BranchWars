@@ -144,7 +144,7 @@ function siteQuote(g,b,p,site,type='open',rivals=null){
  const peers=rivals??g.banks.filter(z=>z.active&&z.id!==b.id&&z.footprint?.includes(site)).length;
  const promotion=q.advert==='nation'?9:q.advert==='region'&&q.region===m.region.id?15:0;
  const potential=bound((m.demand+Government47.serviceBoost(g,m.state.id)+(b.rep-68)*.45+(b.digital-50)*.12+(rate-2)*9+(hq?10:0)+promotion)/100,.46,1.45);
- const target=round(min(m.population/(1.8+peers),m.capacity*(expanded?1.65:1)*potential/(1+peers*.27)));
+ const target=round(min(m.population/(1.8+peers),m.capacity*(g.world?Regions49.service(g,b,p,site):1)*(expanded?1.65:1)*potential/(1+peers*.27)));
  const supervision=type==='exit'?0:Government47.oversight(g,m.state.id);
  const base=round((expanded?charges.expand:charges.open)*m.rent*(hq?.87:1))+supervision;
  // Service receipts per active account. Business-heavy districts collect
@@ -509,6 +509,7 @@ function schedule(g,b,p={},rivals=null){
    const q=siteQuote(g,b,p,id,up[key]||'open',rivals?.[key]??null);
    const row={level:up[key]==='expand'?2:old.level||1,accounts:q.next,deposits:q.deposits,opened:old.opened??g.month,
      sales:q.sales,net:q.net,monthly:q.monthly,funding:q.funding};
+   if(g.world&&old.loans)row.loans=old.loans;
    summary.offices[key]=row;
    summary.balances+=row.deposits;summary.accounts+=row.accounts;
    summary.operations+=row.monthly;summary.supervision+=q.supervision;summary.sales+=row.sales;summary.funding+=row.funding;
@@ -625,6 +626,7 @@ function transfer(g,a,b){
  for(const [site,v] of Object.entries(from.offices)){
    const existing=to.offices[site];
    if(existing){
+     if(g.world)Regions49.merge(existing,v);
      existing.accounts+=v.accounts;existing.deposits+=v.deposits;
      existing.level=2;existing.opened=min(existing.opened,v.opened);
    }else to.offices[site]=v;

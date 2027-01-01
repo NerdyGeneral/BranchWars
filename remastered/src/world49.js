@@ -91,7 +91,7 @@ function advance(g,banks,ctx){
  for(const [i,r] of w.regions.entries()){
    const market=home.flatMap((c,j)=>Nation.states[c.state].region===i?[j]:[]);
    const offices=banks.flatMap(b=>Object.entries(b.private.nation.offices).filter(([id])=>Nation.stateFor(+id).region===i).map(([,o])=>o));
-   const growth=bound(sum(offices,o=>o.accounts)/32000+market.length*.2,0,2);
+   const growth=bound(sum(offices,o=>o.accounts)/32000+sum(offices,o=>Regions49.bookTotal(o.loans))/5e7+market.length*.2,0,2);
    const wind=g.opts.events==='off'?0:ctx.rng()-.5;
    for(const k of ['jobs','housing','demand'])r[k]=tenths(bound(r[k]*.78+.22*n[k==='demand'?'confidence':k]+growth*.2+wind+(r.hit||0),54,156));
    delete r.hit;
