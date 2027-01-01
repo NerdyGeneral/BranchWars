@@ -484,14 +484,14 @@ const centerServes=27e6,centerFinds=12e6;
 function wealth(g,b,p,x,actual){
  const q=config(b,p,'wealth'),k=portfolios[q.portfolio],aim=goals[q.goal],team=x.staff.advisers,a=x.wealth.assets,mix=x.wealth.mix,plans=x.plans;
  const personal=sum(g.districts,d=>(d.deposits[b.id]||0))+(b.private.nation?Nation.balance(b):0)+deposits(b);
- const owned=(personal*(g.world?1.05*clamp(1+(.066*(root.Econ.control(b,p).depositRate-Links49.market(g))),.7,1.26):.85)+(g.world?Links49.leads(g,b,x).wealth:0))*clamp(.55+b.rep/150,.6,1.2),each=level(b,'wealth')>=1?69e6:55e6,branch=desk(b,p);
+ const owned=(personal*(g.world?1.05*clamp(1+(.066*(root.Econ.control(b,p).depositRate-Links49.market(g))),.7,1.26):.85)+(g.world?Links49.leads(g,b,x).wealth:0))*clamp(.55+b.rep/150,.6,1.2),each=g.world?(level(b,'wealth')>=1?98e6:82e6):level(b,'wealth')>=1?69e6:55e6,branch=desk(b,p);
  const found=round(team*9e6*quality(b)*(g.world?Regions49.lift(g,b,p,{reach:'nation'}):1)),potential=round(owned+branch.finds)+found,capacity=team*each+branch.capacity,mine=a-mix.workplace;
  const space=max(0,min(potential-mine,capacity-a));
  const fit=aim.best===q.portfolio?1:.86,price=clamp(1-(q.fee-85)*.006,.55,1.3);
  const keys=Object.keys(clients),open=keys.filter(c=>q[c]),weight=c=>clients[c].share*(c==='owners'?1+min(1,x.firms.count/(g.world?800:3000)):1),all=sum(keys,weight);
  // Advisers work where there is room, so a full group never wastes their time.
  const room=Object.fromEntries(open.map(c=>[c,max(0,potential*weight(c)/all-mix[c])])),free=sum(Object.values(room));
- const power=(team*(g.world?4e6:2.6e6)*quality(b)*(level(b,'wealth')>=3?1.3:1)+branch.capacity*.04)*price*k.draw*fit*(.85+.05*max(0,open.length-1)),want=min(power,space*(g.world?.31:.2),free*(g.world?.35:.25));
+ const power=(team*(g.world?4.4e6:2.6e6)*quality(b)*(level(b,'wealth')>=3?1.3:1)+branch.capacity*.04)*price*k.draw*fit*(.85+.05*max(0,open.length-1)),want=min(power,space*(g.world?.31:.2),free*(g.world?.35:.25));
  const move=(actual?market(g):expectedMarket(g))*k.beta;
  const unhappy=(g.world?Events49.pressure(b,'wealth')*.45:0)+clamp(.0055+max(0,q.fee-85)*.00006+(fit<1?.0025:0)+max(0,-x.wealth.gain)*.05+(a>capacity?.012:0),.002,.05)*(level(b,'wealth')>=2?.8:1)/aim.keep;
  const rows={},extra=level(b,'wealth')>=4?6:0;

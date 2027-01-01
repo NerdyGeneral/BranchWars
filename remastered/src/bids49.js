@@ -26,14 +26,14 @@ function offers(g,b,p={},only=''){
  }
  if(!only||only==='invite')for(const o of Opportunities.offers(g))result.push({id:'in-'+o.d.id,kind:'invite',name:o.name,detail:o.d.name+' · '+(o.kind==='loyalty'?o.value+' loyalty':money(o.value)+' '+o.kind),
    odds:round(bound(30+Opportunities.score(b,o,p).power*1.6,12,93)),cost:o.kind==='loan'?o.value:0,value:o.fee,period:'one time',opportunity:o.d.id,blocked:Opportunities.shortage(g,b,o,p)});
- if(!only||only==='failure')for(const z of g.banks)if(z.active&&z!==b&&z.receivership){
+ if(!only||only==='failure'||only==='contracts')for(const z of g.banks)if(z.active&&z!==b&&z.receivership){
    for(const asset of z.receivership.lots){
      const price=asset.min;
      result.push({id:'res-'+z.id+'-'+asset.key,kind:'failure',name:z.name+' · '+asset.label,target:z.id,lot:asset.lot,
        cost:asset.face,price,odds,value:round(asset.value*.003),detail:'Book '+money(asset.value)+' · reserve '+money(price)});
    }
  }
- for(const src of sources)if(!only||only===src.id)for(const item of src.list(g,b,p))result.push({odds,cost:0,price:0,...item,kind:src.id});
+ for(const src of sources)if(!only||only===src.id||only==='contracts')for(const item of src.list(g,b,p))result.push({odds,cost:0,price:0,...item,kind:src.id});
  return result;
 }
 const matches=(a,b)=>a.company===b.company&&a.service===b.service;
@@ -74,7 +74,7 @@ function validate(g,b,v,p){
  }
  if(v.offers===undefined)return '';
  if(!World49.plain(v.offers,Object.keys(v.offers||{}))||Object.keys(v.offers).length>100)return 'Check your list of bids.';
- const list=new Map(offers(g,b,p).map(o=>[o.id,o]));
+ const list=new Map(offers(g,b,p,'contracts').map(o=>[o.id,o]));
  let required=0;
  for(const [id,t] of Object.entries(v.offers)){
    const o=list.get(id);
@@ -120,7 +120,7 @@ function settle(g,banks,ctx){
    const x=b.private.world;
    capacity.set(b,max(0,min(Econ.nationalRoom(g,b).cash,Econ.nationalRoom(g,b).capital)));
    if(!Object.keys(x.tenders||{}).length)continue;
-   const list=offers(g,b);
+   const list=offers(g,b,{},'contracts');
    for(const [id,t] of Object.entries(x.tenders)){
      const o=list.find(z=>z.id===id);
      if(!o||check(g,b,o,t,{})){ctx.log('Bid '+id+' lapsed after eligibility changed.',b.id,'deal');continue}

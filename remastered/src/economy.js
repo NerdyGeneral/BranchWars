@@ -1,7 +1,7 @@
 /* Branch Wars Remastered Core IIII. All money is integer-valued at posting.
    Markets use stable identities and seeded draws so a different order of arrival
    cannot change a credit event, the sales cycle or a tie in an auction. */
-if(typeof module==='object'&&module.exports)for(const name of ['studies','strategy','people','products','opportunities','network-office','works','council','managers','treasury','recovery','markets43','development','payments44','street','commerce46','affiliates46','specialists46','atlas47','cash-ops47','government47','nation47','policy48','scale48','world49','links49','regions49','bids49','events49','towns49','outlook'])require('./'+name+'.js');
+if(typeof module==='object'&&module.exports)for(const name of ['studies','strategy','people','products','opportunities','network-office','works','council','managers','treasury','recovery','markets43','development','payments44','street','commerce46','affiliates46','specialists46','atlas47','cash-ops47','government47','nation47','policy48','scale48','world49','links49','regions49','bids49','events49','rivals49','towns49','outlook'])require('./'+name+'.js');
 (function (root) {
   'use strict';
   const min=Math.min, max=Math.max, round=Math.round, floor=Math.floor;
@@ -79,9 +79,9 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
       }
     }else if(regional) for(let j=1;j<=2;j++) branches.push('d'+((Number(focus.slice(1))+j)%g.districts.length));
     const cash=scenario==='sandbox' && g.opts.capital ? g.opts.capital : start?1800000:regional?3000000:weak?730000:1900000;
-    return {id,name:name||RIVALS[n]||'Civic Bank '+n,style:['Community','Commercial','Digital','Premium'][n%4],
+    return {id,name:name||RIVALS[n]||'Civic Bank '+n,style:g.opts.world&&n>=g.opts.humans?Rivals49.styles[(g.seed+n)%4]:['Community','Commercial','Digital','Premium'][n%4],
       color:COLORS[n%COLORS.length],active:true,cash,equity:cash,deposits:0,loans:0,securities:0,debt:0,
-      profit:0,earnings:0,staff:start?0:regional?11:7,branches,digital:n%4===2?(g.opts.scale?60:78):start?36:48,distress:0,rep:weak?48:69,
+      profit:0,earnings:0,staff:start?0:regional?11:7,branches,digital:(g.opts.world&&n>=g.opts.humans?Rivals49.styles[(g.seed+n)%4]==='Digital':n%4===2)?(g.opts.scale?60:78):start?36:48,distress:0,rep:weak?48:69,
       compliance:weak?58:12,training:0,private:{book:{}},income:metrics(),household:{mortgage:0,consumer:0,cards:0},
       policy:{commercialBudget:5000000,retailBudget:5000000,treasuryBudget:5000000,limit:250000,reserve:10,depositRate:2,loanRate:8,growth:50,focus,service:start?0:3,lending:start?0:2,
         autoService:true,autoTreasury:true,autoRetail:true}};
@@ -801,6 +801,7 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
           ctx.log(c.name+' · '+k+' ended at your request.',old,'deal');
         }
         if(best&&old!==best.id){
+          if(g.world&&old&&bank(g,old)?.active)Rivals49.note(g,bank(g,old),best.id,-4,'Lost '+c.name+' · '+k);
           if(old&&!c.misses[k])capacity[old]++;
           capacity[best.id]--;c[k]=best.id;c.misses[k]=0;
           ctx.log(c.name+' selected '+best.name+' for '+k+(old?' over '+bank(g,old)?.name:'')+'.',best.id,'deal');
@@ -1164,7 +1165,7 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
     x.payroll=payroll(b);
     x.overhead+=round(overhead(b)*st.overhead*(People.effects(b).overhead??1))+prod.overhead;
     // Difficulty changes rival costs openly. It never changes a rule or a dice roll.
-    if(g.opts.scale&&!g.players.some(z=>z.active&&z.bank===b.id)){
+    if(g.opts.scale&&!g.world&&!g.players.some(z=>z.active&&z.bank===b.id)){
       // Rivals no longer pay for an investment firm out of their own deposits. Standard offsets that gain.
       const lean=(rivalCost[g.opts.difficulty]??1)*(g.opts.scale&&g.opts.difficulty==='standard'?1.03:1);
       x.payroll=round(x.payroll*lean);x.overhead=round(x.overhead*lean);
@@ -1211,6 +1212,9 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
     if(b.equity!==b.cash+b.securities+b.loans-b.deposits-b.debt)throw Error('Balance sheet mismatch for '+b.id);
   }
   function aiPlan(g,b){
+    return g.world?Rivals49.plan(g,b,automaticPlan):automaticPlan(g,b);
+  }
+  function automaticPlan(g,b){
     const proposal=Managers.ai(g,b,ai(g,b));
     const plan=g.opts.boomtowns?Payments44.ai(g,b,proposal):proposal;
     const wide=g.opts.nation?Nation.ai(g,b,plan):plan;

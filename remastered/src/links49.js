@@ -39,9 +39,9 @@ function leads(g,b,x){
  const workers=sum(g.companies,c=>c.payroll===b.id||b.products.clients?.[c.id]?.list?.includes('payroll')?c.employees:0);
  const renewals=x.last?.business,departed=renewals?.left||0;
  const branches=b.branches.length,service=bound((b.staff+branches)/15,.5,1.5);
- const shops=bound((firms*.034+owners/3500000+policies*.004-departed*.15),0,x.staff.sellers*15);
- const business=bound((merchants*.043+policies*.0065+assets/6500000),0,x.staff.bankers*24);
- const cover=bound(firms*.07+merchants*.045+mortgages/400000+(families.graduate||0)*.22+assets/2300000,0,x.staff.producers*95);
+ const shops=bound((firms*.016+owners/5000000+policies*.002-departed*.15),0,x.staff.sellers*32);
+ const business=bound((merchants*.031+policies*.0036+assets/9500000),0,x.staff.bankers*48);
+ const cover=bound(firms*.042+merchants*.052+mortgages/600000+(families.graduate||0)*.22+assets/2450000,0,x.staff.producers*180);
  return {shops,business,cover,workers,policies,firms,merchants,service,
    cards:round(((families.young||0)*.045+firms*.26+workers*.2+policies*.06+assets/350000)*service),
    wealth:round(firms*5500+merchants*3300+policies*1150+(families.retired||0)*1750+mortgages*.18+workers*2200)};

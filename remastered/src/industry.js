@@ -444,7 +444,7 @@ function auction(g,byBank,ctx){
      if(quote(g,b.id,order.lot))post(g,b,order.lot,ctx);
      else ctx.log('The asset changed hands before its listing could open.',b.id);
    }else if(!ceo(g,b.id)){
-     if(b.distress===2)post(g,b,{type:'bank'},ctx);
+     if(b.distress===2||g.world&&b.trust<45&&b.equity>0&&b.leader?.temperament==='Cautious')post(g,b,{type:'bank'},ctx);
      else if((g.month+Number(b.id.slice(1))*3)%9===0&&ctx.rng()<.67){
        const lots=inventory(g,b).slice(1);
        if(lots.length)post(g,b,lots[floor(ctx.rng()*lots.length)],ctx);

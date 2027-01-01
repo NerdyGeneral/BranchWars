@@ -31,11 +31,11 @@ function limits(g,b,p,f=Econ.forecast(g,b,p)){
    reserve:Econ.ratioReserve(b,pol),above:b.cash-Econ.ratioReserve(b,pol)};
 }
 function copyMarket(g,b){
- const local=copy({opts:g.opts,world:g.world,month:g.month,seed:g.seed,phase:g.phase,baseRate:g.baseRate,
+ const local=copy({opts:g.opts,world:g.world?{...g.world,history:g.world.history.slice(-2)}:g.world,month:g.month,seed:g.seed,phase:g.phase,baseRate:g.baseRate,
    districts:g.districts,companies:g.companies,records:g.records,development:g.development,national:g.national,
    loans:g.loans.filter(l=>l.bank===b.id),loanSerial:g.loanSerial||0,
    players:g.players.map(({id,active,bank})=>({id,active,bank})),
-   banks:g.banks.map(z=>z.id===b.id?{...b,private:{...b.private,outlooks:undefined}}:{id:z.id,active:z.active,rep:z.rep,digital:z.digital,training:z.training,staff:z.staff,branches:z.branches,footprint:z.footprint})});
+   banks:g.banks.map(z=>z.id===b.id?{...b,private:{...b.private,outlooks:undefined}}:{id:z.id,active:z.active,rep:z.rep,digital:z.digital,training:z.training,staff:z.staff,branches:z.branches,footprint:z.footprint,...(g.world?{publicScale:z.publicScale,trust:z.trust,leader:z.leader,name:z.name,receivership:z.receivership,deposits:z.deposits}: {})})});
  return {g:local,b:local.banks.find(z=>z.id===b.id)};
 }
 function scheduled(g,b){

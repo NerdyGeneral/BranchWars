@@ -200,6 +200,7 @@ function competition(g,banks,plans,ctx){
        b.people.roster.push(x);result=x.name+' joined '+b.name+'.';
      }
    }
+   if(g.world)Rivals49.note(g,other,b.id,-16,type);
    for(const owner of [b,other])ctx.log(b.name+' vs '+other.name+' · '+actions[type][0]+'. '+result,owner.id,'deal');
  }
 }

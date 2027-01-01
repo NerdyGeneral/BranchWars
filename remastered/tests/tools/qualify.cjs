@@ -52,6 +52,6 @@ if(worker){
    const total=k=>out.reduce((s,x)=>s+x[k],0);
    if(mode==='rates')return console.table(out[0].rate.map(([gap],i)=>({gap,profit:Math.round(out.reduce((s,x)=>s+x.rate[i][1],0)/out.length)})));
    console.log({n:out.length,months:total('m'),winners:out.reduce((r,v)=>(r[v.winner]=(r[v.winner]||0)+1,r),{}),late:total('late'),lateProfits:total('lateProfits'),
-     crises:total('crises'),longest:Math.max(...out.map(x=>x.longest)),msPerMonth:total('ms')/total('m'),error:total('error')/out.length});
+     crises:total('crises'),longest:Math.max(...out.map(x=>x.longest)),msPerMonth:total('ms')/total('m'),...(mode==='forecast'?{error:total('error')/out.length}:{})});
  });
 }

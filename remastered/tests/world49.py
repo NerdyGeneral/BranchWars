@@ -34,6 +34,8 @@ def check(browser,width):
         click('w49:tab.world.risks');shot('risks')
         click('w49:tab.world.safety');shot('trust')
         click('w49:safety.relief')
+        click('w49:tab.world.rivals');shot('rivals')
+        click('w49:diplomacy.truce.b1')
         click('w49:tab.world.regional');shot('regions')
         click('w49:regional.view.0')
         click('w49:regional.0.train')

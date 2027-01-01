@@ -300,7 +300,7 @@ function start(){
  ${sel('s.productRules','Product access',{open:'Open · full catalog',classic:'Classic · unlock through research'},s.productRules)}
  ${s.world?sel('s.events','World events',{off:'Off · steady economy',calm:'Calm',normal:'Normal',severe:'Severe'},s.events):sel('s.climate','Economic cycle',{repeat:'Repeating · 18 months',classic:'Classic · 16 months',variable:'Variable · seeded',stress:'Long downturns'},s.climate)}
  ${sel('s.boardCalls','Monthly board questions',{optional:'Optional',required:'Required · may defer at a cost',off:'Off'},s.boardCalls)}</div>
- <div class="g2">${sel('s.difficulty','Computer rivals',{relaxed:'Relaxed · steady growth',standard:'Standard · active competitors',expert:'Expert · reacts to market share',legacy:'Classic 4.2 · original behavior'},s.difficulty)}<small>Rivals use the same budgets as you. Difficulty changes how often they plan, train and compete. Classic 4.2 keeps earlier decisions.</small></div>
+ <div class="g2">${sel('s.difficulty','Computer rivals',{relaxed:'Relaxed · steady growth',standard:'Standard · active competitors',expert:'Expert · reacts to market share',legacy:'Classic 4.2 · original behavior'},s.difficulty)}<small>${s.world?'Rivals pay the same costs. Harder rivals compare more plans and project more months ahead.':'Rivals use the same budgets as you. Difficulty changes how often they plan, train and compete. Classic 4.2 keeps earlier decisions.'}</small></div>
  ${sel('s.economy','Board priorities',{balanced:'Balanced · usual rotation',adaptive:'Respond to my bank and the economy',rates:'Rate war · pressure on funding',growth:'Growth rush · new business',regulation:'Regulatory pressure · frequent reviews'},s.economy)}
  ${check('s.advanced','Independent treasury contracts, service prices and partial business payments',s.advanced)}
  ${check('s.regionalCosts','Local rents and building costs vary by district',s.regionalCosts)}
@@ -488,7 +488,7 @@ function render(options={}){
  const showRivals=()=>{
    const other=g.banks.find(x=>x.active&&x!==b&&x.id===compareWith)||g.banks.find(x=>x.active&&x!==b);
    compareWith=other?.id||'';
-   return Planner.rivals(g,b,ranking45,district,other,trendView(true));
+   return (g.world?'<div class="chiprow">'+btn('profiles49','Rival profiles')+'</div>':'')+Planner.rivals(g,b,ranking45,district,other,trendView(true));
  };
  const content=({country:()=>National.render(g,b,plan),government:()=>US.government(g,b,plan),cashops:()=>US.cashops(g,b,plan),city:markets,districts:districtReport,opportunities:()=>end?'<p>The campaign has ended.</p>':g.world?WorldUI.frame('bids',g,b,plan):Opportunities.render(g,b,plan),
    scale:()=>ScaleUI.render(g,b,plan,pane),
@@ -1774,6 +1774,7 @@ function act(event){
    if(first&&BWLayout.view(first.id))return openPlace(first.id);
  }
  switch(a){
+ case 'profiles49':WorldUI.seat(g,b).world='rivals';return navigate('outlook');
  case 'skip49':{
    if(!g?.world||network||g.opts.mode!=='solo'||locked||g.over||Object.keys(plan).length||!b)return;
    let steps=0,reason='12 months elapsed';

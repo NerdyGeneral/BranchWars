@@ -63,7 +63,7 @@ function projectLots(g,b){
      const own=g.world.proposals.find(q=>q.town===id&&q.district===i);
      a.push({id:key,name:name+' · '+item.name,town:id,city,item,cost:item.amount,value:round(item.amount*.006),price:0,
        detail:money(item.amount)+' · '+item.jobs+' jobs · '+item.months+' months'+(own?' · proposed by '+g.banks.find(b=>b.id===own.sponsor)?.name:''),
-       label:'Community gift $',terms:{rate:7.5,share:100},fields:[['rate','Loan %',0,12,.25],['share','Share %',10,100,10]],
+       label:'Community gift $',terms:{rate:7.5,share:b.private.world.partner?.until>=g.month?50:100},fields:[['rate','Loan %',0,12,.25],['share','Share %',10,100,10]],
        rank:t=>12-t.rate*3+min(25,t.price/1000)});
    }
  }
