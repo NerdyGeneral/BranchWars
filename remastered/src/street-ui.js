@@ -97,10 +97,10 @@ function bidding(g,b,p,{inp,sel,check}){
    const rows=r.rows.filter(z=>z.result===status);
    return '<section class="art45"><h4>'+r[status]+' '+status+'</h4><div class="ms44-outcomes">'+rows.map(z=>'<div><b>'+esc(z.name)+'</b><small>'+esc(z.why)+'</small></div>').join('')+'</div></section>';
  }).join(''):'';
- return '<div class="ms44-layout"><section class="panel stack"><div class="between"><h3>Auto-bidding</h3>'+button('pane:street','Main Street')+'</div>'+
-   '<p>Set the rules once. Your direct bids come first. Changes apply when you submit this month.</p>'+
+ return '<div class="ms44-layout"><section class="panel stack"><div class="between"><h3>'+(g.world?'Company policies':'Auto-bidding')+'</h3>'+button('pane:street','Main Street')+'</div>'+
+   (g.world?'<p>Your direct bids come first. These policies cover shops, renewals and any category set to Use company policies in Open bids.</p>':'<p>Set the rules once. Your direct bids come first. Changes apply when you submit this month.</p>')+
    '<div class="g2">'+sel('bid.mode','Strategy',modes,x.mode)+sel('bid.priority','Priority',goals,x.priority)+'</div>'+
-   '<small>Conservative, Balanced and Aggressive allocate up to 25%, 50% and 85% of unused processing capacity to small firms. Loans priority allows 100%. Manual stops new automatic bids, including city project loans. You can still pitch a district or bid directly.</small>'+
+   '<small>Conservative, Balanced and Aggressive allocate up to 25%, 50% and 85% of unused processing capacity to small firms. Loans priority allows 100%. Manual stops new automatic bids'+(g.world?' under these policies. City projects use their own desk rule.':', including city project loans.')+' You can still pitch a district or bid directly.</small>'+
    (g.opts.scale?'<h4>What managers bid for on their own</h4><div class="switches48">'+[['loans','Company loans','loan'],['merchant','Card processing','processing'],['payroll','Payroll','payroll'],['deposit','Operating deposits','deposits'],['treasury','Treasury services','treasury']].map(([k,name,key])=>{
      const n=(r?.rows||[]).filter(z=>[key,k].some(t=>z.name.endsWith(' · '+t))),won=n.filter(z=>z.result==='won').length,lost=n.filter(z=>z.result==='lost').length;
      return '<div>'+check('bid.'+k,name,x[k])+'<small>'+(!x[k]?'Off for new clients. Renewals follow the switch below.':r?won+' won · '+lost+' lost last month':'On')+'</small></div>';

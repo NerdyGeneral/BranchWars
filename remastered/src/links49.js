@@ -42,12 +42,13 @@ function leads(g,b,x){
  const publicJobs=((accounts49.payroll?.units||0)+(accounts49.benefits?.units||0))*175;
  const corporate=(accounts49.invoices?.units||0)+(accounts49.health?.units||0)+(accounts49.equipment?.units||0);
  const branches=b.branches.length,service=bound((b.staff+branches)/15,.5,1.5);
+ const interviews=bound((b.policy.retail||0)-1,0,8)*min(1,accounts/1500);
  const shops=bound((firms*.016+corporate*.28+owners/5000000+policies*.002-departed*.15),0,x.staff.sellers*32);
- const business=bound((merchants*.031+corporate*.1+policies*.0036+assets/9500000),0,x.staff.bankers*48);
- const cover=bound(firms*.042+merchants*.052+corporate*.12+mortgages/600000+(families.graduate||0)*.22+assets/2450000,0,x.staff.producers*180);
+ const business=bound((interviews*1.6+merchants*.031+corporate*.1+policies*.0036+assets/9500000),0,x.staff.bankers*48);
+ const cover=bound(interviews*5+firms*.042+merchants*.052+corporate*.12+mortgages/600000+(families.graduate||0)*.22+assets/2450000,0,x.staff.producers*180);
  return {shops,business,cover,workers,policies,firms,merchants,service,
    cards:round(((families.young||0)*.045+firms*.26+(workers+publicJobs)*.2+policies*.06+assets/350000)*service),
-   wealth:round(Partners49.customers(b)*625+firms*5500+merchants*3300+policies*1150+(families.retired||0)*1750+mortgages*.18+workers*2200)};
+   wealth:round(interviews*1250000+Partners49.customers(b)*625+firms*5500+merchants*3300+policies*1150+(families.retired||0)*1750+mortgages*.18+workers*2200)};
 }
 const market=g=>max(0,g.baseRate-2.25);
 function savings(g,b,rate=b.policy.depositRate){
@@ -65,7 +66,7 @@ function quote(g,b,order,r,room,actual,p,prior){
  const payroll=round(min(r.business.count,b.staff*150)*.55);
  // Idle cash balances are separate customer deposits, never client securities.
  const target=round((r.wealth.assets*(.14+bound(-g.world.change,0,.14)*.5)+payroll*2600+l.workers*900+r.insurance.count*620)*savings(g,b,rate));
- const deposits=max(0,round((prior.deposits*.72+target*.28)*(1-Events49.pressure(b,'wealth'))));
+ const deposits=max(0,round((prior.deposits*.72+target*.28)*(1-Events49.pressure(b,'wealth')+(b.private.world.flight||0)/160)));
  const fees=payroll*12,overhead=payroll*4;
  return {deposits,fees,overhead,payroll,workers:l.workers,change:deposits-prior.deposits,assets:r.wealth.assets,shops:round(l.shops),cover:round(l.cover),firms:round(l.business)};
 }
@@ -98,18 +99,40 @@ function ordered(g){
  const shift=g.month%max(1,g.companies.length);
  return [...g.companies.slice(shift),...g.companies.slice(0,shift)].sort((a,b)=>max(...Object.values(b.misses))-max(...Object.values(a.misses)));
 }
+function fix(g,b,p,s){
+ const q=Scale48.config(b,p,s),k=Scale48.teamOf[s],n=q[k]+1;
+ const hire={s,k,n,fields:{[k]:n},name:Scale48.teamNames[k]+' +1',cost:Scale48.pay[k],setup:3500};
+ const option=(fields,name,cost=0)=>({s,k,n,fields,name,cost,setup:0});
+ return limit=>{
+   if(s==='cards'){
+     if(!q.open)return option({open:true},'Resume applications');
+     if(limit.includes('card limit')&&q.cap<Scale48.maxCap)return option({cap:min(Scale48.maxCap,q.cap+500000)},'Raise card limit by up to $500,000');
+     if(['applications','marketing budget'].includes(limit)&&q.marketing<=499997000)return option({marketing:q.marketing+3000},'Advertise cards',3000);
+   }
+   if(['insurance','acquiring'].includes(s)&&limit==='market share'&&q.reach!=='nation')return option({reach:'nation'},'Sell nationwide',2600-(q.reach==='region'?700:0));
+   if(s==='insurance'&&limit==='no policies on sale')return option({home:true},'Offer home insurance');
+   if(s==='wealth'){
+     if(limit==='no clients sought')return option({households:true},'Serve households');
+     if(['idle advisers','client pool'].includes(limit)&&q.fee>=45)return option({fee:q.fee-5},'Cut advice fees by 5 bp');
+   }
+   if(s==='business'&&limit==='cash or capital'&&q.offer!=='deposits')return option({offer:'deposits'},'Prioritize deposit accounts');
+   return hire;
+ };
+}
 function fixes(g,b,p,months=3){
- const base=Outlook.project(g,b,p,months).expected?.at(-1);
+ const start=Outlook.project(g,b,p,months,false),base=start.expected?.at(-1);
  if(!base)return [];
  return Object.entries(Scale48.teamOf).filter(([s])=>s!=='community').map(([s,k])=>{
-   const current=Scale48.config(b,p,s)[k],n=current+1;
-   const draft={...p,scale:{...p.scale,[s]:{...p.scale?.[s],[k]:n}}};
-   const report=Outlook.project(g,b,draft,months),row=report.expected?.at(-1);
-   return {s,k,n,change:row&&row.month===base.month?row.cumulative-base.cumulative:null,months:base.month-g.month+1,
-    cost:Scale48.pay[k],limit:report.committed.national[s].limit.join(', '),error:report.error};
+   const limit=start.committed.national[s].limit.join(', ');
+   const change=fix(g,b,p,s)(limit);
+   const draft={...p,scale:{...p.scale,[s]:{...p.scale?.[s],...change.fields}}};
+   const report=Outlook.project(g,b,draft,months,false),row=report.expected?.at(-1);
+   return {...change,limit,change:row&&row.month===base.month?row.cumulative-base.cumulative:null,
+     quarter:start.expected[2]&&report.expected?.[2]?report.expected[2].cumulative-start.expected[2].cumulative:null,
+     months:base.month-g.month+1,error:report.error};
  });
 }
-root.Links49={settings,extras,products,work,serve,leads,savings,demand,market,ordered,fixes};
+root.Links49={settings,extras,products,work,serve,leads,savings,demand,market,ordered,fix,fixes};
 World49.register({id:'links',init(g,b,x){x.settings.links??={}},validate,quote,commit,ai,
  prepare(g,b,x,order){if(order)Object.assign(x.settings.links,order)},
  transfer(g,a,b){Object.assign(b.private.world.settings.links,a.private.world.settings.links)}});

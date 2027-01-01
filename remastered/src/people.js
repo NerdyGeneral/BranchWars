@@ -704,7 +704,7 @@
     const lines=[], o=p.people||{};
     if (!p.people && !(p.hire<0)) return lines;
     const {roster}=project(b,p), lookup=id=>roster.find(x=>x.id===id);
-    if (p.hire<0) for (const x of b.people?.roster||[]) if (!lookup(x.id)) lines.push('Release '+x.name);
+    if (p.hire<0) for (const x of b.people?.roster||[]) if (!lookup(x.id)) lines.push((Object.values(p.world?.regional||{}).some(r=>r.move)?'Relocate ':'Release ')+x.name);
     if (o.recruit) lines.push('Recruit '+(roster.find(x=>!x.age && x.skill)?.name||'banker')+' · '+teams[o.recruit]+' specialist');
     if (o.train) lines.push('Train '+(lookup(o.train.id)?.name||'banker')+' in '+teams[o.train.role]+ (lookup(o.train.id)?.training?.coached?' · 1 month with mentor':' · 2 months'));
     if (o.promote) lines.push('Promote '+(lookup(o.promote)?.name||'banker')+' to '+titles[lookup(o.promote)?.rank]);

@@ -144,6 +144,16 @@ test('Related tasks share one set of tabs, and older layout files still open',()
  assert.deepEqual(now.orders,{briefing:[3,2,1,0,4]});
 });
 
+test('4.8 layouts gain 4.9 destinations once while deliberately removed shortcuts stay removed',()=>{
+ const L=BWLayout,saved=L.defaults(),all=x=>x.sidebar.flatMap(s=>s.links.map(v=>v.id));
+ saved.sidebar=[{name:'My bank',links:[L.item('page:firms','My clients'),L.item('pane:team')]}];
+ const old={...L.file(saved),game:'Branch Wars · Core IIII 4.8'};
+ const up=L.decode(JSON.stringify(old));
+ for(const k of ['pane:people49','pane:services49','pane:outlook'])assert.equal(all(up).filter(s=>s===k).length,1);
+ assert.equal(up.sidebar[0].links[0].label,'My clients');
+ assert.ok(!all(up).includes('pane:bidding'));
+ assert.deepEqual(L.decode(JSON.stringify(L.file(saved))),saved);
+});
 test('A layout saved in 4.7 gains the 4.8 shortcuts and tabs once, and a 4.8 layout keeps its removals',()=>{
  const L=BWLayout,all=x=>x.sidebar.flatMap(s=>s.links.map(v=>v.id)),saved=L.defaults();
  const added=['pane:street','pane:bidding','pane:development','page:rank'];

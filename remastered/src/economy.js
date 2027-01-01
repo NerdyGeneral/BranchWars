@@ -528,11 +528,11 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
   // This is a sensitivity analysis. Roll the same household book forward without
   // assuming future applications, customer switches or a known competitor response.
   function runway(game,bank,plan={}) { const clone=v=>JSON.parse(JSON.stringify(v));
-    const g={...game,...(game.world?{world:clone(game.world)}:{}),districts:clone(game.districts),loans:clone(game.loans.filter(l=>l.bank===bank.id))};
+    const g={...game,...(game.world?{world:clone(game.world),companies:clone(game.companies)}:{}),districts:clone(game.districts),loans:clone(game.loans.filter(l=>l.bank===bank.id))};
     const b=clone(bank),rows=[];
     let extraLoss=0;
     for(let t=0;t<3;t++){
-      const p=t?{}:plan,f=forecast(g,b,p),pol=control(b,p);
+      const p=t?{}:plan,f=forecast(g,b,p),pol=control(b,p),openingLoans=b.loans;
       Treasury.init(g,b,p,{log(){}});
       const flow=flowOf(b,p);
       if(['invest','sell','six','long'].includes(funding(p)))b.securities-=flow;
@@ -567,7 +567,13 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
       Products.finish(g,b,silent);People.finish(g,b,silent);Strategy.finish(g,b,silent);
       b.controls.restrictions=max(0,b.controls.restrictions-1);
       Works.age(b);Works.finish(g,b);if(g.world)World49.drift(g);g.month++;Strategy.setClimate(g);
-      b.loans+=f.netLoans-f.principal-f.income.losses;b.cash=f.cash;
+      if(g.world){
+        // The initial forecast includes public capital, loan sales and national
+        // charge-offs. Preserve this opening quote as we roll the books forward.
+        b.loans=openingLoans+f.netLoans-f.principal-sum(rolls,r=>r.loss)+f.national.loans;
+        b.equity=f.equity;b.securities=f.securities;b.debt=f.debt;
+      }else b.loans+=f.netLoans-f.principal-f.income.losses;
+      b.cash=f.cash;
       extraLoss+=round(f.income.losses*.5);
       rows.push({month:g.month-1,loans:b.loans,capital:capital(b),profit:f.profit,
         stress:capital({...b,equity:b.equity-extraLoss,loans:max(0,b.loans-extraLoss)})});
@@ -1242,6 +1248,7 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
       Managers.record(g,b,p,managed[b.id].results,ctx);
       prepare(g,b,p,ctx);room[b.id]=funds(b);
     }
+    if(g.world)Events49.relocate(g,banks,ctx);
     if(g.opts.boomtowns)Development.progress(g,ctx);
     if(Street.enabled(g))for(const c of g.companies)c.localPricing=true;
     const budget=auctions(g,banks,orders,room,ctx,forecasts),street=Street.enabled(g);
@@ -1252,6 +1259,7 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
     Markets43.grow(g,ctx);
     Products.serve(g,banks,ctx);
     payments(g,ctx);
+    if(g.world)Towns49.expand(g,banks,ctx);
     const localCredit={};
     if(street)for(const b of banks)localCredit[b.id]=Street.local(g,b,orders[b.id],room,budget[b.id]);
     const slots=Opportunities.settle(g,banks,orders,ctx,room)||{};

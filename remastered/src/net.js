@@ -780,7 +780,7 @@ function download(name,content,type='application/json'){
 function lobbySettings(g){
   const o=g.opts,heading=text=>'<h3>'+esc(text)+'</h3>';
   const row=(name,value)=>'<div class="seatrow"><span>'+esc(name)+'</span><span>'+esc(value)+'</span></div>';
-  const labels={nation:'U.S. banking',hometown:'Hometown',established:'Established network',divisions:'Financial services 4.6',mainStreet:'Main Street',boomtowns:'City development & cards',groups:'Financial groups',recall:'Recall locked plans',
+  const labels={world:'Connected economy',events:'World events',scandals:'Executive scandals',scale:'National divisions',nation:'U.S. banking',hometown:'Hometown',established:'Established network',divisions:'Financial services 4.6',mainStreet:'Main Street',boomtowns:'City development & cards',groups:'Financial groups',recall:'Recall locked plans',
     difficulty:'Computer rivals',regionalCosts:'Local rents and costs',staged:'Open offices in stages',covenants:'Funding and recovery limits',
     policyRates:'Separate rate reviews',migration:'Household migration',lobby:'Confirm before starting',mode:'Play mode',
     productRules:'Product access',contest:'Victory rules',personal:'Personal objective',climate:'Economic cycle',seed:'World seed',
@@ -801,7 +801,7 @@ function lobbySettings(g){
     if(k==='absence')return ({wait:'Wait for all players',delegate:'Department limits',choice:'By player',ai:'Interim AI'})[v];
     return capitalise(v);
   }
-  const list=Object.entries(o).filter(([k])=>!['roster','targets','name'].includes(k))
+  const list=Object.entries(o).filter(([k])=>!['roster','targets','name'].includes(k)&&!(o.world&&['climate','policyRates'].includes(k)))
     .map(([k,v])=>row(labels[k]||capitalise(k.replace(/[A-Z]/g,x=>' '+x.toLowerCase())),format(k,v))).join('');
   const banks=g.banks.map((bank,i)=>row('Bank '+(i+1),bank.name+(bank.badge?' · '+bank.badge:''))).join('');
   const targets=Object.entries(o.targets||{}).filter(([k])=>o.goals.includes(k)&&k!=='survival')
@@ -825,6 +825,7 @@ function showLobby(s){
     o.deadline+' min per turn plus '+o.grace+' min grace. Missed turns use '+
       ({delegate:'department limits',choice:'each player’s selection',ai:'interim AI'})[o.absence];
   const rules=[o.cities*6+' districts',o.banks+' starting banks',o.duration?o.duration+' months':'No time limit',o.contest+' rules',
+    o.world?'World events '+o.events:'',o.world?'Executive scandals '+(o.scandals?'on':'off'):'',
     (o.goals||[]).map(k=>BW.labels[k]).join(', ')].filter(Boolean).join(' · ');
   const settings=lobbySettings(g);
   const overview='<p data-net-state>'+esc(detail(s))+'</p><p>'+(o.world?'4.9':o.scale?'4.8':o.nation?'4.7':o.divisions?'4.6':o.boomtowns?'4.4':'4.3')+' campaign · '+(o.boomtowns?(o.mainStreet?'Boomtowns, Bankcards &amp; Main Street':'Boomtowns &amp; Bankcards'):'Original rules')+' · '+esc(rules)+'</p>'+

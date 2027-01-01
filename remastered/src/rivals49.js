@@ -28,8 +28,7 @@ function market(g,b){
  // Reuse the actual fog-of-war boundary, including masked company registers.
  const id='planner',seat={id,active:true,bank:b.id};
  // Do not serialize hundreds of months of other banks’ private records just to discard them.
- const banks=g.banks.map(z=>z===b?{...b,private:{...b.private,outlooks:undefined}}:{...z,private:undefined,policy:undefined});
- const v=BW.view({...g,banks,world:{...g.world,history:g.world.history.slice(-2)},history:g.history.slice(-2),players:[...g.players,seat]},id);
+ const v=BW.view({...g,players:[...g.players,seat]},id,true);
  v.players.pop();return v;
 }
 function goal(g,b){
@@ -38,6 +37,11 @@ function goal(g,b){
  if(g.opts.goals.includes('territory')&&b.leader.temperament!=='Cautious')return 'Lead '+Nation.towns(g)[0];
  if(b.private.mind.stance==='retaliate')return 'Recover lost business';
  return b.style==='Premium'?'Win long-term savings':b.style==='Commercial'?'Grow business accounts':b.style==='Digital'?'Win cardholders':'Grow earnings';
+}
+function agenda(g,b){
+ const level=g.opts.difficulty,index=Number(b.id.slice(1));
+ const period=level==='relaxed'?12:level==='standard'?6:3;
+ return (g.month+index)%period===0;
 }
 function core(g,b,base){
  const m=b.private.mind,cap=Econ.capital(b),age=g.month-(g.records[b.id]?.start||1);
@@ -58,6 +62,7 @@ function core(g,b,base){
    }
    if(age>0&&age<12&&g.records[b.id]?.start>1&&b.cash>800000){
      q.policy.depositRate=round((Links49.market(g)+.15)*100)/100;
+     delete q.rights;
      q.nation={...q.nation,reach:'region',advert:'off'};
      set('cards','marketing',0);
    }
@@ -69,21 +74,71 @@ function core(g,b,base){
      if(last.cards.net< -13000)set('cards','marketing',floor(last.cards.marketing/2000)*1000);
    }
  }
+ // The planning horizon also bounds how many speculative investments can
+ // be reviewed. Existing contracts run to term on all difficulties.
+ const index=Number(b.id.slice(1)),gentle=level==='relaxed',standard=level==='standard';
+ const review=agenda(g,b);
+ if(!review){
+   delete q.network;delete q.cashOps;delete q.rights;
+ }
+ if(gentle){
+   // Local lenders defend the home branch before contesting new districts.
+   q.policy.focus=b.branches[0]||b.policy.focus;delete q.rights;
+   if(q.invest==='digital'||q.invest==='training')delete q.invest;
+   if(!review){delete q.strategy;delete q.works}
+   if(q.products?.retail&&!review)delete q.products;
+   q.policy.retail=min(1,b.policy.retail||0);
+   // A local lender keeps more tellers on existing accounts and relies
+   // on relationship pricing instead of competing in a rate war.
+   q.strategy={...q.strategy,mix:82};
+   if(!review&&q.people?.office){
+     q.people={...q.people};delete q.people.office;
+   }
+   q.nation={...q.nation,reach:'region',advert:'off'};
+   if(q.scale.cards)q.scale.cards={...q.scale.cards,marketing:0};
+   if(q.scale.research)delete q.scale.research;
+   if(!review){
+     for(const [s,k] of Object.entries(Scale48.teamOf))if(s!=='community'&&q.scale[s]?.[k]>Scale48.config(b,{},s)[k])delete q.scale[s];
+   }
+ }
+ if(standard){
+   if(age<18&&age>0&&!weak){
+     // Establish servicing capacity before opening new national business.
+     if(q.scale.cards)q.scale.cards={...q.scale.cards,marketing:min(q.scale.cards.marketing??0,5000)};
+     if(q.branch&&age<12){delete q.branch;delete q.office}
+   }
+   if(!review){
+     for(const [s,k] of Object.entries(Scale48.teamOf))if(s!=='community'&&q.scale[s]?.[k]>Scale48.config(b,{},s)[k])delete q.scale[s];
+   }
+   if(age<18&&!b.distress){
+     delete q.rights;q.nation={...q.nation,reach:'region',advert:'off'};
+   }
+ }
+ if(standard&&!review&&q.scale.cards?.marketing>0){
+   q.scale.cards={...q.scale.cards,marketing:min(q.scale.cards.marketing,Scale48.config(b,{},'cards').marketing)};
+ }
  // A new manager grows one line at a time, reviewing commitments quarterly.
- if(level==='relaxed'&&!weak){
-   q.policy.growth=22;q.policy.reserve=18;
+ if(gentle&&!weak){
+   q.policy.growth=22;q.policy.reserve=12;
    q.policy.loanRate=round((g.baseRate+3.2)*10)/10;
-   q.policy.depositRate=round((Links49.market(g)-.12)*100)/100;
+   q.policy.depositRate=round((bound(Links49.market(g)-.2,0,10))*100)/100;
    if((g.month+Number(b.id.slice(1)))%3){
-     delete q.branch;delete q.office;delete q.hire;
+     delete q.branch;delete q.office;
      for(const [k,key] of Object.entries(Scale48.teamOf))if(k!=='community'&&q.scale[k]?.[key])q.scale[k]={...q.scale[k],[key]:Scale48.config(b,{},k)[key]};
      if(q.world?.desk)q.world={...q.world,desk:{}};
    }
  }
  if(b.private.world.rescue){delete q.people;delete q.industry;if(q.scale.community)q.scale.community.lending=20}
- if(level==='relaxed'&&age<24&&q.branch){delete q.branch;delete q.office}
+ if(gentle&&!review&&q.branch){delete q.branch;delete q.office}
  if(q.contest&&mood(b,q.contest.target).peace>=g.month)delete q.contest;
- return Econ.validate(g,b,q)?base:q;
+ if(!Econ.validate(g,b,q))return q;
+ // An earlier draft can carry more commitments than a new liquidity policy
+ // permits. Release the optional order before giving up the new policy.
+ for(const key of ['rights','network','bids','invest','funding']){
+   if(!q[key])continue;
+   delete q[key];if(!Econ.validate(g,b,q))return q;
+ }
+ return base;
 }
 function apply(g,b,p,stance){
  const q={...p,policy:{...p.policy}},rate=Links49.market(g),sell=max(0,b.cash-Econ.ratioReserve(b,b.policy));
@@ -186,6 +241,6 @@ function prepare(g,b,x,z,p,ctx){
  }else{r.private.world.partner={bank:b.id,until:g.month+6};x.partner={bank:r.id,until:g.month+6}}
  ctx.log(b.name+' and '+r.name+' agreed to '+(z.kind==='truce'?'a six-month truce.':'share development loans for six months.'),null,'rival');
 }
-root.Rivals49={market,plan,note,mood,profile,intensity,styles};
+root.Rivals49={market,plan,agenda,note,mood,profile,intensity,styles};
 World49.register({id:'diplomacy',init,validate,prepare,beforeMove});
 })(globalThis);

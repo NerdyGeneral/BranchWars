@@ -327,19 +327,21 @@ function changes(layout){
 }
 function file(value){
  const {comments,...layout}=validate(value);
- return {type,version,game:'Branch Wars · Core IIII 4.8',changes:changes(layout),layout,
+ return {type,version,game:'Branch Wars · Core IIII 4.9',changes:changes(layout),layout,
    comments:comments.map((c,i)=>({...c,number:i+1,location:path(c.screen),...(c.host?{linkedFrom:name(c.host)}:{})}))};
 }
 // A layout saved before 4.8 cannot name the newer shortcuts and tabs. Place each
 // beside a task the player kept, so an old layout never hides a new screen.
 const arrivals=[['pane:street','page:firms'],['pane:bidding','page:firms'],['pane:development','page:firms'],['page:rank','page:report']];
-function freshen(layout){
- for(const [id,near] of arrivals){
+const connected=[['pane:outlook','page:city'],['pane:services49','page:firms'],['pane:people49','pane:team']];
+function freshen(layout,old=true){
+ for(const [id,near] of old?[...arrivals,...connected]:connected){
    const all=layout.sidebar.flatMap(s=>s.links);
    if(all.length>=limits.shortcuts||all.some(x=>x.id===id))continue;
    const home=layout.sidebar.find(s=>s.links.some(x=>x.id===near))||layout.sidebar.at(-1);
    home.links.push(item(id));
  }
+ if(!old)return layout;
  for(const [owner,children] of Object.entries(hubs)){
    const rows=layout.tabs[owner];if(!rows)continue;
    for(const id of children)if(rows.length<limits.tabs&&!rows.some(x=>x.id===id))rows.push(item(id));
@@ -354,7 +356,9 @@ function decode(text){
  check(data?.type===type,'Choose a Branch Wars UI export. Use Open save for a campaign.');
  check(data.version===version,'This UI file needs a different version of the customizer.');
  const layout=validate({...record(data.layout),comments:data.comments});
- return /Core IIII 4\.[0-7]\b/.test(String(data.game))?freshen(layout):layout;
+ const from=String(data.game);
+ if(/Core IIII 4\.[0-7]\b/.test(from))return freshen(layout);
+ return /Core IIII 4\.8\b/.test(from)?freshen(layout,false):layout;
 }
 function brief(value){
  const {changes,comments,game}=file(value);

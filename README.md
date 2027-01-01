@@ -4,17 +4,19 @@ Turn-based banking strategy for solo and friend-versus-friend play.
 
 ## Remastered Edition
 
-[Core IIII 4.8](remastered/README.md) lets you start in any of
-[200 cities and 50 small towns](remastered/docs/us-map.md) across the 50 U.S. states.
-Manage branches, issue cards nationwide, compare state and federal rules,
-lobby on proposed changes and decide when to bring cash and check processing
-in-house. The rules and market conditions are fictional. Previous campaigns
-keep their original economics.
+[Core IIII 4.9](remastered/README.md) connects the local economy to your entire bank.
+Win a merchant, serve its owners and finance its expansion. A bank run in
+the same town can move its deposits again. Bid on projects or a failed
+bank, set limits for your managers and decide how to respond to a crisis.
+Start in any of [200 cities and 50 small towns](remastered/docs/us-map.md).
+The rules and market conditions are fictional. Previous campaigns keep
+their original economics.
 
 Download [the playable HTML](remastered/BranchWars-Core-IIII.html) or
 [the complete ZIP](remastered/BranchWars-Core-IIII.zip). Open the HTML in a
 browser. Use the same build as your multiplayer partners. See the
-[4.8 guide](remastered/docs/4.8.md), the [4.7 player guide](remastered/docs/4.7.md) or the
+[interactive 4.9 field guide](remastered/docs/visual-guide/Branch-Wars-4.9-Field-Guide.html) for two playable practice saves, the [4.9 player guide](remastered/docs/4.9.md) for the rules and [release checks](remastered/docs/4.9-validation.md) for measured results.
+Earlier editions have a [4.8 guide](remastered/docs/4.8.md), [4.7 player guide](remastered/docs/4.7.md) and
 [illustrated field guide](remastered/docs/visual-guide/Branch-Wars-4.7-Field-Guide.html).
 
 Choose **Customize UI** before starting or open **All tasks → Customize UI**
@@ -23,7 +25,7 @@ move financial panels and pin comments to the sample bank. See the
 [customizer guide](remastered/docs/customizer.md) and
 [example layout](remastered/docs/Branch-Wars-UI-Example.json).
 
-## Play
+## Play the original edition
 
 Download or clone this repository, then open **[OPEN_BRANCH_WARS.bat](OPEN_BRANCH_WARS.bat)**
 on Windows, or open [game/BRANCH_WARS.html](game/BRANCH_WARS.html) in any browser. No install,

@@ -142,7 +142,7 @@ function wealth(g,b,p,x,last){
    tile('Market change',signed(x.returns),'Expected next month'),tile('Your income',short(x.fees),'Fees a month'),tile('Profit next month',tone(x.net),'All clients'))+
   '<div class="limits48">'+limit(x)+'</div>'+
   panel('Win clients',`<div class="numbers45"><table class="table45"><thead><tr><th>Who brings clients</th><th>Worth up to</th><th class="text48">How to get more</th><th></th></tr></thead><tbody>
-   ${source('Your bank customers',short(x.owned),'About 85% of deposits can become client assets. Deposits stay where they are.',btn('pane:pricing','Grow deposits'))}
+   ${source('Your bank customers',short(x.owned),g.world?'Depositors, payroll clients, firms and insurance customers refer business. Advice does not spend the deposits.':'About 85% of deposits can become client assets. Deposits stay where they are.',btn('pane:pricing','Grow deposits'))}
    ${source('Wealth centers',short(desk.finds),(desk.centers?nfmt(desk.centers)+(desk.centers===1?' center. ':' centers. '):'None yet. ')+'With three bankers, each finds '+short(S.centerFinds*desk.lift)+' and serves '+short(S.centerServes*desk.lift)+' more.',btn('pane:projects','Build a center'))}
    ${source('Advisers',short(x.found),'Each finds clients worth up to $9 million, and serves far more.')}
    ${companies?source('Company plans',short(x.mix.workplace),nfmt(signed48.length)+' of '+nfmt(places)+' plans. Workers bring about '+money(S.workerBrings)+' each.',btn('page:firms','Companies')):''}</tbody></table></div>`+

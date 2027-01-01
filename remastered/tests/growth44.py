@@ -135,6 +135,8 @@ def exercise(browser, width, height):
         page.evaluate('localStorage.clear()')
         page.reload()
         act('largemap')
+        # The legacy city's financing role and shared cap belong to 4.8.
+        act('edition:scale')
         act('begin')
         act('pane:overview')
         act('pane:development')

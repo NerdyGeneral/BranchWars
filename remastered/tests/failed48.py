@@ -64,7 +64,7 @@ if __name__ == '__main__':
     with sync_playwright() as playwright:
         browser = ui.launch(playwright.chromium)
         try:
-            for edition in ('scale', 'nation', 'divisions'):
+            for edition in ('world', 'scale', 'nation', 'divisions'):
                 run(browser, edition)
         finally:
             browser.close()

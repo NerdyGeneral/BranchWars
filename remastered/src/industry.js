@@ -19,7 +19,7 @@ function price(g,id){
  const b=bank(g,id),i=g.issuers[id];
  if(g.opts.groups&&!group(b))return i.lastPrice||max(1,round(recipe(b)/i.units));
  const net=g.opts.groups?groupStats(g,b).net:0;
- return max(1,round((recipe(b)+net)/i.units*(g.world?g.world.stocks/100*(.8+(b.trust??75)/375):1)));
+ return max(1,round((recipe(b)+net)/i.units*(g.world?g.world.stocks/100*(.8+(b.trust??75)/375)*(.45+.0055*g.world.trust):1)));
 }
 const floorBid=(type,value)=>max(1,round(max(0,value)*({bank:1.03,branch:.65,deposits:.008,loans:.012,contract:.65})[type]));
 const orderKey=(o,g)=>g?.opts?.divisions&&['renew','cashout'].includes(o.type)?o.type:isGroup(o)?groupKeys[o.type]:({list:'list',bid:'offer',takeover:'offer',issue:'capital',dividend:'capital',director:'director',recall:'recall:'+o.target,vote:'vote:'+o.id,buy:'trade:'+o.target,sell:'trade:'+o.target,apply:'job',found:'job'})[o.type];

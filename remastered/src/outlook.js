@@ -269,7 +269,12 @@ function path(game,bank,first,assumptions,stress,months){
      managers:sum(proposal.results,x=>x.applied?x.cost:0)});
    if(b.distress>=3&&g.opts.contest!=='sandbox')break;
    People.finish(g,b,silent);Council.finish(g,b,p);Strategy.finish(g,b,silent);
-   Works.age(b);Works.finish(g,b,silent);if(g.world)World49.drift(g,stress&&!i);g.month++;
+   Works.age(b);Works.finish(g,b,silent);
+   if(g.world){
+     if(i+1<months)Scale48.projectCover(g,b,stress);
+     World49.drift(g,stress&&!i);
+   }
+   g.month++;
  }
  return rows;
 }
@@ -283,7 +288,7 @@ function estimate(g,b,p={}){
  if(Econ.validate(g,b,proposal.plan))return Econ.forecast(g,b,proposal.plan);
  return path(g,b,proposal,basis(g,b),false,1)[0];
 }
-function project(g,b,draft={},months=3){
+function project(g,b,draft={},months=3,includeDownside=true){
  if(months!==1&&months!==3&&!(g.world&&[6,12].includes(months)))throw new RangeError('Choose this month or three months.');
  const proposal=Managers.propose(g,b,draft);
  const committed=Econ.forecast(g,b,proposal.plan),assumptions=basis(g,b);
@@ -292,7 +297,7 @@ function project(g,b,draft={},months=3){
  const result={proposal,committed,assumptions,error,limits:limits(g,b,proposal.plan,committed)};
  if(!error){
     result.expected=path(g,b,proposal,assumptions,false,horizon);
-    result.downside=path(g,b,proposal,assumptions,true,horizon);
+    if(includeDownside)result.downside=path(g,b,proposal,assumptions,true,horizon);
  }
  return result;
 }

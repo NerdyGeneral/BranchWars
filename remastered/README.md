@@ -1,6 +1,23 @@
-# Branch Wars Remastered · Core IIII 4.8
+# Branch Wars Remastered · Core IIII 4.9
 
 Open **BranchWars-Core-IIII.html** in a desktop browser. The game is made for desktop screens of at least 980 pixels wide. Solo and Pass & Play run directly from the file. The artwork, rules and interface are embedded. No installation or account is required for local campaigns.
+
+## Play 4.9
+
+New campaigns open on **4.9** with **Normal** world events. Optional executive scandals start off. The demo uses 4.8. Opening a previous save keeps its original rules. Before switching files or starting another campaign, use the download arrow to keep a JSON copy of your game.
+
+| If you want to | Start here |
+| --- | --- |
+| Understand a shift in deposits or losses | **World → Conditions** shows national trends and local pressure. **Monthly report** explains the last close. |
+| Try one change before paying for it | **World → Growth limits** compares the draft with a different price, hire, market or product. |
+| Put branch money to work | **World → Regional teams** assigns bankers and sets loan limits. **Cities** shows local demand and proposed projects. |
+| Win a company, project or failed bank | **Bid desk** shows terms, estimated returns and the cash you would commit. Set a standing rule for each kind of offer. |
+| Reach existing customers through a new service | **Partners & services** includes overseas partners, merchant channels, wealth management, specialist lending and servicing. |
+| Retain a division head or handle an investigation | **Leadership** shows pay, competing offers and optional conduct decisions. |
+
+Use the [illustrated 4.9 field guide](docs/visual-guide/Branch-Wars-4.9-Field-Guide.html) to try seven decisions in the game. It includes a regional bank with a live app contract and a separate bank facing a housing crash. Both practice files download directly from the guide. Back up your current campaign before loading one.
+
+Read the [opening walkthrough and 4.9 rules](docs/4.9.md) or [simulation and browser checks](docs/4.9-validation.md).
 
 ## Customize the game
 
@@ -8,9 +25,9 @@ Select **Customize UI** on the start screen, the sliders button in the desktop t
 
 [Quick guide](docs/customizer.md) · [Visual walkthrough](docs/visual-guide/Branch-Wars-UI-Guide.html) · [Example layout](docs/Branch-Wars-UI-Example.json)
 
-## What 4.8 adds
+## Features carried forward from 4.8
 
-New campaigns use the **4.8** rules by default. Older saves keep the rules they started with. Read the [4.8 guide](docs/4.8.md).
+For the previous national rules, select **4.8** at setup. Read the [4.8 guide](docs/4.8.md).
 
 - **National divisions**: cards, merchants, small businesses, wealth and insurance, each sized against the real U.S. market and grown with teams you hire.
 - **One card business and one merchant business**: branches, marketing, sales teams and brand deals all feed the same book, with one price list and one result.
@@ -22,7 +39,7 @@ New campaigns use the **4.8** rules by default. Older saves keep the rules they 
 
 ## Start a national campaign
 
-Choose **4.8** or **4.7**. Select your hometown on the U.S. map or find it by name. **Hometown** starts you in your home market. **Established** adds three branches in other states and their customer balances. Keep **Financial groups** enabled for insurance and investments.
+Choose **4.9**, **4.8** or **4.7**. Select your hometown on the U.S. map or find it by name. **Hometown** starts you in your home market. **Established** adds three branches in other states and their customer balances. Keep **Financial groups** enabled for insurance and investments.
 
 Your opening screen is the **Branch map**. Select **U.S. map** to switch scales. Explore [50 states, 200 cities and 50 small towns](docs/us-map.md), with six districts in each market. One, two or four home markets have detailed staffing, employers and development. Regional branches elsewhere use aggregate customers, deposits and operating costs. Your existing victory rules still apply.
 
@@ -37,8 +54,8 @@ Your opening screen is the **Branch map**. Select **U.S. map** to switch scales.
 | Grow a branch network | **U.S. map → State → City or town → District**. Build or buy where available. See current and planned offices in **Network**. Set up a regional HQ and use **Managers** for optional automatic orders. |
 | Win a brand | **U.S. map → Brands** offers separate six-month agreements for cards and online checkout. **Advertising** is optional. |
 | Serve merchants | **Merchant services → Find merchants** to quote companies. Use **Pricing & staff** for sales channels, fraud screening, centers and small merchant packages. |
-| Protect personal and commercial customers | **Bank → Insurance**. In 4.8, hire agents and choose what they sell. In earlier rules, launch an agency. Choose **All lines**, or pick any mix of personal, property, liability, benefits and construction. Set retained risks separately. |
-| Grow client assets | **Bank → Wealth**. In 4.8, one business serves every client. Hire advisers and choose the fee, portfolio and client groups. In earlier rules, the investment firm can pursue personal, workplace, private and trust business together. **Wealth management** offers bank advice separately. |
+| Protect personal and commercial customers | **Bank → Insurance**. From 4.8 onward, hire agents and choose what they sell. In earlier rules, launch an agency. Choose **All lines**, or pick any mix of personal, property, liability, benefits and construction. Set retained risks separately. |
+| Grow client assets | **Bank → Wealth**. From 4.8 onward, one business serves every client. Hire advisers and choose the fee, portfolio and client groups. In earlier rules, the investment firm can pursue personal, workplace, private and trust business together. **Wealth management** offers bank advice separately. |
 
 See the [national campaign guide](docs/4.7.md) or [illustrated field guide](docs/visual-guide/Branch-Wars-4.7-Field-Guide.html). The new simulation applies to new 4.7 campaigns. Existing saves use the updated navigation and retain their original rules. **4.6** starts a financial services campaign without national markets.
 
@@ -137,12 +154,12 @@ The desktop rail groups tasks by department. **All tasks** opens the complete di
 ## Try the opening deal
 
 1. Keep the default Harbor Bank campaign. Select **Start campaign**.
-2. In **Map**, choose the Industrial Corridor and **Set focus**. This directs the bank’s efforts there for the month. Simply viewing a district leaves your plan unchanged.
-3. Open **Companies** and choose Atlas Manufacturing. Its $400,000 equipment request exceeds the manager’s $250,000 limit. Compare the cash impact, then offer the full amount at 8% or stage a smaller draw.
+2. On the **Branch map**, choose the Industrial Corridor and **Set focus**. This directs the bank’s efforts there for the month. Simply viewing a district leaves your plan unchanged.
+3. Open **Companies** and choose Atlas Manufacturing. Its $400,000 equipment request fits the default 4.9 manager limit of $600,000. Compare the cash impact, then offer the full amount at 8% or stage a smaller draw.
 4. Use **Bankers** to adjust the team. **All tasks → Limits & budgets** controls routine commercial credit, household lending and Treasury sales. These policies persist after settlement.
 5. In **Compare plan**, check the cash low point and run the downside case. Open **Review** before ending month one. In **Monthly report → News & orders**, choose a company name to return to its file.
 
-The default mandate is to reach $2 million of cumulative earnings or hold four districts with a five-point lead for six consecutive months. The deadline is month 60. Configure any combination of goals, map size, bank counts and ownership rules before starting. Choose Custom sandbox for open play.
+The default 4.9 mandate is to reach $10 million of cumulative earnings or hold four districts with a five-point lead for six consecutive months. The deadline is month 60. Configure any combination of goals, map size, bank counts and ownership rules before starting. Choose Custom sandbox for open play.
 
 ## Where to work
 
@@ -174,6 +191,11 @@ Open the [illustrated Direct guide](docs/visual-guide/Direct-Play.html) for both
 
 | File | Purpose |
 | --- | --- |
+| [4.9 guide](docs/4.9.md) | Connected customers, world events, tenders, cities and executive decisions |
+| [4.9 release checks](docs/4.9-validation.md) | Measured results, limitations and commands to reproduce the tests |
+| src/world49.js, src/events49.js, src/links49.js and src/bids49.js | Shared markets, public risk, customer relationships and auctions |
+| src/regions49.js, src/towns49.js and src/rivals49.js | Branch lending, development, households and decision-making at competing banks |
+| src/global49.js, src/partners49.js, src/wealth49.js, src/services49.js and src/people49.js | Service operations and leadership |
 | [4.8 guide](docs/4.8.md) | National divisions, Treasury, exams, auto-bidding and online play |
 | src/scale48.js, src/policy48.js, src/scale-ui.js and src/scale.css | 4.8 national divisions, exams, community rules and their screens |
 | src/online*.js | Online Game rooms, encryption and relay connections |
@@ -216,7 +238,9 @@ Use Node.js 24. The build and simulation tests have no package dependencies. Run
 
 ```powershell
 node build.cjs
-node --test tests/*.cjs
+node --test --test-concurrency=6 tests/*.cjs
+node tests/rulesets.cjs
+node tests/connect49.cjs
 node tests/long.js
 node tests/long.js --expanded
 node tests/long.js --divisions

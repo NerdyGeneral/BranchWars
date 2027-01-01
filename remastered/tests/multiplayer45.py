@@ -1,5 +1,6 @@
 """Play two real seats against an isolated loopback room with the packaged HTML."""
 import os
+import sys
 from pathlib import Path
 import subprocess
 import tempfile
@@ -9,6 +10,8 @@ from playwright.sync_api import sync_playwright, expect
 import ui45 as ui
 
 base = Path(__file__).resolve().parents[1]
+world = '--world' in sys.argv
+edition = 'edition:world' if world else 'edition:nation'
 server = """
 const s = require('./server.cjs').start({dir:process.argv[1]});
 s.listen(0,'127.0.0.1',()=>console.log('http://127.0.0.1:'+s.address().port+'/'));
@@ -44,16 +47,34 @@ def exercise(browser, url, directory, width, height):
     errors = []
     def seat(w,h):
         page = browser.new_page(viewport={'width': w, 'height': h}, has_touch=w < 700)
-        page.set_default_timeout(7000)
+        page.set_default_timeout(12500)
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.on('console', lambda m: errors.append(m.text[:90]) if m.type=='error' else None)
         page.goto(url)
         return page
 
     host, guest = seat(width,height), seat(1100, 800)
+    views=[[],[]]
+    def capture(response,seat):
+        if 'application/json' not in response.headers.get('content-type',''):return
+        try:body=response.json()
+        except Exception:return
+        if not isinstance(body,dict):return
+        game=body.get('packet',body).get('game',{})
+        if not game.get('privateSeat'):return
+        bank=next(p['bank'] for p in game['players'] if p['id']=='p'+str(seat))
+        hidden=('random' not in game and all(
+            not set(b).intersection({'private','cash','people','policy','income','securities'})
+            for b in game['banks'] if b['id']!=bank))
+        owner=next(b for b in game['banks'] if b['id']==bank)
+        personal=bool(owner.get('private',{}).get('world',{}).get('leadership'))
+        views[seat].append((game['month'],hidden,personal,game['privateSeat']=='p'+str(seat)))
+    if world:
+        host.on('response',lambda r:capture(r,0))
+        guest.on('response',lambda r:capture(r,1))
     try:
         ui.action(host,'mode:github')
-        ui.action(host,'edition:nation')
+        ui.action(host,edition)
         ui.action(host,'begin')
         host.locator('#nw-repo').fill('sample/game')
         tab(host,'Instructions')
@@ -63,7 +84,7 @@ def exercise(browser, url, directory, width, height):
         net(host,'back')
 
         ui.action(host,'mode:hosted')
-        ui.action(host,'edition:nation')
+        ui.action(host,edition)
         ui.action(host,'setup:room')
         host.locator('[data-key="s.lobby"]').check()
         host.locator('[data-key="s.recall"]').check()
@@ -76,6 +97,9 @@ def exercise(browser, url, directory, width, height):
         tab(host,'Settings')
         settings=host.locator('.netSettings45').inner_text()
         assert 'Harbor Bank' in settings and 'Main Street' in settings
+        if world:
+            assert 'World events' in settings and 'Executive scandals' in settings
+            assert 'Economic cycle' not in settings
         assert not any(k in settings for k in ('undefined','[object Object]','NaN'))
         shot(host,'settings')
         tab(host,'Private codes')
@@ -100,6 +124,14 @@ def exercise(browser, url, directory, width, height):
         net(host,'enter')
         for page in (host,guest):
             expect(page.locator('.mapframe')).to_be_visible()
+            if world:
+                if page is host:
+                    ui.action(page,'pane:people49')
+                    ui.action(page,'w49:tab.people.recruit')
+                    ui.action(page,'w49:leaders.recruit.cards')
+                else:
+                    ui.action(page,'pane:services49')
+                    ui.choose(page.locator('[data-w49="international.0"]'),'partner')
             ui.action(page,'page:finance')
         host.locator('#rate-depositRate').press('ArrowRight')
         guest.locator('#rate-loanRate').press('ArrowLeft')
@@ -124,13 +156,20 @@ def exercise(browser, url, directory, width, height):
             ui.action(page,'page:past')
             actual=page.locator('.work45 .table45 tbody tr').first.locator('td').first.inner_text()
             assert actual==forecasts[index],(actual,forecasts[index])
+        if world:
+            for history in views:
+                assert {m for m,*rest in history}>={1,2},history
+                assert all(all(rest) for m,*rest in history),history
+            ui.action(guest,'page:city')
+            ui.action(guest,'w49:goto.people.heads')
+            assert 'an extra $2,400/month' in guest.locator('.world49 .bullet49').first.inner_text()
         ui.action(guest,'connection')
         assert not guest.locator('[data-net="backup"]').count()
         net(guest,'dismiss')
         netpage=seat(width,height)
         try:
             ui.action(netpage,'mode:hosted')
-            ui.action(netpage,'edition:nation')
+            ui.action(netpage,edition)
             ui.action(netpage,'begin')
             tab(netpage,'Restore')
             netpage.locator('#nw-restore').set_input_files(backup)

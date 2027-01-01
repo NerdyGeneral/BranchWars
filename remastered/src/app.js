@@ -51,7 +51,7 @@ const tabs=(obj,active,action)=>`<div class="tabs">${Object.entries(obj).map(([k
 box.addEventListener('close',()=>{if(!box.open&&box.querySelector('#choose47'))box.replaceChildren()});
 const National=UI.National=createNationalUI({esc,btn,icon,kv,money,short,toast});
 const US=createUSUI({esc,btn,icon,kv,money,short,toast,National});
-const newCampaign=()=>({...BW.clone(BW.defaults),targets:{...BW.defaults.targets,earnings:10000000},boomtowns:true,mainStreet:true,groups:true,divisions:true,nation:true,scale:true,world:true,hometown:Nation.defaultTown,established:false});
+const newCampaign=()=>({...BW.clone(BW.defaults),targets:{...BW.defaults.targets,earnings:10000000},boomtowns:true,mainStreet:true,groups:true,divisions:true,nation:true,scale:true,world:true,events:'normal',scandals:false,hometown:Nation.defaultTown,established:false});
 let s=newCampaign(),stage='start',G,g,pid='p0',p,b,plan={},locks={},tab='city',district='d0',company='c3',city=0,network=false,locked=false,handoff=false,chart='profit',journal=0,filter='all',submitting=false;
 const colorNames=['Pine','Coral','Indigo','Orchid','Ochre','Teal','Clay','Olive','Blue','Berry','Violet','Lagoon','Moss','Rust','Slate','Plum'];
 function brands(){
@@ -195,7 +195,8 @@ function editOrder(id){
  if(!entry)return review();
  const {route,view,target,research,person,board,...state}=entry.dest;
  if(!route)return Workspace.locate(box,target);
- if(state.world)WorldUI.route(state.world,g,b);
+ if(state.world)WorldUI.route(state.world,g,b,plan,state.kind);
+ if(g.world&&route==='pane:bidding'&&!state.world)WorldUI.seat(g,b).bids='policies';
  if(state.atlas)National.jump(g,b,state.atlas.side,state.atlas);
  if(state.district){district=state.district;city=D(district).city}
  if(state.city!==undefined)city=state.city;
@@ -457,9 +458,10 @@ function render(options={}){
  if(!g)return;
  p=g.players.find(x=>x.id===pid);b=B(p.bank);
  if(!b&&!['board','rank','report','manage'].includes(tab))tab='board';
- if(Street.enabled(g)){sections.growth.street='Main Street';sections.desk.bidding='Auto-bidding'}
+ if(Street.enabled(g)){sections.growth.street='Main Street';sections.desk.bidding=g.world?'Bid desk':'Auto-bidding'}
  else {delete sections.growth.street;delete sections.desk.bidding}
  if(tab==='scale'&&(!g.opts.scale||!b))tab='city';
+ if(tab==='scale'&&!g.world&&['services49','people49'].includes(pane))pane='firms48';
  if(!pages.has(tab)||['country','government','cashops'].includes(tab)&&(!g.opts.nation||!b)||tab==='growth'&&!g.opts.boomtowns)tab='city';
  if(!Number.isInteger(city)||city<0||city>=g.opts.cities)city=0;
  if(!D(district))district='d0';if(!C(company))company='c3';
@@ -603,6 +605,7 @@ function alerts(){
  if(f.profit<0&&!outlook().error)add('Expected loss · '+money(-f.profit),Planner.lossMessage(f),'pane:accounts','Check the costs');
  for(const c of g.companies)if(['deposit','payroll','merchant','treasury'].some(k=>c[k]===b.id&&c.misses?.[k]>=1))
    add('Service warning · '+c.name,'Restore service coverage before the next renewal. Check staff and missed obligations.','company:'+c.id,'Inspect account');
+ if(g.world)for(const row of WorldUI.alerts(g,b,plan))add(...row);
  for(const row of DivisionsUI.signals(g,b,plan))add(...row);
  for(const row of ScaleUI.alerts(g,b,plan))add(...row);
  limitAlerts(add,x);
@@ -623,7 +626,7 @@ function limitAlerts(add,x){
  }
  if(!x.autoRetail)add('Household lending is off','No new household loans will be made.','pane:delegation','Review limits');
  else if(x.retailBudget===0)add('Household loan budget is $0','No new household loans will be made.','pane:delegation','Set a budget');
- if(!x.autoService&&auto)add('Service bidding is off','Managers will not bid for company services.','pane:bidding','Auto-bidding');
+ if(!x.autoService&&auto)add('Service bidding is off','Managers will not bid for company services.','pane:bidding',g.world?'Bid desk':'Auto-bidding');
  if(!x.autoTreasury||x.treasuryBudget===0)add('Automatic securities sales are off','A cash shortfall would go straight to emergency borrowing.','pane:delegation','Review limits');
 }
 const pickCase=()=>alerts()[0]||['Your desk is clear','Managers are working within your limits. Inspect this month’s forecast or review the plan.','review','Review plan'];
@@ -1156,6 +1159,7 @@ function queuePanel(){
  </section></div>`
 }
 const Projects=createProjectUI({btn,esc,money,kv,where,outlook});
+WorldUI.add('bids','policies','Company policies',(g,b,p)=>StreetUI.bidding(g,b,p,{inp,sel,check}));
 function desk(){
  const x=policy();
  if(pane==='team'||pane==='careers')return PeopleUI.render(g,b,plan,pane,locked||!!g.over);
@@ -1547,7 +1551,7 @@ function report(){
  const f=g.history[Math.max(0,g.history.length-1-journal)]||g.history.at(-1),s=f.stats[p.bank];
  const events=f.events.filter(e=>e.kind!=='receipt'||!s||s.cash===undefined||!g.history.find(h=>h.month===f.month-1)?.stats[p.bank]?.cash).slice().sort((a,b)=>urgency(b)-urgency(a));function urgency(e){return (e.bank?10:0)+(e.kind==='risk'?4:0)+(e.kind==='deal'?2:0)}
  return `${hdr('Campaign journal','Monthly report',sel('journal','Report month',Object.fromEntries(g.history.map((item,i)=>[g.history.length-1-i,item.month?'Month '+item.month:'Opening'])),journal))}
- ${b&&f.month&&s?.income?`<div class="stack" data-topic45="Profit & cash">${Planner.receipt(g,b,f)}${explain(f,s)}</div>
+ ${b&&f.month&&s?.income?`<div class="stack" data-topic45="Profit & cash">${Planner.receipt(g,b,f)}${explain(f,s)}${g.world?WorldUI.report(g,b,f):''}</div>
  ${Planner.recorded(g,b,f)}<div data-topic45="Income & balances">${comparison(f)}${nationalExpenses(s.usCosts)}</div>`:''}
  <div class="split" ${b&&f.month&&s?.income?'data-topic45="News & orders"':''}><section class="panel"><div class="between"><h3>${f.month?'Month '+f.month+' · '+esc(f.phase):'Opening position'}</h3>${tag(events.length+' updates')}</div>
  ${events.map(e=>`<div class="note">${icon(e.bank?'desk':'flag')}<div><div class="upper">${e.bank?'Your bank':'Market news'} · ${esc(e.kind)}</div>${related(e.text)}</div></div>`).join('')||'<p>Review your first monthly plan to see how the city responds.</p>'}</section>
@@ -1592,7 +1596,7 @@ function review(saved){
  <div class="stack">
  ${err?'<div class="hint alert" role="alert">'+esc(err)+'</div>':''}
  ${b?Planner.reviewSummary(g,b,plan):''}
- ${g.world&&b&&!err?WorldUI.summary(g,b,plan):''}
+ ${g.world&&b&&!err?WorldUI.summary(g,b,proposal.plan):''}
  ${b?reviewHealth(f,proposal.plan):''}
  ${b&&!err&&Street.enabled(g)?StreetUI.breakEven(b,proposal.plan,g):''}
  ${b&&g.opts.boomtowns&&!err?GrowthUI.review(g,b,proposal.plan,ledger()):''}
@@ -1689,14 +1693,14 @@ function help(topic='month'){
  <p>Each national brand awards card distribution and checkout separately. Six monthly guarantees begin after a win, even if you stop recruiting or run out of processing slots. Local customers use capacity first.</p>
  <div class="chiprow">${link('jump45:national','Card distribution')+link('atlas:deals','National brands')+link('atlas:ads','Advertising')}</div>`:''}
  <p>Find Atlas Manufacturing under <b>Companies</b>. Compare a full loan with a smaller offer. Deposits, payroll and merchant services are separate contracts. Three consecutive months without service can cost you an account.</p>
- ${!g||g.opts.boomtowns?`<p><b>All tasks → City development</b> starts with services only. To finance projects, set a lending cap and choose Finance &amp; services. ${g?.opts.scale?'':'Open <b>Credit cards</b> to set your lineup and debt limit. <b>Merchant services</b> puts pricing, fraud controls, terminals and Payments Center staffing on one page.'}</p>`:''}
- ${!g||Street.enabled(g)?`<p>When Main Street is enabled, small firms compete for credit and can grow into named companies. Set automatic bids, spread and a cash cushion under <b>All tasks → Auto-bidding</b>. You can still submit direct bids.</p>`:''}
+ ${g?.world?`<p><b>Cities</b> lists shortages, construction, jobs and the projects your bank helped finance. In the Bid desk, choose the share you want to fund, the interest rate and any community gift. The gift is a one-time expense if you win.</p>`:!g||g.opts.boomtowns?`<p><b>All tasks → City development</b> starts with services only. To finance projects, set a lending cap and choose Finance &amp; services. ${g?.opts.scale?'':'Open <b>Credit cards</b> to set your lineup and debt limit. <b>Merchant services</b> puts pricing, fraud controls, terminals and Payments Center staffing on one page.'}</p>`:''}
+ ${g?.world?`<p><b>Bid desk → Open bids</b> lets you set spending, return and odds limits for each kind of offer. Companies and invitations start under Company policies. Choose <b>I decide</b> or <b>Suggest only</b> to take control of new offers. Renewal settings still apply to existing contracts.</p>`:!g||Street.enabled(g)?`<p>When Main Street is enabled, small firms compete for credit and can grow into named companies. Set automatic bids, spread and a cash cushion under <b>All tasks → Auto-bidding</b>. You can still submit direct bids.</p>`:''}
  ${g?.opts.boomtowns?`<p><b>Issuing</b> earns interchange on cleared card purchases. A partner program pays referrals and the partner funds the debt. <b>Processing</b> earns the merchant fee left after the network bill. The same payment can appear on both statements. The bank books each income amount once.</p>
  <div class="chiprow">${link('pane:merchantBids','Merchant deals')+link('jump45:interchange','Card income')+link('jump45:wealth','Wealth advice')}</div>`:''}
  ${g?.opts.divisions?`${g.opts.scale?'':`<p><b>Payments Center.</b> Win clients first. One Business banker upgrades four slots, one Operations banker screens eight. A slot covers one company or up to 12 shops across your region. Set a package and minimum gain in each city. Compare added receipts with terminal costs, chargebacks and rent before buying.</p>`}
  <p><b>Card deals.</b> A brand pays part of a reward on matching purchases. Winning commits you to a monthly guarantee at the next six closes. Delegate routine bids with a per-deal limit and a total monthly budget. Review major brands yourself. Switching programs leaves signed guarantees in place.</p>
  <div class="chiprow">${(g.opts.scale?'':link('jump45:shops','Shop packages'))+link('pane:affiliates','Card deals')+link('pane:overview','Divisions')}</div>`:''}
- <div class="chiprow">${link('page:firms','Companies')+(g?.opts.boomtowns?link('pane:development','City development'):'')+(g&&Street.enabled(g)?link('pane:bidding','Auto-bidding'):'')}</div>`,
+ <div class="chiprow">${link('page:firms','Companies')+(g?.opts.boomtowns?link('pane:development',g.world?'Cities':'City development'):'')+(g&&Street.enabled(g)?link('pane:bidding',g.world?'Bid desk':'Auto-bidding'):'')}</div>`,
  owner:`<h3>Keep the accounts separate</h3>
  ${g?.opts.scale?'<p><b>Insurance.</b> Your bank runs one insurance business. Hire agents, choose where they sell, and pick the policies. At 0% risk you earn commission and other insurers pay claims. Keep more risk to earn more premiums and pay more claims.</p>':g?.opts.nation&&g.opts.groups?'<p>Open <b>Bank → Insurance</b> or <b>Bank → Wealth</b>. Firms start with All lines selected. Choose which lines to pursue, including personal customers. Selling cover and taking on claims risk are separate choices. A personal policy group takes one slot. Existing commitments continue through renewal.</p>':''}
  <p>The plan forecasts the bank you run. <b>All tasks → Ownership &amp; career</b> handles portfolio sales, personal holdings, governance and career changes. A whole-bank sale can end your tenure.</p>
@@ -1748,12 +1752,19 @@ function installPreview(){
  G=BW.settle(BW.create({...newCampaign(),world:false,banks:3,seed:4167}),{
    p0:newCampaign().scale?{}:{industry:[{type:'agency'},{type:'brokerage'}]}
  });
+ const legacy=G;
+ let worldSample;
  g=BW.view(G,pid);
  window.renderLayoutSample=(config,id,group)=>{
    layout=BWLayout.validate(config);
    tabGroup=group;
    if(box.open)box.close();
    const route=BWLayout.route(id);
+   // The 4.8 sample keeps every earlier panel for layout migration. The two
+   // connected workspaces need executives and contracts from a 4.9 sample.
+   const sampleGame=BWLayout.destinations.get(route)?.rule==='world'?
+     (worldSample??=BW.settle(BW.create({...newCampaign(),world:true,scale:true,banks:3,seed:4167}),{p0:{}})):legacy;
+   if(G!==sampleGame){G=sampleGame;g=BW.view(G,pid)}
    const first=BWLayout.tabs(layout,route).find(x=>BWLayout.route(x.id)===route);
    const view=BWLayout.view(id)||BWLayout.view(first?.id||'');
    if(id==='setup')return start();
@@ -1842,7 +1853,7 @@ function act(event){
  case 'restartok':if(network||!G)return;s=BW.clone(G.opts);box.close();district='d0';company='c3';city=0;filter='all';journal=0;pane='';rival='';compareWith='';chart='profit';return begin();
  case 'home':return home();
  case 'dismiss':return box.close();
- case 'help':return help(tab==='finance'&&['insurance','investment'].includes(pane)?'owner':
+ case 'help':return help(g?.world&&['outlook','bidding','development','people49','services49'].includes(pane)?'world':tab==='finance'&&['insurance','investment'].includes(pane)?'owner':
    tab==='growth'||tab==='finance'&&pane==='cards'?'business':'month');
  case 'guide':return help(z);
  case 'back45':return goBack();

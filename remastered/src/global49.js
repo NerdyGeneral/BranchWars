@@ -58,7 +58,7 @@ function quote(g,b,v,rows,room){
    const principal=kept+fresh,earned=round(old.loans*(g.baseRate+5.4)/1200*(hit?.35:1));
    const flight=hit||f.dispute||f.move< -4||Events49.active(g,'war');
    const incoming=open&&flight&&b.trust>=65?round((office?160000:45000)*b.trust/80):0;
-   const balances=round(old.deposits*max(0,(open?.88:.55)-Events49.pressure(b,'firm')))+incoming;
+   const balances=round(old.deposits*max(0,(open?.88:.55)-Events49.pressure(b,'firm')+(b.private.world.flight||0)/200))+incoming;
    loans+=principal;deposits+=balances;interest+=earned;losses+=loss;overhead+=monthly+start;setup+=start;
    return {mode:next,age:open?old.age+1:0,loans:principal,deposits:balances,incoming,paid,payments:sum(Object.values(volume)),net:net+earned-monthly-start-loss};
  });

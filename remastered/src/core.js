@@ -149,9 +149,25 @@ function validate(g,pid,plan){
  return (b&&Econ.validate(g,b,plan))||Industry.validate(g,player,plan)||'';
  }catch(e){return 'Could not read orders. '+e.message}
 }
+// The news archive dominates long saves. Events contain only primitive fields.
+// Copy each record without round-tripping years of text through JSON. Nested
+// arrays and reports stay independent so a new turn cannot edit an older one.
+function copyStats(value){
+ if(Array.isArray(value))return value.map(copyStats);
+ if(value===null||typeof value!=='object')return value;
+ const result={...value};
+ for(const k of Object.keys(value))if(typeof value[k]==='object')result[k]=copyStats(value[k]);
+ return result;
+}
+function nextCampaign(state){
+ if(!state.world)return clone(state);
+ const g=clone({...state,history:[],events:[]});
+ g.history=state.history.map(r=>({...r,stats:copyStats(r.stats),events:r.events.map(e=>({...e}))}));
+ return g;
+}
 function settle(state,plans={}){
  if(state.over||state.privateSeat)throw Error('This copy cannot advance.');
- const g=clone(state);Econ.upgrade(g);g.events=[];const ctx=context(g),byBank={},byPlayer={},forecasts={};
+ const g=nextCampaign(state);Econ.upgrade(g);g.events=[];const ctx=context(g),byBank={},byPlayer={},forecasts={};
  for(const b of g.banks)if(b.active)byBank[b.id]={ai:true};
  for(const id of players(g)){
    const p=g.players.find(x=>x.id===id),submitted=Object.hasOwn(plans,id);
@@ -167,7 +183,7 @@ function settle(state,plans={}){
    if(submitted&&p.bank){
      // Capture the same seat-limited opening used by the planning UI. Forecasts
      // are derived on the host, never read from a player's submitted orders.
-     const desk=view({...g,history:[]},id);
+     const desk=view({...g,history:[]},id,!!g.world);
      const bank=desk.banks.find(x=>x.id===p.bank);
      const report=Outlook.snapshot(Outlook.project(desk,bank,plan));
      if(report)forecasts[p.bank]={month:g.month,seat:id,...report};
@@ -214,9 +230,18 @@ function settle(state,plans={}){
  }
  remember(g,g.month);g.month++;Econ.upgrade(g);return g;
 }
-function view(g,pid){
+function view(g,pid,planning=false){
  const p=g.players.find(x=>x.id===pid);if(!p)throw Error('Unknown seat.');
- const v=clone(g),bank=p.bank,started=p.started||1;v.privateSeat=pid;Econ.upgrade(v);
+ const bank=p.bank,started=p.started||1;
+ // On a current, already upgraded host, forecasts never require rivals' private
+ // records, old outlooks or the news archive. Filter those before serialization.
+ if(g.world&&planning){
+   const banks=g.banks.map(z=>z.id===bank?{...z,private:{...z.private,outlooks:undefined}}:
+     {...z,private:undefined,people:undefined,products:undefined,policy:undefined,strategy:undefined,controls:undefined});
+   g={...g,banks,history:g.history.slice(-2).map(r=>({...r,events:[]})),events:[],
+     world:{...g.world,history:g.world.history.slice(-2)},groupMarket:undefined};
+ }
+ const v=clone(g);v.privateSeat=pid;if(!planning||!g.world)Econ.upgrade(v);
  Industry.mask?.(v,pid);
  const own=v.banks.find(z=>z.id===bank)?.private;
  if(own?.outlooks)own.outlooks=own.outlooks.filter(x=>x.seat===pid&&x.month>=started);

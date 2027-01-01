@@ -7,6 +7,7 @@ are needed. Physical device / NAT connectivity is outside this test.
 """
 from pathlib import Path
 import json
+import sys
 import re
 import traceback
 
@@ -142,7 +143,7 @@ def no_route(pair):
     host = pair.host
     host.evaluate('window.noDirectRoute = true')
     ui.action(host, 'mode:peer')
-    ui.action(host, 'edition:nation')
+    ui.action(host, 'edition:world' if '--world' in sys.argv else 'edition:nation')
     ui.action(host, 'begin')
     expect(host.locator('[data-net-error]')).to_contain_text(re.compile('network|route', re.I))
     assert not host.locator('textarea[readonly]:visible').count()

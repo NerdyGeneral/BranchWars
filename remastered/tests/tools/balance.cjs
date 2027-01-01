@@ -2,7 +2,7 @@
 'use strict';
 const {execFile}=require('node:child_process'), {promisify}=require('node:util');
 const jobs=[];
-for(const d of ['relaxed','standard','expert']){
+for(const d of (process.env.BW_LEVELS||'relaxed,standard,expert').split(',')){
  const n=Number(process.argv[2])||(d==='standard'?192:96);
  for(let i=0;i<n;i+=4)jobs.push([d,Array.from({length:Math.min(n-i,4)},(_,j)=>1+i+j)]);
 }

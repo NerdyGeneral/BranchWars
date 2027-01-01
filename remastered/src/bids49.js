@@ -5,10 +5,11 @@
 const {max,min,round,floor}=Math,{plain,within,bound,sum,money}=World49;
 const kinds={company:'Companies',invite:'Invitations',failure:'Failed banks'},sources=[];
 const modes={manual:'I decide',suggest:'Suggest only',auto:'Act within limits'};
+const choices=k=>['company','invite'].includes(k)?{manager:'Use company policies',...modes}:modes;
 const base={mode:'manual',budget:300000,minimum:0,odds:20};
 function register(id,name,list,check,award){kinds[id]=name;sources.push({id,list,check,award})}
 function rule(b,p,k){
- return {...base,...b.private.world.settings.desk?.[k],...p.world?.desk?.rules?.[k]};
+ return {...base,...(Object.hasOwn(choices(k),'manager')?{mode:'manager'}:{}),...b.private.world.settings.desk?.[k],...p.world?.desk?.rules?.[k]};
 }
 function offers(g,b,p={},only=''){
  const result=[],active=g.banks.filter(z=>z.active).length;
@@ -19,9 +20,9 @@ function offers(g,b,p={},only=''){
      if(loan?!c.request:c[service]&&c.due>g.month)continue;
      if(service==='treasury'&&(!g.opts.advanced||Products.options(b,p).business!=='treasury'))continue;
      const rate=loan?Street.offerRate(g,b,c,p):0,price='standard';
-     const value=loan?Street.quote(c.request,rate,Econ.control(b,p).depositRate,c.risk).net:Econ.fees(c,service,price);
+     const value=loan?Street.quote(c.request,rate,Econ.control(b,p).depositRate,c.risk).net:Street.serviceValue(b,c,service,price,p).net;
      result.push({id:'co-'+c.id+'-'+service,kind:'company',name:c.name+' · '+service,odds:bound(odds+(c.deposit===b.id?10:0),5,95),
-       cost:loan?c.request:0,value,detail:loan?'Request '+money(c.request)+' · risk '+c.risk:'Monthly service fee',bid:{company:c.id,service,...(loan?{rate,amount:c.request,term:36}:{price})}});
+       cost:loan?c.request:0,value,detail:loan?'Request '+money(c.request)+' · risk '+c.risk:service==='deposit'?'Fee less interest paid':'Monthly service fee',bid:{company:c.id,service,...(loan?{rate,amount:c.request,term:36}:{price})}});
    }
  }
  if(!only||only==='invite')for(const o of Opportunities.offers(g))result.push({id:'in-'+o.d.id,kind:'invite',name:o.name,detail:o.d.name+' · '+(o.kind==='loyalty'?o.value+' loyalty':money(o.value)+' '+o.kind),
@@ -69,7 +70,7 @@ function validate(g,b,v,p){
    if(!plain(v.rules,Object.keys(kinds)))return 'Unknown bid category.';
    for(const [k,z] of Object.entries(v.rules)){
      const a=rule(b,p,k);
-     if(!plain(z,Object.keys(base))||!Object.hasOwn(modes,a.mode)||!within(a.budget,0,1e11)||!within(a.minimum,0,1e8)||!within(a.odds,0,100))return 'Check the bid limits.';
+     if(!plain(z,Object.keys(base))||!Object.hasOwn(choices(k),a.mode)||!within(a.budget,0,1e11)||!within(a.minimum,0,1e8)||!within(a.odds,0,100))return 'Check the bid limits.';
    }
  }
  if(v.offers===undefined)return '';
@@ -90,7 +91,7 @@ function propose(g,b,p,mode='auto'){
  const automated=mode==='ai',fill=mode==='fill';
  if(!automated&&!fill&&!Object.keys(kinds).some(k=>rule(b,p,k).mode===mode))return p;
  let q=p,spent=0,groups={},count=0;
- const list=offers(g,b,p);
+ const list=offers(g,b,p,automated&&!p.bids?.length&&!p.opportunity?'contracts':'');
  for(const o of list){
    const a=current(p,o);if(!a)continue;
    spent+=cost(o,a);groups[o.kind]=(groups[o.kind]||0)+cost(o,a);
@@ -168,7 +169,7 @@ function resolve(g,s,ctx,transfer,canBuy){
  for(const z of bids)if(buy?z!==whole:!parts.includes(z))ctx.log(s.name+' · another resolution bid returned more to depositors.',z.b.id,'deal');
  return buy?whole:null;
 }
-root.Bids49={register,kinds,modes,rule,offers,current,defaults,put,cost,check,propose,budget,settle,receive,resolve};
+root.Bids49={register,kinds,modes,choices,rule,offers,current,defaults,put,cost,check,propose,budget,settle,receive,resolve};
 World49.register({id:'desk',init(g,b,x){x.settings.desk??={}},validate,prepare,
  quote(g,b){return {overhead:sum(b.private.world.awards||[],a=>a.price)}},
  commit(g,b){b.private.world.awards=[]},

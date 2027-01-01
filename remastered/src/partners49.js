@@ -81,7 +81,7 @@ function quote(g,b,v,rows,room,actual,p,prior){
    if(a.until<=g.month)continue;
    const meta=g.world.sponsors[a.i],hit=meta?.incident>0;
    const rate=bound(Events49.pressure(b,'firm')+(hit?.44:0),0,1);
-   const lost=round(a.users*rate),next=max(0,round((a.users-lost)*(hit?1:a.age?1.007:1)));
+   const lost=round(a.users*rate),next=max(0,round((a.users-lost)*(hit?1:(a.age?1.007:1)+(b.private.world.flight||0)/200)));
    fled+=lost;incident+=+hit;users+=next;deposits+=next*a.avg;
    fees+=next*apps[a.i][3];overhead+=next*apps[a.i][4]+(hit?12000:0);
    sponsors.push({...a,users:next,age:a.age+1});

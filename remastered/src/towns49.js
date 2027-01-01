@@ -125,18 +125,22 @@ function beforeMove(g,banks,ctx,push){
    t.class=t.people>=14000?'Metro':t.people>=6500?'City':'Town';
    if(prior!==t.class)ctx.log(c.name+' is now a '+t.class.toLowerCase()+' with '+t.people+' households.',null,'development');
  }
+ push.jobs+=min(.25,sum(Object.values(w.towns),t=>t.work)/5000);
+}
+// Loss of a contract moves customer cash and product referrals in this close.
+function expand(g,banks,ctx){
  for(const c of g.companies.filter(z=>z.growth&&z.status!=='Closed')){
    const states=c.growth.states;
-   if(c.age%12||c.risk>45||c.cash<70000||states.length>=8)continue;
-   const state=(states.at(-1)+1+Number(c.id.slice(1)))%50;if(states.includes(state))continue;
+   if(!c.age||c.age%12||c.risk>45||c.cash<70000||states.length>=8)continue;
+   let state=(states.at(-1)+1+Number(c.id.slice(1)))%50;
+   while(states.includes(state))state=(state+1)%50;
    states.push(state);c.baseJobs+=4;c.growth.stage=states.length>=5?'National':'Multi-state';
    const provider=banks.find(b=>b.id===c.deposit);
-   if(provider&&!provider.footprint.some(id=>Nation.stateFor(id).id===state)&&provider.digital<68){
+   if(provider&&!Nation.local(g.opts).some(t=>t.state===state)&&!provider.footprint.some(id=>Nation.stateFor(id).id===state)&&provider.digital<68){
      for(const k of ['deposit','merchant','payroll','treasury'])if(c[k]===provider.id)c[k]=null;
      ctx.log(c.name+' outgrew your branch footprint in '+Nation.states[state].name+' and left your bank.',provider.id,'deal');
    }else ctx.log(c.name+' expanded to '+Nation.states[state].name+' · '+c.growth.stage+'.',null,'jobs');
  }
- push.jobs+=min(.25,sum(Object.values(w.towns),t=>t.work)/5000);
 }
 function family(g,b){
  const n=Scale48.customers(g,b),prev=b.private.world.family;
@@ -172,5 +176,5 @@ World49.register({id:'towns',upgrade,init(g,b,x){x.civic??=[];x.impact??={}},val
  prepare(g,b,x,v){if(v)x.proposal=v},quote,commit,beforeMove,
  transfer(g,a,b){const x=a.private.world,y=b.private.world;y.civic.push(...x.civic);y.farmLoans=(y.farmLoans||0)+(x.farmLoans||0);
  for(const [id,row] of Object.entries(x.impact)){if(!y.impact[id])y.impact[id]=row;else for(const k of Object.keys(row))y.impact[id][k]+=row[k]}}});
-root.Towns49={home,access,scale,opened,projectLots,publicLots,family};
+root.Towns49={home,expand,access,scale,opened,projectLots,publicLots,family};
 })(globalThis);

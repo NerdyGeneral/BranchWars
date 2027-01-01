@@ -75,7 +75,10 @@ function quote(g,b,v,rows,room,actual,p){
  const fromHouseholds=min(deposits,24e6)*.026;
  const rookies=junior*1.25e6,professionals=senior*4.6e6;
  // The legacy personal portfolio excludes principal committed to fixed mandates.
- const maxFlow=max(0,r.capacity+t.capacity-r.assets-t.bought);
+ // Service capacity is not a source of new money. Family-office bankers
+ // and digital advisers still need a pool of reachable households and firms.
+ const reachable=r.owned*1.35+r.found+r.branch.finds+min(48e6,senior*10e6+junior*3e6);
+ const maxFlow=max(0,min(r.capacity+t.capacity,reachable)-r.assets-t.bought);
  r.mix.trusts+=prior;r.rows.trusts.assets+=prior;r.assets+=prior;
  const approach=bound((b.rep+b.trust)/150,.25,1.3);
  const flow=n=>round(max(0,min(n*approach*bound(1+performance*6,.25,1.8),space)));

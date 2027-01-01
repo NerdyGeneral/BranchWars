@@ -43,7 +43,11 @@ function rows(g,b,p){
  const note=(module,patch)=>module.summary(g,b,patch).join(' · ');
  if(g.world)for(const [k,v] of Object.entries(p.world||{})){
    const f=WorldUI.features[k];
-   if(f)add('world~'+k,f.title,Object.keys(v).length+' instruction groups · review terms in '+f.title,go(({world:pane('outlook'),bids:page('opportunities'),cities:pane('development'),services:pane('services49'),people:pane('people49')})[f.page],null,null,{world:k}));
+   if(k==='desk'){
+     for(const o of WorldUI.tenders(g,b,p))add('world~desk~'+o.id,'Bid · '+o.title,o.detail,go(page('opportunities'),null,null,{world:k,kind:o.kind}),o.undo);
+     if(v.total===undefined&&!Object.keys(v.rules||{}).length)continue;
+   }
+   if(f)add('world~'+k,k==='desk'?'Bid desk limits':f.title,WorldUI.describe(g,b,p,k),go(({world:pane('outlook'),bids:page('opportunities'),cities:pane('development'),services:pane('services49'),people:pane('people49')})[f.page],null,null,{world:k}),()=>WorldUI.undo(p,k));
  }
  if(p.response)add('response','Board response',p.response==='defer'?'Defer decision':Council.event(b)[p.response==='a'?3:4],here('.boardcall'));
  if(p.invest){
@@ -142,7 +146,7 @@ function rows(g,b,p){
      }
      return {people:empty(people),policy:empty(policy)};
    }
-   if(p.hire){
+   if(p.hire&&!(g.world&&Object.values(p.world?.regional||{}).some(x=>x.move))){
      const hiring=p.hire>0,hires=roster.filter(x=>!original.has(x.id));
      const people=hiring?hires:b.people.roster.filter(x=>!byId.has(x.id));
      const names=people.map(x=>x.name+' · '+People.teams[x.team]).join(', ');

@@ -246,7 +246,10 @@
   const valid=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
   const money=n=>'$'+n.toLocaleString('en-US');
   const fields=(o,allowed)=>obj(o)&&Object.keys(o).every(k=>allowed.includes(k));
-  const level=(key,paid)=>paths[key].costs.filter(c=>paid>=c).length;
+  function level(key,paid){
+    let n=0;for(const cost of paths[key].costs)if(paid>=cost)n++;
+    return n;
+  }
   const saved=(b,key)=>b.strategy?.research?.[key];
   function progress(b,key,p={}){
     const project=saved(b,key), order=p.strategy?.research?.[key];
@@ -319,7 +322,8 @@
     const e={review:0,cure:0,advisers:0,retail:0,commercial:0,serviceBid:0,service:0,lending:0,risk:0,loyalty:0,integration:0,execution:0,deposit:1,conversion:1,shock:1,loanYield:1,funding:1,treasury:0,
       loss:1,fees:1,churn:1,overhead:1,branchCost:1,payroll:1,wealth:1};
     function add(changes){
-      for(const [k,n] of Object.entries(changes)){
+      for(const k in changes){
+        const n=changes[k];
         if(multipliers.includes(k))e[k]*=n;
         else e[k]+=n;
       }
@@ -329,18 +333,23 @@
     add(effort(mixOf(b,p)));
     if(b.strategy?.studies||p.strategy?.study)root.Studies?.apply(b,p,add);
     if(!Object.keys(b.strategy?.research||{}).length&&!p.strategy?.research)return e;
+    const levels={};
     for(const k of keys){
       const {next,model,route}=progress(b,k,p),path=paths[k];
+      levels[k]=next;
       if(!next)continue;
       for(let i=0;i<next;i++)add(path.tiers[i][1]);
       add(path.models[model][1]);
       if(next>=2)add(path.routes[route][1]);
       if(next>=3)add(path.routes[route][2]);
     }
-    for(const [,needs,bonus] of combinations)if(unlocked(b,needs,p))add(bonus);
+    combo: for(const [,needs,bonus] of combinations){
+      for(const k in needs)if(!(levels[k]>=needs[k]))continue combo;
+      add(bonus);
+    }
     return e;
   }
-  function departures(g,d,b,p={},pressure=0){
+  function departures(g,d,b,p={},pressure=g.world?Events49.pressure(b):0){
     const accounts=d.households[b.id]||0;
     if(!accounts)return 0;
     const rate=p.policy?.depositRate??b.policy.depositRate,sites=localSites(b,p);
@@ -350,7 +359,7 @@
     // 4.8 savers leave much faster once the rate falls far below the market.
     const short=g.world?Math.max(0,Links49.market(g)-.27-rate)*(1.5+g.baseRate*.13):g.opts.scale?Math.max(0,g.baseRate-2.75-rate):0;
     const churn=.029+(g.baseRate-2.25-rate)*.004+short*short*.0115*(Scale48.level(b,'treasury')>=2?.7:1)+(75-b.rep)*.0002-
-      (local?.006:0)-(flagship?.002:0)+pressure+sensitive;
+      (local?.006:0)-(flagship?.002:0)+pressure+sensitive-(g.world?(b.private.world.flight||0)/500:0);
     return Math.round(accounts*clamp(churn*effects(b,p).churn*localChurn(b,d.id),.005,.4));
   }
   function customerForecast(g,b,p={},capture){

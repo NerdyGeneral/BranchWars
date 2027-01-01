@@ -15,16 +15,20 @@ function navigation(g,b,tab,pane,{active,watching,closed,owner}){
  const label=(k,t)=>g.world&&({'pane:outlook':'World','pane:bidding':'Bid desk','page:opportunities':'Bid desk','pane:development':'Cities'})[k]||t;
  const title=label(route,L.name(route));
  const pinned=b?layout.sidebar:[{name:'Results',links:['page:report','page:board','page:rank'].map(k=>L.item(k))}];
+ const current=g.world&&pinned.some(group=>group.links.some(link=>link.id===route))?route:
+   g.world&&route==='page:opportunities'&&pinned.some(group=>group.links.some(link=>link.id==='pane:bidding'))?'pane:bidding':owner||route;
+ let shortcutCount=0;
  function shortcut(link,group,index){
+   shortcutCount++;
    const key=link.id,glyph=L.destinations.get(L.route(key)).icon;
    const act=L.view(key)?'layoutView':key===part('pricing')?page('finance'):key;
-   return `<button data-act="${act}" data-place="${esc(key)}" data-pin="${group}:${index}" ${(owner||route)===key?'aria-current="page"':''}>${icon(glyph)}<span>${esc(link.label||label(key,L.label(link)))}</span></button>`;
+   return `<button data-act="${act}" data-place="${esc(key)}" data-pin="${group}:${index}" ${current===key?'aria-current="page"':''}>${icon(glyph)}<span>${esc(link.label||label(key,L.label(link)))}</span></button>`;
  }
  const shortcuts=pinned.map(({name,links},i)=>{
    const buttons=links.map((link,j)=>visible(link.id)?shortcut(link,i,j):'').join('');
    return buttons?`<div class="pinset45" data-pin-group="${i}"><h3>${esc(name)}</h3>${buttons}</div>`:'';
  }).join('');
- const nav=`<nav class="shortcuts45" aria-label="Bank tasks">${shortcuts}</nav>
+ const nav=`<nav class="shortcuts45" aria-label="Bank tasks" style="--shortcut-count:${Math.max(22,shortcutCount)}">${shortcuts}</nav>
  <button data-act="page:manage" class="allTasks45" aria-keyshortcuts="/" ${tab==='manage'?'aria-current="page"':''}>${icon('grid')}All tasks <kbd>/</kbd></button>`;
  const directory=`<div class="taskSearch45"><h2>All tasks</h2><input type="search" placeholder="Search tasks or features" aria-label="Search tasks or features" id="taskSearch" value="${esc(query)}" autocomplete="off">
    ${btn('customize',icon('gear')+'<span>Customize UI</span>','editLayout47')}</div>
@@ -104,7 +108,8 @@ const normalize=text=>text.toLowerCase().replace(/[-_]/g,' ').trim().replace(/\s
 function intentFor(q,g){
  const text=normalize(q);
  // Prefer a feature this campaign has. Name a missing one only when nothing else fits.
- const ready=x=>L.meets(x.rule,x.key,g),pick=test=>intents.find(x=>test(x)&&ready(x))||intents.find(test);
+ const available=g.world?intents:intents.filter(x=>x.rule!=='world');
+ const ready=x=>L.meets(x.rule,x.key,g),pick=test=>available.find(x=>test(x)&&ready(x))||available.find(test);
  const exact=pick(x=>x.aliases.includes(text));
  const match=exact||(text.length>=4&&pick(x=>x.aliases.some(a=>a.startsWith(text))));
  if(!match)return;
@@ -309,7 +314,7 @@ function topics(host,view,fallback,g,b,context){
    }
    const key=guest?context.target:L.anchor(route,topic);
    for(const el of bar.querySelectorAll('[data-place]'))el.setAttribute('aria-pressed',String(el.dataset.place===key));
-   highlight(host,owner,guest?owner:key);
+   highlight(host,owner,guest?(g.world&&L.hubs[owner]?.includes(route)?route:owner):key);
    if(!initial){
      root.scrollTop=0;
      restorePosition(host,route,true);

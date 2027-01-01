@@ -5,16 +5,23 @@ const {divisions,conduct,modes,rule}=People49;
 const label=k=>Scale48.sectionNames[k];
 function leaders(g,b,p){
  const h=b.private.world.leadership,d=p.world?.leaders||{},r=Econ.forecast(g,b,p).national.connected.book.leaders;
+ const frozen=!!b.private.world.rescue||p.world?.safety?.action==='rescue';
+ const notices=Object.entries(h.offers).map(([k,v])=>{
+   const bidder=g.banks.find(z=>z.id===v.from)?.name||'A rival bank';
+   const counter=d.raise?.[k]||0;
+   const msg=frozen?'Public support freezes your pay decisions.':counter?'Your draft adds '+cash(counter)+' per month.':'You can raise pay before this month closes.';
+   return '<div class="bullet49"><strong>'+esc(bidder)+' offered '+esc(v.name)+' an extra '+cash(v.raise)+'/month.</strong> '+esc(msg)+'</div>';
+ }).join('');
  const rows=divisions.map(k=>{
    const z=h.heads[k],a=rule(b,p,k),offer=h.offers[k];
-   const change=offer?'An offer is pending':z.request?'Wants '+cash(z.request)+' more per month':'';
+   const change=offer?'Offer · '+cash(offer.raise)+'/mo':z.request?'Wants '+cash(z.request)+' more per month':'';
    return ['<strong>'+esc(z.name)+'</strong><small>'+esc(label(k))+'</small><small>'+esc(change)+'</small>',
      z.skill+' / '+z.ambition,z.loyalty+' / '+z.honesty,
      field('leaders.raise.'+k,'Raise $/mo',d.raise?.[k]||0,0,5000,100)+'<small>Extra pay '+cash(z.salary)+'</small>',
      pick('leaders.mode.'+k,'Hiring',a.mode,modes),field('leaders.budget.'+k,'Limit $',a.budget,0,50000000),
      signed(r.gains[k]-r.expenses[k])];
  });
- return panel('Division leadership',table(['Executive','Skill / ambition','Loyalty / honesty','Pay','Standing rule','Per month','Net effect'],rows)+
+ return panel('Division leadership',notices+table(['Executive','Skill / ambition','Loyalty / honesty','Pay','Standing rule','Per month','Net effect'],rows)+
  '<p>Basic pay is included in overhead. Raises recur. A head may ask for more every six months. Low loyalty and high ambition raise the likelihood of accepting a rival offer.</p>'+
  '<div class="chiprow">'+jump('pane:managers','All managers')+btn('tab.people.recruit','Recruit from another bank')+jump('review','Review decisions')+'</div>',
  'Scores run from 0 to 100. Skill and loyalty affect fee income. A head can suggest or authorize a hire when demand rises. Limits include the first month of pay. Your manual staffing decisions take priority.');

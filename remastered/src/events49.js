@@ -32,7 +32,9 @@ function risks(g){
 }
 function downside(g){
  if(g.opts.events==='off')return {confidence:-4,credit:-3};
- return deck[risks(g)[0].id][1];
+ if(g.world.event)return {confidence:-3,credit:-2};
+ const id=risks(g)[0].id,size=g.opts.events==='severe'?1.22:g.opts.events==='calm'?.76:1;
+ return Object.fromEntries(Object.entries(deck[id][1]).map(([k,v])=>[k,v*size]));
 }
 function upgrade(g,w){
  w.cooldown??=0;w.tension??=25;w.crises??=0;w.event??=null;
@@ -71,21 +73,42 @@ function beforeMove(g,banks,ctx,push,shocks){
    const firms=g.companies.filter(c=>c.status!=='Closed'),c=firms[floor(rng()*firms.length)];
    if(c){
      const dest=g.districts[(+c.district.slice(1)+6+(g.opts.cities===1?1:0))%g.districts.length];
-     const home=Nation.local(g.opts)[dest.city];
-     c.district=dest.id;c.awayState=Nation.regions[region].states[0].id;
-     for(const key of ['deposit','payroll','merchant','treasury']){
-       const b=banks.find(b=>b.id===c[key]);
-       if(b&&home.state!==c.awayState&&!b.footprint.some(site=>Nation.stateFor(site).id===c.awayState))c[key]=null;
-     }
-     headline(g,ctx,c.name+' moved '+c.employees+' jobs to '+Nation.states[c.awayState].name+'. Providers without local coverage lost their contracts.');
+     const state=Nation.regions[region].states[0].id;
+     c.relocating={district:dest.id,state};
+     headline(g,ctx,c.name+' will move '+c.employees+' jobs to '+Nation.states[state].name+' next month. Providers without local coverage risk losing their contracts.');
    }
  }
  if(id==='war')w.tension=8;
  headline(g,ctx,def[0]+(id==='disaster'?' in '+Nation.regions[region].name:'')+' · '+def[2]+' '+Object.entries(shocks).map(([k,v])=>World49.labels[k]+' '+(v>0?'+':'')+v.toFixed(1)).join(', ')+'.',national?'risk':'news');
 }
-function drift(g,w){
+// The destination becomes public at the end of a month. Apply the move in
+// the next settlement, while deposits and company contracts can still clear.
+function relocate(g,banks,ctx){
+ for(const c of g.companies)if(c.relocating){
+   const {district,state}=c.relocating;delete c.relocating;
+   if(c.status==='Closed')continue;
+   c.district=district;c.awayState=state;
+   const home=Nation.local(g.opts).some(site=>site.state===state);
+   for(const key of ['deposit','payroll','merchant','treasury']){
+     const b=banks.find(b=>b.id===c[key]);
+     if(b&&!home&&!b.footprint.some(site=>Nation.stateFor(site).id===state)){
+       c[key]=null;
+       ctx.log(c.name+' moved to '+Nation.states[state].name+'. You lost its '+key+' contract without a local office.',b.id,'deal');
+     }
+   }
+ }
+}
+function drift(g,w,stress,warning){
  w.storm=null;
- if(w.event&&--w.event.left<=0)w.event=null;
+ if(warning){
+   // Use public risk weights and the bank's home region, without sampling.
+   const id=warning,region=Nation.states[Nation.local(g.opts)[0].state].region;
+   w.event={id,national:true,region,phase:'impact',left:3,start:w.month};
+   if(id==='disaster')w.storm={region,size:2.8};
+ }else if(w.event&&--w.event.left<=0){
+   if(w.event.phase==='impact'){w.event.phase='recovery';w.event.left=w.event.national?4:2}
+   else w.event=null;
+ }
 }
 const active=(g,k)=>g.world?.event?.id===k&&g.world.event.phase==='impact';
 function pressure(b,pool='home'){
@@ -97,7 +120,8 @@ function afterMove(g,banks,ctx){
  for(const b of banks){
    const capital=Econ.capital(b),liquid=(b.cash+.85*b.securities)/max(1,b.deposits);
    const loss=b.income.losses/max(1,b.loans);
-   const score=bound(75+(b.rep-70)*.42+bound((capital-10)*2.3,-45,8)+bound((liquid-.1)*115,-35,8)-min(25,loss*1400)
+   const refinancing=bound(b.debt/max(1,b.equity)-.45,0,2)*(w.event?.national?10:3);
+   const score=bound(75+(b.rep-70)*.42+bound((capital-10)*2.3,-45,8)+bound((liquid-.1)*115,-35,8)-min(25,loss*1400)-refinancing
       -b.distress*14-max(0,b.compliance-50)*.43+(w.trust-100)*.8-(b.private.world.reputationHit||0),2,99);
    b.private.world.reputationHit=0;
    const prior=b.trust;b.trust=round(.3*prior+.7*score);
@@ -106,11 +130,19 @@ function afterMove(g,banks,ctx){
  }
 }
 function flight(g,banks,ctx){
- const safest=[...banks].sort((a,b)=>b.trust-a.trust)[0];
+ const safest=banks.filter(z=>!z.receivership).sort((a,b)=>b.trust-a.trust)[0];
+ if(!safest)return;
+ // An uninsured treasurer can move a whole account, never a duplicate balance.
+ const runs=new Set();
+ if(g.world.failures&&safest.trust>=70)for(const owner of banks){
+   if(owner===safest||(!owner.receivership&&owner.trust>=50))continue;
+   const c=g.companies.filter(c=>c.status!=='Closed'&&c.deposit===owner.id&&c.cash>250000).sort((a,b)=>b.cash-a.cash)[0];
+   if(c)runs.add(c);
+ }
  for(const c of g.companies){
    const owner=banks.find(b=>b.id===c.deposit);
    if(!owner||owner===safest||safest.trust<owner.trust+6||c.cash<250000)continue;
-   if(ctx.rng()<pressure(owner,'company')){
+   if(runs.has(c)||ctx.rng()<pressure(owner,'company')){
      c.deposit=safest.id;c.misses.deposit=0;
      ctx.log(c.name+' moved '+money(c.cash)+' in uninsured deposits from '+owner.name+' to '+safest.name+' after a loss of trust.',null,'risk');
    }
@@ -125,6 +157,7 @@ function failure(g,b,ctx){
    if(other.style===b.style)other.trust=max(1,other.trust-9);
    const f=bound((other.trust-63)/150,-.18,.12);
    other.private.world.flight=round(f*100);
+   ctx.log(b.name+' failed. Your trust is '+other.trust+'. '+(f>0?'Savers are moving to you.':f<0?'Savers are moving to stronger banks.':'Your deposit outlook is steady.'),other.id,'risk');
    other.rep=bound(other.rep+round(f*18),0,100);
  }
  headline(g,ctx,b.name+' entered resolution. Credit tightened, and customers are comparing the safety of similar banks.');
@@ -156,12 +189,23 @@ function quote(g,b,v,r,room,actual,p,prior){
  const retained=round(prior.loans*.9),loans=retained+relief*2000;
  const publicCost=round((x.rescue||0)*.006);
  const inflation=round(max(0,g.world.prices-2)*.01*(Econ.payroll(b,p)+r.hiring||Econ.payroll(b,p)));
- const hit=active(g,'offices')?.003:active(g,'housing')?.0025:active(g,'freeze')?.0015:0;
- const exposure=active(g,'offices')?b.household.property:b.household.mortgage;
- const losses=round((exposure||0)*hit+max(0,8-Econ.capital(b))*.0004*b.loans*(e?.national?1:0));
- return {loans,relief,fees:relief*380,interest:round(prior.loans*.003),losses,overhead:publicCost+inflation+(active(g,'outage')?min(60000,r.acquiring.count*18):0)};
+ // During the impact period pay for impaired credit and credit protection
+ // only on exposed balances, separately from normal arrears write-offs.
+ const home=b.household.mortgage||0,property=b.household.property||0;
+ const trade=max(0,b.loans-home-property),volume=min(b.loans,home+property+trade);
+ const impact=e?.phase==='impact'&&e.national?e.id:'';
+ const charge=({housing:home*.0145+property*.005,offices:property*.027+trade*.009,
+   freeze:volume*.008,stocks:trade*.0012,prices:trade*.0025,war:trade*.007,
+   pandemic:trade*.019+home*.0055,disaster:(home+property)*.0015})[impact]||0;
+ const intensity=g.opts.events==='severe'?1.22:g.opts.events==='calm'?.76:1;
+ const protection=1-min(.25,(b.training||0)*.015+(relief?.07:0));
+ const credit=round(charge*intensity*protection);
+ const funding=impact?round(max(0,b.debt-.7*b.equity)*(impact==='freeze'?.026:.009)):0;
+ const losses=credit+funding;
+ return {loans,credit,funding,relief,fees:relief*380,interest:round(prior.loans*.003),losses,overhead:publicCost+inflation+(active(g,'outage')?min(60000,r.acquiring.count*18):0)};
 }
 function commit(g,b,r,ctx){
+ if(r.credit||r.funding)ctx.log(deck[g.world.event.id][0]+' · '+money(r.credit)+' in extraordinary credit costs and '+money(r.funding)+' in stressed refinancing costs.',b.id,'risk');
  if(r.relief){
    for(const c of g.companies.filter(c=>c.deposit===b.id&&c.shortage>0).slice(0,r.relief))c.shortage--;
    ctx.log('Emergency program · '+r.relief+' borrowers received support, earning '+money(r.fees)+' in fees.',b.id,'deal');
@@ -187,10 +231,15 @@ function attention(g,pid){
  if(g.world.event?.phase==='impact'||b.distress||b.trust<55||b.compliance>=65||Econ.capital(b)<9)return 'Review the current risk warning.';
  if(g.banks.some(z=>z.active&&z.receivership))return 'A bank is in resolution.';
  if(g.motions?.some(m=>m.bank===b.id))return 'The board is voting.';
+ const x=b.private.world,h=x.leadership;
+ if(Object.keys(h.offers).length)return 'A rival offered a job to one of your division heads.';
+ if(x.advisory.leaving&&!x.settings.advice.retain)return 'An adviser may leave with clients.';
+ if(h.investigation||h.fine)return 'Review the investigation in Leadership.';
+ if(g.month>1&&People49.divisions.some((k,i)=>h.heads[k].request&&(g.month-1+i)%6===0))return 'A division head has a pay request.';
  if(Object.keys(Bids49.propose(g,b,{},'suggest')).length)return 'Review suggested bids.';
  return '';
 }
-root.Events49={attention,sales,deck,risks,active,pressure,flight,failure,support,injection,downside};
+root.Events49={attention,relocate,sales,deck,risks,active,pressure,flight,failure,support,injection,downside};
 World49.register({id:'safety',upgrade,beforeMove,afterMove,drift,prepare,validate,quote,commit,ai,
  transfer(g,a,b){b.private.world.rescue=(b.private.world.rescue||0)+(a.private.world.rescue||0)}});
 })(globalThis);

@@ -21,12 +21,26 @@
 .world49 .ledger49 th{background:#f1f5f5;font-size:12px;color:#3f5a63;letter-spacing:0;text-transform:none}
 .world49 .ledger49 :is(th,td){padding:10px 8px;vertical-align:middle;border-bottom:1px solid #e0e9e7;line-height:1.4;text-align:left;white-space:normal}
 .world49 .ledger49 tr:hover td{background:#f6faf8}
+.world49 .ledger49 tr:has(button.on) td{background:#edf7f1}
+.world49 .terms49{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end}
+.world49 .terms49>label{min-width:0;flex:1 1 90px}
+.world49 .terms49>label:only-child{max-width:240px}
+.world49 .terms49>label:first-child:nth-last-child(3){flex-basis:120px}
+.world49 .terms49 input{width:100%}
+.world49 td:has(.terms49>label+label){width:28%}
+.world49 td:has(.terms49>label:nth-child(3)){width:35%}
 .world49 .bar49{width:85px;height:9px;background:#e7eeee;position:relative;border-radius:3px}
 .world49 .bar49:after{content:'';position:absolute;left:50%;width:2px;top:-3px;height:15px;background:#5d767a}
 .world49 .bar49 i{position:absolute;top:0;height:100%;background:#13826d;border-radius:3px}
 .world49 .bullet49{border-left:4px solid #cb8e32;padding:10px 14px;background:#fff5df;color:#5e4518}
 .world49 .sub49{font-size:13px;color:#526873}
+.world49 .gain49{color:#006754;white-space:nowrap}
+.world49 .loss49{color:#9b3728;white-space:nowrap}
 .world49 .controls49 label{flex:1;min-width:112px}
 .world49 input,.world49 select{max-width:100%;font-size:13px;min-height:34px;color:var(--ink)}
 .world49 .ledger49 :is(select,input){min-width:85px}
 .world49 button:disabled{opacity:.6}
+.world49 .trend49{display:flex;align-items:center;gap:5px;white-space:nowrap;font-size:12px}
+.world49 .trend49 svg{width:clamp(55px,4.8vw,80px);height:23px}
+.world49 button.region49{padding:0;min-height:0;border:none;background:transparent;box-shadow:none;text-align:left;color:#08624f;text-decoration:underline;text-decoration-color:#82b0a4;text-underline-offset:3px;font-weight:600}
+.world49 button.region49:hover{color:#0b3544;text-decoration-color:currentColor}

@@ -53,10 +53,11 @@ function cycle(g,month=g.month){
 }
 function drift(g,stress=false){
  const w=g.world;
+ const warning=stress&&!w.event&&g.opts.events!=='off'?root.Events49?.risks(g)[0].id:null;
  const shock=stress?root.Events49?.downside(g):undefined;
  Object.assign(w,move(w,w.push,shock));
  for(const r of [...w.regions,...Object.values(w.districts)])for(const k of ['jobs','housing','demand'])r[k]=tenths(r[k]*.88+.12*w[k==='demand'?'confidence':k]);
- for(const m of modules)m.drift?.(g,w,stress);
+ for(const m of modules)m.drift?.(g,w,stress,warning);
 }
 const district=(g,d)=>g.world?.districts[d?.id||d]||local();
 function advance(g,banks,ctx){
@@ -108,7 +109,7 @@ function advance(g,banks,ctx){
    if(lost>=6)ctx.log(d.name+' lost '+lost+' jobs. Local demand is now '+q.demand+' and missed payments become more likely.',null,'jobs');
  }
  if(n.rate!==w.rate)ctx.log('The Fed '+(n.rate>w.rate?'raised':'cut')+' rates to '+n.rate.toFixed(2)+'% with inflation at '+n.prices+'% and jobs at '+n.jobs+'.',null,'market');
- w.history.push(describe(w));Object.assign(w,n);
+ w.history.push({...describe(w),values:Object.fromEntries(fields.map(k=>[k,w[k]]))});Object.assign(w,n);
  for(const m of modules)m.afterMove?.(g,banks,ctx);
 }
 function validate(g,b,p){
@@ -177,7 +178,9 @@ function transfer(g,a,b){
 }
 function ai(g,b,base){
  let plan=base;
+ const focus=Rivals49.agenda(g,b);
  for(const m of modules)if(m.ai){
+   if(!focus&&['desk','advice','channels'].includes(m.id)&&!(m.id==='advice'&&b.private.world.advisory.leaving)&&!(m.id==='desk'&&g.banks.some(z=>z.receivership)))continue;
    const next=m.ai(g,b,plan);
    if(next)plan=next;
  }

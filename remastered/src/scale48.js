@@ -504,7 +504,7 @@ function wealth(g,b,p,x,actual){
    rows[c]={assets:count,added:add,left:lose,returns:gain,fee:q.fee+fee+extra};
    gathered+=add;out+=lose;returns+=gain;next+=count;billed+=(n+count)/2*(q.fee+fee+extra);
  };
- for(const c of keys)row(c,mix[c],free&&q[c]?round(want*room[c]/free):0,min(mix[c],round(mix[c]*unhappy*clients[c].leave)),clients[c].fee);
+ for(const c of keys)row(c,mix[c],free&&q[c]?round(want*room[c]/free*(g.world?1+(b.private.world.flight||0)/100:1)):0,min(mix[c],round(mix[c]*unhappy*clients[c].leave)),clients[c].fee);
  // Workers' savings move only when a company pays in, joins or leaves.
  row('workplace',mix.workplace,plans.money+plans.joined,min(mix.workplace,plans.leaving),planFee);
  const clientFees=round(billed/120000),fees=clientFees+plans.admin,overhead=round((a+next)/2*9/120000);
@@ -650,6 +650,55 @@ function companyCover(g,banks,ctx,debit){
  }
  for(const {b,m} of desk.values())if(b.publicScale)b.publicScale.policies=policies(book(b))+m.count;
 }
+// For an outlook only. Future company commissions are paid a month after
+// writing cover. Carry known policies, replace one-off claims with expected
+// claims and estimate new work from public vacancies and this desk's capacity.
+// Never simulate other players' private prices or draw future claim outcomes.
+function projectCover(g,b,downside=false){
+ if(!g.world||!g.opts.groups)return;
+ const x=book(b),q=config(b,{},'insurance'),agents=x.staff.producers,keep=x.last.insurance.keep;
+ if(!agents&&!x.major?.count)return;
+ const m=x.major=noMajor(),quotes=[],room=new Map(),work=g.development?.projects||[];
+ function post(c,k,v,ongoing){
+   const spare=room.get(c);
+   if(v.price>spare)return false;
+   room.set(c,spare-v.price);
+   m.count++;m.premium+=v.price;m.kept+=round(v.price*keep);
+   m.commission+=round(v.fee*(1-keep));
+   if(v.due===g.month+1)m.next++;
+   const expected=round(v.limit*claimSize*claimOdds(c)*keep);
+   m.expected+=expected;
+   if(ongoing)m.claims+=expected;
+   m.lines[k].count++;m.lines[k].premium+=v.price;
+   return true;
+ }
+ for(const c of g.companies){
+   if(!root.Groups44.openForBusiness(g,c)||!c.register?.cover)continue;
+   room.set(c,c.cash-c.employees*4300);
+   for(const k of majorLines){
+     const current=c.register.cover[k];
+     // An incumbent at another bank is assumed to renew. A masked policy
+     // reveals its owner and due date only.
+     if(current&&current.bank!==b.id)continue;
+     const project=k==='Construction'?work.find(v=>v.company===c.id&&v.status==='building'):null;
+     if(k==='Construction'&&!project)continue;
+     if(current&&current.due>g.month){post(c,k,current,true);continue}
+     if(!q.major||!agents||downside&&!current)continue;
+     const base=root.Industry.commission(c,k),fee=round(base*(1+q.price/100));
+     if(!base||room.get(c)<fee*3)continue;
+     const score=(root.Works.hasFrontOffice(b,c.district)?8:0)+Number(c.deposit===b.id)*5+Number(k==='Benefits'&&c.payroll===b.id)*5;
+     quotes.push({c,k,score,fee,price:fee*3,limit:20*base,due:g.month+6});
+   }
+ }
+ const pace=round(agents*signPace*clamp(1-q.price/60,0,1));
+ quotes.sort((a,z)=>z.score-a.score||z.fee-a.fee||a.c.id.localeCompare(z.c.id)||a.k.localeCompare(z.k));
+ for(const v of quotes){
+   if(m.signed>=pace||m.count>=agents*perAgent)break;
+   const {c,k,fee,price,limit,due}=v;
+   if(!post(c,k,v,false))continue;
+   c.register.cover[k]={bank:b.id,fee,price,limit,due};m.signed++;
+ }
+}
 const companyPolicies=(g,b)=>g.companies.flatMap(c=>c.status==='Closed'?[]:Object.entries(c.register?.cover||{}).filter(([,q])=>q.bank===b.id).map(([k,q])=>({c,k,q}))).sort((x,y)=>x.q.due-y.q.due);
 // The national plan for one month. actual=true adds this month's market and storm draws.
 function month(g,b,p={},room={cash:0,capital:0},actual=false){
@@ -704,6 +753,7 @@ function commit(g,b,r,ctx){
  const {capacity,...card}=r.cards;
  const {check,...rule}=r.policy;
  x.last={...r,policy:rule,cards:{...card,capacity:capacity.total}};
+ if(g.world)delete x.last.connected; // The detailed breakdown lives under private.world.last.
  x.history.push([r.month,r.cards.managed,r.acquiring.count,r.business.count,r.wealth.assets,r.insurance.count,r.net]);
  if(x.history.length>60)x.history.shift();
  // Rivals and the league table see only the public size of each division.
@@ -803,6 +853,6 @@ function ai(g,b,plan){
  const trial={...plan,scale:{...plan.scale,...scale}};
  return root.Econ.validate(g,b,trial)?plan:trial;
 }
-root.Scale48={unite,uniteCover,uniteWealth,agencyOrders,firmOrders,clients,desk,companyPlans,planRoom,plansOf,centerServes,centerFinds,workerBrings,companyCover,companyPolicies,majorLines,perAgent,signPace,brandApplications,cardholders,homeDebt,tidy,cardStatement,issuer,prices,reaches,room48,centerRuns,homeMerchants,centerNeed,shopPrice,tradeOf,territory,on,cash,people,residents,US,tiers,lines,pos,disputes,industries,offers,standards,portfolios,goals,cover,terms,pay,teamNames,teamOf,labs,labCost,labMonths,schema,defaults,sections,sectionNames,maxCap,
+root.Scale48={unite,uniteCover,uniteWealth,agencyOrders,firmOrders,clients,desk,companyPlans,planRoom,plansOf,centerServes,centerFinds,workerBrings,companyCover,projectCover,companyPolicies,majorLines,perAgent,signPace,brandApplications,cardholders,homeDebt,tidy,cardStatement,issuer,prices,reaches,room48,centerRuns,homeMerchants,centerNeed,shopPrice,tradeOf,territory,on,cash,people,residents,US,tiers,lines,pos,disputes,industries,offers,standards,portfolios,goals,cover,terms,pay,teamNames,teamOf,labs,labCost,labMonths,schema,defaults,sections,sectionNames,maxCap,
  init,config,book,level,validate,describe,summary,loans,deposits,assets,managed,merchants,policies,reach,customers,centers,quality,decisions,partnerApplications,market,storm,month,prepare,post,settle,transfer,spread,ai,favorites,grow};
 })(globalThis);

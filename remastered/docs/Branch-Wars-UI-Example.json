@@ -1,14 +1,15 @@
 {
   "type": "BranchWars.UI",
   "version": 1,
-  "game": "Branch Wars · Core IIII 4.8",
+  "game": "Branch Wars · Core IIII 4.9",
   "changes": [
     "Sidebar on the right",
     "Map financial panel on the left",
     "Financial strip on the bottom",
     "Sidebar groups — Daily numbers → Markets → Bank → Operations → Results",
     "Section 1 · Daily numbers — Deposits (Rates & growth → Deposit products) · Compare plan",
-    "Section 2 · Markets — Branch map · U.S. map · Government · Companies · Main Street · Auto-bidding · City development",
+    "Section 2 · Markets — Branch map · U.S. map · Government · Companies · Main Street · Auto-bidding · City development · Economy · Partners & services",
+    "Section 4 · Operations — Bankers · Projects · Cash & checks · Research · Managers · Leadership",
     "Section 5 · Results — Monthly report · Compare banks · Standings",
     "Credit cards tabs — Credit cards · Partners (Card deals)",
     "Bank snapshot order — Risk → Deposits → Capital",
@@ -58,6 +59,14 @@
           },
           {
             "id": "pane:development",
+            "label": ""
+          },
+          {
+            "id": "pane:outlook",
+            "label": ""
+          },
+          {
+            "id": "pane:services49",
             "label": ""
           }
         ]
@@ -116,6 +125,10 @@
           },
           {
             "id": "pane:managers",
+            "label": ""
+          },
+          {
+            "id": "pane:people49",
             "label": ""
           }
         ]

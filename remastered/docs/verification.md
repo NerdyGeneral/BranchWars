@@ -1,5 +1,9 @@
 # Branch Wars Remastered release checks
 
+## Core IIII 4.9 · Connected economy
+
+The [4.9 validation report](4.9-validation.md) covers long campaigns, scripted opponents, rate and crisis tests, old saves, player decisions and local multiplayer. See the [4.9 guide](4.9.md) for the opening workflow.
+
 ## Core IIII 4.7 · UI customizer
 
 The [editor walkthrough](visual-guide/Branch-Wars-UI-Guide.html) uses screenshots from the portable game. The [example](Branch-Wars-UI-Example.json) is a layout exported from the desktop test, with the demonstration comment removed.

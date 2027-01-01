@@ -117,6 +117,8 @@ function shortlist(g,b,p,slots,budget,room,service){
  const names={merchant:'processing',payroll:'payroll',deposit:'deposits',treasury:'treasury'};
  const loans=[],services=[],book=new Set(),wide=!!g.opts.scale;
  book.rates={};book.tiers={};
+ // Avoid a second route around the Bid desk's manual, suggestion or budget rules.
+ if(g.world&&Bids49.rule(b,p,'company').mode!=='manager')return book;
  const rank=(c,k,net)=>net+(b.policy.focus===c.district?250:0)+(Works.hasFrontOffice(b,c.district)?160:0)+
     (x.priority==='deposits'&&k==='deposit'?5000:x.priority==='share'&&!Object.keys(names).some(t=>c[t]===b.id)?3000:0);
  const skip=(c,k,reason)=>report(b,'skipped',c.name+' · '+(names[k]||k),reason);
@@ -163,7 +165,7 @@ function serviceValue(b,c,k,tier,p={}){
  return {fee,funding,net:fee-funding};
 }
 function local(g,b,p,room,budget){
- if(p.opportunity||paused(b,p)||!config(b).local)return 0;
+ if(p.opportunity||paused(b,p)||!config(b).local||g.world&&Bids49.rule(b,p,'invite').mode!=='manager')return 0;
  const x=config(b),matches=[];
  for(const o of Opportunities.offers(g)){
    const loan=o.kind==='loan',risk=market(g,o.d).risk;
@@ -217,7 +219,8 @@ function retain(g,d,banks){
    for(const b of banks){
      const have=clients[b.id]||0;
      const keep=(deposits&&s.lead===b.id?1:0);
-     clients[b.id]=max(keep,have-floor((have+(g.month+(+b.id.slice(1)))%6)/6));
+     const flight=g.world?Events49.pressure(b,'firm')-(b.private.world.flight||0)/100:0;
+     clients[b.id]=max(keep,have-floor((have+(g.month+(+b.id.slice(1)))%6)/6)-round(have*flight));
    }
    let spare=target-total(clients);
    if(spare<0)for(const b of banks){
@@ -238,7 +241,7 @@ function service(g,d,banks,orders,m){
      const x=config(b);
      const appeal=1+b.rep/100+b.digital/160+Number(Works.hasFrontOffice(b,d.id))*.85+Number(b.policy.focus===d.id)*.35;
      const price=deposits?1+b.policy.depositRate/4:1/(Econ.rates[Payments44.tier(b)]*(1+Scale48.shopPrice(b,d)/55));
-     return appeal*price*(x.priority==='share'||deposits&&x.priority==='deposits'?1.35:1);
+     return appeal*price*(g.world?max(.1,1+(b.private.world.flight||0)/30-Events49.pressure(b,'firm')):1)*(x.priority==='share'||deposits&&x.priority==='deposits'?1.35:1);
    };
    let weightLeft=sum(pool,weight);
    const batch=min(spare,ceil(target*.24));
