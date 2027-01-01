@@ -12,7 +12,7 @@ function cities(g,b,p,s){
  const action=district.length?'<p>Propose one development for $3,000. It opens for competitive bids next month. The fee does not secure the loan.</p><div class="chiprow">'+district.map((d,i)=>btn('towns.propose.'+i,Development.offer(g,d.city,i,0).name,p.world?.towns?.town===selected&&p.world.towns.district===i)).join('')+'</div>':'<p>Branch towns offer construction finance and public contracts on the Bid desk.</p>';
  return panel('Cities and towns',table(['Location','Size','Households','Homes','Jobs','Budget','Local need'],rows),'Your home markets and every town with a branch. Local payrolls, housing and lending affect where families move.')+
  grid(panel(Nation.cities[selected].name+' · Your contribution',metrics([['Loans arranged',cash(a.loans||0)],['Community gifts',cash(a.gifts||0)],['Jobs added',a.jobs||0],['Homes built',a.homes||0]])+action+
- '<div class="chiprow">'+btn('towns.bids.project','Bid for projects')+btn('towns.bids.civic','City & state money')+'</div>'),
+ '<div class="chiprow">'+btn('tender.project','Bid for projects')+btn('tender.civic','City & state money')+'</div>'),
  panel('Families at your bank',metrics([['Starting out',num(f.young)],['Working families',num(f.owners)],['Retired',num(f.retired)]])+
  '<p>'+num(f.graduate)+' young customers reached home-buying age this month. '+num(f.retire)+' working customers reached retirement. Cards, mortgages and wealth teams can receive these leads.</p>'+
  '<p>'+esc(t.farms?'Planting loans are made in spring. Trade and weather change autumn deposits.':'In farm towns, spring loans become harvest deposits in autumn.')+'</p><div class="chiprow">'+jump('pane:investment','Wealth')+jump('pane:cards','Cards')+'</div>'));
@@ -29,7 +29,6 @@ WorldUI.add('cities','work','Construction & firms',pipeline);
 WorldUI.feature('towns','City proposals','cities','markets',({g,b,p,s,path,change,render,update,draft})=>{
  const [op,id]=path;
  if(op==='view'){s.town=+id;return render()}
- if(op==='bids'){s.category=id;s.bids='book';return document.querySelector('[data-act="pane:bidding"]')?.click()||void 0}
  const town=s.town??Towns49.home(g)[0];
  if(draft?.town===town&&draft.district===+id){
    const world={...p.world};delete world.towns;return change({world});

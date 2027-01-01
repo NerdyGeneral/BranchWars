@@ -35,7 +35,7 @@ function leads(g,b,x){
  const families=b.private.world.family||{};
  const merchants=Scale48.merchants(x),policies=Scale48.policies(x),firms=x.firms.count;
  const owners=x.wealth.mix.owners,assets=x.wealth.assets;
- const accounts=Scale48.customers(g,b),mortgages=b.household.mortgage||0;
+ const accounts=Scale48.customers(g,b)+Partners49.customers(b),mortgages=b.household.mortgage||0;
  const workers=sum(g.companies,c=>c.payroll===b.id||b.products.clients?.[c.id]?.list?.includes('payroll')?c.employees:0);
  const renewals=x.last?.business,departed=renewals?.left||0;
  const branches=b.branches.length,service=bound((b.staff+branches)/15,.5,1.5);
@@ -44,7 +44,7 @@ function leads(g,b,x){
  const cover=bound(firms*.042+merchants*.052+mortgages/600000+(families.graduate||0)*.22+assets/2450000,0,x.staff.producers*180);
  return {shops,business,cover,workers,policies,firms,merchants,service,
    cards:round(((families.young||0)*.045+firms*.26+workers*.2+policies*.06+assets/350000)*service),
-   wealth:round(firms*5500+merchants*3300+policies*1150+(families.retired||0)*1750+mortgages*.18+workers*2200)};
+   wealth:round(Partners49.customers(b)*625+firms*5500+merchants*3300+policies*1150+(families.retired||0)*1750+mortgages*.18+workers*2200)};
 }
 const market=g=>max(0,g.baseRate-2.25);
 function savings(g,b,rate=b.policy.depositRate){

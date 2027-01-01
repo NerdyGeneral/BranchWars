@@ -193,7 +193,8 @@ function render(g,b,p,pane){
  if(pane==='rules48')return `<div class="scale48">${rules(g,b,p)}</div>`;
  if(pane==='labs48')return `<div class="scale48">${labs(g,b,p)}</div>`;
  const f=forecast(g,b,p),s=keyOf[pane],last=S.book(b).last?.[s];
- return `<div class="scale48">${({cards,acquiring:shops,business:firms,wealth,insurance:insure})[s](g,b,p,f.national[s],last)}</div>`;
+ const plus=g.world?WorldUI.more(g,b,p,s,f.national[s]):'';
+ return `<div class="scale48">${plus}${({cards,acquiring:shops,business:firms,wealth,insurance:insure})[s](g,b,p,f.national[s],last)}</div>`;
 }
 function overview(g,b,p){
  const f=forecast(g,b,p).national,x=S.book(b).last,m=merchants(g,b,p,f.acquiring),old=b.private.payments.last,was=old?.shops?Commerce46.combine(old).net:0;

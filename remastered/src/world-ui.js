@@ -34,8 +34,12 @@ function route(id,g,b){
  const f=features[id];if(f)seat(g,b)[f.page]=f.key;
  return ({world:'pane:outlook',bids:'page:opportunities',cities:'pane:development',people:'pane:people49',services:'pane:services49'})[f?.page]||'pane:outlook';
 }
-function act(g,b,p,change,key,value,render){
+function act(g,b,p,change,key,value,render,navigate){
  const [id,...path]=key.split('.'),s=seat(g,b);
+ if(id==='tender'&&Object.hasOwn(Bids49.kinds,path[0])){s.category=path[0];s.bids='book';return navigate('bidding')}
+ if(id==='goto'&&pages[path[0]]?.[path[1]]){
+   s[path[0]]=path[1];return navigate(({world:'outlook',cities:'development',services:'services49',people:'people49',bids:'bidding'})[path[0]]);
+ }
  if(id==='tab'){s[path[0]]=path[1];return render()}
  if(!buttons[id])return;
  const update=patch=>change({world:{...p.world,[id]:patch}});

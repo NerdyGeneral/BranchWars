@@ -1787,7 +1787,7 @@ function act(event){
    }
    journal=0;tab=G.over?'rank':steps?'city':tab;enterLocal();toast('Advanced '+steps+' months · '+reason);return;
  }
- case 'w49':if(g.world&&b)return WorldUI.act(g,b,plan,change,z,undefined,render);return;
+ case 'w49':if(g.world&&b)return WorldUI.act(g,b,plan,change,z,undefined,render,navigate);return;
  case 'customize':return customize();
  case 'layoutView':return openPlace(el.dataset.place);
  case 'layoutTab':if(el.getAttribute('aria-pressed')!=='true')openPlace(el.dataset.place,el.dataset.owner);return;
@@ -2040,7 +2040,7 @@ function act(event){
 function input(e){
  if(sample)return;
  const el=e.target,key=el.dataset.key;
- if(el.dataset.w49&&g?.world&&b){if(!el.checkValidity()){el.reportValidity();return}return WorldUI.act(g,b,plan,change,el.dataset.w49,el.type==='number'?Number(el.value):el.value,render)}
+ if(el.dataset.w49&&g?.world&&b){if(!el.checkValidity()){el.reportValidity();return}return WorldUI.act(g,b,plan,change,el.dataset.w49,el.type==='number'?Number(el.value):el.value,render,navigate)}
  if(el.dataset.development)return GrowthUI.update(g,b,plan,city,el.dataset.development,el.value,change);
  if(!key||el.dataset.slider)return;
  const [kind,k]=key.split('.');let v=el.type==='checkbox'?el.checked:el.type==='number'?Number(el.value):el.value;

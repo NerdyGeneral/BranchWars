@@ -42,6 +42,10 @@ def check(browser,width):
         click('pane:services49');shot('international')
         ui.choose(page.locator('[data-w49="international.0"]'),'partner')
         assert page.locator('[data-w49="international.0"]').input_value()=='partner'
+        click('w49:tab.services.channels');click('w49:channels.checkout');shot('channels')
+        click('w49:tab.services.states');click('w49:channels.sort.profit');shot('states')
+        click('w49:tab.services.channels');click('w49:tender.app');shot('sponsors')
+        click('w49:desk.bid.app-0')
         click('pane:development');shot('cities')
         click('w49:towns.propose.1')
         click('w49:tab.cities.work');shot('construction')

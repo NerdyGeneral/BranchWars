@@ -376,7 +376,7 @@ function cards(g,b,p,x,room){
  const draw=quality(b)*clamp(1+(q.rewards-100)*.0024,.7,1.4)*clamp(1-q.apr*.07,.5,1.35)*clamp(1-q.fee*(q.tier==='super'?.004:.0085),.15,1)*l.draw*(q.transfer?1.28:1)*(q.business?1.08:1);
  const market48=share*150e6,spend=shut?0:q.marketing,spread=1/(1+spend/market48);
  const fromAds=round(spend/t.cpa*draw*space*spread);
- const fromPartners=shut?0:round(partnerApplications(g,b,q)*draw*space);
+ const fromPartners=shut?0:round((partnerApplications(g,b,q)+(g.world?Partners49.requests(g,b):0))*draw*space);
  // Bank customers apply without advertising until most of them hold the card.
  const fromOwn=shut?0:round((mine*.12+(g.world?Links49.leads(g,b,x).cards:0))*draw*space*clamp(1-c.home/max(1,mine*.55),0,1)*(1+.05*min(6,b.private.localRewards||0)));
  const applied=fromAds+fromPartners+fromOwn,capacity=decisions(g,b,p,x.staff.analysts),decided=min(applied,capacity.total);
@@ -432,11 +432,12 @@ function acquiring(g,b,p,x,room){
  const capacity=room48(g,b,p).total,inHouse=max(0,capacity-homeMerchants(g,b));
  const near=1+min(.5,b.branches.length*.03+(b.footprint?.length||0)*.02)*({home:1,region:.5,nation:.25})[q.reach];
  const keys=Object.keys(industries),weights=keys.map(k=>industries[k].firms*(q.focus===k?6:1)*(q.focus==='all'||q.focus===k?1:.35));
- const total=sum(weights),power=(g.world?Regions49.lift(g,b,p,q):1)*(team*7+(g.world?Links49.leads(g,b,x).shops:0))*quality(b)*z.draw*(level(b,'payments')>=4?1.2:1)*(1+.2*min(3,c.payments))*near;
+ const channel=g.world?Partners49.distribution(g,b,p,keys):null;
+ const total=sum(weights),power=(g.world?Regions49.lift(g,b,p,q):1)*(team*7+(g.world?Links49.leads(g,b,x).shops+channel.leads:0))*quality(b)*z.draw*(level(b,'payments')>=4?1.2:1)*(1+.2*min(3,c.payments))*near;
  let used=0;let count=0,revenue=0,losses=0,volume=0,signed=0,gone=0;
  for(const [i,k] of keys.entries()){
    const s=industries[k],n=x.merchants[k],extra=base+q[k],space=clamp(1-n/(s.firms*part*.12),0,1);used+=(1-space)*weights[i]/total;
-   const add=round(power*weights[i]/total*clamp(1-extra*.018,.25,1.5)*space);
+   const add=round((power*weights[i]/total+(channel?.extra[i]||0))*clamp(1-extra*.018,.25,1.5)*space)+(channel?.purchased[i]||0);
    const lapse=clamp((.0175+max(-.006,extra*.00032))*z.churn*d.churn*(level(b,'payments')>=3?.8:1)*(b.rep<50?1.2:1)*(held>inHouse*1.5?1.12:1)*(c.payments?.9:1),.004,.08);
    const lose=min(n,ceil(n*(lapse+(g.world?Events49.pressure(b,'merchant')*.5:0)))),next=n-lose+add,avg=(n+next)/2;
    const sales=round(avg*s.volume*(g.world&&Events49.active(g,'pandemic')?(k==='online'?1.5:k==='travel'?.4:.82):1)*(g.world?(g.world.confidence*.65+g.world.trade*.35)/100:g.phase==='Downturn'?.91:1));
@@ -449,9 +450,9 @@ function acquiring(g,b,p,x,room){
  for(const k of keys){const r=rows[k];r.net=r.revenue-r.losses-round((processing+equipment)*r.count/max(1,count))}
  const target=q.advances?round(count*2600):0,lossAdv=round(x.advances*.0042*loss(g,b,p)),kept=x.advances-lossAdv-round(x.advances*.13);
  const advances=max(0,kept+clamp(target-kept,0,max(0,room+x.advances-kept))),interest=round(x.advances*.0155);
- const distribution=team?reaches[q.reach].cost:0,overhead=processing+equipment+losses+distribution;
+ const distribution=team?reaches[q.reach].cost:0,overhead=processing+equipment+losses+distribution+(channel?.cost||0);
  const limit=!team?'no sellers':used>.7?'market share':x.staff.sellers<q.sellers?'hiring':'team size';
- return {rows,merchants:Object.fromEntries(keys.map(k=>[k,rows[k].count])),count,signed,left:gone,volume,revenue,processing,equipment,merchantLosses:losses,inHouse,capacity,outside:out,advances,distribution,
+ return {rows,...(channel?{channelCost:channel.cost,bought:sum(channel.purchased)}:{}),merchants:Object.fromEntries(keys.map(k=>[k,rows[k].count])),count,signed,left:gone,volume,revenue,processing,equipment,merchantLosses:losses,inHouse,capacity,outside:out,advances,distribution,
    limit:[limit],interest,fees:revenue,overhead,losses:lossAdv,net:revenue+interest-overhead-lossAdv};
 }
 function business(g,b,p,x,room){

@@ -9090,7 +9090,7 @@ const size=b=>b.deposits+root.Scale48.managed(b)+round(root.Scale48.assets(b)*.0
 const loads={cards:30000,firms:6000,merchants:9000,policies:60000,assets:600000000};
 function workload(b){
  const x=root.Scale48.book(b);if(!x)return 0;
- return x.cards.accounts/loads.cards+x.firms.count/loads.firms+root.Scale48.merchants(x)/loads.merchants+root.Scale48.policies(x)/loads.policies+x.wealth.assets/loads.assets;
+ return (b.private.world?Partners49.customers(b)/4800:0)+x.cards.accounts/loads.cards+x.firms.count/loads.firms+root.Scale48.merchants(x)/loads.merchants+root.Scale48.policies(x)/loads.policies+x.wealth.assets/loads.assets;
 }
 function coverage(b,p={}){
  const need=workload(b),have=root.Scale48.config(b,p,'community').compliance;
@@ -9546,7 +9546,7 @@ function cards(g,b,p,x,room){
  const draw=quality(b)*clamp(1+(q.rewards-100)*.0024,.7,1.4)*clamp(1-q.apr*.07,.5,1.35)*clamp(1-q.fee*(q.tier==='super'?.004:.0085),.15,1)*l.draw*(q.transfer?1.28:1)*(q.business?1.08:1);
  const market48=share*150e6,spend=shut?0:q.marketing,spread=1/(1+spend/market48);
  const fromAds=round(spend/t.cpa*draw*space*spread);
- const fromPartners=shut?0:round(partnerApplications(g,b,q)*draw*space);
+ const fromPartners=shut?0:round((partnerApplications(g,b,q)+(g.world?Partners49.requests(g,b):0))*draw*space);
  // Bank customers apply without advertising until most of them hold the card.
  const fromOwn=shut?0:round((mine*.12+(g.world?Links49.leads(g,b,x).cards:0))*draw*space*clamp(1-c.home/max(1,mine*.55),0,1)*(1+.05*min(6,b.private.localRewards||0)));
  const applied=fromAds+fromPartners+fromOwn,capacity=decisions(g,b,p,x.staff.analysts),decided=min(applied,capacity.total);
@@ -9602,11 +9602,12 @@ function acquiring(g,b,p,x,room){
  const capacity=room48(g,b,p).total,inHouse=max(0,capacity-homeMerchants(g,b));
  const near=1+min(.5,b.branches.length*.03+(b.footprint?.length||0)*.02)*({home:1,region:.5,nation:.25})[q.reach];
  const keys=Object.keys(industries),weights=keys.map(k=>industries[k].firms*(q.focus===k?6:1)*(q.focus==='all'||q.focus===k?1:.35));
- const total=sum(weights),power=(g.world?Regions49.lift(g,b,p,q):1)*(team*7+(g.world?Links49.leads(g,b,x).shops:0))*quality(b)*z.draw*(level(b,'payments')>=4?1.2:1)*(1+.2*min(3,c.payments))*near;
+ const channel=g.world?Partners49.distribution(g,b,p,keys):null;
+ const total=sum(weights),power=(g.world?Regions49.lift(g,b,p,q):1)*(team*7+(g.world?Links49.leads(g,b,x).shops+channel.leads:0))*quality(b)*z.draw*(level(b,'payments')>=4?1.2:1)*(1+.2*min(3,c.payments))*near;
  let used=0;let count=0,revenue=0,losses=0,volume=0,signed=0,gone=0;
  for(const [i,k] of keys.entries()){
    const s=industries[k],n=x.merchants[k],extra=base+q[k],space=clamp(1-n/(s.firms*part*.12),0,1);used+=(1-space)*weights[i]/total;
-   const add=round(power*weights[i]/total*clamp(1-extra*.018,.25,1.5)*space);
+   const add=round((power*weights[i]/total+(channel?.extra[i]||0))*clamp(1-extra*.018,.25,1.5)*space)+(channel?.purchased[i]||0);
    const lapse=clamp((.0175+max(-.006,extra*.00032))*z.churn*d.churn*(level(b,'payments')>=3?.8:1)*(b.rep<50?1.2:1)*(held>inHouse*1.5?1.12:1)*(c.payments?.9:1),.004,.08);
    const lose=min(n,ceil(n*(lapse+(g.world?Events49.pressure(b,'merchant')*.5:0)))),next=n-lose+add,avg=(n+next)/2;
    const sales=round(avg*s.volume*(g.world&&Events49.active(g,'pandemic')?(k==='online'?1.5:k==='travel'?.4:.82):1)*(g.world?(g.world.confidence*.65+g.world.trade*.35)/100:g.phase==='Downturn'?.91:1));
@@ -9619,9 +9620,9 @@ function acquiring(g,b,p,x,room){
  for(const k of keys){const r=rows[k];r.net=r.revenue-r.losses-round((processing+equipment)*r.count/max(1,count))}
  const target=q.advances?round(count*2600):0,lossAdv=round(x.advances*.0042*loss(g,b,p)),kept=x.advances-lossAdv-round(x.advances*.13);
  const advances=max(0,kept+clamp(target-kept,0,max(0,room+x.advances-kept))),interest=round(x.advances*.0155);
- const distribution=team?reaches[q.reach].cost:0,overhead=processing+equipment+losses+distribution;
+ const distribution=team?reaches[q.reach].cost:0,overhead=processing+equipment+losses+distribution+(channel?.cost||0);
  const limit=!team?'no sellers':used>.7?'market share':x.staff.sellers<q.sellers?'hiring':'team size';
- return {rows,merchants:Object.fromEntries(keys.map(k=>[k,rows[k].count])),count,signed,left:gone,volume,revenue,processing,equipment,merchantLosses:losses,inHouse,capacity,outside:out,advances,distribution,
+ return {rows,...(channel?{channelCost:channel.cost,bought:sum(channel.purchased)}:{}),merchants:Object.fromEntries(keys.map(k=>[k,rows[k].count])),count,signed,left:gone,volume,revenue,processing,equipment,merchantLosses:losses,inHouse,capacity,outside:out,advances,distribution,
    limit:[limit],interest,fees:revenue,overhead,losses:lossAdv,net:revenue+interest-overhead-lossAdv};
 }
 function business(g,b,p,x,room){
@@ -10200,7 +10201,7 @@ function leads(g,b,x){
  const families=b.private.world.family||{};
  const merchants=Scale48.merchants(x),policies=Scale48.policies(x),firms=x.firms.count;
  const owners=x.wealth.mix.owners,assets=x.wealth.assets;
- const accounts=Scale48.customers(g,b),mortgages=b.household.mortgage||0;
+ const accounts=Scale48.customers(g,b)+Partners49.customers(b),mortgages=b.household.mortgage||0;
  const workers=sum(g.companies,c=>c.payroll===b.id||b.products.clients?.[c.id]?.list?.includes('payroll')?c.employees:0);
  const renewals=x.last?.business,departed=renewals?.left||0;
  const branches=b.branches.length,service=bound((b.staff+branches)/15,.5,1.5);
@@ -10209,7 +10210,7 @@ function leads(g,b,x){
  const cover=bound(firms*.042+merchants*.052+mortgages/600000+(families.graduate||0)*.22+assets/2450000,0,x.staff.producers*180);
  return {shops,business,cover,workers,policies,firms,merchants,service,
    cards:round(((families.young||0)*.045+firms*.26+workers*.2+policies*.06+assets/350000)*service),
-   wealth:round(firms*5500+merchants*3300+policies*1150+(families.retired||0)*1750+mortgages*.18+workers*2200)};
+   wealth:round(Partners49.customers(b)*625+firms*5500+merchants*3300+policies*1150+(families.retired||0)*1750+mortgages*.18+workers*2200)};
 }
 const market=g=>max(0,g.baseRate-2.25);
 function savings(g,b,rate=b.policy.depositRate){
@@ -10766,6 +10767,158 @@ function attention(g,pid){
 root.Events49={attention,sales,deck,risks,active,pressure,flight,failure,support,injection,downside};
 World49.register({id:'safety',upgrade,beforeMove,afterMove,drift,prepare,validate,quote,commit,ai,
  transfer(g,a,b){b.private.world.rescue=(b.private.world.rescue||0)+(a.private.world.rescue||0)}});
+})(globalThis);
+
+;
+/* Merchant distribution and sponsor banking. Public tenders have one winner.
+   Contract volumes, customer churn and deposit balances belong to its bank. */
+(function(root){
+'use strict';
+const {min,max,round,floor,ceil}=Math,{plain,within,sum,money,bound}=World49;
+const channels={
+ reps:['Independent sales reps',1600,3,'all'],
+ dining:['Restaurant software',4200,6,'food'],
+ retail:['Shop software',3900,6,'retail'],
+ checkout:['Online checkout',4600,6,'online'],
+ franchise:['Franchise agreements',6200,9,'all']
+};
+const apps=[['SwiftPay',680,1350,8,4,34000],['PocketRoute',1100,740,6,3,41000],['Plum Ledger',280,3900,14,6,27000],['OneFare',1650,520,5,3,49000],['Cartwheel',720,1120,9,5,36000]];
+const names=['Boundary','Juniper','Orchid','Stone Pier','Crescent','Wing'];
+const settings=(b,p={})=>({...b.private.world.settings.channels,...p.world?.channels});
+const defaults={reps:0,dining:false,retail:false,checkout:false,franchise:false};
+function upgrade(g,w){
+ w.sponsors??={};w.sold??={};w.processing??=[];
+}
+function init(g,b,x){
+ x.settings.channels??={...defaults};x.sponsored??=[];
+ x.stateMerchants??=Nation.states.map(()=>0);
+}
+function validate(g,b,v){
+ if(!plain(v,Object.keys(channels)))return 'Unknown sales channel.';
+ for(const [k,z] of Object.entries(v))if(k==='reps'?!within(z,0,2000):typeof z!=='boolean')return 'Choose enabled services and a whole number of sales reps.';
+ return '';
+}
+function distribution(g,b,p,sector){
+ const cfg=settings(b,p),extra=Object.keys(Scale48.industries).map(()=>0);
+ let cost=0,leads=0;
+ for(const [k,[,monthly,n,focus]] of Object.entries(channels)){
+   const count=Number(cfg[k]);if(!count)continue;
+   cost+=monthly*count;
+   if(focus==='all')leads+=n*count;
+   else extra[sector.indexOf(focus)]+=n*count;
+ }
+ const purchased=sector.map(k=>sum(b.private.world.awards||[],a=>a.kind==='portfolio'&&a.sector===k?a.count:0));
+ return {leads,extra,purchased,cost};
+}
+function portfolios(g){
+ const wave=floor((g.month-1)/4),id='portfolio-'+wave;
+ if(g.world.sold[id])return [];
+ const sector=Object.keys(Scale48.industries)[wave%5],count=48+wave%8*11,price=count*780;
+ return [{id,sector,count,price,name:names[wave%6]+' Payments',detail:count+' '+Scale48.industries[sector].name.toLowerCase()+' · purchase the processing book',
+   value:round(count*(Scale48.industries[sector].volume*(Scale48.industries[sector].spread-Scale48.industries[sector].loss)-56))}];
+}
+function applications(g,b){
+ const i=floor((g.month-1)/4)%apps.length,[name,users,avg,fee,cost,price]=apps[i];
+ if(g.world.sponsors[i])return [];
+ const id='app-'+i;
+ return [{id,i,name,users,avg,fee,cost,price,value:users*(fee-cost),detail:users.toLocaleString('en-US')+' users · '+money(users*avg)+' deposits · '+money(users*fee)+' fees · '+money(users*cost)+' costs · '+money(price)+' setup'}];
+}
+function processing(g,b){
+ return g.banks.filter(t=>t.active&&t.id!==b.id&&t.publicScale?.sellers>=15&&!g.players.some(z=>z.active&&z.bank===t.id)&&!g.world.processing.some(r=>r.client===t.id&&r.until>g.month)).map(t=>{
+   const count=min(3200,max(6,round(t.publicScale.sellers*.14)));
+   return {id:'processing-'+t.id,client:t.id,count,name:t.name+' · outsourced processing',detail:count+' merchant accounts · 12 months · '+money(18*count)+' monthly',value:count*11,price:count*10};
+ });
+}
+Bids49.register('portfolio','Merchant portfolios',portfolios,null,(g,b,o)=>{
+ g.world.sold[o.id]=true;return {count:o.count,sector:o.sector};
+});
+Bids49.register('app','Banking for apps',applications,null,(g,b,o,t,share,ctx)=>{
+ const users=round(o.users*(.65+.7*ctx.rng())),avg=round(o.avg*(.82+ctx.rng()*.36));
+ g.world.sponsors[o.i]={bank:b.id,until:g.month+30,incident:0};
+ ctx.log(o.name+' launched with '+users+' customers and '+money(users*avg)+' in deposits, against '+o.users+' expected customers.',b.id,'deal');
+ return {contract:{i:o.i,users,avg,age:0,until:g.month+30}};
+});
+Bids49.register('processing','Rival processing',processing,null,(g,b,o)=>{
+ g.world.processing.push({bank:b.id,client:o.client,count:o.count,until:g.month+12});return {client:o.client};
+});
+const clients=b=>[...b.private.world.sponsored,...(b.private.world.awards||[]).filter(a=>a.kind==='app').map(a=>a.contract)];
+const customers=b=>sum(b.private?.world?.sponsored||[],s=>s.users);
+function requests(g,b){
+ return sum(clients(b),s=>s.until>g.month&&!g.world.sponsors[s.i]?.incident?round(s.users*(s.age?.024:.19)):0);
+}
+function quote(g,b,v,rows,room,actual,p,prior){
+ let deposits=0,users=0,fees=0,overhead=0,fled=0,incident=0,income=0,cost=0;
+ const sponsors=[];
+ for(const a of clients(b)){
+   if(a.until<=g.month)continue;
+   const meta=g.world.sponsors[a.i],hit=meta?.incident>0;
+   const rate=bound(Events49.pressure(b,'firm')+(hit?.44:0),0,1);
+   const lost=round(a.users*rate),next=max(0,round((a.users-lost)*(hit?1:a.age?1.007:1)));
+   fled+=lost;incident+=+hit;users+=next;deposits+=next*a.avg;
+   fees+=next*apps[a.i][3];overhead+=next*apps[a.i][4]+(hit?12000:0);
+   sponsors.push({...a,users:next,age:a.age+1});
+ }
+ for(const c of g.world.processing)if(c.until>g.month){
+   if(c.bank===b.id){income+=18*c.count;cost+=7*c.count}
+   if(c.client===b.id)cost+=18*c.count;
+ }
+ World49.attribute(rows.cards,{fees,overhead},'sponsor');
+ World49.attribute(rows.acquiring,{fees:income,overhead:cost},'rivalProcessing');
+ return {sponsors,users,deposits,fees:fees+income,overhead:overhead+cost,incident,fled,income,cost,change:deposits-prior.deposits};
+}
+// Keep locations as customers are added and lost. Changing sales reach affects
+// only new accounts. Round once per total, including negative profits.
+function locations(g,b,p,r){
+ const x=b.private.world,q=Scale48.config(b,p,'acquiring'),home=new Set(Nation.local(g.opts).map(t=>t.state));
+ const offices=new Set((b.footprint||[]).map(n=>Nation.stateFor(n).id));
+ const out=r.channelCost||r.bought,wide=q.reach==='nation';
+ const weights=Nation.states.map(s=>{
+   const near=home.has(s.id)||offices.has(s.id),available=wide||near||q.reach==='region'&&q.region===s.region;
+   return Scale48.people[s.id]*(available?(near?1.55:1):out?.34:0);
+ });
+ const existing=sum(x.stateMerchants),keep=min(existing,max(0,r.count-r.signed)),old=Econ.divide(keep,x.stateMerchants),added=Econ.divide(r.count-keep,weights);
+ return old.map((n,i)=>n+added[i]);
+}
+function states(g,b,p,r){
+ const counts=locations(g,b,p,r),weights=sum(counts)?counts:Scale48.people;
+ const split=n=>Econ.divide(n,weights),sales=split(r.volume),kept=split(r.revenue),profit=split(r.net);
+ const cap=sum(Object.values(Scale48.industries),o=>o.firms);
+ return Nation.states.map((s,i)=>({name:s.name,code:s.code,count:counts[i],volume:sales[i],kept:kept[i],profit:profit[i],share:min(100,counts[i]*100/max(1,cap*Scale48.people[i]/Scale48.residents))}));
+}
+function commit(g,b,r,ctx,scale){
+ const x=b.private.world;x.sponsored=r.sponsors;x.stateMerchants=locations(g,b,{},scale.acquiring);
+ if(r.incident){
+   b.compliance=min(100,b.compliance+8);x.reputationHit=(x.reputationHit||0)+7;
+   ctx.log('Your app partner lost customer confidence. '+r.fled+' people left. Examiners raised your risk by 8.',b.id,'risk');
+ }
+ if(scale.acquiring.bought)ctx.log(scale.acquiring.bought+' merchants came with your processor purchase. They now use your payments capacity.',b.id,'deal');
+}
+function beforeMove(g,banks,ctx){
+ const w=g.world;
+ for(const [i,v] of Object.entries(w.sponsors)){
+   if(v.until<=g.month+1||!banks.some(b=>b.id===v.bank)){delete w.sponsors[i];continue}
+   if(v.incident)v.incident--;
+   else if(g.opts.events!=='off'&&(Events49.active(g,'outage')||ctx.rng()<.009+.03*World49.slump(w))){
+     v.incident=2;ctx.log(apps[i][0]+' disclosed a payments problem. Customers may withdraw from its sponsor.',null,'risk');
+   }
+ }
+ for(const key in w.sold)if(key!=='portfolio-'+floor(g.month/4))delete w.sold[key];
+ w.processing=w.processing.filter(c=>c.until>g.month+1&&[c.bank,c.client].every(id=>banks.some(b=>b.id===id)));
+}
+function ai(g,b,p){
+ if((g.month+Number(b.id.slice(1)))%6||b.profit<30000||b.distress)return;
+ const k=b.style==='Digital'?'checkout':b.style==='Commercial'?'retail':b.style==='Premium'?'dining':'reps';
+ return {...p,world:{...p.world,channels:{[k]:k==='reps'?min(20,ceil(b.profit/90000)):true}}};
+}
+function transfer(g,a,b){
+ const x=a.private.world,y=b.private.world;
+ y.sponsored.push(...x.sponsored);y.stateMerchants=x.stateMerchants.map((n,i)=>n+y.stateMerchants[i]);
+ for(const v of Object.values(g.world.sponsors))if(v.bank===a.id)v.bank=b.id;
+ for(const v of g.world.processing){if(v.client===a.id)v.client=b.id;if(v.bank===a.id)v.bank=b.id}
+ g.world.processing=g.world.processing.filter(v=>v.client!==v.bank);
+}
+root.Partners49={channels,apps,settings,distribution,requests,customers,states,locations};
+World49.register({id:'channels',upgrade,init,validate,prepare(g,b,x,v){if(v)Object.assign(x.settings.channels,v)},quote,commit,beforeMove,ai,transfer});
 })(globalThis);
 
 ;
@@ -11589,7 +11742,7 @@ root.Outlook={copyMarket,path,basis,project,estimate,commitment,snapshot,limits,
 /* Branch Wars Remastered Core IIII. All money is integer-valued at posting.
    Markets use stable identities and seeded draws so a different order of arrival
    cannot change a credit event, the sales cycle or a tie in an auction. */
-if(typeof module==='object'&&module.exports)for(const name of ['studies','strategy','people','products','opportunities','network-office','works','council','managers','treasury','recovery','markets43','development','payments44','street','commerce46','affiliates46','specialists46','atlas47','cash-ops47','government47','nation47','policy48','scale48','world49','links49','regions49','bids49','events49','global49','rivals49','towns49','outlook'])require('./'+name+'.js');
+if(typeof module==='object'&&module.exports)for(const name of ['studies','strategy','people','products','opportunities','network-office','works','council','managers','treasury','recovery','markets43','development','payments44','street','commerce46','affiliates46','specialists46','atlas47','cash-ops47','government47','nation47','policy48','scale48','world49','links49','regions49','bids49','events49','partners49','global49','rivals49','towns49','outlook'])require('./'+name+'.js');
 (function (root) {
   'use strict';
   const min=Math.min, max=Math.max, round=Math.round, floor=Math.floor;
@@ -23643,7 +23796,8 @@ function render(g,b,p,pane){
  if(pane==='rules48')return `<div class="scale48">${rules(g,b,p)}</div>`;
  if(pane==='labs48')return `<div class="scale48">${labs(g,b,p)}</div>`;
  const f=forecast(g,b,p),s=keyOf[pane],last=S.book(b).last?.[s];
- return `<div class="scale48">${({cards,acquiring:shops,business:firms,wealth,insurance:insure})[s](g,b,p,f.national[s],last)}</div>`;
+ const plus=g.world?WorldUI.more(g,b,p,s,f.national[s]):'';
+ return `<div class="scale48">${plus}${({cards,acquiring:shops,business:firms,wealth,insurance:insure})[s](g,b,p,f.national[s],last)}</div>`;
 }
 function overview(g,b,p){
  const f=forecast(g,b,p).national,x=S.book(b).last,m=merchants(g,b,p,f.acquiring),old=b.private.payments.last,was=old?.shops?Commerce46.combine(old).net:0;
@@ -23789,8 +23943,12 @@ function route(id,g,b){
  const f=features[id];if(f)seat(g,b)[f.page]=f.key;
  return ({world:'pane:outlook',bids:'page:opportunities',cities:'pane:development',people:'pane:people49',services:'pane:services49'})[f?.page]||'pane:outlook';
 }
-function act(g,b,p,change,key,value,render){
+function act(g,b,p,change,key,value,render,navigate){
  const [id,...path]=key.split('.'),s=seat(g,b);
+ if(id==='tender'&&Object.hasOwn(Bids49.kinds,path[0])){s.category=path[0];s.bids='book';return navigate('bidding')}
+ if(id==='goto'&&pages[path[0]]?.[path[1]]){
+   s[path[0]]=path[1];return navigate(({world:'outlook',cities:'development',services:'services49',people:'people49',bids:'bidding'})[path[0]]);
+ }
  if(id==='tab'){s[path[0]]=path[1];return render()}
  if(!buttons[id])return;
  const update=patch=>change({world:{...p.world,[id]:patch}});
@@ -23976,7 +24134,7 @@ function cities(g,b,p,s){
  const action=district.length?'<p>Propose one development for $3,000. It opens for competitive bids next month. The fee does not secure the loan.</p><div class="chiprow">'+district.map((d,i)=>btn('towns.propose.'+i,Development.offer(g,d.city,i,0).name,p.world?.towns?.town===selected&&p.world.towns.district===i)).join('')+'</div>':'<p>Branch towns offer construction finance and public contracts on the Bid desk.</p>';
  return panel('Cities and towns',table(['Location','Size','Households','Homes','Jobs','Budget','Local need'],rows),'Your home markets and every town with a branch. Local payrolls, housing and lending affect where families move.')+
  grid(panel(Nation.cities[selected].name+' · Your contribution',metrics([['Loans arranged',cash(a.loans||0)],['Community gifts',cash(a.gifts||0)],['Jobs added',a.jobs||0],['Homes built',a.homes||0]])+action+
- '<div class="chiprow">'+btn('towns.bids.project','Bid for projects')+btn('towns.bids.civic','City & state money')+'</div>'),
+ '<div class="chiprow">'+btn('tender.project','Bid for projects')+btn('tender.civic','City & state money')+'</div>'),
  panel('Families at your bank',metrics([['Starting out',num(f.young)],['Working families',num(f.owners)],['Retired',num(f.retired)]])+
  '<p>'+num(f.graduate)+' young customers reached home-buying age this month. '+num(f.retire)+' working customers reached retirement. Cards, mortgages and wealth teams can receive these leads.</p>'+
  '<p>'+esc(t.farms?'Planting loans are made in spring. Trade and weather change autumn deposits.':'In farm towns, spring loans become harvest deposits in autumn.')+'</p><div class="chiprow">'+jump('pane:investment','Wealth')+jump('pane:cards','Cards')+'</div>'));
@@ -23993,7 +24151,6 @@ WorldUI.add('cities','work','Construction & firms',pipeline);
 WorldUI.feature('towns','City proposals','cities','markets',({g,b,p,s,path,change,render,update,draft})=>{
  const [op,id]=path;
  if(op==='view'){s.town=+id;return render()}
- if(op==='bids'){s.category=id;s.bids='book';return document.querySelector('[data-act="pane:bidding"]')?.click()||void 0}
  const town=s.town??Towns49.home(g)[0];
  if(draft?.town===town&&draft.district===+id){
    const world={...p.world};delete world.towns;return change({world});
@@ -24051,6 +24208,46 @@ function view(g,b,p){
 WorldUI.add('services','international','International',view);
 WorldUI.feature('international','International banking','services','international',({path,update,draft,value})=>update({...draft,[path[0]]:value}),
  'Start with a partner in Partners & services. After six months, an office can process more payments. Currency movements change demand. Disputes can close the route and bring foreign deposits to trusted banks.');
+})();
+
+;
+(function(){
+'use strict';
+const {btn,metrics,panel,table,grid,cash,num,signed,field,jump,esc}=WorldUI;
+const {channels,settings}=Partners49;
+function view(g,b,p){
+ const q=settings(b,p),r=Econ.forecast(g,b,p).national,a=r.acquiring,z=r.connected.book.channels;
+ const actions=Object.entries(channels).map(([k,[t,c,n]])=>[esc(t),cash(c)+(k==='reps'?' each':''),n+(k==='reps'?' each':''),k==='reps'?field('channels.reps','Active reps',q.reps,0,2000):btn('channels.'+k,q[k]?'Enabled':'Enable',q[k])]);
+ const app=z.sponsors.map(s=>[esc(Partners49.apps[s.i][0]),num(s.users),cash(s.users*s.avg),s.until-1,g.world.sponsors[s.i]?.incident?'Withdrawals':'Operating']);
+ return panel('Merchant channels',metrics([['Merchant accounts',num(a.count)],['New this month',num(a.signed)],['Sales costs',cash(a.channelCost)],['Net after costs',signed(a.net)]])+
+ table(['Channel','Monthly cost','Leads','Your choice'],actions)+
+ '<div class="chiprow">'+btn('tender.portfolio','Buy merchants')+btn('tender.processing','Process for a bank')+btn('tab.services.states','Inspect every state')+jump('pane:payments','Pricing and capacity')+'</div>',
+ 'Leads join the same sales process as your national sellers. Processing costs rise if you run out of space. Closed deals appear after the auction.')+
+ panel('Banking for apps',metrics([['Customers',num(z.users)],['Deposits',cash(z.deposits)],['Monthly fees',cash(z.fees-z.income)],['Costs',cash(z.overhead-z.cost)]])+
+ (app.length?table(['App','Users','Balances','Through month','Status'],app):'<p>Submit a proposal to win your first sponsor contract.</p>')+
+ '<div class="chiprow">'+btn('tender.app','Compare app proposals')+jump('pane:cards','Card underwriting')+jump('pane:rules48','Examination risk')+'</div>',
+ 'Apps bring customers, deposits and card applications. A breakdown can trigger withdrawals, a response bill and higher examination risk.');
+}
+function states(g,b,p,s){
+ const a=Econ.forecast(g,b,p).national.acquiring,list=Partners49.states(g,b,p,a),key=s.merchantSort||'count';
+ list.sort((a,b)=>(b[key]-a[key])||a.name.localeCompare(b.name));
+ return panel('Merchant results by state','<div class="chiprow">'+Object.entries({count:'Most merchants',volume:'Highest volume',profit:'Highest profit',name:'Alphabetical'}).map(([k,t])=>btn('channels.sort.'+k,t,key===k)).join('')+'</div>'+
+ table(['State','Merchants','Sales volume','Income kept','Market share','Net profit'],list.map(r=>[esc(r.name),num(r.count),cash(r.volume),cash(r.kept),r.share.toFixed(3)+'%',signed(r.profit)])),
+ 'Forecast for the nationwide processor. Existing merchants keep their state. New signings follow reach and local offices. Income and profit are allocated by account count. Separate Main Street contracts stay on the Merchant services page.');
+}
+function more(g,b,p,s,r){
+ const buttons=({acquiring:[['channels','Distribution channels'],['states','By state']],cards:[['channels','Sponsor an app']],wealth:[],business:[['international','International']]})[s]||[];
+ if(!buttons.length&&!r.sources)return '';
+ const extra=Object.entries(r.sources||{}).filter(([k,n])=>n!==0).map(([k,n])=>esc(({international:'International',sponsor:'App customers',rivalProcessing:'Processing for banks'})[k]||k)+' '+signed(n)).join(' · ');
+ return '<div class="chiprow">'+buttons.map(([k,t])=>btn('goto.services.'+k,t)).join('')+(extra?'<small>Included in profit · '+extra+'</small>':'')+'</div>';
+}
+WorldUI.more=more;
+WorldUI.add('services','channels','Merchants & apps',view);
+WorldUI.add('services','states','State results',states);
+WorldUI.feature('channels','Merchants & apps','services','channels',({b,p,s,path,update,draft,render,value})=>{
+ const [k,id]=path;if(k==='sort'){s.merchantSort=id;return render()}
+ update({...draft,[k]:k==='reps'?value:!settings(b,p)[k]});
+},'Use independent representatives, software, franchises and checkout to win more merchants. Bid for portfolios, outsourced processing and app deposits. Sponsor customers need card review and compliance staff. Track deposits and withdrawals after a partner breakdown.');
 })();
 
 ;
@@ -29027,7 +29224,7 @@ function act(event){
    }
    journal=0;tab=G.over?'rank':steps?'city':tab;enterLocal();toast('Advanced '+steps+' months · '+reason);return;
  }
- case 'w49':if(g.world&&b)return WorldUI.act(g,b,plan,change,z,undefined,render);return;
+ case 'w49':if(g.world&&b)return WorldUI.act(g,b,plan,change,z,undefined,render,navigate);return;
  case 'customize':return customize();
  case 'layoutView':return openPlace(el.dataset.place);
  case 'layoutTab':if(el.getAttribute('aria-pressed')!=='true')openPlace(el.dataset.place,el.dataset.owner);return;
@@ -29280,7 +29477,7 @@ function act(event){
 function input(e){
  if(sample)return;
  const el=e.target,key=el.dataset.key;
- if(el.dataset.w49&&g?.world&&b){if(!el.checkValidity()){el.reportValidity();return}return WorldUI.act(g,b,plan,change,el.dataset.w49,el.type==='number'?Number(el.value):el.value,render)}
+ if(el.dataset.w49&&g?.world&&b){if(!el.checkValidity()){el.reportValidity();return}return WorldUI.act(g,b,plan,change,el.dataset.w49,el.type==='number'?Number(el.value):el.value,render,navigate)}
  if(el.dataset.development)return GrowthUI.update(g,b,plan,city,el.dataset.development,el.value,change);
  if(!key||el.dataset.slider)return;
  const [kind,k]=key.split('.');let v=el.type==='checkbox'?el.checked:el.type==='number'?Number(el.value):el.value;

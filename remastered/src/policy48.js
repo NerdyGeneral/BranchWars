@@ -24,7 +24,7 @@ const size=b=>b.deposits+root.Scale48.managed(b)+round(root.Scale48.assets(b)*.0
 const loads={cards:30000,firms:6000,merchants:9000,policies:60000,assets:600000000};
 function workload(b){
  const x=root.Scale48.book(b);if(!x)return 0;
- return x.cards.accounts/loads.cards+x.firms.count/loads.firms+root.Scale48.merchants(x)/loads.merchants+root.Scale48.policies(x)/loads.policies+x.wealth.assets/loads.assets;
+ return (b.private.world?Partners49.customers(b)/4800:0)+x.cards.accounts/loads.cards+x.firms.count/loads.firms+root.Scale48.merchants(x)/loads.merchants+root.Scale48.policies(x)/loads.policies+x.wealth.assets/loads.assets;
 }
 function coverage(b,p={}){
  const need=workload(b),have=root.Scale48.config(b,p,'community').compliance;
