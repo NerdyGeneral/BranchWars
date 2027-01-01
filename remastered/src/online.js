@@ -6,9 +6,9 @@
 const guestKey='bw4.online.guest',profileKey='bw4.online.profile';
 const sizes={c1:'1 market',c2:'2 markets',c4:'4 markets'};
 // Change this whenever the rules change, so mismatched copies cannot share a room.
-const build='4.8.3';
+const build='4.9.0';
 function rules(){return 'bwr-'+OnlineCrypto.toHex(OnlineCrypto.sha256(OnlineCrypto.utf8('remastered '+build))).slice(0,20)}
-const edition=o=>o.scale?'Core IIII 4.8':o.nation?'Core IIII 4.7':o.divisions?'Core IIII 4.6':o.boomtowns?'Core IIII 4.4':'Core IIII 4.3';
+const edition=o=>o.world?'Core IIII 4.9':o.scale?'Core IIII 4.8':o.nation?'Core IIII 4.7':o.divisions?'Core IIII 4.6':o.boomtowns?'Core IIII 4.4':'Core IIII 4.3';
 // Tests replace this with in-memory relays.
 let connection=()=>({});
 function problem(){

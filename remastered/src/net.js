@@ -99,7 +99,7 @@ function vote(r,pid,request,now=Date.now()){
 const revision='4.4';
 // Original campaigns retain their existing draft keys and can accept
 // confirmations from a 4.3 player. Expanded rules must match the room.
-const edition=g=>g?.opts?.scale?'4.8-US':g?.opts?.nation?'4.7-US':g?.opts?.divisions?'4.6-Divisions':g?.opts?.boomtowns&&g.opts.mainStreet?'4.4-MainStreet':revision;
+const edition=g=>g?.opts?.world?'4.9-World':g?.opts?.scale?'4.8-US':g?.opts?.nation?'4.7-US':g?.opts?.divisions?'4.6-Divisions':g?.opts?.boomtowns&&g.opts.mainStreet?'4.4-MainStreet':revision;
 const compatible=(g,build)=>build===edition(g)||(!g?.opts?.boomtowns&&build==='4.3');
 function confirmSeat(r,pid,request,now=Date.now()){
   if(!compatible(r.g,request?.build)||request.game!==r.g.id||request.month!==r.g.month)
@@ -827,7 +827,7 @@ function showLobby(s){
   const rules=[o.cities*6+' districts',o.banks+' starting banks',o.duration?o.duration+' months':'No time limit',o.contest+' rules',
     (o.goals||[]).map(k=>BW.labels[k]).join(', ')].filter(Boolean).join(' · ');
   const settings=lobbySettings(g);
-  const overview='<p data-net-state>'+esc(detail(s))+'</p><p>'+(o.scale?'4.8':o.nation?'4.7':o.divisions?'4.6':o.boomtowns?'4.4':'4.3')+' campaign · '+(o.boomtowns?(o.mainStreet?'Boomtowns, Bankcards &amp; Main Street':'Boomtowns &amp; Bankcards'):'Original rules')+' · '+esc(rules)+'</p>'+
+  const overview='<p data-net-state>'+esc(detail(s))+'</p><p>'+(o.world?'4.9':o.scale?'4.8':o.nation?'4.7':o.divisions?'4.6':o.boomtowns?'4.4':'4.3')+' campaign · '+(o.boomtowns?(o.mainStreet?'Boomtowns, Bankcards &amp; Main Street':'Boomtowns &amp; Bankcards'):'Original rules')+' · '+esc(rules)+'</p>'+
     '<p>'+esc(time)+'. The timer starts only after all active seats confirm.'+
     (s.mode==='github'?' The host must check the room to begin.':'')+'</p>'+names+
     (s.links?'<p>Open <b>Private codes</b> to copy an invitation for each player.</p>':'');

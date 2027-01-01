@@ -23,7 +23,9 @@ function cleanOpts(o={}){
  if(s.divisions&&o.nation===true){
    s.nation=true;s.hometown=num(o.hometown,Nation.defaultTown,0,Nation.cities.length-1);
    s.established=o.established===true;
-   if(o.scale===true){s.scale=true;if(o.targets?.earnings===undefined)s.targets={...s.targets,earnings:10000000}}
+   if(o.scale===true){s.scale=true;
+     if(o.world===true){s.world=true;s.events=['off','calm','normal','severe'].includes(o.events)?o.events:'normal';s.scandals=o.scandals===true}
+     if(o.targets?.earnings===undefined)s.targets={...s.targets,earnings:10000000}}
  }
  if(!s.ownership)s.governance='passive';
  s.name=String(s.name||'').trim().slice(0,30)||defaults.name;s.seed=num(s.seed,4167,1,2147483646);
@@ -136,7 +138,7 @@ const orders=new Set(('bidding policy products nation network regions rights cas
 function validate(g,pid,plan){
  try{
  if(!players(g).includes(pid))return 'This seat is not active.';
- if(!plan||Array.isArray(plan)||!safe(plan)||typeof plan!=='object'||JSON.stringify(plan).length>32000||Object.hasOwn(plan,'ai'))return 'Invalid plan.';
+ if(!plan||Array.isArray(plan)||!safe(plan)||typeof plan!=='object'||JSON.stringify(plan).length>(g.opts.world?96000:32000)||Object.hasOwn(plan,'ai'))return 'Invalid plan.';
  const odd=Object.keys(plan).find(k=>!orders.has(k));if(odd)return 'Unknown order: '+odd.slice(0,40)+'.';
  if(g.banks.some(b=>b.policy&&(!b.controls||!b.queue||b.people?.morale===undefined))){g=clone(g);Econ.upgrade(g)}
  const player=g.players.find(p=>p.id===pid),b=g.banks.find(b=>b.id===player.bank);

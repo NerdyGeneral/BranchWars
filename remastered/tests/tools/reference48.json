@@ -1,0 +1,198 @@
+{
+  "out": {
+    "control": {
+      "wealth": 57785688,
+      "merchants": 277.375,
+      "policies": 2839.875,
+      "firms": 574,
+      "cards": 5192.375,
+      "home": 2722.125,
+      "away": 4150.625,
+      "deposits": 41571813.25,
+      "loans": 23977319.5,
+      "earnings": 2070641
+    },
+    "wealth": {
+      "wealth": 88906351.875,
+      "merchants": 277.875,
+      "policies": 2842.125,
+      "firms": 574.375,
+      "cards": 5195.375,
+      "home": 2723.5,
+      "away": 4151.125,
+      "deposits": 41599732.375,
+      "loans": 23985094.75,
+      "earnings": 1613915.125
+    },
+    "merchants": {
+      "wealth": 57785688,
+      "merchants": 760.5,
+      "policies": 2839.875,
+      "firms": 574,
+      "cards": 5192.375,
+      "home": 2722.125,
+      "away": 4150.625,
+      "deposits": 41571813.25,
+      "loans": 23977319.5,
+      "earnings": 2562639.125
+    },
+    "policies": {
+      "wealth": 57823019.75,
+      "merchants": 277.875,
+      "policies": 6451.625,
+      "firms": 574.375,
+      "cards": 5195.125,
+      "home": 2722.375,
+      "away": 4150.625,
+      "deposits": 41502348.5,
+      "loans": 23939144,
+      "earnings": 2542458.25
+    },
+    "firms": {
+      "wealth": 66289720,
+      "merchants": 277.375,
+      "policies": 2841.125,
+      "firms": 1407.25,
+      "cards": 5192.375,
+      "home": 2722.125,
+      "away": 4150.625,
+      "deposits": 53235389.375,
+      "loans": 34231600.5,
+      "earnings": 2149100.875
+    },
+    "branches": {
+      "wealth": 57464119.625,
+      "merchants": 275.75,
+      "policies": 2829.75,
+      "firms": 571.75,
+      "cards": 5173.375,
+      "home": 2702.75,
+      "away": 4143.125,
+      "deposits": 41383952.5,
+      "loans": 23813083.5,
+      "earnings": 1737527.625
+    },
+    "ads": {
+      "wealth": 57785688,
+      "merchants": 277.375,
+      "policies": 2841.5,
+      "firms": 574,
+      "cards": 7993.375,
+      "home": 2722.125,
+      "away": 4150.625,
+      "deposits": 41571813.25,
+      "loans": 25766239.5,
+      "earnings": 1850539.375
+    },
+    "savings": {
+      "wealth": 61835070.875,
+      "merchants": 282.625,
+      "policies": 2884.5,
+      "firms": 583.5,
+      "cards": 5495.875,
+      "home": 2979.25,
+      "away": 4463.625,
+      "deposits": 45815681.75,
+      "loans": 25056285,
+      "earnings": 1204015.5
+    }
+  },
+  "pct": {
+    "control": {
+      "wealth": 0,
+      "merchants": 0,
+      "policies": 0,
+      "firms": 0,
+      "cards": 0,
+      "home": 0,
+      "away": 0,
+      "deposits": 0,
+      "loans": 0,
+      "earnings": 0
+    },
+    "wealth": {
+      "wealth": 53.9,
+      "merchants": 0.2,
+      "policies": 0.1,
+      "firms": 0.1,
+      "cards": 0.1,
+      "home": 0.1,
+      "away": 0,
+      "deposits": 0.1,
+      "loans": 0,
+      "earnings": -22.1
+    },
+    "merchants": {
+      "wealth": 0,
+      "merchants": 174.2,
+      "policies": 0,
+      "firms": 0,
+      "cards": 0,
+      "home": 0,
+      "away": 0,
+      "deposits": 0,
+      "loans": 0,
+      "earnings": 23.8
+    },
+    "policies": {
+      "wealth": 0.1,
+      "merchants": 0.2,
+      "policies": 127.2,
+      "firms": 0.1,
+      "cards": 0.1,
+      "home": 0,
+      "away": 0,
+      "deposits": -0.2,
+      "loans": -0.2,
+      "earnings": 22.8
+    },
+    "firms": {
+      "wealth": 14.7,
+      "merchants": 0,
+      "policies": 0,
+      "firms": 145.2,
+      "cards": 0,
+      "home": 0,
+      "away": 0,
+      "deposits": 28.1,
+      "loans": 42.8,
+      "earnings": 3.8
+    },
+    "branches": {
+      "wealth": -0.6,
+      "merchants": -0.6,
+      "policies": -0.4,
+      "firms": -0.4,
+      "cards": -0.4,
+      "home": -0.7,
+      "away": -0.2,
+      "deposits": -0.5,
+      "loans": -0.7,
+      "earnings": -16.1
+    },
+    "ads": {
+      "wealth": 0,
+      "merchants": 0,
+      "policies": 0.1,
+      "firms": 0,
+      "cards": 53.9,
+      "home": 0,
+      "away": 0,
+      "deposits": 0,
+      "loans": 7.5,
+      "earnings": -10.6
+    },
+    "savings": {
+      "wealth": 7,
+      "merchants": 1.9,
+      "policies": 1.6,
+      "firms": 1.7,
+      "cards": 5.8,
+      "home": 9.4,
+      "away": 7.5,
+      "deposits": 10.2,
+      "loans": 4.5,
+      "earnings": -41.9
+    }
+  }
+}

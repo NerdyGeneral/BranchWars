@@ -40,7 +40,9 @@ with sync_playwright() as p:
     def lock(x):
         x.evaluate("()=>{const n=document.createElement('button');n.dataset.act='submit';document.querySelector('#app').append(n);n.click()}")
     host,guest=profile(),profile()
-    for x in (host,guest):x.click('[data-act="mode:online"]')
+    for x in (host,guest):
+        if '--world' not in sys.argv:x.click('[data-act="edition:scale"]')
+        x.click('[data-act="mode:online"]')
     host.click('[data-act="begin"]');host.fill('#nw-player','<b>Ann</b>');host.uncheck('#nw-listed')
     host.click('[data-net="openRoom"]');host.wait_for_function("()=>/Waiting for another/.test(document.querySelector('[data-online-wait]').textContent)")
     code=host.inner_text('.onlineCode strong');assert len(code)==9,code

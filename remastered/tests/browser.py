@@ -21,6 +21,7 @@ def smoke(browser, width, height):
     try:
         ui.open_game(page,game.as_uri())
         shot('setup')
+        act('edition:scale')
         act('begin')
         shot('city')
         act('district:d3')

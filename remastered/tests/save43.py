@@ -34,6 +34,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
  p.set_default_timeout(4000)
  p.on('pageerror',lambda e:errors.append(str(e)))
  ui.open_game(p,new.as_uri())
+ click('edition:scale')
  click('begin');click('exit');click('home')
  p.locator('#load').set_input_files(save)
  click('import43')

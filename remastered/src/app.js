@@ -39,7 +39,7 @@ const icons={
 };
 const icon=k=>icons[k]?`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[k]}"/></svg>`:'';
 const btn=(a,t,cls='',dis=false)=>`<button class="${cls}" data-act="${esc(a)}" ${dis?'disabled':''}>${t}</button>`,icbtn=(a,k,label)=>`<button class="square" aria-label="${label}" title="${label}" data-act="${a}">${icon(k)}</button>`;
-const logo=`<div class="logo">${icon('bank')} Branch Wars <span class="edition">CORE IIII · 4.8</span></div>`;
+const logo=`<div class="logo">${icon('bank')} Branch Wars <span class="edition">CORE IIII · 4.9</span></div>`;
 const kv=(k,v)=>`<div class="kv"><span>${k}</span><b>${v}</b></div>`,tag=(t,c='')=>`<span class="pill ${c}">${t}</span>`,bar=(v,c='')=>`<div class="bar"><i style="width:${Math.min(100,Math.max(0,v))}%;background:${c||'var(--green)'}"></i></div>`;
 const opt=(id,x,v)=>`<option value="${esc(id)}" ${String(v)===String(id)?'selected':''}>${esc(x)}</option>`,sel=(k,t,opts,v)=>`<label>${t}<select data-key="${k}">${Object.entries(opts).map(([id,x])=>opt(id,x,v)).join('')}</select></label>`;
 const inp=(k,t,v,min=0,max=100,step=1)=>`<label>${t}<input type="number" data-key="${k}" min="${min}" max="${max}" step="${step}" value="${esc(v)}"></label>`,check=(k,t,v)=>`<label><input type="checkbox" data-key="${k}" ${v?'checked':''}>${t}</label>`;
@@ -51,7 +51,7 @@ const tabs=(obj,active,action)=>`<div class="tabs">${Object.entries(obj).map(([k
 box.addEventListener('close',()=>{if(!box.open&&box.querySelector('#choose47'))box.replaceChildren()});
 const National=UI.National=createNationalUI({esc,btn,icon,kv,money,short,toast});
 const US=createUSUI({esc,btn,icon,kv,money,short,toast,National});
-const newCampaign=()=>({...BW.clone(BW.defaults),targets:{...BW.defaults.targets,earnings:10000000},boomtowns:true,mainStreet:true,groups:true,divisions:true,nation:true,scale:true,hometown:Nation.defaultTown,established:false});
+const newCampaign=()=>({...BW.clone(BW.defaults),targets:{...BW.defaults.targets,earnings:10000000},boomtowns:true,mainStreet:true,groups:true,divisions:true,nation:true,scale:true,world:true,hometown:Nation.defaultTown,established:false});
 let s=newCampaign(),stage='start',G,g,pid='p0',p,b,plan={},locks={},tab='city',district='d0',company='c3',city=0,network=false,locked=false,handoff=false,chart='profit',journal=0,filter='all',submitting=false;
 const colorNames=['Pine','Coral','Indigo','Orchid','Ochre','Teal','Clay','Olive','Blue','Berry','Violet','Lagoon','Moss','Rust','Slate','Plum'];
 function brands(){
@@ -279,9 +279,9 @@ function start(){
  const info=`<div class="detail"><span class="upper">Play mode</span><div class="modes">${Object.entries(modes).map(([k,[i]])=>btn('mode:'+k,icon(i)+modeLabels[k],'choice '+(m===k?'on':''))).join('')}</div><div class="between modehelp"><small class="grow">${modes[m][1]}</small>${paired(m)?btn('resetopts','Reset settings','flat'):remote?btn('join','Join room','flat'):''}</div></div>`;
  const large=s.cities===4&&s.scenario==='network';
  const setup=`<div class="rules44">
-   <div class="between"><div><div class="upper">Campaign rules</div><h3>${s.nation?'National banking':s.divisions&&s.mainStreet&&s.boomtowns?'Financial services':s.boomtowns?'Boomtowns &amp; Bankcards':'Original campaign'}</h3></div>
-   <div class="tabs">${btn('edition:classic','4.3',s.boomtowns?'':'on')+btn('edition:boom','4.4',s.boomtowns&&(!s.divisions||!s.mainStreet)?'on':'')+btn('edition:divisions','4.6',s.divisions&&s.mainStreet&&s.boomtowns&&!s.nation?'on':'')+btn('edition:nation','4.7',s.nation&&!s.scale?'on':'')+btn('edition:scale','4.8',s.scale?'on':'')}</div></div>
-   <small>${s.scale?'Everything in 4.7, with one card, merchant, insurance and wealth business each, all at U.S. scale. Adds small businesses across the country. Adds bank exams, community lending and national research.':s.nation?'50 U.S. states · 200 cities · 50 small towns. Includes Main Street, national cards and managed branches.':s.divisions&&s.mainStreet&&s.boomtowns?'Includes Main Street shop upgrades, brand cards and specialist teams. Keep Financial groups on for insurance, retirement accounts and trusts.':s.boomtowns?'Grow districts, design your card lineup and run merchant payments.':'Play with the original cards, companies and offices.'}</small>
+   <div class="between"><div><div class="upper">Campaign rules</div><h3>${s.world?'Connected economy':s.nation?'National banking':s.divisions&&s.mainStreet&&s.boomtowns?'Financial services':s.boomtowns?'Boomtowns &amp; Bankcards':'Original campaign'}</h3></div>
+   <div class="tabs">${btn('edition:classic','4.3',s.boomtowns?'':'on')+btn('edition:boom','4.4',s.boomtowns&&(!s.divisions||!s.mainStreet)?'on':'')+btn('edition:divisions','4.6',s.divisions&&s.mainStreet&&s.boomtowns&&!s.nation?'on':'')+btn('edition:nation','4.7',s.nation&&!s.scale?'on':'')+btn('edition:scale','4.8',s.scale&&!s.world?'on':'')+btn('edition:world','4.9',s.world?'on':'')}</div></div>
+   <small>${s.world?'One economy across your branches and national teams. Local lending, employment and customer relationships shape the next month.':s.scale?'Everything in 4.7, with one card, merchant, insurance and wealth business each, all at U.S. scale. Adds small businesses across the country. Adds bank exams, community lending and national research.':s.nation?'50 U.S. states · 200 cities · 50 small towns. Includes Main Street, national cards and managed branches.':s.divisions&&s.mainStreet&&s.boomtowns?'Includes Main Street shop upgrades, brand cards and specialist teams. Keep Financial groups on for insurance, retirement accounts and trusts.':s.boomtowns?'Grow districts, design your card lineup and run merchant payments.':'Play with the original cards, companies and offices.'}</small>
    ${s.boomtowns&&!s.nation?check('s.mainStreet','Main Street · Small businesses and automatic bidding',s.mainStreet):''}
    ${s.boomtowns?check('s.groups',s.scale?'Financial groups · Parent company, company shares, cover and retirement plans':'Financial groups · Investments and insurance',s.groups):''}
  </div>${s.nation?National.opening(s):''}<button class="large-map-choice" data-act="largemap" aria-pressed="${large}">
@@ -1739,7 +1739,7 @@ function customize(){
 // This branch runs only in the private preview document. Build a sample
 // locally so the editor never needs the active bank, its draft or the save slot.
 function installPreview(){
- G=BW.settle(BW.create({...newCampaign(),banks:3,seed:4167}),{
+ G=BW.settle(BW.create({...newCampaign(),world:false,banks:3,seed:4167}),{
    p0:newCampaign().scale?{}:{industry:[{type:'agency'},{type:'brokerage'}]}
  });
  g=BW.view(G,pid);
@@ -1776,11 +1776,11 @@ function act(event){
  case 'edition':{
    const books=z!=='classic';
    if(books!==s.boomtowns)s.mainStreet=s.groups=books;
-   if(['divisions','nation','scale'].includes(z))s.mainStreet=true;
+   if(['divisions','nation','scale','world'].includes(z))s.mainStreet=true;
    // A larger economy needs a larger default target. Keep a target the player set.
-   const usual=v=>v?10000000:BW.defaults.targets.earnings,wide=z==='scale';
+   const usual=v=>v?10000000:BW.defaults.targets.earnings,wide=z==='scale'||z==='world';
    if(s.targets.earnings===usual(!!s.scale))s.targets={...s.targets,earnings:usual(wide)};
-   s.scale=wide;
+   s.scale=wide;s.world=z==='world';
    s.boomtowns=books;s.nation=z==='nation'||wide;s.divisions=z==='divisions'||s.nation;
    if(s.nation)s.groups=true;
    return start();
