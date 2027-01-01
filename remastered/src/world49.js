@@ -116,6 +116,7 @@ function validate(g,b,p){
  if(order===undefined)return '';
  if(!g.opts.world||!plain(order,modules.map(m=>m.id)))return 'Choose a valid 4.9 order.';
  for(const m of modules)if(Object.hasOwn(order,m.id)){
+   if(!record(order[m.id]))return 'Check this 4.9 order.';
    const e=m.validate?.(g,b,order[m.id],p);
    if(!m.validate||e)return e||'Unknown world order.';
  }

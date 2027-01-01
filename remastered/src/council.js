@@ -116,6 +116,9 @@ function personal(g,b){
 function init(g,b){
  b.influence??=25;b.badges??={};b.pressure??={};
  const base=(g.seed+7*(g.month-1))%events.length;
+ if(g.world&&g.world.event?.phase==='impact'){
+   b.call=({prices:1,housing:18,disaster:21,outage:13,technology:16,works:4,relocation:9})[g.world.event.id]??8;b.responsive=true;return;
+ }
  const setting=g.opts.economy||'balanced';
  if(setting==='balanced'){b.call=base;return}
  if(b.agendaMonth===g.month)return;

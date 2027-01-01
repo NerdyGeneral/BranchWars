@@ -438,8 +438,8 @@ function acquiring(g,b,p,x,room){
    const s=industries[k],n=x.merchants[k],extra=base+q[k],space=clamp(1-n/(s.firms*part*.12),0,1);used+=(1-space)*weights[i]/total;
    const add=round(power*weights[i]/total*clamp(1-extra*.018,.25,1.5)*space);
    const lapse=clamp((.0175+max(-.006,extra*.00032))*z.churn*d.churn*(level(b,'payments')>=3?.8:1)*(b.rep<50?1.2:1)*(held>inHouse*1.5?1.12:1)*(c.payments?.9:1),.004,.08);
-   const lose=min(n,ceil(n*lapse)),next=n-lose+add,avg=(n+next)/2;
-   const sales=round(avg*s.volume*(g.world?(g.world.confidence*.65+g.world.trade*.35)/100:g.phase==='Downturn'?.91:1));
+   const lose=min(n,ceil(n*(lapse+(g.world?Events49.pressure(b,'merchant')*.5:0)))),next=n-lose+add,avg=(n+next)/2;
+   const sales=round(avg*s.volume*(g.world&&Events49.active(g,'pandemic')?(k==='online'?1.5:k==='travel'?.4:.82):1)*(g.world?(g.world.confidence*.65+g.world.trade*.35)/100:g.phase==='Downturn'?.91:1));
    const income=round(sales*(s.spread+extra/10000)+avg*z.fee),hurt=round(sales*s.loss*d.loss*(level(b,'payments')>=2?.65:1)*(g.world?1+.3*World49.slump(g.world):g.phase==='Downturn'?1.3:1));
    rows[k]={count:next,added:add,left:lose,volume:sales,revenue:income,losses:hurt,lapse,net:0};
    count+=next;revenue+=income;losses+=hurt;volume+=sales;signed+=add;gone+=lose;
@@ -460,9 +460,9 @@ function business(g,b,p,x,room){
  const added=round((team*11.5+(g.world?Links49.leads(g,b,x).business:0))*quality(b)*near*s.draw*clamp(1-q.rate*.07,.6,1.2)*(level(b,'business')>=1?1.2:1)*space);
  const rate=root.Econ.control(b,p).depositRate;
  const lapse=clamp((.0125+max(0,g.baseRate-2.25-rate)*.0018+(b.rep<55?.003:0))*(level(b,'business')>=4?.8:1)*(team?f.count>team*420?1.5:1:2),.004,.06);
- const left=min(f.count,ceil(f.count*lapse)),count=f.count-left+added;
+ const left=min(f.count,ceil(f.count*(lapse+(g.world?Events49.pressure(b,'firm'):0)))),count=f.count-left+added;
  const wantDeposits=count*19500*o.dep*clamp(1+(rate-2)*.1,.75,1.2)*(g.world?Links49.savings(g,b,rate)*g.world.jobs/100:g.phase==='Downturn'?.93:1);
- const moved=round(f.deposits+(wantDeposits-f.deposits)*.14-(f.count?f.deposits*left/f.count*.5:0));
+ const moved=round((g.world?1+(b.private.world.flight||0)/100-Events49.pressure(b,'firm'):1)*(f.deposits+(wantDeposits-f.deposits)*.14-(f.count?f.deposits*left/f.count*.5:0)));
  const lossRate=.021*s.loss*loss(g,b,p)*(1-(level(b,'business')>=2?.2:0))*(q.guarantee?.45:1)*(1+com.lending*.004)/12;
  const lost=round(f.loans*lossRate),paid=round(f.loans*.027),kept=f.loans-lost-paid;
  const wantLoans=count*17500*o.loan*(q.guarantee?1.15:1)*clamp(1-q.rate*.05,.7,1.15);
@@ -493,7 +493,7 @@ function wealth(g,b,p,x,actual){
  const room=Object.fromEntries(open.map(c=>[c,max(0,potential*weight(c)/all-mix[c])])),free=sum(Object.values(room));
  const power=(team*(g.world?4e6:2.6e6)*quality(b)*(level(b,'wealth')>=3?1.3:1)+branch.capacity*.04)*price*k.draw*fit*(.85+.05*max(0,open.length-1)),want=min(power,space*(g.world?.31:.2),free*(g.world?.35:.25));
  const move=(actual?market(g):expectedMarket(g))*k.beta;
- const unhappy=clamp(.0055+max(0,q.fee-85)*.00006+(fit<1?.0025:0)+max(0,-x.wealth.gain)*.05+(a>capacity?.012:0),.002,.05)*(level(b,'wealth')>=2?.8:1)/aim.keep;
+ const unhappy=(g.world?Events49.pressure(b,'wealth')*.45:0)+clamp(.0055+max(0,q.fee-85)*.00006+(fit<1?.0025:0)+max(0,-x.wealth.gain)*.05+(a>capacity?.012:0),.002,.05)*(level(b,'wealth')>=2?.8:1)/aim.keep;
  const rows={},extra=level(b,'wealth')>=4?6:0;
  let gathered=0,out=0,returns=0,next=0,billed=0;
  const row=(c,n,add,lose,fee)=>{
@@ -575,7 +575,7 @@ function insurance(g,b,p,x,actual){
    if(q[k]&&mix)used+=(1-space)*c.mix*heavy(k)/mix;
    const add=q[k]&&mix?round(power*c.mix*heavy(k)/mix*space):0,lapse=clamp(c.lapse+q.price*.00028,.003,.05)*(level(b,'insurance')>=3?.8:1),lose=min(n,ceil(n*lapse)),next=n-lose+add,avg=(n+next)/2;
    const written=round(avg*c.premium*(1+q.price/100)),base=avg*c.premium*c.claims*(level(b,'insurance')>=2?.94:1);
-   const luck=actual?.88+Nation.seed(g,k.length*7+k.charCodeAt(0),9300+g.month)*.24:1;
+   const luck=actual&&!g.world?.88+Nation.seed(g,k.length*7+k.charCodeAt(0),9300+g.month)*.24:1;
    const hit=hits&&c.storm?avg*c.premium*c.storm*event.size*hits*(level(b,'insurance')>=4?.65:1):0;
    const ordinary=round(base*luck*keep),extra=round(hit*keep*(q.reinsure?.25:1));
    rows[k]={count:next,added:add,left:lose,premium:written,claims:ordinary+extra};

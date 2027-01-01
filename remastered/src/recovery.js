@@ -11,7 +11,7 @@ const face=b=>sum(rows(b),x=>x.amount);
 const ordinary=b=>max(0,b.debt-face(b));
 const due=(g,b)=>rows(b).filter(x=>x.due<=g.month);
 const flow=(g,b,p={})=>(p.advance||0)-sum(due(g,b),x=>x.amount);
-const price=(g,b)=>round((g.baseRate+1.5+(b.distress?1:0))*100)/100;
+const price=(g,b)=>round((g.baseRate+1.5+(b.distress?1:0)+(g.world?max(0,70-b.trust)*.06:0))*100)/100;
 const limit=b=>max(250000,floor(.05*b.deposits+.35*max(0,b.equity)));
 function status(g,b){
  const enabled=g.opts.covenants===true,line=limit(b),over=enabled?max(0,b.debt-line):0;
@@ -20,7 +20,7 @@ function status(g,b){
 }
 function quote(g,b,amount=0){
  const fixed=price(g,b),s=status(g,b);
- const cap=min(250000,max(0,round(b.equity*1.5)-b.debt),s.enabled?max(0,s.line-b.debt):250000);
+ const cap=g.world?max(0,min(floor(.85*b.securities+.45*b.loans)-b.debt,s.enabled?s.line-b.debt:Infinity)):min(250000,max(0,round(b.equity*1.5)-b.debt),s.enabled?max(0,s.line-b.debt):250000);
  const available=face(b)?0:floor(cap/10000)*10000;
  const interest=round(amount*fixed/1200);
  return {available,rate:fixed,interest,amount,due:g.month+1,total:amount+interest};
@@ -38,7 +38,7 @@ function validate(g,b,p={}){
 // Economy combines these annual-dollar terms with the deposit cost, then
 // divides once by 1,200. The fixed quote is rounded per contract at signing.
 function interest(g,b){
- return ordinary(b)*(g.baseRate+3-(root.Scale48?.level(b,'treasury')>=4?.5:0)+status(g,b).penalty)+1200*sum(due(g,b),x=>x.interest);
+ return ordinary(b)*(g.baseRate+3+(g.world?max(0,70-b.trust)*.08:0)-(root.Scale48?.level(b,'treasury')>=4?.5:0)+status(g,b).penalty)+1200*sum(due(g,b),x=>x.interest);
 }
 function close(g,b,p={},ctx){
  const signed=quote(g,b,p.advance||0);

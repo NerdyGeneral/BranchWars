@@ -151,6 +151,7 @@ function propose(g,b,draft={},overrides){
    results.push({key,text,cost,blocked,applied,patch:exposed});
  }
  if(g.opts.nation&&!overrides)plan=Nation.delegate(g,b,plan,results,config.floor||0);
+ if(g.world&&!overrides&&!draft.hold)plan=Bids49.propose(g,b,plan,'auto');
  return {plan,results};
 }
 function ai(g,b,base){

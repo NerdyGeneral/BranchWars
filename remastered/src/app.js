@@ -298,7 +298,7 @@ function start(){
  const world=`<div class="g2">
  ${sel('s.construction','Office construction',{standard:'Standard · 1 to 4 months',rapid:'Rapid · one month of work'},s.construction)}
  ${sel('s.productRules','Product access',{open:'Open · full catalog',classic:'Classic · unlock through research'},s.productRules)}
- ${s.world?'<p class="hint">Interest rates follow inflation and jobs. Lending and employment affect your markets.</p>':sel('s.climate','Economic cycle',{repeat:'Repeating · 18 months',classic:'Classic · 16 months',variable:'Variable · seeded',stress:'Long downturns'},s.climate)}
+ ${s.world?sel('s.events','World events',{off:'Off · steady economy',calm:'Calm',normal:'Normal',severe:'Severe'},s.events):sel('s.climate','Economic cycle',{repeat:'Repeating · 18 months',classic:'Classic · 16 months',variable:'Variable · seeded',stress:'Long downturns'},s.climate)}
  ${sel('s.boardCalls','Monthly board questions',{optional:'Optional',required:'Required · may defer at a cost',off:'Off'},s.boardCalls)}</div>
  <div class="g2">${sel('s.difficulty','Computer rivals',{relaxed:'Relaxed · steady growth',standard:'Standard · active competitors',expert:'Expert · reacts to market share',legacy:'Classic 4.2 · original behavior'},s.difficulty)}<small>Rivals use the same budgets as you. Difficulty changes how often they plan, train and compete. Classic 4.2 keeps earlier decisions.</small></div>
  ${sel('s.economy','Board priorities',{balanced:'Balanced · usual rotation',adaptive:'Respond to my bank and the economy',rates:'Rate war · pressure on funding',growth:'Growth rush · new business',regulation:'Regulatory pressure · frequent reviews'},s.economy)}
@@ -490,7 +490,7 @@ function render(options={}){
    compareWith=other?.id||'';
    return Planner.rivals(g,b,ranking45,district,other,trendView(true));
  };
- const content=({country:()=>National.render(g,b,plan),government:()=>US.government(g,b,plan),cashops:()=>US.cashops(g,b,plan),city:markets,districts:districtReport,opportunities:()=>end?'<p>The campaign has ended.</p>':Opportunities.render(g,b,plan),
+ const content=({country:()=>National.render(g,b,plan),government:()=>US.government(g,b,plan),cashops:()=>US.cashops(g,b,plan),city:markets,districts:districtReport,opportunities:()=>end?'<p>The campaign has ended.</p>':g.world?WorldUI.frame('bids',g,b,plan):Opportunities.render(g,b,plan),
    scale:()=>ScaleUI.render(g,b,plan,pane),
    growth:()=>pane==='overview'&&g.opts.scale?'<div class="scale48">'+ScaleUI.overview(g,b,plan)+'</div>'+GrowthUI.render(g,b,plan,pane,city,closed):pane==='payments'&&g.opts.scale?'<div class="scale48">'+ScaleUI.render(g,b,plan,pane)+'</div>':quoteWorkspace()?ContractsUI.render(g,b,plan,pane,company,quoteFilters[pane],closed):pane==='street'?StreetUI.street(g,b,plan,city):GrowthUI.render(g,b,plan,pane,city,closed),
    compare:()=>Planner.compare(g,b,plan,compareSpan,scenario45),past:()=>Planner.past(g,b),
@@ -1159,6 +1159,7 @@ function desk(){
  const x=policy();
  if(pane==='team'||pane==='careers')return PeopleUI.render(g,b,plan,pane,locked||!!g.over);
  if(pane==='projects'&&projectFocus)return StrategyUI.digitalDesk(g,b,plan,projectFocus);
+ if(pane==='bidding'&&g.world)return WorldUI.frame('bids',g,b,plan);
  if(pane==='bidding')return StreetUI.bidding(g,b,plan,{inp,sel,check});
  if(pane==='managers')return managersView()+managementReview(outlook().proposal);
  if(pane==='delegation')return `<div class="g2">
@@ -1773,6 +1774,18 @@ function act(event){
    if(first&&BWLayout.view(first.id))return openPlace(first.id);
  }
  switch(a){
+ case 'skip49':{
+   if(!g?.world||network||g.opts.mode!=='solo'||locked||g.over||Object.keys(plan).length||!b)return;
+   let steps=0,reason='12 months elapsed';
+   for(;steps<12&&!G.over;){
+     const stop=Events49.attention(G,pid);if(stop){reason=stop;break}
+     G=BW.settle(G,{[pid]:{}});steps++;
+     if(G.over){reason=G.over.title;break}
+     const urgent=G.events.find(x=>(!x.bank||x.bank===p.bank)&&x.kind==='risk');
+     if(urgent){reason=urgent.text;break}
+   }
+   journal=0;tab=G.over?'rank':steps?'city':tab;enterLocal();toast('Advanced '+steps+' months · '+reason);return;
+ }
  case 'w49':if(g.world&&b)return WorldUI.act(g,b,plan,change,z,undefined,render);return;
  case 'customize':return customize();
  case 'layoutView':return openPlace(el.dataset.place);

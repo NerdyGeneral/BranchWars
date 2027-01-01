@@ -34,7 +34,7 @@ function serve(g,b,p,settling){
 function leads(g,b,x){
  const merchants=Scale48.merchants(x),policies=Scale48.policies(x),firms=x.firms.count;
  const owners=x.wealth.mix.owners,assets=x.wealth.assets;
- const accounts=Scale48.customers(g,b),mortgages=b.household.property||0;
+ const accounts=Scale48.customers(g,b),mortgages=b.household.mortgage||0;
  const workers=sum(g.companies,c=>c.payroll===b.id||b.products.clients?.[c.id]?.list?.includes('payroll')?c.employees:0);
  const renewals=x.last?.business,departed=renewals?.left||0;
  const branches=b.branches.length,service=bound((b.staff+branches)/15,.5,1.5);
@@ -61,7 +61,7 @@ function quote(g,b,order,r,room,actual,p,prior){
  const payroll=round(min(r.business.count,b.staff*150)*.55);
  // Idle cash balances are separate customer deposits, never client securities.
  const target=round((r.wealth.assets*(.14+bound(-g.world.change,0,.14)*.5)+payroll*2600+l.workers*900+r.insurance.count*620)*savings(g,b,rate));
- const deposits=max(0,round(prior.deposits*.72+target*.28));
+ const deposits=max(0,round((prior.deposits*.72+target*.28)*(1-Events49.pressure(b,'wealth'))));
  const fees=payroll*12,overhead=payroll*4;
  return {deposits,fees,overhead,payroll,workers:l.workers,change:deposits-prior.deposits,assets:r.wealth.assets,shops:round(l.shops),cover:round(l.cover),firms:round(l.business)};
 }

@@ -1,7 +1,7 @@
 /* Branch Wars Remastered Core IIII. All money is integer-valued at posting.
    Markets use stable identities and seeded draws so a different order of arrival
    cannot change a credit event, the sales cycle or a tie in an auction. */
-if(typeof module==='object'&&module.exports)for(const name of ['studies','strategy','people','products','opportunities','network-office','works','council','managers','treasury','recovery','markets43','development','payments44','street','commerce46','affiliates46','specialists46','atlas47','cash-ops47','government47','nation47','policy48','scale48','world49','links49','outlook'])require('./'+name+'.js');
+if(typeof module==='object'&&module.exports)for(const name of ['studies','strategy','people','products','opportunities','network-office','works','council','managers','treasury','recovery','markets43','development','payments44','street','commerce46','affiliates46','specialists46','atlas47','cash-ops47','government47','nation47','policy48','scale48','world49','links49','bids49','events49','outlook'])require('./'+name+'.js');
 (function (root) {
   'use strict';
   const min=Math.min, max=Math.max, round=Math.round, floor=Math.floor;
@@ -156,7 +156,7 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
     return 'Available during distress, below 10% capital or 8% liquidity, or when borrowing exceeds equity.';
   }
   const aid=p=>p.aid===true?250000:0;
-  const injection=(b,p)=>aid(p)+(Council.answer(b,p).capital||0);
+  const injection=(b,p)=>aid(p)+(b.private?.world?Events49.injection(b,p):0)+(Council.answer(b,p).capital||0);
   const payroll=(b,p={})=>round(People.payroll(b,p)*Strategy.effects(b,p).payroll);
   function loanSlots(b,p={}) {
     const n=control(b,p).lending;
@@ -368,6 +368,7 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
     return Recovery.validate(g,b,{...p,funding:t.kind});
   }
   function validate(g,b,p) {
+    if(g.world&&(b.private.world.rescue||p?.world?.safety?.action==='rescue')&&(p?.people?.care==='bonus'||p?.people?.lead?.type==='match'||p?.people?.promote||p?.scale?.community?.lending<20))return 'Public capital freezes bonuses and requires 20% community lending.';
     if(p?.world!==undefined){const issue=World49.validate(g,b,p);if(issue)return issue}
     if(!p||typeof p!=='object'||Array.isArray(p))return 'Choose a valid monthly plan.';
     if(p.policy!==undefined) {
@@ -929,7 +930,7 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
         ctx.log(c.name+' '+(before<c.employees?'added ':'cut ')+absChange(before,c.employees)+' jobs following '+(shock?'an order loss.':incoming?'a supplier order.':before<c.employees?'expansion.':'a demand slowdown.'),null,'jobs');
       const wageCost=c.employees*4300;
       const sales=round(c.employees*8400*(.93+ctx.rng()*.14)*(shock?.62:g.world?clamp(.48+.52*World49.district(g,c.district).demand/100-.09*slump,.76,1.12):slump?.90:g.phase==='Expansion'?1.04:1)
-        *(.75+.25*competition[c.id]));
+        *(g.world?Events49.sales(g,c):1)*(.75+.25*competition[c.id]));
       const purchase=round(sales*.08),supplier=company(g,c.supplier);
       if(supplier&&supplier.status!=='Closed')receipts[supplier.id]=(receipts[supplier.id]||0)+purchase;
       c.revenue=sales+incoming;c.bonus=0;
@@ -1043,7 +1044,7 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
     const affinity=max(.15,1+(b.digital-48)*immediate.household+(b.rep-65)*.007 +localBonus+ad+Markets43.bonus(g,d,b)+specialty+
       (pol.focus===d.id?.46:0)+(pol.depositRate-2)*.13+b.training*immediate.training);
     const cap=capital(b),reachLimit=cap<2?.15:cap<4?.35:cap<6?.6:1;
-    const appeal=(g.world?Links49.savings(g,b)**3:1)*reachLimit*100*affinity*affinity*Strategy.localAppeal(g,d,b)*(1+(b.response?.appeal||0)/100);
+    const appeal=(g.world?Links49.savings(g,b)**3*(1+(b.trust-70)*.01+(b.private.world.flight||0)/50):1)*reachLimit*100*affinity*affinity*Strategy.localAppeal(g,d,b)*(1+(b.response?.appeal||0)/100);
     return served?max(1,appeal*(1-pressure*4)):0;
   }
 
@@ -1051,8 +1052,8 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
     const slump=g.world?World49.slump(g.world):g.phase==='Downturn';
     const pressure={};
     for(const b of banks){
-      const run=(b.rep<43||b.distress||b.compliance>77)&&ctx.rng()<(b.distress?.44:.20);
-      pressure[b.id]=run?.19:0;
+      const run=g.world?Events49.pressure(b)>0:(b.rep<43||b.distress||b.compliance>77)&&ctx.rng()<(b.distress?.44:.20);
+      pressure[b.id]=g.world?Events49.pressure(b):run?.19:0;
       if(run)ctx.log('Withdrawals accelerated at '+b.name+' as confidence fell.',null,'risk');
     }
     for(const d of g.districts){
@@ -1240,6 +1241,7 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
     if(Street.enabled(g))for(const c of g.companies)c.localPricing=true;
     const budget=auctions(g,banks,orders,room,ctx,forecasts),street=Street.enabled(g);
     Council.competition(g,banks,orders,ctx);
+    if(g.world)Events49.flight(g,banks,ctx);
     firms(g,ctx);
     if(street)Street.tradeMonth(g,banks,orders,ctx,opening);
     Markets43.grow(g,ctx);
@@ -1260,6 +1262,7 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
       if(g.opts.divisions)Affiliates46.award(g,banks,brands,ctx);
       if(street)Street.finish(g,banks,ctx);
       if(g.opts.nation)Nation.settle(g,banks,orders,ctx);
+      if(g.world)Bids49.settle(g,banks,ctx);
       if(g.opts.scale)Scale48.settle(g,banks,b=>nationalRoom(g,b),ctx);
     }
     for(const b of banks){

@@ -19,7 +19,7 @@ function price(g,id){
  const b=bank(g,id),i=g.issuers[id];
  if(g.opts.groups&&!group(b))return i.lastPrice||max(1,round(recipe(b)/i.units));
  const net=g.opts.groups?groupStats(g,b).net:0;
- return max(1,round((recipe(b)+net)/i.units));
+ return max(1,round((recipe(b)+net)/i.units*(g.world?g.world.stocks/100*(.8+(b.trust??75)/375):1)));
 }
 const floorBid=(type,value)=>max(1,round(max(0,value)*({bank:1.03,branch:.65,deposits:.008,loans:.012,contract:.65})[type]));
 const orderKey=(o,g)=>g?.opts?.divisions&&['renew','cashout'].includes(o.type)?o.type:isGroup(o)?groupKeys[o.type]:({list:'list',bid:'offer',takeover:'offer',issue:'capital',dividend:'capital',director:'director',recall:'recall:'+o.target,vote:'vote:'+o.id,buy:'trade:'+o.target,sell:'trade:'+o.target,apply:'job',found:'job'})[o.type];
@@ -105,6 +105,7 @@ function list(g,b,lot,due){
 }
 function validate(g,p,plan){
  const orders=plan.industry;
+ if(g.world&&Array.isArray(orders)&&orders.some(o=>o?.type==='dividend')&&bank(g,p.bank)?.private?.world?.rescue)return 'Repay public capital before declaring dividends.';
  if(orders===undefined)return '';
  if(!Array.isArray(orders)||orders.length>64||!p.active)return 'Invalid industry orders.';
  const b=bank(g,p.bank),seen=new Set();
@@ -231,6 +232,7 @@ function payOwners(g,b,amount,ctx,label){
 function transfer(g,s,b,l,premium,ctx,failed=false){
  const q=quote(g,s.id,l);
  if(!q||!s.active||!b.active||s===b)return false;
+ if(g.world&&s.receivership&&!failed&&l.type==='bank')return false;
  const whole=l.type==='bank',principal=l.type==='loans'?q.value:0;
  if(!failed&&!canBuy(g,b,s,l,premium))return false;
  // Deposit books bring matching assets. Loan books cost unpaid principal plus a premium.
@@ -305,7 +307,7 @@ function enact(g,b,m,ctx){
     const buyer=bank(g,m.bidder);
     if(!buyer?.active||!transfer(g,b,buyer,{type:'bank'},m.price,ctx))ctx.log(b.name+' sale lapsed. The bidder no longer qualifies.');
  }else if(m.type==='dividend'){
-    if(m.amount>legroom(b)||m.amount<1||b.distress){ctx.log(b.name+' deferred its dividend to protect cash and capital.');return}
+    if(m.amount>legroom(b)||m.amount<1||b.distress||b.private?.world?.rescue){ctx.log(b.name+' deferred its dividend to protect cash and capital.');return}
     b.cash-=m.amount;b.equity-=m.amount;i.perSharePaid+=m.amount/i.units;
     payOwners(g,b,m.amount,ctx,'dividend');ctx.log(b.name+' distributed '+dollars(m.amount)+' to investors.');
  }else if(m.type==='issue'){
@@ -351,7 +353,7 @@ function runBoards(g,byBank,ctx){
    if(request){
      const m=request.type==='issue'?{type:'issue',count:floor(i.units*.2),rate:price(g,b.id)}:
        {type:'dividend',amount:max(0,min(legroom(b),round(max(0,b.equity)*.01)))};
-     if(m.type==='dividend'&&(!m.amount||b.distress))ctx.log('Dividend request blocked by reserve requirements.',b.id);
+     if(m.type==='dividend'&&(!m.amount||b.distress||b.private?.world?.rescue))ctx.log('Dividend request blocked by reserve requirements.',b.id);
      else if(voting(g))holdVote(g,b,m,ctx);
      else enact(g,b,m,ctx);
    }
@@ -381,7 +383,7 @@ function post(g,b,lot,ctx){
 }
 function canBuy(g,b,s,lot,cost){
  const q=quote(g,s.id,lot);
- if(!q||!b?.active||!s?.active||b.id===s.id||b.distress||root.Econ.capital(b)<8)return false;
+ if(!q||!b?.active||!s?.active||b.id===s.id||b.receivership||b.distress||root.Econ.capital(b)<8)return false;
  if(lot.type==='branch'&&Works.count(b,lot.district)>=Works.limit)return false;
  if(lot.type==='deposits'&&s.cash<q.value)return false;
  const whole=lot.type==='bank',face=lot.type==='loans'?q.value:0;
@@ -452,16 +454,18 @@ function auction(g,byBank,ctx){
 }
 
 function failures(g,ctx){
- const failed=live(g).filter(b=>b.distress>=3);
+ const failed=live(g).filter(b=>b.distress>=3||g.world&&b.receivership);
  for(const b of failed){
+   if(g.world&&!b.receivership){Bids49.receive(g,b,ctx);continue}
+   const win=g.world?Bids49.resolve(g,b,ctx,transfer,canBuy):null;
    // The external fund covers the transfer shortfall. It is recorded separately
    // from bank earnings. No customer is assigned to a failed institution.
-   const buyer=live(g).filter(x=>x.distress<3)
+   const buyer=win?.b||live(g).filter(x=>x.distress<3&&!x.receivership)
       .sort((x,y)=>(y.equity-.08*y.loans)-(x.equity-.08*x.loans))[0];
    if(buyer){
       const support=max(0,Math.ceil((b.loans+.2*b.securities)*.10-b.equity),round(b.deposits*.08-b.cash));
       b.cash+=support;b.equity+=support;g.resolutionFund+=support;
-      transfer(g,b,buyer,{type:'bank'},0,ctx,true);
+      transfer(g,b,buyer,{type:'bank'},win?.price||0,ctx,true);
       if(support)ctx.log('The resolution fund contributed '+dollars(support)+' to secure customer obligations.');
    }else{
      if(g.opts.groups)resolveGroup(g,b);

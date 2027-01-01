@@ -85,6 +85,10 @@ function validate(g,b,p){
 function prepare(g,b,p){
  if(!enabled(g))return;
  b.private.bidding=config(b,p);
+ if(g.world&&!p.ai&&g.players.some(a=>a.bank===b.id&&a.active)){
+   // Only the Bid desk can commit a company or invitation bid in 4.9.
+   Object.assign(b.private.bidding,{loans:false,merchant:false,payroll:false,deposit:false,treasury:false,local:false});
+ }
  b.private.bidReport={month:g.month,won:0,lost:0,skipped:0,rows:[],smallLoans:0,borrowers:0,
    accountFees:0,accounts:0,deposits:0,merchants:0,volume:0,transactions:0,gross:0,network:0,fees:0,chargebacks:0};
 }

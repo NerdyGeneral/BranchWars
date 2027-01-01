@@ -152,7 +152,8 @@ function siteQuote(g,b,p,site,type='open',rivals=null){
  const per=[9,10,10,13,9,10][m.id%6];
  const held=old?.accounts||0;
  const opening=type==='acquire'?round(m.capacity*.62):held;
- const next=type==='exit'?0:max(0,round(opening+(target-opening)*(opening>target?.21:hq?.33:.23)));
+ const safety=g.world?1-Events49.pressure(b,'away')+(b.private.world.flight||0)/100:1;
+ const next=type==='exit'?0:max(0,round(safety*(opening+(target-opening)*(opening>target?.21:hq?.33:.23))));
  const monthly=type==='exit'?0:base;
  // Quote each mature branch at vendor prices so two managers cannot
  // both assume the same spare crew. Actual charges are posted centrally.
