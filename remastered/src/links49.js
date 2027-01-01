@@ -32,18 +32,19 @@ function serve(g,b,p,settling){
  return {info,held,slots,reserved,employerFees,creditBoost:min(.8,creditBoost)};
 }
 function leads(g,b,x){
+ const families=b.private.world.family||{};
  const merchants=Scale48.merchants(x),policies=Scale48.policies(x),firms=x.firms.count;
  const owners=x.wealth.mix.owners,assets=x.wealth.assets;
  const accounts=Scale48.customers(g,b),mortgages=b.household.mortgage||0;
  const workers=sum(g.companies,c=>c.payroll===b.id||b.products.clients?.[c.id]?.list?.includes('payroll')?c.employees:0);
  const renewals=x.last?.business,departed=renewals?.left||0;
  const branches=b.branches.length,service=bound((b.staff+branches)/15,.5,1.5);
- const shops=bound((firms*.034+owners/3500000+policies*.002-departed*.15),0,x.staff.sellers*15);
- const business=bound((merchants*.038+policies*.004+assets/6500000),0,x.staff.bankers*24);
- const cover=bound(firms*.07+merchants*.045+mortgages/400000+assets/2300000,0,x.staff.producers*95);
+ const shops=bound((firms*.034+owners/3500000+policies*.004-departed*.15),0,x.staff.sellers*15);
+ const business=bound((merchants*.043+policies*.0065+assets/6500000),0,x.staff.bankers*24);
+ const cover=bound(firms*.07+merchants*.045+mortgages/400000+(families.graduate||0)*.22+assets/2300000,0,x.staff.producers*95);
  return {shops,business,cover,workers,policies,firms,merchants,service,
-   cards:round((firms*.26+workers*.2+policies*.06+assets/350000)*service),
-   wealth:round(firms*5500+merchants*3300+policies*650+mortgages*.18+workers*2200)};
+   cards:round(((families.young||0)*.045+firms*.26+workers*.2+policies*.06+assets/350000)*service),
+   wealth:round(firms*5500+merchants*3300+policies*1150+(families.retired||0)*1750+mortgages*.18+workers*2200)};
 }
 const market=g=>max(0,g.baseRate-2.25);
 function savings(g,b,rate=b.policy.depositRate){
@@ -54,7 +55,7 @@ function demand(g,d,b){
  const q=World49.district(g,d),own=d.households[b.id]||0;
  const firms=d.small?.accounts?.[b.id]||0,workers=sum(g.companies,c=>c.district===d.id&&c.payroll===b.id?c.employees:0);
  const opportunity=(own*.68+d.population*.32/max(1,g.banks.filter(z=>z.active).length))*7500;
- return round((opportunity+firms*18000+workers*2100)*(.52+b.policy.growth*.006)*bound((q.housing+q.jobs)/200,.6,1.4)*(.55+.45*g.world.credit/100));
+ return round((opportunity+firms*18000+workers*2100+(b.private.world.family?.graduate||0)*14000/g.districts.length)*(.52+b.policy.growth*.006)*bound((q.housing+q.jobs)/200,.6,1.4)*(.55+.45*g.world.credit/100));
 }
 function quote(g,b,order,r,room,actual,p,prior){
  const x=Scale48.book(b),l=leads(g,b,x),rate=p.policy?.depositRate??b.policy.depositRate;

@@ -24,7 +24,7 @@ function cleanOpts(o={}){
    s.nation=true;s.hometown=num(o.hometown,Nation.defaultTown,0,Nation.cities.length-1);
    s.established=o.established===true;
    if(o.scale===true){s.scale=true;
-     if(o.world===true){s.world=true;s.events=['off','calm','normal','severe'].includes(o.events)?o.events:'normal';s.scandals=o.scandals===true}
+     if(o.world===true){s.world=true;s.migration=true;s.events=['off','calm','normal','severe'].includes(o.events)?o.events:'normal';s.scandals=o.scandals===true}
      if(o.targets?.earnings===undefined)s.targets={...s.targets,earnings:10000000}}
  }
  if(!s.ownership)s.governance='passive';
@@ -62,7 +62,7 @@ function context(g){
 }
 function create(opts={}){
  let o=cleanOpts(opts),g={version:1,id:'BW4-'+Date.now().toString(36)+'-'+o.seed,seed:o.seed,random:o.seed,month:1,opts:o,players:Array.from({length:o.humans},(_,i)=>({id:'p'+i,name:'Player '+(i+1),bank:'b'+i,active:true,cash:100000,absence:o.absence==='ai'?'ai':'delegate'})),banks:[],companies:[],districts:[],loans:[],events:[],history:[],over:null,records:{}};
- const ctx=context(g);Econ.init(g,ctx);Street.init(g);Econ.upgrade(g);if(o.nation)Nation.start(g);Industry.init(g,ctx);
+ const ctx=context(g);Econ.init(g,ctx);Street.init(g);Econ.upgrade(g);if(o.nation)Nation.start(g);if(o.world)World49.upgrade(g);Industry.init(g,ctx);
  score(g,false);remember(g,0);return g;
 }
 function players(g){return g.over?[]:g.players.filter(p=>p.active).map(p=>p.id)}

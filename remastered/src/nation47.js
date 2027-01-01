@@ -80,7 +80,7 @@ function market(g,site){
  const size=.82+.43*seed(g,site,3);
  const rent=.83+.32*seed(g,site,4)+(site%6===1?.12:0);
  const rural=cityFor(site).small;
- const population=round(base*size*2.2*(rural?.62:1));
+ const population=round((g.world?Towns49.scale(g,cityFor(site).id):1)*base*size*2.2*(rural?.62:1));
  const value=round((2200+seed(g,site,7)*1300)*e.region.commerce/100);
  const available=seed(g,site,5+floor((g.month-1)/6)*100)<.27;
  return {state:s,region:e.region,city:cityFor(site),id:site,part:districtNames(cityFor(site))[site%6],population,value,rent:rent*(rural?.60:1),available,rural,

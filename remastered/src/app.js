@@ -306,7 +306,7 @@ function start(){
  ${check('s.regionalCosts','Local rents and building costs vary by district',s.regionalCosts)}
  ${check('s.staged','Open new office locations in stages',s.staged)}
  ${check('s.covenants','Apply emergency funding limits and recovery deadlines',s.covenants)}
- ${check('s.migration','Households move as local employment changes',s.migration)}
+ ${s.world?'':check('s.migration','Households move as local employment changes',s.migration)}
  ${s.world?'':check('s.policyRates','Separate interest rate reviews every two months',s.policyRates)}
  ${s.world?'':StrategyUI.climate(s)}
  ${check('s.raids','Allow deposit, business and talent raids',s.raids)}
@@ -492,7 +492,7 @@ function render(options={}){
  };
  const content=({country:()=>National.render(g,b,plan),government:()=>US.government(g,b,plan),cashops:()=>US.cashops(g,b,plan),city:markets,districts:districtReport,opportunities:()=>end?'<p>The campaign has ended.</p>':g.world?WorldUI.frame('bids',g,b,plan):Opportunities.render(g,b,plan),
    scale:()=>ScaleUI.render(g,b,plan,pane),
-   growth:()=>pane==='overview'&&g.opts.scale?'<div class="scale48">'+ScaleUI.overview(g,b,plan)+'</div>'+GrowthUI.render(g,b,plan,pane,city,closed):pane==='payments'&&g.opts.scale?'<div class="scale48">'+ScaleUI.render(g,b,plan,pane)+'</div>':quoteWorkspace()?ContractsUI.render(g,b,plan,pane,company,quoteFilters[pane],closed):pane==='street'?StreetUI.street(g,b,plan,city):GrowthUI.render(g,b,plan,pane,city,closed),
+   growth:()=>pane==='development'&&g.world?WorldUI.frame('cities',g,b,plan):pane==='overview'&&g.opts.scale?'<div class="scale48">'+ScaleUI.overview(g,b,plan)+'</div>'+GrowthUI.render(g,b,plan,pane,city,closed):pane==='payments'&&g.opts.scale?'<div class="scale48">'+ScaleUI.render(g,b,plan,pane)+'</div>':quoteWorkspace()?ContractsUI.render(g,b,plan,pane,company,quoteFilters[pane],closed):pane==='street'?StreetUI.street(g,b,plan,city):GrowthUI.render(g,b,plan,pane,city,closed),
    compare:()=>Planner.compare(g,b,plan,compareSpan,scenario45),past:()=>Planner.past(g,b),
    rivals:showRivals,history:()=>trendView(false),branches:branchPerformance,manage:()=>ws.directory,
    strategy,compliance,desk,firms:companies,finance,rank,report,board:()=>(end?'':boardChoice())+Board.render(g,pid,plan)})[tab]();

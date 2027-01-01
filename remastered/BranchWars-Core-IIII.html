@@ -6301,6 +6301,7 @@ function open(g,q,ctx){
   }
   c.due=g.month;c.developmentCity=q.city;c.developmentKind=q.kind;
   q.status='open';q.completion=g.month;q.operator=c.id;
+  if(g.world)Towns49.opened(g,q);
   if(!q.renew)mark.jobs+=q.jobs;
   Object.assign(mark,{id:q.id,tier:q.tier,kind:q.kind,name:designs[Number(d.id.slice(1))%6][q.tier],
      company:c.id,financier:q.financier,month:g.month});
@@ -6311,7 +6312,7 @@ function progress(g,ctx){
   const dev=g.development;
   for(const q of dev.projects){
     if(q.status!=='building')continue;
-    const loan=g.loans.find(l=>l.id===q.loan),c=employer(g,q.company);
+    const loan=g.loans.find(l=>l.id===q.loan||g.world&&q.syndicate?.includes(l.id)),c=employer(g,q.company);
     if(!loan||c.status==='Closed'){
       q.status='failed';q.failed=g.month;q.escrow=0;
       ctx.log(cityName(g,q.city)+' · '+q.name+' was cancelled after sponsor failure.',null,'risk');
@@ -6334,7 +6335,7 @@ function wantsService(g,b,c){
   if(c.developmentCity===undefined)return true;
   return policy(b,null,c.developmentCity).role!=='observe';
 }
-root.Development={programs,roles,init,validate,summary,prepare,progress,award,policy,exposure,reason,wantsService,serviceBonus};
+root.Development={offer,programs,roles,init,validate,summary,prepare,progress,award,policy,exposure,reason,wantsService,serviceBonus};
 })(globalThis);
 
 ;
@@ -6934,6 +6935,7 @@ function graduate(g,d,ctx){
    deposit:id,payroll:null,merchant,treasury:null,due:g.month+1,terms:{merchant:Payments44.tier(g.banks.find(b=>b.id===merchant))},
    misses:{deposit:0,payroll:0,merchant:0,treasury:0},askAgain:g.month+4,request:0,
    revenue:n*8400,bonus:0,project:0,shortage:0};
+ if(g.world)c.growth={states:[Nation.local(g.opts)[d.city].state],stage:'Local'};
  if(g.opts.groups)Groups44.register(c);
  g.companies.push(c);
  s.accounts[id]--;s.balances[id]-=cash;s.merchants[merchant]--;s.count--;s.jobs-=n;
@@ -8493,7 +8495,7 @@ function market(g,site){
  const size=.82+.43*seed(g,site,3);
  const rent=.83+.32*seed(g,site,4)+(site%6===1?.12:0);
  const rural=cityFor(site).small;
- const population=round(base*size*2.2*(rural?.62:1));
+ const population=round((g.world?Towns49.scale(g,cityFor(site).id):1)*base*size*2.2*(rural?.62:1));
  const value=round((2200+seed(g,site,7)*1300)*e.region.commerce/100);
  const available=seed(g,site,5+floor((g.month-1)/6)*100)<.27;
  return {state:s,region:e.region,city:cityFor(site),id:site,part:districtNames(cityFor(site))[site%6],population,value,rent:rent*(rural?.60:1),available,rural,
@@ -10187,18 +10189,19 @@ function serve(g,b,p,settling){
  return {info,held,slots,reserved,employerFees,creditBoost:min(.8,creditBoost)};
 }
 function leads(g,b,x){
+ const families=b.private.world.family||{};
  const merchants=Scale48.merchants(x),policies=Scale48.policies(x),firms=x.firms.count;
  const owners=x.wealth.mix.owners,assets=x.wealth.assets;
  const accounts=Scale48.customers(g,b),mortgages=b.household.mortgage||0;
  const workers=sum(g.companies,c=>c.payroll===b.id||b.products.clients?.[c.id]?.list?.includes('payroll')?c.employees:0);
  const renewals=x.last?.business,departed=renewals?.left||0;
  const branches=b.branches.length,service=bound((b.staff+branches)/15,.5,1.5);
- const shops=bound((firms*.034+owners/3500000+policies*.002-departed*.15),0,x.staff.sellers*15);
- const business=bound((merchants*.038+policies*.004+assets/6500000),0,x.staff.bankers*24);
- const cover=bound(firms*.07+merchants*.045+mortgages/400000+assets/2300000,0,x.staff.producers*95);
+ const shops=bound((firms*.034+owners/3500000+policies*.004-departed*.15),0,x.staff.sellers*15);
+ const business=bound((merchants*.043+policies*.0065+assets/6500000),0,x.staff.bankers*24);
+ const cover=bound(firms*.07+merchants*.045+mortgages/400000+(families.graduate||0)*.22+assets/2300000,0,x.staff.producers*95);
  return {shops,business,cover,workers,policies,firms,merchants,service,
-   cards:round((firms*.26+workers*.2+policies*.06+assets/350000)*service),
-   wealth:round(firms*5500+merchants*3300+policies*650+mortgages*.18+workers*2200)};
+   cards:round(((families.young||0)*.045+firms*.26+workers*.2+policies*.06+assets/350000)*service),
+   wealth:round(firms*5500+merchants*3300+policies*1150+(families.retired||0)*1750+mortgages*.18+workers*2200)};
 }
 const market=g=>max(0,g.baseRate-2.25);
 function savings(g,b,rate=b.policy.depositRate){
@@ -10209,7 +10212,7 @@ function demand(g,d,b){
  const q=World49.district(g,d),own=d.households[b.id]||0;
  const firms=d.small?.accounts?.[b.id]||0,workers=sum(g.companies,c=>c.district===d.id&&c.payroll===b.id?c.employees:0);
  const opportunity=(own*.68+d.population*.32/max(1,g.banks.filter(z=>z.active).length))*7500;
- return round((opportunity+firms*18000+workers*2100)*(.52+b.policy.growth*.006)*bound((q.housing+q.jobs)/200,.6,1.4)*(.55+.45*g.world.credit/100));
+ return round((opportunity+firms*18000+workers*2100+(b.private.world.family?.graduate||0)*14000/g.districts.length)*(.52+b.policy.growth*.006)*bound((q.housing+q.jobs)/200,.6,1.4)*(.55+.45*g.world.credit/100));
 }
 function quote(g,b,order,r,room,actual,p,prior){
  const x=Scale48.book(b),l=leads(g,b,x),rate=p.policy?.depositRate??b.policy.depositRate;
@@ -10758,6 +10761,184 @@ World49.register({id:'safety',upgrade,beforeMove,afterMove,drift,prepare,validat
 })(globalThis);
 
 ;
+/* A home city shares its six districts with the existing map. Other cities
+   use a compact civic ledger while there are branches or contracts there. */
+(function(root){
+'use strict';
+const {min,max,round,floor}=Math,{sum,bound,money,plain,within}=World49;
+const home=g=>Nation.local(g.opts).map(t=>t.id);
+const access=(g,b)=>[...new Set([...home(g),...b.footprint.map(id=>Nation.cityFor(id).id)])];
+const scale=(g,town)=>{const t=g.world?.towns?.[town];return t?bound(t.people/t.base,.7,1.6):1};
+function upgrade(g,w){
+ const towns=w.towns??={},ids=home(g);
+ w.proposals??=[];
+ for(const b of g.banks)if(b.active)for(const id of b.footprint||[])ids.push(Nation.cityFor(id).id);
+ for(const id of new Set(ids)){
+   if(towns[id])continue;
+   const info=Nation.cities[id],index=home(g).indexOf(id),districts=g.districts.filter(d=>d.city===index);
+   const people=index>=0?sum(districts,d=>d.population):info.small?4200:10000+id%8*700;
+   towns[id]={id,people,base:people,homes:round(people*.94),jobs:round(people*.49),budget:round(people*39),
+     farms:info.small,work:0,construction:0,shortage:'Housing',class:info.small?'Town':'City',late:0};
+ }
+}
+function validate(g,b,z){
+ if(!plain(z,['town','district'])||!home(g).includes(z.town)||!within(z.district,0,5))return 'Choose a home city and project district.';
+ if(g.world.proposals.some(q=>q.sponsor===b.id))return 'Wait for your previous project to come to a vote.';
+ return b.cash<3000?'A proposal costs $3,000.':'';
+}
+function publicLots(g,b){
+ const a=[],ids=access(g,b),m=g.month;
+ const entries=[...ids.map(id=>({id,name:Nation.cities[id].name,scope:'city'})),...[...new Set(ids.map(id=>Nation.cities[id].state))].map(id=>({id,name:Nation.states[id].name,scope:'state'}))];
+ for(const {id,name,scope} of entries){
+   const factor=scope==='city'?1:3;
+   const type=['deposit','payroll','bond','loan'][(id+floor((m-1)/2)+(factor===3?1:0))%4];
+   const amount=(type==='payroll'?120:120000+id%6*18000)*factor;
+   const term=type==='deposit'?2:type==='payroll'?0:6;
+   const title={deposit:'Treasury deposits',payroll:'Public payroll',bond:'Municipal bond',loan:'Public loan'}[type];
+   const cost=['loan','bond'].includes(type)?amount:0;
+   const town=scope==='city'?id:ids.find(i=>Nation.cities[i].state===id);
+   const key='civic-'+scope+'-'+id+'-'+type;
+   if(b.private.world.civic.some(c=>c.id===key&&c.until>m))continue;
+   a.push({id:key,name:name+' · '+title,town,scope,type,amount,cost,price:0,value:type==='payroll'?amount*4:round(amount*(type==='deposit'?.002:.005)),
+    detail:(type==='payroll'?amount+' workers':money(amount))+' · 12 months',terms:{rate:term},label:'Bid fee $',
+    fields:[['rate',type==='payroll'?'Fee discount %':'Annual rate %',0,12,.25]],rank:t=>type==='deposit'?t.rate*3:-t.rate*2});
+ }
+ return a;
+}
+function checkRate(g,b,o,v){
+ return !Number.isFinite(v.rate)||v.rate<0||v.rate>12||!Number.isInteger(v.rate*4)?'Set a rate in quarter points up to 12%.':'';
+}
+function civic(g,b,o,v){
+ return {town:o.town,scope:o.scope,type:o.type,amount:o.amount,rate:v.rate,until:g.month+12};
+}
+function projectLots(g,b){
+ const a=[],ids=home(g);
+ for(const id of access(g,b)){
+   const t=g.world.towns[id];if(!t)continue;
+   const city=ids.indexOf(id),name=Nation.cities[id].name,roundNo=floor((g.month-1)/3);
+   const choices=city<0?[0]:[(id+roundNo)%6,(id+roundNo+3)%6];
+   for(const q of g.world.proposals.filter(q=>q.town===id))if(!choices.includes(q.district))choices.push(q.district);
+   for(const i of choices){
+     const item=city>=0?Development.offer(g,city,i,roundNo):{name:t.shortage==='Housing'?'Apartments':'Workshop',amount:150000,months:3,jobs:12};
+     const key='build-'+id+'-'+i;
+     if(city>=0&&(!item.company||g.development.projects.some(z=>z.district===item.district&&(z.status==='building'||z.completion>g.month-4))))continue;
+     if(t.next?.[key]>g.month)continue;
+     const own=g.world.proposals.find(q=>q.town===id&&q.district===i);
+     a.push({id:key,name:name+' · '+item.name,town:id,city,item,cost:item.amount,value:round(item.amount*.006),price:0,
+       detail:money(item.amount)+' · '+item.jobs+' jobs · '+item.months+' months'+(own?' · proposed by '+g.banks.find(b=>b.id===own.sponsor)?.name:''),
+       label:'Community gift $',terms:{rate:7.5,share:100},fields:[['rate','Loan %',0,12,.25],['share','Share %',10,100,10]],
+       rank:t=>12-t.rate*3+min(25,t.price/1000)});
+   }
+ }
+ return a;
+}
+function project(g,b,o,v,share,ctx){
+ const t=g.world.towns[o.town],part=round(o.cost*share/100),x=b.private.world;
+ t.budget+=v.price;
+ (t.next??={})[o.id]=g.month+6;
+ x.impact[t.id]??={jobs:0,homes:0,loans:0,gifts:0};
+ const report=x.impact[t.id];report.loans+=part;report.gifts+=v.price;
+ if(o.city<0){
+   t.work+=round(o.item.jobs*share/100);report.jobs+=round(o.item.jobs*share/100);t.construction+=part;
+   return {town:t.id,amount:part,rate:v.rate,type:'loan',until:g.month+36};
+ }
+ const offer=o.item,c=g.companies.find(z=>z.id===offer.company);
+ const loan=Econ.createLoan(g,b,c,part,v.rate,36);loan.projectCity=o.city;
+ const projects=g.development.projects;
+ let q=projects.find(a=>a.key===o.id&&a.opened===g.month);
+ if(!q){
+   q={...offer,key:o.id,id:'project-'+loan.id,loan:loan.id,syndicate:[],financier:b.id,opened:g.month,
+     completion:null,status:'building',left:offer.months,escrow:0,financed:0,funders:[]};
+   projects.push(q);
+ }
+ q.syndicate.push(loan.id);q.funders.push({bank:b.id,share});q.financed+=share;
+ q.jobs=max(1,round(offer.jobs*q.financed/100));
+ q.escrow=offer.launch?min(q.jobs*9000,round(offer.amount*q.financed/100)):0;
+ const supplier=g.companies.find(z=>z.id===c.supplier);
+ if(supplier&&supplier.status!=='Closed')supplier.bonus+=round(part*.75);
+ if(share<100)ctx.log('Shared project · '+b.name+' funded '+share+'% of '+o.name+'. Unfunded work is scaled back.',null,'development');
+ return {town:t.id,amount:part,type:'project'};
+}
+function opened(g,q){
+ const id=home(g)[q.city],t=g.world.towns[id];
+ const homes=q.kind==='residential'&&!q.renew?q.jobs*12:0;
+ t.homes+=homes;t.work+=q.jobs;
+ for(const r of q.funders||[]){
+   const impact=g.banks.find(z=>z.id===r.bank)?.private?.world?.impact?.[id];
+   if(impact){impact.jobs+=round(q.jobs*r.share/q.financed);impact.homes+=round(homes*r.share/q.financed)}
+ }
+}
+function beforeMove(g,banks,ctx,push){
+ const w=g.world,ids=home(g);
+ w.proposals=w.proposals.filter(q=>q.due>g.month);
+ for(const b of banks){
+   const q=b.private.world.proposal;
+   if(q){w.proposals.push({...q,due:g.month+3,sponsor:b.id});delete b.private.world.proposal}
+ }
+ for(const t of Object.values(w.towns)){
+   const c=Nation.cities[t.id],r=w.regions[Nation.states[c.state].region],ds=g.districts.filter(d=>d.city===ids.indexOf(t.id));
+   const prior=t.class;
+   const base=ds.length?sum(ds,d=>d.population):round(t.people+bound((r.jobs-99)*.0007*t.people+t.work*.09,-50,65));
+   t.people=bound(base,round(.6*t.base),round(1.75*t.base));
+   t.jobs=round(t.people*.43*r.jobs/100+(ds.length?sum(ds,d=>d.jobs):t.work));
+   t.homes+=round(max(0,t.people-t.homes)*.012);
+   t.budget=round(bound(t.budget+t.jobs*12-t.people*5.7-t.homes*.6,-1e6,1e7));
+   t.shortage=t.homes<t.people*.97?'Housing':t.jobs<t.people*.48?'Jobs':'Shops';
+   t.late=t.budget<0||r.jobs<88?min(6,t.late+1):max(0,t.late-1);
+   t.class=t.people>=14000?'Metro':t.people>=6500?'City':'Town';
+   if(prior!==t.class)ctx.log(c.name+' is now a '+t.class.toLowerCase()+' with '+t.people+' households.',null,'development');
+ }
+ for(const c of g.companies.filter(z=>z.growth&&z.status!=='Closed')){
+   const states=c.growth.states;
+   if(c.age%12||c.risk>45||c.cash<70000||states.length>=8)continue;
+   const state=(states.at(-1)+1+Number(c.id.slice(1)))%50;if(states.includes(state))continue;
+   states.push(state);c.baseJobs+=4;c.growth.stage=states.length>=5?'National':'Multi-state';
+   const provider=banks.find(b=>b.id===c.deposit);
+   if(provider&&!provider.footprint.some(id=>Nation.stateFor(id).id===state)&&provider.digital<68){
+     for(const k of ['deposit','merchant','payroll','treasury'])if(c[k]===provider.id)c[k]=null;
+     ctx.log(c.name+' outgrew your branch footprint in '+Nation.states[state].name+' and left your bank.',provider.id,'deal');
+   }else ctx.log(c.name+' expanded to '+Nation.states[state].name+' · '+c.growth.stage+'.',null,'jobs');
+ }
+ push.jobs+=min(.25,sum(Object.values(w.towns),t=>t.work)/5000);
+}
+function family(g,b){
+ const n=Scale48.customers(g,b),prev=b.private.world.family;
+ const a=prev||{young:round(n*.23),owners:round(n*.56),retired:round(n*.21)};
+ const graduate=round(a.young*.012),retire=round(a.owners*.005),out=round(a.retired*.009);
+ const retired=min(n,max(0,a.retired+retire-out)),owners=min(n-retired,max(0,a.owners+graduate-retire));
+ return {young:max(0,n-retired-owners),owners,retired,graduate,retire};
+}
+function quote(g,b,v,r,room,actual,p,prior){
+ const x=b.private.world,contracts=x.civic.filter(a=>a.until>g.month).concat((x.awards||[]).filter(a=>a.kind==='civic'||a.kind==='project'&&a.type==='loan'));
+ const families=family(g,b);
+ let loans=0,deposits=0,fees=0,interest=0,losses=0,overhead=v?3000:0;
+ for(const a of contracts){
+   const t=g.world.towns[a.town],late=t.late>=2;
+   if(a.type==='payroll'){fees+=late?0:round(a.amount*4*(1-a.rate/100));deposits+=a.amount*650}
+   else if(a.type==='deposit'){deposits+=a.amount;overhead+=round(a.amount*(a.rate-b.policy.depositRate)/1200)}
+   else{loans+=a.amount;interest+=late?0:round(a.amount*a.rate/1200);if(late)losses+=round(a.amount*.003)}
+ }
+ const season=(g.month-1)%12,farm=access(g,b).filter(id=>g.world.towns[id]?.farms).length;
+ const harvest=bound(g.world.trade/100*(g.world.storm?.region!==undefined?.72:1),.45,1.6);
+ const planting=season>=2&&season<=7?min((x.farmLoans||0)+room,farm*80000):0;
+ const farmCash=season>=8?round(farm*130000*harvest):0;
+ loans+=planting;deposits+=farmCash;interest+=round((x.farmLoans||0)*b.policy.loanRate/1200);
+ return {contracts,families,loans,deposits,fees,interest,overhead,losses,planting,farmCash,harvest};
+}
+function commit(g,b,r,ctx){
+ const x=b.private.world;x.civic=r.contracts;x.family=r.families;x.farmLoans=r.planting;
+ if(r.farmCash&&g.month%12===9)ctx.log('Harvest receipts brought '+money(r.farmCash)+' back to your farm branches.',b.id,'deal');
+}
+Bids49.register('project','City projects',projectLots,(g,b,o,v)=>checkRate(g,b,o,v)||(!within(v.share,10,100)||v.share%10?'Choose a project share in steps of 10%.':!b.policy.lending?'Assign a lending banker.':''),project);
+Bids49.register('civic','City & state',publicLots,checkRate,civic);
+World49.register({id:'towns',upgrade,init(g,b,x){x.civic??=[];x.impact??={}},validate,
+ prepare(g,b,x,v){if(v)x.proposal=v},quote,commit,beforeMove,
+ transfer(g,a,b){const x=a.private.world,y=b.private.world;y.civic.push(...x.civic);y.farmLoans=(y.farmLoans||0)+(x.farmLoans||0);
+ for(const [id,row] of Object.entries(x.impact)){if(!y.impact[id])y.impact[id]=row;else for(const k of Object.keys(row))y.impact[id][k]+=row[k]}}});
+root.Towns49={home,access,scale,opened,projectLots,publicLots,family};
+})(globalThis);
+
+;
 /* Read-only financial planning. A path advances one copy of the visible bank.
    No settlement draws, undisclosed competitor orders or saved UI values are inputs. */
 (function(root){
@@ -11086,7 +11267,7 @@ root.Outlook={copyMarket,path,basis,project,estimate,commitment,snapshot,limits,
 /* Branch Wars Remastered Core IIII. All money is integer-valued at posting.
    Markets use stable identities and seeded draws so a different order of arrival
    cannot change a credit event, the sales cycle or a tie in an auction. */
-if(typeof module==='object'&&module.exports)for(const name of ['studies','strategy','people','products','opportunities','network-office','works','council','managers','treasury','recovery','markets43','development','payments44','street','commerce46','affiliates46','specialists46','atlas47','cash-ops47','government47','nation47','policy48','scale48','world49','links49','regions49','bids49','events49','outlook'])require('./'+name+'.js');
+if(typeof module==='object'&&module.exports)for(const name of ['studies','strategy','people','products','opportunities','network-office','works','council','managers','treasury','recovery','markets43','development','payments44','street','commerce46','affiliates46','specialists46','atlas47','cash-ops47','government47','nation47','policy48','scale48','world49','links49','regions49','bids49','events49','towns49','outlook'])require('./'+name+'.js');
 (function (root) {
   'use strict';
   const min=Math.min, max=Math.max, round=Math.round, floor=Math.floor;
@@ -11830,7 +12011,7 @@ if(typeof module==='object'&&module.exports)for(const name of ['studies','strate
       }
     }
     // Reserve the executive's explicit commitments before delegated projects.
-    if(g.opts.boomtowns)Development.award(g,banks,orders,ctx,{room,slots,holds,delegatedCash,reach,createLoan});
+    if(g.opts.boomtowns&&!g.world)Development.award(g,banks,orders,ctx,{room,slots,holds,delegatedCash,reach,createLoan});
     reserveServices(g,orders,capacity,ctx);
     if(street)for(const b of banks){
       const k=b.id;
@@ -13774,7 +13955,7 @@ function cleanOpts(o={}){
    s.nation=true;s.hometown=num(o.hometown,Nation.defaultTown,0,Nation.cities.length-1);
    s.established=o.established===true;
    if(o.scale===true){s.scale=true;
-     if(o.world===true){s.world=true;s.events=['off','calm','normal','severe'].includes(o.events)?o.events:'normal';s.scandals=o.scandals===true}
+     if(o.world===true){s.world=true;s.migration=true;s.events=['off','calm','normal','severe'].includes(o.events)?o.events:'normal';s.scandals=o.scandals===true}
      if(o.targets?.earnings===undefined)s.targets={...s.targets,earnings:10000000}}
  }
  if(!s.ownership)s.governance='passive';
@@ -13812,7 +13993,7 @@ function context(g){
 }
 function create(opts={}){
  let o=cleanOpts(opts),g={version:1,id:'BW4-'+Date.now().toString(36)+'-'+o.seed,seed:o.seed,random:o.seed,month:1,opts:o,players:Array.from({length:o.humans},(_,i)=>({id:'p'+i,name:'Player '+(i+1),bank:'b'+i,active:true,cash:100000,absence:o.absence==='ai'?'ai':'delegate'})),banks:[],companies:[],districts:[],loans:[],events:[],history:[],over:null,records:{}};
- const ctx=context(g);Econ.init(g,ctx);Street.init(g);Econ.upgrade(g);if(o.nation)Nation.start(g);Industry.init(g,ctx);
+ const ctx=context(g);Econ.init(g,ctx);Street.init(g);Econ.upgrade(g);if(o.nation)Nation.start(g);if(o.world)World49.upgrade(g);Industry.init(g,ctx);
  score(g,false);remember(g,0);return g;
 }
 function players(g){return g.over?[]:g.players.filter(p=>p.active).map(p=>p.id)}
@@ -23455,6 +23636,47 @@ function maxTeam(q){return Math.max(q.held,q.team)+1}
 })();
 
 ;
+(function(){
+'use strict';
+const {panel,grid,btn,esc,table,metrics,jump,cash,num}=WorldUI;
+function cities(g,b,p,s){
+ const ids=Towns49.access(g,b),home=Towns49.home(g),selected=ids.includes(s.town)?s.town:ids[0];
+ const t=g.world.towns[selected],x=b.private.world,a=x.impact[selected]||{},f=Towns49.family(g,b);
+ const rows=ids.map(id=>{
+   const q=g.world.towns[id];
+   return [btn('towns.view.'+id,Nation.cities[id].name,id===selected),q.class,num(q.people),num(q.homes),num(q.jobs),cash(q.budget),q.late?'Behind on payments':q.shortage];
+ });
+ const district=g.districts.filter(d=>d.city===home.indexOf(selected));
+ const action=district.length?'<p>Propose one development for $3,000. It opens for competitive bids next month. The fee does not secure the loan.</p><div class="chiprow">'+district.map((d,i)=>btn('towns.propose.'+i,Development.offer(g,d.city,i,0).name,p.world?.towns?.town===selected&&p.world.towns.district===i)).join('')+'</div>':'<p>Branch towns offer construction finance and public contracts on the Bid desk.</p>';
+ return panel('Cities and towns',table(['Location','Size','Households','Homes','Jobs','Budget','Local need'],rows),'Your home markets and every town with a branch. Local payrolls, housing and lending affect where families move.')+
+ grid(panel(Nation.cities[selected].name+' · Your contribution',metrics([['Loans arranged',cash(a.loans||0)],['Community gifts',cash(a.gifts||0)],['Jobs added',a.jobs||0],['Homes built',a.homes||0]])+action+
+ '<div class="chiprow">'+btn('towns.bids.project','Bid for projects')+btn('towns.bids.civic','City & state money')+'</div>'),
+ panel('Families at your bank',metrics([['Starting out',num(f.young)],['Working families',num(f.owners)],['Retired',num(f.retired)]])+
+ '<p>'+num(f.graduate)+' young customers reached home-buying age this month. '+num(f.retire)+' working customers reached retirement. Cards, mortgages and wealth teams can receive these leads.</p>'+
+ '<p>'+esc(t.farms?'Planting loans are made in spring. Trade and weather change autumn deposits.':'In farm towns, spring loans become harvest deposits in autumn.')+'</p><div class="chiprow">'+jump('pane:investment','Wealth')+jump('pane:cards','Cards')+'</div>'));
+}
+function pipeline(g,b){
+ const projects=g.development.projects.slice(-30).reverse();
+ const growth=g.companies.filter(c=>c.growth&&c.status!=='Closed');
+ return panel('Construction',projects.length?table(['Project','Location','Financing','Jobs','Progress'],projects.map(q=>[esc(q.name),esc(Nation.towns(g)[q.city]),esc((q.funders||[]).map(z=>g.banks.find(t=>t.id===z.bank)?.name+' '+z.share+'%').join(', ')),q.jobs,q.status==='building'?q.left+' months':q.status])):'<p>No projects have started. Open the Bid desk to finance one.</p>')+
+ panel('Shops that became companies',growth.length?table(['Name','Stage','States','Jobs','Client'],growth.map(c=>[esc(c.name),c.growth.stage,c.growth.states.length,c.employees,c.deposit===b.id?'Yours':'Other'])):'<p>Fund shops on Main Street. A growing shop can become a company, enter new states and grow into a national client.</p>')+
+ panel('Your public contracts',b.private.world.civic.length?table(['Town','Contract','Amount','Through'],b.private.world.civic.map(c=>[esc(Nation.cities[c.town].name),esc(c.type),c.type==='payroll'?c.amount+' workers':cash(c.amount),'M'+(c.until-1)])):'<p>Win deposits, payroll, bond and lending contracts under City & state on the Bid desk.</p>');
+}
+WorldUI.add('cities','markets','Cities',cities);
+WorldUI.add('cities','work','Construction & firms',pipeline);
+WorldUI.feature('towns','City proposals','cities','markets',({g,b,p,s,path,change,render,update,draft})=>{
+ const [op,id]=path;
+ if(op==='view'){s.town=+id;return render()}
+ if(op==='bids'){s.category=id;s.bids='book';return document.querySelector('[data-act="pane:bidding"]')?.click()||void 0}
+ const town=s.town??Towns49.home(g)[0];
+ if(draft?.town===town&&draft.district===+id){
+   const world={...p.world};delete world.towns;return change({world});
+ }
+ update({town,district:+id});
+},'Propose developments in Cities. Adjust the interest rate, financing share and gift on the Bid desk. Other banks can share the project. A city with a weak budget may miss payments. Expanding companies need local branches or strong digital service.');
+})();
+
+;
 /* Review is an index of individual draft orders, not a second copy of the
    budget. An order owns its label, its exact editor and its reversible change.
    These descriptors live in the UI only and are never saved or sent. */
@@ -25208,7 +25430,7 @@ function navigation(g,b,tab,pane,{active,watching,closed,owner}){
  const groups=L.departments.map(([label,glyph,items])=>({label,glyph,list:items.filter(([key])=>
    (b||!['page:past','page:history','page:rivals'].includes(key))&&visibleForRules(key))}));
  function visibleForRules(key){if(g.world&&key==='pane:bidding')return false;return L.allowed(key,g,true)}
- const label=(k,t)=>g.world&&({'pane:outlook':'World','pane:bidding':'Bid desk','page:opportunities':'Bid desk'})[k]||t;
+ const label=(k,t)=>g.world&&({'pane:outlook':'World','pane:bidding':'Bid desk','page:opportunities':'Bid desk','pane:development':'Cities'})[k]||t;
  const title=label(route,L.name(route));
  const pinned=b?layout.sidebar:[{name:'Results',links:['page:report','page:board','page:rank'].map(k=>L.item(k))}];
  function shortcut(link,group,index){
@@ -25224,7 +25446,7 @@ function navigation(g,b,tab,pane,{active,watching,closed,owner}){
  <button data-act="page:manage" class="allTasks45" aria-keyshortcuts="/" ${tab==='manage'?'aria-current="page"':''}>${icon('grid')}All tasks <kbd>/</kbd></button>`;
  const directory=`<div class="taskSearch45"><h2>All tasks</h2><input type="search" placeholder="Search tasks or features" aria-label="Search tasks or features" id="taskSearch" value="${esc(query)}" autocomplete="off">
    ${btn('customize',icon('gear')+'<span>Customize UI</span>','editLayout47')}</div>
-  <div class="directory45">${groups.map(({label,glyph,list})=>`<section><h3>${icon(glyph)} ${label}</h3>${list.map(([a,k])=>btn(a,esc(g.world&&a==='pane:outlook'?'World':g.world&&a==='page:opportunities'?'Bid desk':k),'',blocked(a))).join('')}</section>`).join('')}</div>
+  <div class="directory45">${groups.map(({label,glyph,list})=>`<section><h3>${icon(glyph)} ${label}</h3>${list.map(([a,k])=>btn(a,esc(g.world&&a==='pane:outlook'?'World':g.world&&a==='page:opportunities'?'Bid desk':g.world&&a==='pane:development'?'Cities':k),'',blocked(a))).join('')}</section>`).join('')}</div>
   <div class="taskMatches45" aria-live="polite" hidden></div>`;
  const last=trail.at(-1);
  const back=last?`<button class="return45" data-act="back45" aria-label="Back to ${esc(last.label)}" title="Back to ${esc(last.label)} (Esc)">${icon('chev')}<span><span>Back to </span>${esc(last.label)}</span></button>`:'';
@@ -25258,6 +25480,7 @@ const intents=[
  ['jump45:national','Nationwide credit cards','nation','nationwide credit cards|nationwide cards|national cards|card reach|issuing nationwide|issue nationwide|national credit cards'],
  ['atlas:deals','National partnerships','nation','national brands|national contracts|national partnerships|national affiliates|national merchants|chains'],
  ['atlas:ads','National advertising','nation','national advertising|regional advertising|national marketing'],
+ ['pane:development','Cities','world','cities|families|growth|towns|projects|construction loans'],
  ['page:opportunities','Bid desk','world','bid desk|bid|bids|invitations|auctions|failed banks'],
  ['pane:outlook','World','world','world|economy|conditions|growth limits|company services|forecast rates'],
  ['pane:studies','Advanced research · Research',null,'advanced research|studies|advanced studies|advanced projects'],
@@ -26944,7 +27167,7 @@ function start(){
  ${check('s.regionalCosts','Local rents and building costs vary by district',s.regionalCosts)}
  ${check('s.staged','Open new office locations in stages',s.staged)}
  ${check('s.covenants','Apply emergency funding limits and recovery deadlines',s.covenants)}
- ${check('s.migration','Households move as local employment changes',s.migration)}
+ ${s.world?'':check('s.migration','Households move as local employment changes',s.migration)}
  ${s.world?'':check('s.policyRates','Separate interest rate reviews every two months',s.policyRates)}
  ${s.world?'':StrategyUI.climate(s)}
  ${check('s.raids','Allow deposit, business and talent raids',s.raids)}
@@ -27130,7 +27353,7 @@ function render(options={}){
  };
  const content=({country:()=>National.render(g,b,plan),government:()=>US.government(g,b,plan),cashops:()=>US.cashops(g,b,plan),city:markets,districts:districtReport,opportunities:()=>end?'<p>The campaign has ended.</p>':g.world?WorldUI.frame('bids',g,b,plan):Opportunities.render(g,b,plan),
    scale:()=>ScaleUI.render(g,b,plan,pane),
-   growth:()=>pane==='overview'&&g.opts.scale?'<div class="scale48">'+ScaleUI.overview(g,b,plan)+'</div>'+GrowthUI.render(g,b,plan,pane,city,closed):pane==='payments'&&g.opts.scale?'<div class="scale48">'+ScaleUI.render(g,b,plan,pane)+'</div>':quoteWorkspace()?ContractsUI.render(g,b,plan,pane,company,quoteFilters[pane],closed):pane==='street'?StreetUI.street(g,b,plan,city):GrowthUI.render(g,b,plan,pane,city,closed),
+   growth:()=>pane==='development'&&g.world?WorldUI.frame('cities',g,b,plan):pane==='overview'&&g.opts.scale?'<div class="scale48">'+ScaleUI.overview(g,b,plan)+'</div>'+GrowthUI.render(g,b,plan,pane,city,closed):pane==='payments'&&g.opts.scale?'<div class="scale48">'+ScaleUI.render(g,b,plan,pane)+'</div>':quoteWorkspace()?ContractsUI.render(g,b,plan,pane,company,quoteFilters[pane],closed):pane==='street'?StreetUI.street(g,b,plan,city):GrowthUI.render(g,b,plan,pane,city,closed),
    compare:()=>Planner.compare(g,b,plan,compareSpan,scenario45),past:()=>Planner.past(g,b),
    rivals:showRivals,history:()=>trendView(false),branches:branchPerformance,manage:()=>ws.directory,
    strategy,compliance,desk,firms:companies,finance,rank,report,board:()=>(end?'':boardChoice())+Board.render(g,pid,plan)})[tab]();

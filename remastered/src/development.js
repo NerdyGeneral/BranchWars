@@ -164,6 +164,7 @@ function open(g,q,ctx){
   }
   c.due=g.month;c.developmentCity=q.city;c.developmentKind=q.kind;
   q.status='open';q.completion=g.month;q.operator=c.id;
+  if(g.world)Towns49.opened(g,q);
   if(!q.renew)mark.jobs+=q.jobs;
   Object.assign(mark,{id:q.id,tier:q.tier,kind:q.kind,name:designs[Number(d.id.slice(1))%6][q.tier],
      company:c.id,financier:q.financier,month:g.month});
@@ -174,7 +175,7 @@ function progress(g,ctx){
   const dev=g.development;
   for(const q of dev.projects){
     if(q.status!=='building')continue;
-    const loan=g.loans.find(l=>l.id===q.loan),c=employer(g,q.company);
+    const loan=g.loans.find(l=>l.id===q.loan||g.world&&q.syndicate?.includes(l.id)),c=employer(g,q.company);
     if(!loan||c.status==='Closed'){
       q.status='failed';q.failed=g.month;q.escrow=0;
       ctx.log(cityName(g,q.city)+' · '+q.name+' was cancelled after sponsor failure.',null,'risk');
@@ -197,5 +198,5 @@ function wantsService(g,b,c){
   if(c.developmentCity===undefined)return true;
   return policy(b,null,c.developmentCity).role!=='observe';
 }
-root.Development={programs,roles,init,validate,summary,prepare,progress,award,policy,exposure,reason,wantsService,serviceBonus};
+root.Development={offer,programs,roles,init,validate,summary,prepare,progress,award,policy,exposure,reason,wantsService,serviceBonus};
 })(globalThis);

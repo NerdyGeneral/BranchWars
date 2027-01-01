@@ -287,6 +287,7 @@ function graduate(g,d,ctx){
    deposit:id,payroll:null,merchant,treasury:null,due:g.month+1,terms:{merchant:Payments44.tier(g.banks.find(b=>b.id===merchant))},
    misses:{deposit:0,payroll:0,merchant:0,treasury:0},askAgain:g.month+4,request:0,
    revenue:n*8400,bonus:0,project:0,shortage:0};
+ if(g.world)c.growth={states:[Nation.local(g.opts)[d.city].state],stage:'Local'};
  if(g.opts.groups)Groups44.register(c);
  g.companies.push(c);
  s.accounts[id]--;s.balances[id]-=cash;s.merchants[merchant]--;s.count--;s.jobs-=n;

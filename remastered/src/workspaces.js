@@ -12,7 +12,7 @@ function navigation(g,b,tab,pane,{active,watching,closed,owner}){
  const groups=L.departments.map(([label,glyph,items])=>({label,glyph,list:items.filter(([key])=>
    (b||!['page:past','page:history','page:rivals'].includes(key))&&visibleForRules(key))}));
  function visibleForRules(key){if(g.world&&key==='pane:bidding')return false;return L.allowed(key,g,true)}
- const label=(k,t)=>g.world&&({'pane:outlook':'World','pane:bidding':'Bid desk','page:opportunities':'Bid desk'})[k]||t;
+ const label=(k,t)=>g.world&&({'pane:outlook':'World','pane:bidding':'Bid desk','page:opportunities':'Bid desk','pane:development':'Cities'})[k]||t;
  const title=label(route,L.name(route));
  const pinned=b?layout.sidebar:[{name:'Results',links:['page:report','page:board','page:rank'].map(k=>L.item(k))}];
  function shortcut(link,group,index){
@@ -28,7 +28,7 @@ function navigation(g,b,tab,pane,{active,watching,closed,owner}){
  <button data-act="page:manage" class="allTasks45" aria-keyshortcuts="/" ${tab==='manage'?'aria-current="page"':''}>${icon('grid')}All tasks <kbd>/</kbd></button>`;
  const directory=`<div class="taskSearch45"><h2>All tasks</h2><input type="search" placeholder="Search tasks or features" aria-label="Search tasks or features" id="taskSearch" value="${esc(query)}" autocomplete="off">
    ${btn('customize',icon('gear')+'<span>Customize UI</span>','editLayout47')}</div>
-  <div class="directory45">${groups.map(({label,glyph,list})=>`<section><h3>${icon(glyph)} ${label}</h3>${list.map(([a,k])=>btn(a,esc(g.world&&a==='pane:outlook'?'World':g.world&&a==='page:opportunities'?'Bid desk':k),'',blocked(a))).join('')}</section>`).join('')}</div>
+  <div class="directory45">${groups.map(({label,glyph,list})=>`<section><h3>${icon(glyph)} ${label}</h3>${list.map(([a,k])=>btn(a,esc(g.world&&a==='pane:outlook'?'World':g.world&&a==='page:opportunities'?'Bid desk':g.world&&a==='pane:development'?'Cities':k),'',blocked(a))).join('')}</section>`).join('')}</div>
   <div class="taskMatches45" aria-live="polite" hidden></div>`;
  const last=trail.at(-1);
  const back=last?`<button class="return45" data-act="back45" aria-label="Back to ${esc(last.label)}" title="Back to ${esc(last.label)} (Esc)">${icon('chev')}<span><span>Back to </span>${esc(last.label)}</span></button>`:'';
@@ -62,6 +62,7 @@ const intents=[
  ['jump45:national','Nationwide credit cards','nation','nationwide credit cards|nationwide cards|national cards|card reach|issuing nationwide|issue nationwide|national credit cards'],
  ['atlas:deals','National partnerships','nation','national brands|national contracts|national partnerships|national affiliates|national merchants|chains'],
  ['atlas:ads','National advertising','nation','national advertising|regional advertising|national marketing'],
+ ['pane:development','Cities','world','cities|families|growth|towns|projects|construction loans'],
  ['page:opportunities','Bid desk','world','bid desk|bid|bids|invitations|auctions|failed banks'],
  ['pane:outlook','World','world','world|economy|conditions|growth limits|company services|forecast rates'],
  ['pane:studies','Advanced research · Research',null,'advanced research|studies|advanced studies|advanced projects'],
