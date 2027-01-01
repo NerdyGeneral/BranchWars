@@ -483,7 +483,8 @@ function desk(b,p={}){
 }
 const centerServes=27e6,centerFinds=12e6;
 function wealth(g,b,p,x,actual){
- const q=config(b,p,'wealth'),k=portfolios[q.portfolio],aim=goals[q.goal],team=x.staff.advisers,a=x.wealth.assets,mix=x.wealth.mix,plans=x.plans;
+ const mandates=g.world?sum(b.private.world.advisory.mandates,m=>m.assets):0;
+ const q=config(b,p,'wealth'),k=portfolios[q.portfolio],aim=goals[q.goal],team=x.staff.advisers,a=x.wealth.assets-mandates,mix=mandates?{...x.wealth.mix,trusts:x.wealth.mix.trusts-mandates}:x.wealth.mix,plans=x.plans;
  const personal=sum(g.districts,d=>(d.deposits[b.id]||0))+(b.private.nation?Nation.balance(b):0)+deposits(b);
  const owned=(personal*(g.world?1.05*clamp(1+(.066*(root.Econ.control(b,p).depositRate-Links49.market(g))),.7,1.26):.85)+(g.world?Links49.leads(g,b,x).wealth:0))*clamp(.55+b.rep/150,.6,1.2),each=g.world?(level(b,'wealth')>=1?98e6:82e6):level(b,'wealth')>=1?69e6:55e6,branch=desk(b,p);
  const found=round(team*9e6*quality(b)*(g.world?Regions49.lift(g,b,p,{reach:'nation'}):1)),potential=round(owned+branch.finds)+found,capacity=team*each+branch.capacity,mine=a-mix.workplace;
