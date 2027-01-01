@@ -306,6 +306,7 @@ function start(){
  ${check('s.regionalCosts','Local rents and building costs vary by district',s.regionalCosts)}
  ${check('s.staged','Open new office locations in stages',s.staged)}
  ${check('s.covenants','Apply emergency funding limits and recovery deadlines',s.covenants)}
+ ${s.world?check('s.scandals','Executive scandals · bribes, insider loans and investigations',s.scandals):''}
  ${s.world?'':check('s.migration','Households move as local employment changes',s.migration)}
  ${s.world?'':check('s.policyRates','Separate interest rate reviews every two months',s.policyRates)}
  ${s.world?'':StrategyUI.climate(s)}
@@ -491,7 +492,7 @@ function render(options={}){
    return (g.world?'<div class="chiprow">'+btn('profiles49','Rival profiles')+'</div>':'')+Planner.rivals(g,b,ranking45,district,other,trendView(true));
  };
  const content=({country:()=>National.render(g,b,plan),government:()=>US.government(g,b,plan),cashops:()=>US.cashops(g,b,plan),city:markets,districts:districtReport,opportunities:()=>end?'<p>The campaign has ended.</p>':g.world?WorldUI.frame('bids',g,b,plan):Opportunities.render(g,b,plan),
-   scale:()=>g.world&&pane==='services49'?WorldUI.frame('services',g,b,plan):ScaleUI.render(g,b,plan,pane),
+   scale:()=>g.world&&pane==='people49'?WorldUI.frame('people',g,b,plan):g.world&&pane==='services49'?WorldUI.frame('services',g,b,plan):ScaleUI.render(g,b,plan,pane),
    growth:()=>pane==='development'&&g.world?WorldUI.frame('cities',g,b,plan):pane==='overview'&&g.opts.scale?'<div class="scale48">'+ScaleUI.overview(g,b,plan)+'</div>'+GrowthUI.render(g,b,plan,pane,city,closed):pane==='payments'&&g.opts.scale?'<div class="scale48">'+ScaleUI.render(g,b,plan,pane)+'</div>':quoteWorkspace()?ContractsUI.render(g,b,plan,pane,company,quoteFilters[pane],closed):pane==='street'?StreetUI.street(g,b,plan,city):GrowthUI.render(g,b,plan,pane,city,closed),
    compare:()=>Planner.compare(g,b,plan,compareSpan,scenario45),past:()=>Planner.past(g,b),
    rivals:showRivals,history:()=>trendView(false),branches:branchPerformance,manage:()=>ws.directory,
@@ -986,7 +987,7 @@ const sections={
  growth:{overview:'Divisions',development:'City development',payments:'Merchant services',merchantBids:'Merchant deals',affiliates:'Card deals'},
  desk:{team:'Bankers',careers:'Careers & training',delegation:'Delegation',projects:'Projects & offices',managers:'Managers'},
  finance:{pricing:'Rates',insurance:'Insurance',investment:'Investment firm',treasury:'Treasury',products:'Products',loans:'Loan mix',processing:'Processing & underwriting',cards:'Credit cards',portfolio:'Loan portfolio',accounts:'Financials'},
- scale:{services49:'Partners & services',firms48:'Small businesses',rules48:'Exams & community',labs48:'National research'},
+ scale:{people49:'Leadership',services49:'Partners & services',firms48:'Small businesses',rules48:'Exams & community',labs48:'National research'},
  strategy:{identity:'Bank identity',research:'Research',marketing:'Marketing',studies:'Advanced research',outlook:'Economy'}
 };
 let pane='',projectFocus='';

@@ -42,6 +42,7 @@ const departments=[
  ]],
  ['Operations','people',[
    ['pane:team','Bankers','people'],
+   ['pane:people49','Leadership','person','world'],
    ['pane:careers','Careers & training','person'],
    ['pane:projects','Projects','project'],
    ['page:cashops','Cash & checks','van','nation'],
@@ -79,7 +80,7 @@ function defaults(){
     section('Markets','page:city','page:country','page:government','pane:outlook'),
     section('Business','page:firms','pane:street','pane:bidding','pane:development','pane:services49'),
     section('Bank','pane:pricing','pane:treasury','pane:loans','pane:cards','pane:payments','pane:insurance','pane:investment'),
-    section('Operations','pane:team','pane:projects','page:cashops','pane:research','pane:managers'),
+    section('Operations','pane:team','pane:people49','pane:projects','page:cashops','pane:research','pane:managers'),
     section('Results','page:report','page:rank','page:rivals')
    ],
    tabs:{},positions:{sidebar:'left',bank:'right',figures:'top'},orders:{},comments:[]};

@@ -125,7 +125,7 @@ function settle(g,banks,ctx){
      const o=list.find(z=>z.id===id);
      if(!o||check(g,b,o,t,{})){ctx.log('Bid '+id+' lapsed after eligibility changed.',b.id,'deal');continue}
      if(o.kind==='failure')continue;
-     const score=o.odds+min(24,20*(t.price-o.price)/max(5000,o.price))+(o.rank?.(t)||0)+ctx.rng()*20;
+     const score=o.odds+(o.kind==='project'&&b.private.world.leadership.act==='bribe'?32:0)+min(24,20*(t.price-o.price)/max(5000,o.price))+(o.rank?.(t)||0)+ctx.rng()*20;
      if(!pool.has(id))pool.set(id,[]);
      pool.get(id).push({o,t,b,score});
    }

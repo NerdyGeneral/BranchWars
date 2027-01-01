@@ -20,6 +20,10 @@ def check(browser,width):
         assert not errors,errors
     try:
         assert page.locator('[data-act="edition:world"].on').count()
+        click('setup:world')
+        switch=page.get_by_text('Executive scandals',exact=False).filter(visible=True).last
+        if not page.locator('input[type=checkbox]').count():raise AssertionError('No simulation toggles')
+        switch.click()
         click('begin')
         click('pane:outlook')
         assert page.locator('.headline49').is_visible()
@@ -59,6 +63,10 @@ def check(browser,width):
         page.locator('[data-w49="services.count.home"]').press('Tab')
         shot('specialists')
         click('w49:tab.services.mortgages');click('w49:services.quarter');shot('mortgages')
+        click('pane:people49');shot('leaders')
+        ui.choose(page.locator('[data-w49="leaders.mode.wealth"]'),'suggest')
+        click('w49:tab.people.recruit');click('w49:leaders.recruit.cards');shot('recruit')
+        click('w49:tab.people.conduct');click('w49:leaders.action.insider');shot('conduct')
         click('pane:development');shot('cities')
         click('w49:towns.propose.1')
         click('w49:tab.cities.work');shot('construction')

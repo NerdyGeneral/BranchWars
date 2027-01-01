@@ -51,6 +51,10 @@ function exam(g,b,p={}){
   ['Compliance staff',round(team.share*20),20,team.have+' of '+team.need+' needed'],
   ['Cash and securities',round(clamp(liquid/.15,0,1)*10),10,round(liquid*100)+'% of deposits · full points at 15%'],
   ['Community lending',round(local.score/10),10,local.grade+' · '+local.score]];
+ if(g.world&&g.opts.scandals&&b.private.world.leadership.cases.length){
+   const risk=min(rows[1][1],b.private.world.leadership.cases.length*7);
+   rows[1][1]-=risk;rows[1][3]+=' · −'+risk+' for conduct risk';
+ }
  const score=sum(rows,r=>r[1]),grade=grades.find(r=>score>=r.at),ties=tie(g,b,'US');
  const rate={weak:.0002,poor:.001}[grade.key]||0,discount=min(.25,ties*.0025),fine=round(size(b)*rate*(1-discount));
  return {score,grade,rows,fine,discount,due:due(g,b),now:due(g,b)===g.month};

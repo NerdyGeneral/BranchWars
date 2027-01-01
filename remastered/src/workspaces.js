@@ -62,6 +62,7 @@ const intents=[
  ['jump45:national','Nationwide credit cards','nation','nationwide credit cards|nationwide cards|national cards|card reach|issuing nationwide|issue nationwide|national credit cards'],
  ['atlas:deals','National partnerships','nation','national brands|national contracts|national partnerships|national affiliates|national merchants|chains'],
  ['atlas:ads','National advertising','nation','national advertising|regional advertising|national marketing'],
+ ['pane:people49','Leadership','world','executives|recruit|pay|scandals|insider|misconduct|leadership'],
  ['pane:services49','Partners & services','world','international|currency|foreign|exports|partners|trade|services'],
  ['pane:development','Cities','world','cities|families|growth|towns|projects|construction loans'],
  ['page:opportunities','Bid desk','world','bid desk|bid|bids|invitations|auctions|failed banks'],
