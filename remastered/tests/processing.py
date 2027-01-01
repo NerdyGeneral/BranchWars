@@ -99,7 +99,7 @@ if __name__ == '__main__':
         for name in sys.argv[1:] or ['chromium']:
             browser = ui.launch(getattr(pw, name))
             try:
-                for size in [(1440, 900), (390, 844), (320, 720)]:
+                for size in [(1440, 900), (1100, 800), (1024, 720)]:
                     exercise(browser, *size)
             finally:
                 browser.close()

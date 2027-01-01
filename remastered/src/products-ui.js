@@ -575,5 +575,5 @@
       el.onchange=()=>commit(el,{mix:result()});
     });
   }
-  root.ProductsUI={adjust,render,bind,rebalance,policies,service,health,policyOptions};
+  root.ProductsUI={programs:choices,adjust,render,bind,rebalance,policies,service,health,policyOptions};
 })(globalThis);

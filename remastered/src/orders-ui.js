@@ -9,7 +9,7 @@ const pane=name=>'pane:'+name, page=name=>'page:'+name;
 // are short strings, including colons on generated office keys.
 const attr=value=>String(value).replace(/["\\]/g,'\\$&');
 const field=k=>'[data-key="'+attr(k)+'"]';
-const empty=o=>Object.keys(o).length?o:undefined;
+const empty=o=>{const next=Object.fromEntries(Object.entries(o).filter(([,v])=>v!==undefined));return Object.keys(next).length?next:undefined};
 const without=(obj,key)=>{
  const next={...obj};delete next[key];return empty(next);
 };
@@ -43,7 +43,7 @@ function rows(g,b,p){
  const note=(module,patch)=>module.summary(g,b,patch).join(' · ');
  if(p.response)add('response','Board response',p.response==='defer'?'Defer decision':Council.event(b)[p.response==='a'?3:4],here('.boardcall'));
  if(p.invest){
-   const titles={digital:'Digital capability',training:'Underwriting training',marketing:'Short ad',audit:'Compliance audit'};
+   const titles={digital:'App quality',training:'Underwriting training',marketing:'Short ad',audit:'Compliance audit'};
    add('invest',titles[p.invest],Projects.summary(g,b,p).replace(/^Project · /,''),project('.projectChoices45 [aria-pressed=true]'));
  }
  if(p.platform)add('platform','Remote account service',note(NetworkOffice,p),project('.platformChoices45 [aria-pressed=true]'));
@@ -251,6 +251,11 @@ function rows(g,b,p){
    const x=Street.config(b,p);
    add('bidding','Automatic bidding',Street.modes[x.mode]+' · '+Street.goals[x.priority]+' · max risk '+x.risk+' · '+x.spread+' point spread · '+money(x.cushion)+' cushion',go(pane('bidding')));
  }
+ for(const [s,row] of Object.entries(p.scale||{})){
+   const places={cards:'cards',acquiring:'payments',business:'firms48',wealth:'investment',insurance:'insurance',community:'rules48',research:'labs48',treasury:'treasury'};
+   for(const k of Object.keys(row))add('scale~'+s+'.'+k,Scale48.sectionNames[s],Scale48.describe(b,s,k,row[k]),go(pane(places[s]),s==='cards'?'Credit cards':s==='acquiring'?'Pricing & staff':null,k==='line'&&s==='research'?'.labs48':'[data-scale="'+s+'.'+k+'"]'),()=>({scale:empty({...p.scale,[s]:without(row,k)}) }));
+ }
+ if(p.trade)add('trade','Treasury order',({invest:'Buy floating bills',six:'Buy 6-month notes',long:'Buy 24-month notes',sell:'Sell securities',borrow:'Borrow',repay:'Repay borrowing'})[p.trade.kind]+' · '+money(p.trade.amount),go(pane('treasury'),null,'#tradeAmount48'));
  if(p.pitch){
    const d=g.districts.find(d=>d.id===p.pitch);
    add('pitch','Priority small business pitch',area(p.pitch),go(pane('street'),null,'#street-'+p.pitch,{city:d.city}));
@@ -271,7 +276,7 @@ function rows(g,b,p){
        return {commerce:cities?{...p.commerce,cities}:without(p.commerce,'cities')};
      });
  }
- if(g.opts.nation){
+ if(g.opts.nation&&b){
    const atlas=extra=>go(page('country'),null,'.atlasInfo47',{atlas:extra});
    const rules=Government47,ops=CashOps47;
    if(p.lobbyLimit!==undefined)add('lobbyLimit','Lobbying manager',p.lobbyLimit?'Up to '+money(p.lobbyLimit)+' at the quarterly vote':'Off',go(page('government'),null,'#delegate47'));
@@ -308,7 +313,7 @@ function rows(g,b,p){
    }
    for(const [i,o] of (p.rights||[]).entries()){
      const offer=Nation.offers[o.tier];
-     add('rights~'+i,Nation.regions[o.brand].brand+' · '+Nation.sides[o.side],offer.name+' · '+money(offer[o.side])+'/month for six months if won',atlas({region:o.brand,side:'deals'}));
+     add('rights~'+i,Nation.regions[o.brand].brand+' · '+Nation.sides[o.side],offer.name+' · '+money(Nation.offerCost(g,o.tier,o.side))+'/month for six months if won',atlas({region:o.brand,side:'deals'}));
    }
  }
  if(p.advisory){
@@ -320,7 +325,7 @@ function rows(g,b,p){
    add('affiliates','Affiliate manager',Affiliates46.modes[v.mode]+' · '+Affiliates46.tiers[v.tier].name+' · '+money(v.limit)+' per deal · '+money(v.budget)+' monthly',go(pane('affiliates'),null,'#affiliateManager46'));
  }
  for(const [i,v] of (p.brandBids||[]).entries()){
-   const detail=v.pass?'Pass this month':Products.cardOffers[v.product].name+' · '+Affiliates46.tiers[v.tier].name+' · '+money(Affiliates46.tiers[v.tier].guarantee)+' monthly for 6 months';
+   const detail=v.pass?'Pass this month':(g.opts.scale?'':Products.cardOffers[v.product].name+' · ')+Affiliates46.tiers[v.tier].name+' · '+money(Affiliates46.tiers[v.tier].guarantee)+' monthly for 6 months';
    add('brandBids~'+i,firm(v.company).name+' · affiliate',detail,go(pane('affiliates'),null,'#brandQuote46',{company:v.company}));
  }
  if(p.opportunity)add('opportunity','Customer pitch',note(Opportunities,p),go(page('opportunities'),null,'[data-act="pursue:'+p.opportunity+'"]'));

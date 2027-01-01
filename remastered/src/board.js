@@ -107,7 +107,7 @@ function render(g,pid,plan={}){
    const label=(text,value)=>'<div><small>'+text+'</small><h2>'+value+'</h2></div>';
    const summary='<section class="panel"><div class="between">'+label('Parent cash',cash(h.cash))+label('After commitments',cash(commitments.remaining))+label('Group equity',cash(s.equity))+label('Last nonbank result',cash(h.income))+'</div>'+
      '<p>Each bank starts with '+cash(h.initial)+' of separate investor capital in its parent company. The bank, its parent and your own portfolio each have their own funds.</p>'+
-     banner(budget?'Managers may spend up to '+cash(budget)+' per month from parent cash to launch firms or renew licenses. Your own orders come first.':'Manual control. Set the financial group budget in Managers to let a manager launch firms and renew credentials.')+'</section>';
+     (g.opts.scale?'':banner(budget?'Managers may spend up to '+cash(budget)+' per month from parent cash to launch firms or renew licenses. Your own orders come first.':'Manual control. Set the financial group budget in Managers to let a manager launch firms and renew credentials.'))+'</section>';
    const finance='<section class="panel"><h3>Move capital</h3>'+kv('Available bank earnings',cash(s.limit))+
      '<p>The bank can send retained profits up to 3% of equity while protecting reserves and capital. Incoming funds are available next month.</p>'+
      '<label>Amount ($)<input id="ibmove" type="number" min="1" value="'+Math.min(25000,s.limit||h.cash)+'"></label>'+

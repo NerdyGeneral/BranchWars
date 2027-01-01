@@ -19,6 +19,7 @@ const departments=[
    ['page:city','Branch map','city'],
    ['page:country','U.S. map','globe','nation'],
    ['page:government','Government','capitol','nation'],
+   ['pane:rules48','Exams & community','shield','scale'],
    ['page:districts','Districts','grid'],
    ['page:branches','Branch performance','chart'],
    ['page:opportunities','Opportunities','flag'],
@@ -26,16 +27,16 @@ const departments=[
  ]],
  ['Lending & risk','shield',[
    ['pane:loans','Loan mix','book'],
-   ['pane:processing','Loan processing','desk'],
-   ['pane:underwriting','Underwriting','shield'],
+   ['pane:processing','Processing & underwriting','desk'],
    ['pane:portfolio','Portfolio & collections','folder'],
    ['page:compliance','Capital & risk','shield']
  ]],
  ['Customers','companies',[
    ['page:firms','Companies','companies'],
+   ['pane:firms48','Small businesses','globe','scale'],
    ['pane:street','Main Street','city','mainStreet'],
-   ['pane:merchantBids','Merchant bids','terminal','boomtowns'],
-   ['pane:affiliates','Affiliate cards','card','divisions'],
+   ['pane:merchantBids','Merchant deals','terminal','boomtowns'],
+   ['pane:affiliates','Card deals','card','divisions'],
    ['pane:bidding','Auto-bidding','desk','mainStreet']
  ]],
  ['Operations','people',[
@@ -49,6 +50,7 @@ const departments=[
  ['Strategy','path',[
    ['pane:identity','Bank identity','bank'],
    ['pane:research','Research','path'],
+   ['pane:labs48','National research','globe','scale'],
    ['pane:marketing','Marketing','flag'],
    ['pane:outlook','Economy','chart'],
    ['page:board','Ownership & career','person']
@@ -73,19 +75,18 @@ const item=(id,label='')=>({id,label});
 const section=(name,...ids)=>({name,links:ids.map(id=>item(id))});
 function defaults(){
  return {sidebar:[
-    section('Markets','page:city','page:country','page:government','page:firms'),
+    section('Markets','page:city','page:country','page:government'),
+    section('Business','page:firms','pane:street','pane:bidding','pane:development'),
     section('Bank','pane:pricing','pane:treasury','pane:loans','pane:cards','pane:payments','pane:insurance','pane:investment'),
     section('Operations','pane:team','pane:projects','page:cashops','pane:research','pane:managers'),
-    section('Results','page:report','page:rivals')
+    section('Results','page:report','page:rank','page:rivals')
    ],
-   dock:[item('page:city','Map'),item('pane:pricing','Rates'),item('page:report','Results')],
    tabs:{},positions:{sidebar:'left',bank:'right',figures:'top'},orders:{},comments:[]};
 }
 const views={
  'pane:pricing':['Rates & comparison','Accounts & services','Deposit products','Local offers','Balances & applications','Pricing & fit','Pricing presets'],
  'pane:treasury':['Cash & lending room','Maturities & stress tests','Funding & recovery'],
  'pane:payments':['Pricing & staff','Processing statement','Merchant coverage'],
- 'pane:investment':['Investment firm','Wealth management'],
  'page:compliance':['Risk & corrective actions','Board assistance & exams'],
  'page:firms':['Company & credit','Service contracts'],
  'pane:team':['Assignments & time','Hiring & morale','Workload & coverage'],
@@ -94,15 +95,38 @@ const views={
  'page:report':['Profit & cash','Original forecast','Income & balances','News & orders'],
  'page:rank':['Victory progress','Competitive actions','Rival intelligence','Regional influence']
 };
+// Related tasks share one row of tabs. Each keeps its own address, so a saved
+// layout, a search result or an undo link can still open it directly.
+const hubs={
+ 'page:firms':['pane:firms48','pane:street','pane:bidding','pane:delegation','pane:development'],
+ 'pane:cards':['pane:affiliates'],
+ 'pane:payments':['pane:merchantBids'],
+ 'pane:loans':['pane:processing','pane:portfolio'],
+ 'page:government':['pane:rules48'],
+ 'pane:research':['pane:labs48']
+};
+// Tabs that only campaigns before 4.8 show. Their screens build the row themselves.
+const olderViews={'pane:investment':['Investment firm','Wealth management']};
 const native=task=>views[task]?.map(v=>item(task+'#'+v))||[item(task)];
-const tabs=(layout,task)=>layout.tabs[task]||native(task);
+const standard=task=>[...native(task),...(hubs[task]||[]).map(id=>item(id))];
+const tabs=(layout,task)=>layout.tabs[task]||standard(task);
+const parent=(layout,task)=>Object.keys(hubs).find(owner=>hubs[owner].includes(task)&&tabs(layout,owner).some(x=>x.id===task))||'';
+// Names a tab uses beside its neighbours, where the full task name would repeat.
+const short={'pane:affiliates':'Deals','pane:merchantBids':'Deals','pane:loans':'Loan mix','page:government':'Laws & lobbying'};
 const choices=tasks.flatMap(t=>[t.id,...(views[t.id]||[]).map(v=>t.id+'#'+v)]);
+// Saved shortcuts to these still open in an older campaign. The editor does not offer them.
+const olderLinks=Object.entries(olderViews).flatMap(([id,names])=>names.map(v=>id+'#'+v));
 const screens=['setup','page:manage','review',...choices,'pane:projects#Digital projects'];
+// Whether this campaign has what a screen needs. A 4.8 bank sells insurance with
+// or without a parent company.
+const meets=(rule,key,g)=>!rule||!!g.opts[rule]||!!g.opts.scale&&['pane:insurance','jump45:claims'].includes(key);
 function allowed(id,g,b){
  const key=route(id),def=destinations.get(key);
  if(!def)return false;
+ if(def.rule==='scale'&&!g.opts.scale)return false;
  if(!b&&!['page:report','page:rank','page:board'].includes(key))return false;
- if(def.rule&&!g.opts[def.rule]||def.rule==='mainStreet'&&!g.opts.boomtowns)return false;
+ if(!meets(def.rule,key,g)||def.rule==='mainStreet'&&!g.opts.boomtowns)return false;
+ if(g.opts.scale&&olderViews[key]?.includes(view(id)))return false;
  if(id==='pane:investment#Investment firm'&&!g.opts.groups)return false;
  if(key==='page:report'&&view(id)){
    const last=g.history?.at(-1);
@@ -114,33 +138,42 @@ function allowed(id,g,b){
 }
 // Only disjoint sets of peer controls move. Each set follows its own
 // breakpoint rules. Unknown or partial groups retain the authored order.
+// Screens of campaigns before 4.8. The editor shows the
+// joined screens, and a saved order for these still applies where they appear.
+const earlier={
+ firm:['Investment firm','pane:investment#Investment firm','[data-topic45="Investment firm"] .division46 > .dGrid46',['Firm strategy','Funding & earnings']],
+ advice:['Wealth management','pane:investment#Wealth management','[data-topic45="Wealth management"]',['Advisory program','Advice by district']],
+ wealth:['Advisory program','pane:investment#Wealth management','[data-topic45="Wealth management"] .division46 > .dGrid46',['Advisory services','Fees & investment firm']],
+ insurance:['Insurance','pane:insurance','.division46 > .dGrid46',['Agency strategy','Funding & credentials']],
+ cards:['Card program','pane:cards','[data-topic45="Credit cards"]',['Issuer statement','National distribution','Card lineup','Interchange & partners','Monthly results'],['#issuer46','#nationalCards47','.card-plan','.dGrid46','.g2:not(.card-plan)']],
+ cardTerms:['Card terms','pane:cards','.card-plan',['Credit cards','Card balance limit']],
+ cardFees:['Purchase fees','pane:cards','[data-topic45="Credit cards"] .dGrid46',['Where the fee comes from','Affiliate cards']],
+ merchant:['Merchant operations','pane:payments#Pricing & staff','.merchantDesk45',['Payments Center & shops','Pricing & equipment']],
+ processing:['Processing statement','pane:payments#Processing statement','#pay44-fees',['Processing statement','Settlement & pricing']]
+};
 const panels={
+ cardDesk:['Credit cards','pane:cards','[data-topic45="Credit cards"]',['Figures','Growth limit','Win cardholders','Your card','Funding & results'],['.tiles48','.limits48','#win48','#lineup46','#fund48']],
+ cardFund:['Card funding & results','pane:cards','#fund48',['Decide and fund','Results']],
+ shopDesk:['Merchant services','pane:payments#Pricing & staff','[data-topic45="Pricing & staff"]',['Growth limit','Win merchants','Price and service','Payments Centers','By industry'],['.limits48','#win48','#shops46','#centers48','#trades48']],
+ coverDesk:['Insurance','pane:insurance','[data-topic45="Insurance"]',['Figures','Growth limit','Win customers','Price and risk','Policies','Results & companies'],['.tiles48','.limits48','#win48','#insurance46','#lines48','#book48']],
+ wealthDesk:['Wealth','pane:investment','[data-topic45="Wealth"]',['Figures','Growth limit','Win clients','Price and portfolio','Clients','Results & company plans'],['.tiles48','.limits48','#win48','#advice48','#clients48','#book48']],
  figures:['Financial strip','*','.live45',['Profit','Above reserve','Capital','Risk','Retail capacity']],
  summary:['Bank snapshot','page:city','.bankrow45',['Capital','Risk','Deposits']],
  overview:['Map overview','page:city','.home45',['Bank snapshot','Profit & divisions','Briefing']],
- briefing:['Briefing','page:city','.brief45',['Monthly recap','Next action','Opening guide','Market news'],['.recap45','.action45','.guide43','.intel45']],
+ briefing:['Briefing','page:city','.brief45',['Monthly recap','Active alerts','Opening guide','Market news','Victory progress'],['.recap45','.alerts48','.guide43','.intel45','.race48']],
  rates:['Rates & comparison','pane:pricing#Rates & comparison','.pricegrid',['Rates & growth','Plan comparison']],
  services:['Account services','pane:pricing#Accounts & services','[data-topic45="Accounts & services"]',['Household banking','Business banking']],
  offers:['Deposit products','pane:pricing#Deposit products','[data-topic45="Deposit products"]',['Deposit offer','Product catalog']],
  flows:['Deposit activity','pane:pricing#Balances & applications','[data-topic45="Balances & applications"] > .g2',['Applications & upgrades','Household results']],
  adjustments:['Pricing & fit','pane:pricing#Pricing & fit','[data-topic45="Pricing & fit"] > .g2',['Account rate adjustments','Six-month interest bill']],
  presets:['Pricing presets','pane:pricing#Pricing presets','[data-topic45="Pricing presets"] .g3',['Deposit pricing','Lending standards','Capital strategy']],
- cards:['Card program','pane:cards','[data-topic45="Credit cards"]',['Issuer statement','National distribution','Card lineup','Interchange & partners','Monthly results'],['#issuer46','#nationalCards47','.card-plan','.dGrid46','.g2:not(.card-plan)']],
- cardTerms:['Card terms','pane:cards','.card-plan',['Credit cards','Card balance limit']],
- cardFees:['Purchase fees','pane:cards','[data-topic45="Credit cards"] .dGrid46',['Where the fee comes from','Affiliate cards']],
- treasury:['Cash & lending room','pane:treasury#Cash & lending room','[data-topic45="Cash & lending room"]',['Cash management','Lending room']],
+ treasury:['Cash & lending room','pane:treasury#Cash & lending room','.cash48',['Cash management','Lending room']],
  recovery:['Funding & recovery','pane:treasury#Funding & recovery','[data-topic45="Funding & recovery"] > .g2',['Clearing bank','Recovery options']],
  loanMix:['Loan mix','pane:loans','.work45 > .g2',['New loan mix','Balances & collections']],
  balances:['Loan balances','pane:loans','.work45 > .g2 > .stack:not(.panel)',['Current balances','Collections']],
  portfolio:['Portfolio','pane:portfolio','.work45 > .g2',['Loans by type','Portfolio health']],
- merchant:['Merchant operations','pane:payments#Pricing & staff','.merchantDesk45',['Payments Center & shops','Pricing & equipment']],
- processing:['Processing statement','pane:payments#Processing statement','#pay44-fees',['Processing statement','Settlement & pricing']],
- merchantBid:['Merchant bids','pane:merchantBids','.quoteBody46',['Merchant quote','Expected earnings']],
- affiliates:['Affiliate cards','pane:affiliates','.quoteBody46',['Brand offer','Affiliate manager']],
- insurance:['Insurance','pane:insurance','.division46 > .dGrid46',['Agency strategy','Funding & credentials']],
- firm:['Investment firm','pane:investment#Investment firm','[data-topic45="Investment firm"] .division46 > .dGrid46',['Firm strategy','Funding & earnings']],
- advice:['Wealth management','pane:investment#Wealth management','[data-topic45="Wealth management"]',['Advisory program','Advice by district']],
- wealth:['Advisory program','pane:investment#Wealth management','[data-topic45="Wealth management"] .division46 > .dGrid46',['Advisory services','Fees & investment firm']],
+ merchantBid:['Merchant deals','pane:merchantBids','.quoteBody46',['Merchant quote','Expected earnings']],
+ affiliates:['Card deals','pane:affiliates','.quoteBody46',['Brand offer','Affiliate manager']],
  authority:['Limits & budgets','pane:delegation','.work45 > .g2',['Department authority','Monthly budgets']],
  marketing:['Marketing','pane:marketing','#m43 > .g2',['Advertising & sponsorship','Campaign measures']],
  development:['City development','pane:development','.growth44',['City strategy','Next proposals','City projects'],['section:nth-of-type(1)','section:nth-of-type(2)','section:nth-of-type(3)']],
@@ -149,7 +182,6 @@ const panels={
  government:['Legislation','page:government','.laws47',['Federal','State']],
  cash:['Cash & checks','page:cashops','.ops47',['Cash processing','Check imaging','Cash logistics']],
  plans:['Lending desk','pane:processing','.loan-desk',['Loan processing','Processing center']],
- training:['Underwriting','pane:underwriting','.planning45',['Underwriting','Lending room']],
  risk:['Risk controls','page:compliance#Risk & corrective actions','[data-topic45="Risk & corrective actions"]',['Compliance risk','Corrective action']],
  exams:['Board & exams','page:compliance#Board assistance & exams','[data-topic45="Board assistance & exams"]',['Board assistance','Examination record']],
  hiring:['Hiring','pane:team#Hiring & morale','.bw-team',['Regular bankers','Employee morale']],
@@ -162,8 +194,9 @@ const panels={
  street:['Main Street','pane:street','.ms44-summary',['Main Street','Small businesses']],
  rivals:['Compare banks','page:rivals','.rivalGrid45',['Chart','Competitor']]
 };
-const order=(layout,key)=>layout.orders[key]||panels[key][3].map((_,i)=>i);
-const anchor=(task,topic)=>views[task]?.includes(topic)?task+'#'+topic:task;
+const every={...earlier,...panels};
+const order=(layout,key)=>layout.orders[key]||every[key][3].map((_,i)=>i);
+const anchor=(task,topic)=>(views[task]||olderViews[task])?.includes(topic)?task+'#'+topic:task;
 const positions={sidebar:['left','right'],bank:['left','right'],figures:['top','bottom']};
 const modes={sidebar:'Sidebar',bank:'Map financial panel',figures:'Financial strip'};
 function arrange(host,layout,preview=false){
@@ -175,7 +208,7 @@ function arrange(host,layout,preview=false){
  }
  const screen=host.querySelector('.work45')?.dataset.route;
  for(const key of preview?Object.keys(panels):Object.keys(layout.orders)){
-   const [,target,selector,labels,match]=panels[key];
+   const [,target,selector,labels,match]=every[key];
    if(target!=='*'&&route(target)!==screen)continue;
    const holder=host.querySelector(selector);
    if(!holder)continue;
@@ -190,8 +223,10 @@ function arrange(host,layout,preview=false){
    }
  }
 }
-const limits={sections:12,shortcuts:64,tabs:12,comments:100,message:1600,label:32,dock:12,bytes:1500000};
+const limits={sections:12,shortcuts:64,tabs:12,comments:100,message:1600,label:32,bytes:1500000};
 const kinds=['Suggestion','Problem','Question'];
+// Screens and panels that 4.8 folded into another one.
+const moved={'pane:underwriting':'pane:processing','pane:cards48':'pane:cards','pane:shops48':'pane:payments','pane:insure48':'pane:insurance','pane:wealth48':'pane:investment'},retired=new Set(['training']);
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const clone=value=>JSON.parse(JSON.stringify(value));
 const check=(ok,message='This layout is incomplete or damaged.')=>{if(!ok)throw Error(message)};
@@ -210,17 +245,18 @@ function list(a,n,least=0){
 function unique(items,key){
  check(new Set(items.map(key)).size===items.length,'Each shortcut or tab can only appear once in its list.');
 }
-function links(a,n,min=0,dock=false){
+function links(a,n,min=0){
  const items=list(a,n,min).map(x=>{
-   check(choices.includes(record(x).id),'A shortcut points to an unknown screen.');
-   const value=string(x.label, dock?limits.dock:limits.label,true).trim();
-   if(dock)check((value||name(x.id)).length<=limits.dock,'Choose a shorter phone label.');
-   return item(x.id,value);
- });
+   const id=moved[record(x).id]||x.id;
+   check(choices.includes(id)||olderLinks.includes(id),'A shortcut points to an unknown screen.');
+   const value=string(x.label,limits.label,true).trim();
+   return {...item(id,value),joined:!!moved[x.id]};
+ }).filter((x,i,all)=>!x.joined||!all.some((y,j)=>j!==i&&route(y.id)===x.id&&(!y.joined||j<i))).map(x=>item(x.id,x.label));
  unique(items,x=>x.id);
  return items;
 }
 function comment(x){
+ x={...record(x),screen:moved[x.screen]||(olderLinks.includes(x.screen)?route(x.screen):x.screen)};
  check(screens.includes(record(x).screen)&&['desktop','phone'].includes(x.device)&&kinds.includes(x.kind));
  const result={screen:x.screen,device:x.device,kind:x.kind,text:string(x.text,limits.message).trim()};
  if(x.host){check(destinations.has(x.host)&&route(x.screen)!==x.host);result.host=x.host}
@@ -242,13 +278,14 @@ function validate(raw){
  const all=layout.sidebar.flatMap(s=>s.links);
  check(all.length<=limits.shortcuts,'Too many sidebar shortcuts.');
  unique(all,x=>x.id);
- layout.dock=links(data.dock,3,3,true);
+ // Files from 4.7 may hold phone shortcuts. They are read and dropped.
  for(const [id,rows] of Object.entries(record(data.tabs))){
+   if(Object.hasOwn(moved,id)||Object.hasOwn(olderViews,id))continue;
    check(destinations.has(id),'This file contains an unknown workspace.');
    const items=links(rows,limits.tabs,1),own=native(id);
    check(own.every(x=>items.some(y=>y.id===x.id))&&items.every(x=>route(x.id)!==id||own.some(y=>y.id===x.id)),
      'Each original view must stay accessible.');
-   if(!equal(items,own))layout.tabs[id]=items;
+   if(!equal(items,standard(id)))layout.tabs[id]=items;
  }
  for(const [id,options] of Object.entries(positions)){
    const v=record(data.positions)[id];
@@ -256,10 +293,14 @@ function validate(raw){
    layout.positions[id]=v;
  }
  for(const [key,a] of Object.entries(record(data.orders))){
-   check(Object.hasOwn(panels,key),'This layout has a panel the game cannot move.');
+   if(retired.has(key))continue;
+   check(Object.hasOwn(every,key),'This layout has a panel the game cannot move.');
    const slots=order(defaults(),key);
-   check(list(a,slots.length).length===slots.length&&slots.every(i=>a.includes(i)),'A panel is missing or duplicated.');
-   if(!equal(a,slots))layout.orders[key]=a.slice();
+   // A panel added after the file was saved goes last.
+   const old=list(a,slots.length);
+   check(new Set(old).size===old.length&&old.every(i=>slots.includes(i))&&(old.length===slots.length||key==='briefing'&&old.length===4&&!old.includes(4)),'A panel is missing or duplicated.');
+   const full=[...old,...slots.filter(i=>!old.includes(i))];
+   if(!equal(full,slots))layout.orders[key]=full;
  }
  layout.comments=list(data.comments,limits.comments).map(comment);
  return layout;
@@ -278,15 +319,31 @@ function changes(layout){
      if(!original.sidebar.some(x=>equal(x,s)))summary.push('Section '+(i+1)+' · '+s.name+' — '+(labels(s.links)||'empty'));
    });
  }
- if(!equal(layout.dock,original.dock))summary.push('Phone shortcuts — '+labels(layout.dock));
  for(const [task,rows] of Object.entries(layout.tabs))summary.push(name(task)+' tabs — '+labels(rows));
- for(const [key,slots] of Object.entries(layout.orders))summary.push(panels[key][0]+' order — '+slots.map(i=>panels[key][3][i]).join(' → '));
+ for(const [key,slots] of Object.entries(layout.orders))summary.push(every[key][0]+' order — '+slots.map(i=>every[key][3][i]).join(' → '));
  return summary;
 }
 function file(value){
  const {comments,...layout}=validate(value);
- return {type,version,game:'Branch Wars · Core IIII 4.7',changes:changes(layout),layout,
+ return {type,version,game:'Branch Wars · Core IIII 4.8',changes:changes(layout),layout,
    comments:comments.map((c,i)=>({...c,number:i+1,location:path(c.screen),...(c.host?{linkedFrom:name(c.host)}:{})}))};
+}
+// A layout saved before 4.8 cannot name the newer shortcuts and tabs. Place each
+// beside a task the player kept, so an old layout never hides a new screen.
+const arrivals=[['pane:street','page:firms'],['pane:bidding','page:firms'],['pane:development','page:firms'],['page:rank','page:report']];
+function freshen(layout){
+ for(const [id,near] of arrivals){
+   const all=layout.sidebar.flatMap(s=>s.links);
+   if(all.length>=limits.shortcuts||all.some(x=>x.id===id))continue;
+   const home=layout.sidebar.find(s=>s.links.some(x=>x.id===near))||layout.sidebar.at(-1);
+   home.links.push(item(id));
+ }
+ for(const [owner,children] of Object.entries(hubs)){
+   const rows=layout.tabs[owner];if(!rows)continue;
+   for(const id of children)if(rows.length<limits.tabs&&!rows.some(x=>x.id===id))rows.push(item(id));
+   if(equal(rows,standard(owner)))delete layout.tabs[owner];
+ }
+ return layout;
 }
 function decode(text){
  check(typeof text==='string'&&text.length<=limits.bytes,'Choose a UI export under 1.5 MB.');
@@ -294,7 +351,8 @@ function decode(text){
  try{data=JSON.parse(text)}catch{throw Error('This is not readable JSON. Choose an exported UI file.')}
  check(data?.type===type,'Choose a Branch Wars UI export. Use Open save for a campaign.');
  check(data.version===version,'This UI file needs a different version of the customizer.');
- return validate({...record(data.layout),comments:data.comments});
+ const layout=validate({...record(data.layout),comments:data.comments});
+ return /Core IIII 4\.[0-7]\b/.test(String(data.game))?freshen(layout):layout;
 }
 function brief(value){
  const {changes,comments,game}=file(value);
@@ -311,6 +369,6 @@ function save(layout){
    return true;
  }catch{return false}
 }
-root.BWLayout={slot,type,departments,tasks,destinations,views,choices,screens,native,route,view,anchor,name,label,path,item,defaults,tabs,allowed,
-   panels,order,positions,modes,arrange,kinds,limits,clone,equal,validate,changes,brief,file,decode,load,save};
+root.BWLayout={slot,type,departments,tasks,destinations,views,choices,olderLinks,screens,native,standard,parent,hubs,short,route,view,anchor,name,label,path,item,defaults,tabs,allowed,
+   meets,panels,order,positions,modes,arrange,kinds,limits,clone,equal,validate,changes,brief,file,decode,load,save};
 })(globalThis);

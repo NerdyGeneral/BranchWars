@@ -1,6 +1,6 @@
-# Branch Wars Remastered · Core IIII 4.7
+# Branch Wars Remastered · Core IIII 4.8
 
-Open **BranchWars-Core-IIII.html** in a desktop browser. Solo and Pass & Play run directly from the file. The artwork, rules and interface are embedded. No installation or account is required for local campaigns.
+Open **BranchWars-Core-IIII.html** in a desktop browser. The game is made for desktop screens of at least 980 pixels wide. Solo and Pass & Play run directly from the file. The artwork, rules and interface are embedded. No installation or account is required for local campaigns.
 
 ## Customize the game
 
@@ -8,9 +8,21 @@ Select **Customize UI** on the start screen, the sliders button in the desktop t
 
 [Quick guide](docs/customizer.md) · [Visual walkthrough](docs/visual-guide/Branch-Wars-UI-Guide.html) · [Example layout](docs/Branch-Wars-UI-Example.json)
 
+## What 4.8 adds
+
+New campaigns use the **4.8** rules by default. Older saves keep the rules they started with. Read the [4.8 guide](docs/4.8.md).
+
+- **National divisions**: cards, merchants, small businesses, wealth and insurance, each sized against the real U.S. market and grown with teams you hire.
+- **One card business and one merchant business**: branches, marketing, sales teams and brand deals all feed the same book, with one price list and one result.
+- **Treasury**: see how much is invested, buy or sell any amount, or hold a standing target.
+- **Companies**: credit lines, refinancing and counteroffers. Auto-bidding has a switch for each service and can price each client.
+- **Government**: yearly exams, fines, community lending rules, a card rate ceiling and lasting relationships.
+- **Map panel**: victory progress, the strongest rival and every active alert.
+- **Online play**: open a room and share its code with a player on another network.
+
 ## Start a national campaign
 
-Choose **4.7**. Select your hometown on the U.S. map or find it by name. **Hometown** starts you in your home market. **Established** adds three branches in other states and their customer balances. Keep **Financial groups** enabled for insurance and investments.
+Choose **4.8** or **4.7**. Select your hometown on the U.S. map or find it by name. **Hometown** starts you in your home market. **Established** adds three branches in other states and their customer balances. Keep **Financial groups** enabled for insurance and investments.
 
 Your opening screen is the **Branch map**. Select **U.S. map** to switch scales. Explore [50 states, 200 cities and 50 small towns](docs/us-map.md), with six districts in each market. One, two or four home markets have detailed staffing, employers and development. Regional branches elsewhere use aggregate customers, deposits and operating costs. Your existing victory rules still apply.
 
@@ -25,8 +37,8 @@ Your opening screen is the **Branch map**. Select **U.S. map** to switch scales.
 | Grow a branch network | **U.S. map → State → City or town → District**. Build or buy where available. See current and planned offices in **Network**. Set up a regional HQ and use **Managers** for optional automatic orders. |
 | Win a brand | **U.S. map → Brands** offers separate six-month agreements for cards and online checkout. **Advertising** is optional. |
 | Serve merchants | **Merchant services → Find merchants** to quote companies. Use **Pricing & staff** for sales channels, fraud screening, centers and small merchant packages. |
-| Protect personal and commercial customers | **Bank → Insurance**. Launch an agency. Choose **All lines**, or pick any mix of personal, property, liability, benefits and construction. Set retained risks separately. |
-| Grow client assets | **Bank → Wealth**. The investment firm can pursue personal, workplace, private and trust business together. **Wealth management** offers bank advice separately. |
+| Protect personal and commercial customers | **Bank → Insurance**. In 4.8, hire agents and choose what they sell. In earlier rules, launch an agency. Choose **All lines**, or pick any mix of personal, property, liability, benefits and construction. Set retained risks separately. |
+| Grow client assets | **Bank → Wealth**. In 4.8, one business serves every client. Hire advisers and choose the fee, portfolio and client groups. In earlier rules, the investment firm can pursue personal, workplace, private and trust business together. **Wealth management** offers bank advice separately. |
 
 See the [national campaign guide](docs/4.7.md) or [illustrated field guide](docs/visual-guide/Branch-Wars-4.7-Field-Guide.html). The new simulation applies to new 4.7 campaigns. Existing saves use the updated navigation and retain their original rules. **4.6** starts a financial services campaign without national markets.
 
@@ -34,10 +46,10 @@ Two solo examples are included in the field guide. Download [Riverbend Bank in A
 
 ## Compare a plan
 
-Start on the **Map**. The financial panel keeps cash above reserve, capital, compliance risk and expected profit in view. The desktop sidebar takes you straight to common decisions. On a phone, use the bottom row for Map, Rates, All tasks, Results and Review. Open **All tasks** or press **/** to search by decision, feature or project name. Use the named back button or **Esc** to return. The **?** button opens the guide.
+Start on the **Map**. The financial panel keeps cash above reserve, capital, compliance risk and expected profit in view. The desktop sidebar takes you straight to common decisions. Open **All tasks** or press **/** to search by decision, feature or project name. Use the named back button or **Esc** to return. The **?** button opens the guide.
 
 1. Try a price under **Rates & growth**. Use **Compare plan** to see standing policies beside the live draft. Compare this month or three months, then switch between expected and downside estimates.
-2. **Review** includes planned spending, manager actions and the board’s question. **Edit** beside a pending order opens its controls. **Back to Review** keeps the changes. **Undo** beside an order removes it. The arrow in the top bar reverses the most recent edit.
+2. **Review** includes planned spending, manager actions and their cost. The board’s question is under **All tasks → Ownership & career**. **Edit** beside a pending order opens its controls. **Back to Review** keeps the changes. **Undo** beside an order removes it. The arrow in the top bar reverses the most recent edit.
 3. After you close, the map shows the month’s profit, change in cash and difference from the plan. Open **Monthly report** to inspect the original estimate or **Compare banks** to check rivals.
 
 Open the [4.5 planning guide](docs/visual-guide/Branch-Wars-4.5-Field-Guide.html) in a second tab or [read the illustrated walkthrough](docs/4.5.md). Try a rate change, check the assumptions and learn how to spot receivership risk.
@@ -60,19 +72,19 @@ Existing saves keep their cities, balances and branches. Export the old save bef
 
 ## Choosing a project
 
-Open **Projects**. On a phone, use **All tasks** and search for **digital**. Each immediate project shows the expected profit with and without that order. The plan stays editable until you approve the month.
+Open **Projects**. Each immediate project shows the expected profit with and without that order. The plan stays editable until you approve the month.
 
-- **Technology & training** compares a digital upgrade, underwriting, advertising and an audit. On a phone this view is called **Upgrades**.
-- **Digital software** and **Digital Architecture** open the upgrade list with the selected budget and its effects. **All advanced projects** lets you search all 48 projects by name, cost or effect. A locked project shows the first prerequisite, the full cost and the time to finish.
+- **Technology & training** compares app quality, underwriting, advertising and an audit.
+- **Digital banking** has three parts: app quality, software and online account opening. **Software** and **Digital Architecture** open the upgrade list with the selected budget and its effects. **All advanced projects** lets you search all 48 projects by name, cost or effect. A locked project shows the first prerequisite, the full cost and the time to finish.
 - **Construction** quotes each office’s local reach, staffing and cost. **Existing offices** shows the current capacity, expansion and refit choices.
 
 [Open the visual project guide](docs/visual-guide/Branch-Wars-4.5-Field-Guide.html#projects) or [compare digital investments](docs/4.5.md#6-choose-a-project).
 
 ## Loan processing and underwriting
 
-Open **All tasks → Loan processing** to compare monthly loan slots with cash, capital and your retail budget. Check the previous month’s funded loans before spending. If capacity held lending back, choose a location and **Plan a center**. Once construction finishes, choose **Assign bankers → Auto-assign here**.
+Open **Loan mix → Processing & underwriting** to compare monthly loan slots with cash, capital and your retail budget. Check the previous month’s funded loans before spending. If capacity held lending back, choose a location and **Plan a center**. Once construction finishes, choose **Assign bankers → Auto-assign here**.
 
-**All tasks → Underwriting** shows how much the next $60,000 underwriting level could save on your current household loans this month. Check **Review** before paying for it. [See how the two choices work and what can cause receivership](docs/controls.md#loan-processing-and-underwriting).
+The **Underwriting** panel on the same screen shows how much the next $60,000 underwriting level could save on your current household loans this month. Check **Review** before paying for it. [See how the two choices work and what can cause receivership](docs/controls.md#loan-processing-and-underwriting).
 
 ## Assign bankers and move time
 
@@ -152,7 +164,7 @@ Only enabled campaign systems appear. In career mode, open **All tasks → Owner
 
 The browser keeps one local autosave when storage permits. Use the **download arrow** to export Core IIII JSON before moving the HTML, changing browsers or starting another campaign. Use **Open save** from the menu to restore it. The 4.2 migration still adds missing staff, morale, office, queue and product records to earlier Core IIII saves when loaded. Export a backup before upgrading. Use matching builds for all participants and the room server. Older Core III HTML checkpoints remain playable in their original version. This release does not convert them. Import only trusted saves. Pass & Play uses private handoffs on a shared device and its exported file contains all local plans.
 
-Choose **Online** for a persistent hosted game or LAN room, **GitHub** for Repository Link, or **Direct** for a two-person browser connection. Read the [multiplayer guide](docs/network.md) before hosting or sharing seat invitations. The optional Node service uses a private directory and listens on loopback by default. Each GitHub participant needs their own repository access. The host must be present to process GitHub turns.
+Choose **Online Game** to play with someone on another network. The host opens a room and shares its code. Nothing needs to be installed or hosted. Choose **Room server** for a persistent hosted game or LAN room, **GitHub** for Repository Link, or **Same network** for a two-person browser connection. Read the [multiplayer guide](docs/network.md) before hosting or sharing seat invitations. The optional Node service uses a private directory and listens on loopback by default. Each GitHub participant needs their own repository access. The host must be present to process GitHub turns.
 
 ### Two-player Direct setup
 
@@ -162,7 +174,10 @@ Open the [illustrated Direct guide](docs/visual-guide/Direct-Play.html) for both
 
 | File | Purpose |
 | --- | --- |
-| [UI customizer](docs/customizer.md) | Menu groups, phone shortcuts, tabs, financial panels and feedback files |
+| [4.8 guide](docs/4.8.md) | National divisions, Treasury, exams, auto-bidding and online play |
+| src/scale48.js, src/policy48.js, src/scale-ui.js and src/scale.css | 4.8 national divisions, exams, community rules and their screens |
+| src/online*.js | Online Game rooms, encryption and relay connections |
+| [UI customizer](docs/customizer.md) | Menu groups, tabs, financial panels and feedback files |
 | [4.7 player guide](docs/4.7.md) | Regional economics, card distribution, national deals and firm controls |
 | [Map directory and sources](docs/us-map.md) | Cities, small towns, geography, attribution and saved IDs |
 | src/atlas47.js and src/nation47.js | U.S. map, regional branches, outside accounts and national contracts |
@@ -210,6 +225,6 @@ node tests/long.js --nation
 
 For 4.6 parity, run `node tests/replay45.js /path/to/4.6/remastered/src --projects --divisions`. For a parity check against a separate copy of the 4.5 source, run `node tests/replay45.js /path/to/prior/remastered/src --projects`. Omit `--projects` when comparing with an earlier 4.4 build.
 
-The optional browser tests need Playwright with matching browser binaries. Run `python tests/customizer47.py` for the editor, feedback files, live layout and phone checks. Run `python tests/usa47.py` to check small towns, lobbying, cash centers and processing costs. Run `python tests/usa47.py --markets` to check the hit area of every state and market label. Run `node tests/compare47.js` to reproduce the player guide’s seven-month strategy comparison. Run `python tests/national47.py` for the national map, account reach, Review, save and firm controls. Run `python tests/divisions46.py` for the 4.6 businesses, cash controls, search, direct bids and older rule selection. Run `python tests/workspaces45.py` for the monthly workflow and full directory. Run `python tests/navigation45.py` for draft editing, forecasts and return navigation, then `python tests/decisions45.py` for merchant pricing, advanced research, banker assignments, deposits and trades. Run `python tests/multiplayer45.py` for a local two-seat hosted game and `python tests/direct.py` for the Direct workflow with a simulated channel and folder. Set `BW_SCREENSHOTS` to an output directory to capture key screens. Set `CHROMIUM_PATH` to use a local Chromium executable. Set `BW_TEST_HTTP=1` to route the same standalone file bytes in memory in browsers that block direct local files. Run `python tests/browser.py` for desktop and phone-size Chromium screenshots. Run `python tests/map.py chromium firefox webkit` to check dragging, wheel and pinch zoom, city selection, construction, saved focus and navigation to an individual office. Run `python tests/staffing.py chromium firefox webkit` to check branch assignments, time previews, undo, autosave and the next month. Use `python tests/controls.py` for daily banking and `python tests/restored.py` for the retained 4.2 workflows. The two scripts optionally take a local Core IIII 4.0 or 4.1 JSON save respectively to check migration. Run `node tests/portable.js chromium firefox webkit` with a local playwright-core installation or a PLAYWRIGHT_PATH pointing to it. These tests use disposable browser profiles.
+The optional browser tests need Playwright with matching browser binaries. Run `python tests/customizer47.py` for the editor, feedback files, and live layout. Run `python tests/usa47.py` to check small towns, lobbying, cash centers and processing costs. Run `python tests/usa47.py --markets` to check the hit area of every state and market label. Run `node tests/compare47.js` to reproduce the player guide’s seven-month strategy comparison. Run `python tests/national47.py` for the national map, account reach, Review, save and firm controls. Run `python tests/divisions46.py` for the 4.6 businesses, cash controls, search, direct bids and older rule selection. Run `python tests/workspaces45.py` for the monthly workflow and full directory. Run `python tests/navigation45.py` for draft editing, forecasts and return navigation, then `python tests/decisions45.py` for merchant pricing, advanced research, banker assignments, deposits and trades. Run `python tests/multiplayer45.py` for a local two-seat hosted game and `python tests/direct.py` for the Direct workflow with a simulated channel and folder. Set `BW_SCREENSHOTS` to an output directory to capture key screens. Set `CHROMIUM_PATH` to use a local Chromium executable. Set `BW_TEST_HTTP=1` to route the same standalone file bytes in memory in browsers that block direct local files. Run `python tests/browser.py` for desktop and phone-size Chromium screenshots. Run `python tests/map.py chromium firefox webkit` to check dragging, wheel and pinch zoom, city selection, construction, saved focus and navigation to an individual office. Run `python tests/staffing.py chromium firefox webkit` to check branch assignments, time previews, undo, autosave and the next month. Use `python tests/controls.py` for daily banking and `python tests/restored.py` for the retained 4.2 workflows. The two scripts optionally take a local Core IIII 4.0 or 4.1 JSON save respectively to check migration. Run `node tests/portable.js chromium firefox webkit` with a local playwright-core installation or a PLAYWRIGHT_PATH pointing to it. These tests use disposable browser profiles.
 
 The game uses fictional dollar amounts, simplified capital rules, one share class and synthetic company data. Figures settle to whole dollars. Exact outcomes depend on the seed, bids and policies.

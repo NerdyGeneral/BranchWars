@@ -342,7 +342,9 @@
     const local=sites.some(s=>s.district===d.id);
     const flagship=sites.some(s=>s.district===d.id&&s.type==='flagship');
     const sensitive=root.Products.sensitivity?.(d,b)||0;
-    const churn=.029+(g.baseRate-2.25-rate)*.004+(75-b.rep)*.0002-
+    // 4.8 savers leave much faster once the rate falls far below the market.
+    const short=g.opts.scale?Math.max(0,g.baseRate-2.75-rate):0;
+    const churn=.029+(g.baseRate-2.25-rate)*.004+short*short*.0115*(Scale48.level(b,'treasury')>=2?.7:1)+(75-b.rep)*.0002-
       (local?.006:0)-(flagship?.002:0)+pressure+sensitive;
     return Math.round(accounts*clamp(churn*effects(b,p).churn*localChurn(b,d.id),.005,.4));
   }
@@ -439,6 +441,7 @@
   function finish(g,b){
     for(const q of loyaltyOutlook(g,b))b.strategy.loyalty[q.d.id]=q.after;
   }
-  root.Strategy={customerForecast,departures,climates,climateKey,cycle,shock,setClimate,cityDemand,localShock,loanDemand,localAppeal,credit,districtData,init,validate,cost,prepare,finish,transfer,effects,tier,summary,loyaltyOutlook,localChurn,
+  const projects=p=>Object.values(p.strategy?.research||{}).reduce((n,x)=>n+(x?.fund||0),0)+(p.strategy?.study?.fund||0);
+  root.Strategy={projects,customerForecast,departures,climates,climateKey,cycle,shock,setClimate,cityDemand,localShock,loanDemand,localAppeal,credit,districtData,init,validate,cost,prepare,finish,transfer,effects,tier,summary,loyaltyOutlook,localChurn,
     effort,mixOf,paths,identities,combinations,unlocked,progress,switchFee,multipliers};
 })(globalThis);

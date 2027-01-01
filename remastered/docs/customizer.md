@@ -7,9 +7,9 @@ Choose **Customize UI** on the start screen. During a campaign, use the sliders 
 ## Try one change
 
 1. Choose **Tabs → Switch screen**, find **Credit cards** and open it.
-2. Choose **Add tab**, search for **Affiliate cards** and select it. Both screens now share a single tab strip.
-3. Use the pencil to name the tab **Partners**. Select **Save**.
-4. Choose **Apply layout**. Open **Credit cards → Partners** to manage real bids. The expand button at the end of the strip opens Affiliate cards in its own workspace.
+2. The strip already shows **Deals** beside it. Use **Add tab** to put any other screen there too.
+3. Use the pencil on **Deals** to name the tab **Partners**. Select **Save**.
+4. Choose **Apply layout**. Open **Credit cards → Partners** to manage real bids. The expand button at the end of the strip opens Card deals in its own workspace.
 
 ## What can I move?
 
@@ -20,7 +20,7 @@ Choose **Customize UI** on the start screen. During a campaign, use the sliders 
 | **Panels** | Move the sidebar, the map’s bank panel or the financial strip. Choose **Browse panel layouts** to find screens with movable sections. Drag matching panels or use the arrows. On phones the first three figures in the strip stay visible. |
 | **Comments** | Choose a screen with the search button above the preview. Click a spot, choose Suggestion, Problem or Question, write your request and select **Save comment**. **Screen note** covers the whole screen. |
 
-The **Desktop** and **Phone** buttons preview the two sizes. Switch to **Phone → Menu** and use a pencil to replace a bottom shortcut. All tasks and the turn action keep their places. On a small phone, enlarge the preview before tapping a spot. **Done** brings the tools back.
+The preview shows the desktop layout. All tasks and the turn action keep their places. The game no longer has a phone layout, so phone shortcuts in files from 4.7 are ignored.
 
 A control can stay with its original panel when separating it would break the task. Leave a pin there to request a different grouping, a new calculation or a change to the game rules. A comment only records the request.
 
@@ -30,7 +30,7 @@ A control can stay with its original panel when separating it would break the ta
 2. Select **Export JSON**. The browser downloads `Branch-Wars-UI-4.7.json`. Export works even before applying a layout.
 3. Attach the JSON to your chat and describe which requests to implement. **Copy brief** gives you a text alternative. The JSON preserves the exact arrangement and pin locations.
 
-The file includes layout preferences and your written notes. A pin records the screen, desktop or phone, the sample control and a position within it. Campaign saves, financial orders, multiplayer codes and screenshots are excluded. Anything you type in the editor will be shared when you send the file.
+The file includes layout preferences and your written notes. A pin records the screen, the sample control and a position within it. Campaign saves, financial orders, multiplayer codes and screenshots are excluded. Anything you type in the editor will be shared when you send the file.
 
 ## Keep or restore a layout
 
@@ -40,4 +40,4 @@ The file includes layout preferences and your written notes. A pin records the s
 - **Undo** and **Redo** work during this editing session. Press Ctrl or Cmd with Z to undo. Add Shift to redo. Press Enter to save a name. Ctrl or Cmd with Enter saves a comment.
 - A new filename or browser may have separate storage. Export your layout before changing builds and import it into the new one. Older campaigns continue to hide tasks their rules do not support.
 
-The [Daily numbers example](Branch-Wars-UI-Example.json) gives you two direct financial shortcuts, a Partners tab under Credit cards, Merchant bids under Merchant services, and Cards in the phone bar. Import it to see the changes before deciding whether to keep them.
+The [Daily numbers example](Branch-Wars-UI-Example.json) gives you two direct financial shortcuts and a Partners tab under Credit cards. Import it to see the changes before deciding whether to keep them.

@@ -9,7 +9,20 @@ const enabled=g=>g.opts.mainStreet===true&&g.opts.boomtowns===true;
 const modes={manual:'Manual',careful:'Conservative',balanced:'Balanced',growth:'Aggressive'};
 const goals={profit:'Profit',deposits:'Deposits',loans:'Loans',share:'Market share'};
 const defaults={mode:'balanced',priority:'profit',risk:48,spread:3,cushion:100000,renew:true,local:true,small:true};
-const config=(b,p={})=>({...defaults,...b.private.bidding,...p.bidding});
+// 4.8 adds a switch for each service, prices for each client and a minimum value.
+const wider={loans:true,merchant:true,payroll:true,deposit:true,treasury:true,pricing:'client',minimum:0};
+const pricings={client:'Price each client',house:'Use my standard rates'};
+const config=(b,p={})=>({...defaults,...(b.private?.scale?wider:null),...b.private.bidding,...p.bidding});
+const tierFor=(c,x)=>x.pricing==='client'?(Econ.priority(c)==='Price'?'value':'standard'):null;
+// Safer firms get a lower rate. Riskier firms pay for their expected losses.
+function offerRate(g,b,c,p={}){
+ const x=config(b,p),pol=Econ.control(b,p);
+ if(x.pricing!=='client')return pol.loanRate;
+ const loss=(.00025+c.risk*c.risk/1250000)*1200,want=max(pol.depositRate+x.spread,pol.loanRate-2+loss);
+ return min(g.baseRate+9,max(1,round(min(want,ceilingFor(g,c)-.25)*4)/4));
+}
+// The most a company will pay. Its first refusal reveals this number.
+const ceilingFor=(g,c)=>round((g.baseRate+4.5+c.risk*.06+(Econ.priority(c)==='Price'?-.75:.25))*4)/4;
 const valid=(x,limit)=>Number.isInteger(x)&&x>=0&&x<=limit;
 const loanRate=(b,p={})=>Products.newRate(b,'business',p.policy?.loanRate??b.policy.loanRate,p);
 const quote=(principal,rate,cost,risk)=>{
@@ -62,7 +75,9 @@ function validate(g,b,p){
    const good=k==='mode'?typeof v==='string'&&Object.hasOwn(modes,v):
      k==='priority'?typeof v==='string'&&Object.hasOwn(goals,v):
      k==='risk'?valid(v,100):k==='spread'?Number.isFinite(v)&&v>=0&&v<=22:
-     k==='cushion'?valid(v,50000000):['local','small','renew'].includes(k)&&typeof v==='boolean';
+     k==='cushion'?valid(v,g.opts.scale?1e10:50000000):
+     g.opts.scale&&k==='pricing'?typeof v==='string'&&Object.hasOwn(pricings,v):g.opts.scale&&k==='minimum'?valid(v,1000000):
+     (['local','small','renew'].includes(k)||g.opts.scale&&['loans','merchant','payroll','deposit','treasury'].includes(k))&&typeof v==='boolean';
    if(!good)return 'Check your bidding strategy, risk, margin and cash cushion.';
  }
  return '';
@@ -96,14 +111,17 @@ function protect(b,p,room){
 function shortlist(g,b,p,slots,budget,room,service){
  const x=config(b),manual=new Set((p.bids||[]).map(q=>q.company+q.service));
  const names={merchant:'processing',payroll:'payroll',deposit:'deposits',treasury:'treasury'};
- const loans=[],services=[],book=new Set();
+ const loans=[],services=[],book=new Set(),wide=!!g.opts.scale;
+ book.rates={};book.tiers={};
  const rank=(c,k,net)=>net+(b.policy.focus===c.district?250:0)+(Works.hasFrontOffice(b,c.district)?160:0)+
     (x.priority==='deposits'&&k==='deposit'?5000:x.priority==='share'&&!Object.keys(names).some(t=>c[t]===b.id)?3000:0);
  const skip=(c,k,reason)=>report(b,'skipped',c.name+' · '+(names[k]||k),reason);
  for(const c of g.companies)if(c.status!=='Closed'){
    if(c.request&&!manual.has(c.id+'loan')){
-     const rate=b.policy.loanRate,q=quote(c.request,rate,b.policy.depositRate,c.risk);
-     const why=credit(g,b,p,rate,c.risk,c.request)|| (x.priority==='profit'&&q.net<=0?'No expected profit':'');
+     const rate=wide?offerRate(g,b,c):b.policy.loanRate,q=quote(c.request,rate,b.policy.depositRate,c.risk);
+     if(wide)book.rates[c.id]=rate;
+     const why=(wide&&!x.loans?'Automatic loans are off':'')||credit(g,b,p,rate,c.risk,c.request)|| (x.priority==='profit'&&q.net<=0?'No expected profit':'')||
+       (wide&&q.net<x.minimum?q.net<0?'Would lose money each month':'Worth less than your minimum':'');
      if(why)skip(c,'loan',why);
      else loans.push({c,k:'loan',score:rank(c,'loan',q.net)-(x.mode==='careful'?c.risk*45:0)});
    }
@@ -111,9 +129,14 @@ function shortlist(g,b,p,slots,budget,room,service){
      if(manual.has(c.id+k)||c[k]===b.id||c[k]&&c.due>g.month)continue;
      if(k==='treasury'&&(!g.opts.advanced||b.products.business!=='treasury'||!c[k]&&(c.due>g.month||g.month<2)))continue;
      const why=paused(b,p)||!b.policy.autoService?'Service bidding paused':
-        !Development.wantsService(g,b,c)?'City set to observe':'';
+        wide&&!x[k]?'Automatic '+names[k]+' bids are off':!Development.wantsService(g,b,c)?'City set to observe':'';
      if(why){skip(c,k,why);continue}
-     const net=serviceValue(b,c,k,k==='merchant'?Payments44.tier(b):'standard').net;
+     const tier=wide&&k!=='merchant'?tierFor(c,x)||'standard':k==='merchant'?Payments44.tier(b):'standard';
+     const net=serviceValue(b,c,k,tier).net;
+     if(wide){
+       if(net<x.minimum){skip(c,k,net<0?'Would lose money each month':'Worth less than your minimum');continue}
+       if(k!=='merchant')book.tiers[c.id+k]=tier;
+     }
      services.push({c,k,score:rank(c,k,net)});
    }
  }
@@ -158,11 +181,11 @@ function local(g,b,p,room,budget){
 function result(b,c,k,won,why){
  report(b,won?'won':'lost',c.name+' · '+k,won?'Selected':why||'Another offer scored higher');
 }
-function invoice(volume,tier='standard',factor=1,upgraded=false){
+function invoice(volume,tier='standard',factor=1,upgraded=false,extra=0){
  const transactions=round(volume/52),network=round(volume*.018+transactions*.05);
  // Upgraded sales earn another 0.45%. Round the combined bank share once.
  const enhanced=upgraded===true?volume:min(volume,max(0,Number(upgraded)));
- const fee=round(((volume+enhanced)*.0045+transactions*.05)*Econ.rates[tier]*factor);
+ const fee=round(((volume+enhanced)*.0045+transactions*.05)*Econ.rates[tier]*factor+volume*extra/10000);
  return {volume,transactions,network,fee,gross:network+fee};
 }
 function companyBill(c,tier='standard',factor=1,upgraded=0,suspended=false){
@@ -210,7 +233,7 @@ function service(g,d,banks,orders,m){
    const weight=b=>{
      const x=config(b);
      const appeal=1+b.rep/100+b.digital/160+Number(Works.hasFrontOffice(b,d.id))*.85+Number(b.policy.focus===d.id)*.35;
-     const price=deposits?1+b.policy.depositRate/4:1/Econ.rates[Payments44.tier(b)];
+     const price=deposits?1+b.policy.depositRate/4:1/(Econ.rates[Payments44.tier(b)]*(1+Scale48.shopPrice(b,d)/55));
      return appeal*price*(x.priority==='share'||deposits&&x.priority==='deposits'?1.35:1);
    };
    let weightLeft=sum(pool,weight);
@@ -242,7 +265,7 @@ function service(g,d,banks,orders,m){
    const x=Payments44.policy(b);
    const sales=round((s.merchants[b.id]||0)*m.sales*.62);
    if(g.opts.divisions)(r.markets??={})[d.id]={sales:m.sales,risk:m.risk};
-   const f=invoice(sales,x.tier);
+   const f=invoice(sales,x.tier,1,false,Scale48.shopPrice(b,d));
    for(const k of ['volume','transactions','network','gross'])r[k]+=f[k];
    r.fees+=f.fee;
    r.chargebacks+=round(sales*(x.fraud==='secure'?.00045:.0014)*(1+m.risk/100));
@@ -309,7 +332,7 @@ function portfolio(g,b,p={}){
    const sales=round((s.merchants[b.id]||0)*m.sales*.62);
    merchants+=s.merchants[b.id]||0;
    volume+=sales;
-   merchantFees+=invoice(sales,x.tier).fee;
+   merchantFees+=invoice(sales,x.tier,1,false,Scale48.shopPrice(b,d,p)).fee;
    fees+=(s.accounts[b.id]||0)*12;
    overhead+=round(sales*(x.fraud==='secure'?.00045:.0014)*(1+m.risk/100));
  }
@@ -377,6 +400,6 @@ function post(g,banks,allocation){
    d.loans[b.id]+=item.value;
  }
 }
-root.Street={enabled,serviceTarget,credit,poolRate,init,trade,config,modes,goals,quote,loanRate,market,validate,prepare,paused,protect,
+root.Street={wider,pricings,offerRate,ceilingFor,enabled,serviceTarget,credit,poolRate,init,trade,config,modes,goals,quote,loanRate,market,validate,prepare,paused,protect,
   shortlist,local,result,report,invoice,companyBill,transfer,tradeMonth,finish,portfolio,allocate,post,serviceValue};
 })(globalThis);

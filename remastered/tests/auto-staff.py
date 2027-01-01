@@ -38,6 +38,7 @@ def exercise(browser, width, height):
     try:
         ui.open_game(p,GAME)
         act('largemap')
+        act('edition:nation')
         act('begin')
         act('expandmap')
         act('autostaff')
@@ -126,7 +127,7 @@ if __name__ == '__main__':
         for name in sys.argv[1:] or ['chromium']:
             browser = ui.launch(getattr(pw, name))
             try:
-                for viewport in [(1440, 900), (390, 844)]:
+                for viewport in [(1440, 900), (1100, 800)]:
                     exercise(browser, *viewport)
             finally:
                 browser.close()

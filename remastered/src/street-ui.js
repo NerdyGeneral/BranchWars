@@ -69,7 +69,7 @@ function street(g,b,p,city=0){
    line(r.merchants+' merchants · '+count(r.transactions)+' payments',cash(r.volume))+line('Merchant fees paid',cash(r.gross))+line('Network share',cash(-r.network))+
    line('Chargebacks',cash(-r.chargebacks))+(r.shopCosts?line('Hosting and device costs',cash(-r.shopCosts)):'')+
    line('Processing income',cash(r.fees-r.chargebacks-(r.shopCosts||0)))+
-   (b.private.payments.last?.shops?line('Upgraded shops · monthly gain',b.private.payments.last.shops.active+' · '+cash(b.private.payments.last.shops.net))+button('jump45:shops','Shop packages'):''):
+   (b.private.payments.last?.shops&&!g.opts.scale?line('Upgraded shops · monthly gain',b.private.payments.last.shops.active+' · '+cash(b.private.payments.last.shops.net))+button('jump45:shops','Shop packages'):''):
    line('Bidding strategy',p.hold?'Paused':modes[x.mode]+' · '+goals[x.priority])+
    line('Monthly commercial budget',cash(pol.commercialBudget))+
    line('Cash cushion above reserves',cash(x.cushion))+
@@ -101,9 +101,14 @@ function bidding(g,b,p,{inp,sel,check}){
    '<p>Set the rules once. Your direct bids come first. Changes apply when you submit this month.</p>'+
    '<div class="g2">'+sel('bid.mode','Strategy',modes,x.mode)+sel('bid.priority','Priority',goals,x.priority)+'</div>'+
    '<small>Conservative, Balanced and Aggressive allocate up to 25%, 50% and 85% of unused processing capacity to small firms. Loans priority allows 100%. Manual stops new automatic bids, including city project loans. You can still pitch a district or bid directly.</small>'+
+   (g.opts.scale?'<h4>What managers bid for on their own</h4><div class="switches48">'+[['loans','Company loans','loan'],['merchant','Card processing','processing'],['payroll','Payroll','payroll'],['deposit','Operating deposits','deposits'],['treasury','Treasury services','treasury']].map(([k,name,key])=>{
+     const n=(r?.rows||[]).filter(z=>[key,k].some(t=>z.name.endsWith(' · '+t))),won=n.filter(z=>z.result==='won').length,lost=n.filter(z=>z.result==='lost').length;
+     return '<div>'+check('bid.'+k,name,x[k])+'<small>'+(!x[k]?'Off for new clients. Renewals follow the switch below.':r?won+' won · '+lost+' lost last month':'On')+'</small></div>';
+   }).join('')+'</div>'+(pol.autoService?'':'<p class="warn">All automatic service bids are off below. Turn them on to use these.</p>')+
+   '<div class="g2">'+sel('bid.pricing','How managers set prices',Street.pricings,x.pricing)+inp('bid.minimum','Skip deals worth less than ($ a month)',x.minimum,0,1000000,100)+'</div><small>'+(x.pricing==='client'?'Safer companies get a lower loan rate. Price shoppers get the value price. Riskier companies pay more.':'Every company gets your standard loan rate and service price.')+'</small>':'')+
    '<div class="g2">'+inp('bid.risk','Max borrower risk · 0–100',x.risk)+inp('bid.spread','Min spread · percentage points',x.spread,0,22,.25)+
-   inp('bid.cushion','Extra cash cushion ($)',x.cushion,0,50000000,10000)+inp('p.limit','Per loan limit ($)',pol.limit,0,5000000,5000)+'</div>'+
-   inp('p.commercialBudget','Monthly commercial budget ($)',pol.commercialBudget,0,50000000,10000)+
+   inp('bid.cushion','Extra cash cushion ($)',x.cushion,0,g.opts.scale?10000000000:50000000,10000)+inp('p.limit','Per loan limit ($)',pol.limit,0,g.opts.scale?50000000:5000000,5000)+'</div>'+
+   inp('p.commercialBudget','Monthly commercial budget ($)',pol.commercialBudget,0,g.opts.scale?10000000000:50000000,10000)+
    check('p.autoService','Bid for services and operating deposits',pol.autoService)+
    check('bid.small','Compete for small business loans and merchants',x.small)+
    check('bid.local','Choose one local opportunity each month',x.local)+
@@ -134,7 +139,7 @@ function breakEven(b,p,g){
     line('After allocating staff time',cash(payment.net))+
     (payment.breakEven!=null?line('Monthly upgrade sales to cover operating costs',cash(payment.breakEven))+
       '<small>At this customer mix, before assigned salaries.</small>':'')+
-    '<small>Current merchants with '+payment.staff+' bankers and '+payment.t.terminals+' terminals. Payback '+(payment.months?payment.months+' months after opening':'requires more business')+'.</small>':'')+
+    '<small>Current merchants with '+payment.staff+' bankers'+(g.opts.scale?'':' and '+payment.t.terminals+' terminals')+'. Payback '+(payment.months?payment.months+' months after opening':'requires more business')+'.</small>':'')+
    button('pane:payments','Review processing')+'</div>':'';
  if(!staff&&!rent)return processing;
  return processing+'<div class="ms44-preview"><b>Monthly break-even once open</b>'+

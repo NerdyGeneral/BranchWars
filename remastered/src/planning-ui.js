@@ -67,7 +67,7 @@ function risk(g,b,report,compact=false){
    add(count+' · '+(reasons.join(', ')||'a clear close resets the count')+(e.distress>=3&&!sandbox?' · Receivership likely':''),'page:compliance','Recovery');
  }else if(e.compliance>=80)add('Risk '+e.compliance+'/100 · new lending freezes at 80','page:compliance','Risk');
  else if(e.capital<8)add('Capital '+pct(e.capital)+' · below the 8% lending buffer','pane:loans','Loan mix');
- if(e.margin<0||e.emergency||e.sold)add(e.emergency?'Emergency funds '+money(e.emergency):e.sold?'Automatic securities sale '+money(e.sold):money(-e.margin)+' below reserve','pane:treasury','Funding');
+ if(e.margin<0||e.emergency||e.sold>0)add(e.emergency?'Emergency funds '+money(e.emergency):e.sold>0?'Automatic securities sale '+money(e.sold):money(-e.margin)+' below reserve','pane:treasury','Funding');
  if(e.profit<0&&!compact)add(lossMessage(e),'pane:accounts','Statements');
  if(down?.distress>e.distress||(!e.emergency&&down?.emergency))add('Downside · '+(down.distress>e.distress?down.warnings.join(', '):money(down.emergency)+' emergency funds'),'page:compare','Compare');
  if(!issues.length)return '';
@@ -84,7 +84,8 @@ function urgent(g,b,plan,includePurchases=true){
  if(v.emergency)return line('Emergency funds '+money(v.emergency),'jump45:reserve','Funding');
  if(v.margin<0)return line(money(-v.margin)+' below reserve','jump45:reserve','Funding');
  if(v.distress)return line((g.opts.contest==='sandbox'?'Sandbox distress':'Distress '+v.distress+'/3')+' · '+(v.warnings[0]||'check controls'),'page:compliance','Recovery');
- if(v.sold)return line('Automatic sale '+money(v.sold),'jump45:reserve','Funding');
+ // A negative figure is a planned purchase toward the Treasury target.
+ if(v.sold>0)return line('Automatic sale '+money(v.sold),'jump45:reserve','Funding');
  if(v.compliance>=80)return line('Risk '+v.compliance+'/100 freezes lending','page:compliance','Risk');
  if(v.capital<8)return line('Capital '+pct(v.capital)+' limits lending','pane:loans','Loan mix');
  if(d?.emergency||d?.distress>v.distress)return line(d.emergency?'Emergency funds '+money(d.emergency):d.warnings[0]||'Distress warning','page:compare','Compare','downside');
@@ -109,7 +110,7 @@ function quick(g,b,plan){
  const r=read(g,b,plan),v=row(r);
  if(r.error)return '<small>Check your draft before comparing.</small>';
  const m=(a,k,n,loss=false)=>`<button data-act="${a}" class="${loss?'loss45':''}"><span>${k}</span><b>${n}</b></button>`;
- const period='M'+g.month+' est. <br class="phoneBreak46">';
+ const period='M'+g.month+' est. ';
  return `<div class="live45" aria-label="Expected at month ${g.month} close">${m('page:compare',period+'profit',money(v.profit),v.profit<0)}${m('pane:treasury',period+'above reserve',short(v.margin))}${m('page:compliance',period+'capital',pct(v.capital))}${m('page:compliance',period+'risk',v.compliance+'/100')}${m('pane:processing','Retail capacity · now',short(r.limits.room))}</div>`;
 }
 function priceImpact(g,b,plan){
@@ -157,10 +158,11 @@ function capacity(g,b,report){
 }
 function businessTable(g,base,next,joined=false){
  if(!base||!next)return '';
- const labels=[['payments','Processing','jump45:fees'],['cards','Cards','jump45:interchange'],['advice','Bank advice','jump45:wealth']];
+ const labels=[['payments','Processing','jump45:fees'],['cards','Cards','jump45:interchange'],...(g.opts.scale?[]:[['advice','Bank advice','jump45:wealth']])];
  if(g.opts.nation&&Number.isFinite(next.network))labels.push(['network','Branches & ads','atlas:ledger']);
- if(joined){
+ if(joined||g.opts.scale){
    if(Number.isFinite(next.insurance))labels.push(['insurance','Insurance','pane:insurance']);
+   if(Number.isFinite(next.wealth))labels.push(['wealth','Wealth','pane:investment']);
    if(Number.isFinite(next.firm))labels.push(['firm','Investment firm','pane:investment']);
  }
  return `<section class="panel stack divisionStatement46">
@@ -172,7 +174,7 @@ function businessTable(g,base,next,joined=false){
    <td>${got?difference(next[k]-base[k]):'—'}</td></tr>`;
  }).join('')}</tbody></table></div>
  ${joined?`<small>Card fees include ${money(next.interchange)} interchange and ${money(next.referrals)} referrals.${next.brands?' New brand wins · '+next.brands+'.':''}${Number.isFinite(next.parent)?' Parent closing cash '+money(next.parent)+'.':''}</small>`:''}
- <small>${joined?'Choose a business to open its latest statement. Insurance and investment results belong to the parent.':
+ <small>${joined?'Choose a business to open its latest statement. '+(g.opts.scale?'':'Insurance and investment results belong to the parent.'):
    'Period totals on current merchants and signed brands. Future deals and parent operations are excluded.'} Processing includes allocated salaries and equipment. Setup and construction are separate. These amounts are already included in their respective accounts.</small></section>`;
 }
 function compare(g,b,plan,span,scenario){
@@ -309,22 +311,9 @@ function attention(g,b,d){
     events.find(x=>!x.bank&&rivals.some(z=>x.text.includes(z.name))&&/open|won|took|funded|expand/i.test(x.text));
  return note?`<button class="intel45" data-act="page:rivals">${icon('trend')}<span>${esc(note.text)}</span>${icon('chev')}</button>`:'';
 }
-function phone(g,b,plan){
- const q=bridge(g,b),r=read(g,b,plan),v=row(r);
- const item=(a,k,value)=>`<button data-act="${a}"><span>${k}</span><b>${value}</b></button>`;
- const biggest=q?.changes?.[0];
- return `<div class="summary45"><div class="phoneBank45">
- ${item('pane:treasury','Now · surplus',short(b.cash-Econ.ratioReserve(b,b.policy)))}
- ${item('page:compliance','Now · capital',pct(Econ.capital(b)))}
- ${item('page:compare','M'+g.month+' est. profit',r.error?'Check plan':short(v.profit))}
- ${g.opts.boomtowns?btn('pane:overview',icon('grid')+'Divisions','maplink46'):''}</div>
- ${q?`<button class="phoneClose45" data-act="page:report"><b>M${g.history.at(-1).month} results</b><span>Profit ${signed(q.stat.profit,short)}</span><span>Cash ${signed(q.cash,short)}</span>${icon('chev')}
- ${q.gap!==null?`<small>${signed(q.gap)} vs. plan${biggest?' · '+esc(biggest.label)+' '+signed(biggest.change):''}</small>`:''}</button>`:''}</div>`;
-}
-function home(g,b,plan,d,alert,tip){
+function home(g,b,plan,d,alerts,tip,race=''){
  const reserve=Econ.ratioReserve(b,b.policy),margin=b.cash-reserve,cap=Econ.capital(b);
  const r=read(g,b,plan),v=row(r);
- const [title,text,action,label]=alert;
  return `<aside class="home45">
  <div class="bank45">
  <div class="between"><div class="bankname45">${icon('bank')} <b>${esc(b.name)}</b></div>${btn('pane:accounts','Statements','flat')}</div>
@@ -338,8 +327,10 @@ function home(g,b,plan,d,alert,tip){
  ${!g.over&&!r.error?`<button class="predict45${v.profit<0?' loss45':''}" data-act="page:compare"><span>M${g.month} expected profit</span><b>${signed(v.profit)}</b></button>`:''}
  ${g.opts.boomtowns?btn('pane:overview',icon('grid')+'Divisions','maplink46'):''}</div>
  <div class="brief45">
+ ${race}
+
+ ${alerts.length?`<section class="alerts48" aria-label="Active alerts"><b>${alerts.length} active alert${alerts.length===1?'':'s'}</b>${alerts.map(([title,text,action,label])=>`<div class="action45"><b>${esc(title)}</b><small>${esc(text)}</small>${btn(action,esc(label)+' '+icon('chev'),'flat')}</div>`).join('')}</section>`:''}
  ${recap(g,b)}
- ${!g.over&&title!=='Your desk is clear'?`<div class="action45"><div class="between"><b>${esc(title)}</b></div><small>${esc(text)}</small>${btn(action,esc(label)+' '+icon('chev'),'flat')}</div>`:''}
  ${tip}${attention(g,b,d)}</div></aside>`;
 }
 
@@ -431,5 +422,5 @@ function rivals(g,b,settings,district,opponent,trend){
  ${btn('page:districts','Compare districts')}${g.opts.divisions?btn('league46','Division rankings'):''}</section></div>
  ${DivisionsUI.rankings(g,b,settings.division)}`;
 }
-return {read,row,controls,assumption,risk,urgent,quick,income,lossMessage,capacity,priceImpact,compareTable,compare,home,phone,reviewSummary,bridge,recap,receipt,recorded,past,trends,rivals};
+return {read,row,controls,assumption,risk,urgent,quick,income,lossMessage,capacity,priceImpact,compareTable,compare,home,reviewSummary,bridge,recap,receipt,recorded,past,trends,rivals};
 };

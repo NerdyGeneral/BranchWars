@@ -30,11 +30,14 @@ def exercise(browser,w):
  def finish():
     click('review')
     assert page.locator('[data-act="submit"]').is_disabled()
+    click('page:board')
     click('answer:b')
+    click('review')
     assert page.locator('[data-act="submit"]').is_enabled(),page.locator('dialog').inner_text()
     click('submit')
  try:
     ui.open_game(page,game.as_uri())
+    ui.action(page,'edition:nation')
     click('setup:win')
     select('s.contest','classic')
     select('s.personal','people')
@@ -73,7 +76,9 @@ def exercise(browser,w):
     shot('competition')
     click('review')
     shot('boardcall')
+    click('page:board')
     click('answer:b')
+    click('review')
     click('edit45:people~care')
     assert page.locator('.work45').get_attribute('data-view')=='Hiring & morale'
     assert 'Retention package' in page.locator('.bw-morale').inner_text()
@@ -133,5 +138,5 @@ def exercise(browser,w):
     page.close()
 with sync_playwright() as pw:
  b=ui.launch(pw.chromium)
- for w in (1440,390,320):exercise(b,w)
+ for w in (1440,1100,1024):exercise(b,w)
  b.close()

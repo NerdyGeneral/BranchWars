@@ -50,9 +50,10 @@ def exercise(browser, url, directory, width, height):
         page.goto(url)
         return page
 
-    host, guest = seat(width,height), seat(390,844)
+    host, guest = seat(width,height), seat(1100, 800)
     try:
         ui.action(host,'mode:github')
+        ui.action(host,'edition:nation')
         ui.action(host,'begin')
         host.locator('#nw-repo').fill('sample/game')
         tab(host,'Instructions')
@@ -62,6 +63,7 @@ def exercise(browser, url, directory, width, height):
         net(host,'back')
 
         ui.action(host,'mode:hosted')
+        ui.action(host,'edition:nation')
         ui.action(host,'setup:room')
         host.locator('[data-key="s.lobby"]').check()
         host.locator('[data-key="s.recall"]').check()
@@ -118,7 +120,7 @@ def exercise(browser, url, directory, width, height):
                 net(host,'dismiss')
         for index,page in enumerate((host,guest)):
             expect(page.locator('.mapframe')).to_be_visible(timeout=11500)
-            expect(page.locator('.recap45:visible,.phoneClose45:visible').first).to_be_visible()
+            expect(page.locator('.recap45:visible').first).to_be_visible()
             ui.action(page,'page:past')
             actual=page.locator('.work45 .table45 tbody tr').first.locator('td').first.inner_text()
             assert actual==forecasts[index],(actual,forecasts[index])
@@ -128,6 +130,7 @@ def exercise(browser, url, directory, width, height):
         netpage=seat(width,height)
         try:
             ui.action(netpage,'mode:hosted')
+            ui.action(netpage,'edition:nation')
             ui.action(netpage,'begin')
             tab(netpage,'Restore')
             netpage.locator('#nw-restore').set_input_files(backup)
@@ -153,7 +156,7 @@ with tempfile.TemporaryDirectory() as directory, sync_playwright() as pw:
         url=proc.stdout.readline().strip()
         assert url.startswith('http://127.0.0.1:')
         with ui.launch(pw.chromium) as browser:
-            for width,height in [(1366,768),(320,640)]:
+            for width,height in [(1366,768),(1024, 720)]:
                 exercise(browser,url,directory,width,height)
     finally:
         proc.stdin.close()

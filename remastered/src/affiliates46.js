@@ -30,7 +30,7 @@ function prepare(b,p){b.private.affiliate=offer(b,p)}
 function validate(g,b,p={}){
  const a=p.affiliates,bids=p.brandBids;
  if(a===undefined&&bids===undefined)return '';
- if(!Commerce46.enabled(g))return 'Affiliate cards require a new 4.6 or 4.7 campaign.';
+ if(!Commerce46.enabled(g))return 'Affiliate cards require a new 4.6 or later campaign.';
  const err='Check affiliate instructions, the monthly budget and the automatic signing limit.';
  if(a!==undefined){
    if(!dict(a))return err;
@@ -135,7 +135,7 @@ function award(g,banks,decisions,ctx){
      x.report[x===best?'won':'lost']++;
      x.report.rows.push({id:c.id,name:c.name,tier:x.tier,product:x.product,won:x===best,auto:x.auto});
    }
-   ctx.log(c.name+' chose '+g.banks.find(b=>b.id===best.bank).name+' for a six-month '+Products.cardOffers[best.product].name+' partnership from M'+(g.month+1)+'.',null,'deal');
+   ctx.log(c.name+' chose '+g.banks.find(b=>b.id===best.bank).name+' for a six-month '+(g.opts.scale?'card':Products.cardOffers[best.product].name)+' partnership from M'+(g.month+1)+'.',null,'deal');
  }
 }
 // Integer allocation at cumulative boundaries. A processor and an issuer can
@@ -151,6 +151,8 @@ function split(total,items,weight,fn){
 }
 // This comparison isolates the traffic uplift on the current card base.
 // It is explanatory only. The statement already earned these purchase fees.
+// A 4.8 card book reaches past the home cities, so count only home spending.
+const nearby=(b,r)=>b.private?.scale?1-(r?.awayShare||0):1;
 function movement(row,uplift){
  const extra=round((row?.cleared||0)*uplift);
  const fees=round(extra*(row?.fee||0)),rewards=round(extra*(row?.reward||0));
@@ -167,7 +169,7 @@ function quote(g,b,c,product,tier,r,booked=[]){
     });
  const extra=max(0,min(.25-next,q.traffic*share/100));
  const row=r?.lineup?.[product],gross=round((row?.cleared||0)*(1+min(.25,next+extra))/(1+current));
- const movementEstimate=movement(row,extra/(1+current));
+ const movementEstimate=movement(row,extra/(1+current)*nearby(b,r));
  const spend=!c.merchant||c.misses.merchant?0:min(round(.62*c.revenue),floor(gross*(1-(r?.awayShare||0))*share*q.share/100));
  const bonus=round(spend*q.bonus/10000),sponsor=min(round(bonus*q.sponsor/100),max(0,c.cash-c.employees*4300));
  return {...movementEstimate,spend,bonus,sponsor,guarantee:q.guarantee,effect:movementEstimate.increment+sponsor-bonus-q.guarantee};
@@ -184,7 +186,7 @@ function benefit(g,b,r,sales,settle,invoices){
    const net=sponsor-bonus-guarantee;
    if(settle)c.cash+=guarantee-sponsor;
    const traffic=lift(g,b,d.product),share=weight(c)/max(1,sum(rights.filter(x=>x.brand.product===d.product),weight));
-   const m=movement(r.lineup[d.product],traffic/(1+traffic)*share);
+   const m=movement(r.lineup[d.product],traffic/(1+traffic)*share*nearby(b,r));
    const effect=m.increment+net;
    total.extra+=m.extra;total.fees+=m.fees;total.rewards+=m.rewards;total.effect+=effect;
    total.rows.push({company:c.id,name:c.name,product:d.product,tier:d.tier,spend,bonus,guarantee,sponsor,net,...m,effect});

@@ -22,6 +22,8 @@
   };
   const rotations=[['deposit','fee','loyalty'],['wealth','payroll','loan'],['business','public','deposit'],['loan','loyalty','fee'],['wealth','business','public'],['payroll','loan','deposit']];
   const money=n=>'$'+n.toLocaleString('en-US');
+  // Client money behind each account dollar when a 4.8 bank wins an estate.
+  const estate=8;
   const loyaltyGain=(b,o)=>Math.round(Math.min(o.value,100-b.strategy.loyalty[o.d.id])*10)/10;
   function offers(g){
     const {seed,month,districts}=g;
@@ -74,7 +76,7 @@
     const services={...b.products,...p.products};
     const advantage=o.kind==='deposit'?Math.min(6,pol.depositRate)+e.retail*6:
       o.kind==='loan'?Math.max(-4,10-pol.loanRate)+e.lending:
-      o.kind==='wealth'?(services.wealth!=='off'?3*e.wealth:0)+e.retail*6:
+      o.kind==='wealth'?(services.wealth!=='off'||b.private?.scale?3*e.wealth:0)+e.retail*6:
       o.role==='service'?e.commercial*.45+staff.service*.25+Number(o.kind==='payroll'&&services.business==='treasury')*3:
       Math.max(0,3-b.compliance/20)+e.risk*.5;
     const power=b.rep/18+Math.min(3,team)*1.6+(sites?Math.min(6,2+sites):0)+(focused?4:0)+
@@ -92,6 +94,7 @@
       const rate=root.Products.newRate(b,'business',p.policy?.loanRate??b.policy.loanRate,p);
       return 'If won, lend at '+rate.toFixed(2)+'% and take +4 compliance risk. Company loans have first priority for cash and staff.';
     }
+    if(o.kind==='wealth'&&b.private?.scale)return 'A win brings '+money(o.value*estate)+' of client money to Wealth.';
     if(o.kind==='wealth')return 'An active advisory program can win a referral worth '+money(Math.round(o.value*.25))+' under advice.';
     if(o.kind==='payroll')return 'Enroll up to 12 households in this district.';
     if(o.kind==='public')return 'A win adds two points of corporate attention.';
@@ -136,7 +139,10 @@
       o.d.deposits[b.id]=(o.d.deposits[b.id]||0)+o.value;
       const count=Math.min(capacity(o.d),o.kind==='payroll'?12:o.kind==='deposit'?3:1);
       o.d.households[b.id]=(o.d.households[b.id]||0)+count;
-      if(o.kind==='wealth'&&b.products.wealth!=='off'){
+      if(o.kind==='wealth'&&b.private?.scale){
+        const w=b.private.scale.book.wealth;
+        w.assets+=o.value*estate;w.mix.private+=o.value*estate;
+      }else if(o.kind==='wealth'&&b.products.wealth!=='off'){
         const referral=Math.round(o.value*.25);
         b.products.assets+=referral;
         const row=(b.products.byDistrict??={})[o.d.id]??={assets:0,fee:0,centers:0};

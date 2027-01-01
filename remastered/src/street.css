@@ -10,8 +10,6 @@
 .ms44-links button{color:var(--ink)}
 .ms44-links button:hover{background:#e3f3ed}
 @media(max-width:1120px){.ms44-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:660px){.ms44-grid{grid-template-columns:1fr}}
-@media(max-width:445px){.ms44-tile>div:last-child:nth-child(odd){grid-column:1/-1}}
 .ms44-tile{gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,115px),1fr))}
 .ms44-tile>div,.ms44-preview,.ms44-district,.ms44-processor{background:#edf5f1;border-radius:12px;padding:12px;min-width:0;overflow-wrap:anywhere}
 .ms44-tile strong{display:block;font-size:1.15rem;color:var(--green);margin-top:4px}

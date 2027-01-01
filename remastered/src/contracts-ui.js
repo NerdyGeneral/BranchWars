@@ -93,7 +93,7 @@ function merchant(g,b,p,c,locked){
  ${kv('From this client',signed(pick.net),tone(pick.net))}
  ${displaced?kv('Change at other merchants',signed(displaced),tone(displaced)):''}
  ${kv('Gain vs. losing this contract',signed(marginal),tone(marginal))}
- ${displaced?alert('Terminals and processing slots are shared. This quote changes the service available to other clients.',marginal<0):''}
+ ${displaced?alert((g.opts.scale?'Merchants share your Payments Centers.':'Terminals and processing slots are shared.')+' This quote changes the service available to other clients.',marginal<0):''}
  <small>${cash(base)} base × ${factor.toFixed(2)} for bank strategy and staff = ${cash(round(base*factor))}. ${r.extra?cash(r.extra)+' in upgrade fees. ':''}Actual volume, cash and other wins can change the result.</small>
  ${last?kv('Collected last month',cash(last.paid)):''}
  ${g.opts.divisions?'<div>'+btn('brand46:'+c.id,'Card partnership','flat')+'</div>':''}
@@ -127,7 +127,7 @@ function partnership(g,b,p,c,market,locked){
     ${row.auto?alert('Manager’s bid · '+Products.cardOffers[product].name+' / '+d.name+' · '+signed(row.effect)+' per month after earlier bids. Choose a price to override.'):
        row.reason==='No expected gain'?alert('The manager passed at '+d.name+' after allowing for other bids. Your own offer takes priority over routine deals.'):
        row.reason==='Six deals booked'?alert('No places left. A direct bid can replace a manager bid.'):''}
-    ${s.cardOffers.map(key=>`<h4>${Products.cardOffers[key].name}</h4><div class="priceButtons46">${tiers.map(([t])=>decision(key,t)).join('')}</div>`).join('')}
+    ${s.cardOffers.map(key=>`${g.opts.scale?'':`<h4>${Products.cardOffers[key].name}</h4>`}<div class="priceButtons46">${tiers.map(([t])=>decision(key,t)).join('')}</div>`).join('')}
    </div>
    <div class="chiprow"><button data-div46="partner.pass" ${own?.pass?'disabled':''}>Pass this month</button>
     ${own?'<button data-div46="partner.undo">Undo decision</button>':''}</div>
@@ -149,7 +149,7 @@ function partnership(g,b,p,c,market,locked){
   ${!open?alert('Choose an issuing or partner program to bid. Existing guarantees run through expiry.',true):''}
   ${row&&!row.local?alert('Win household customers in this city to bid.',true):''}
   ${terms}
-  <div class="chiprow">${btn('jump45:cards','Card lineup')+(c?btn('merchant46:'+c.id,'Merchant quote'):'')}</div>
+  <div class="chiprow">${btn('jump45:cards',g.opts.scale?'Credit cards':'Card lineup')+(c?btn('merchant46:'+c.id,'Merchant quote'):'')}</div>
   ${programs?'<h3>Your live agreements</h3>'+programs:''}
   </section>
   <section class="panel dData46" id="affiliateManager46">
@@ -182,14 +182,15 @@ function render(g,b,p,pane,company,filter,locked){
      x.merchant===b.id?'Ours':x.due<=g.month?'Due':'M'+x.due;
    return `<button data-act="select46:${x.id}" aria-pressed="${x===c}" class="listbtn"><span>${esc(x.name)}<small>${where(g,x)}</small></span><span class="${v?'flag46':''}">${status}</span></button>`;
  };
- const directory=`<aside class="panel marketIndex46" tabindex="-1"><div class="between"><h3>${brand?'Card partners':'Merchants'}</h3><small>${items.length} shown</small></div>
+ const directory=`<aside class="panel marketIndex46" tabindex="-1"><div class="between"><h3>${g.opts.scale?'Companies near you':brand?'Card partners':'Merchants'}</h3><small>${items.length} shown</small></div>
  <div class="marketFilter46" role="group" aria-label="Filter ${label}s">${filters}</div>
  <div class="orderList46">${items.map(row).join('')||'<p>No matching '+label+'s this month.</p>'}</div></aside>`;
  const top=c?`<header class="quoteHead46">
  <div><h2 tabindex="-1">${esc(c.name)}</h2><small>${where(g,c)} · <span class="count46">${index+1} of ${items.length}</span></small></div>
  <div class="chiprow">${btn('choose46','Choose '+label,'choose46')+btn('select46:prev','Previous','',!index)+btn('select46:next','Next '+label,'',index+1>=items.length)}</div>
  </header>`:'';
- return `<div class="quoteDesk46">
+ const wide=g.opts.scale?'<div class="scale48">'+UI.National.brands(g,b,p,brand?'card':'merchant')+'</div>':'';
+ return wide+`<div class="quoteDesk46">
  <div class="quote46">${top}${brand?partnership(g,b,p,c,market,locked):c?merchant(g,b,p,c,locked):btn('filter46:all','Show all merchants')}</div>
  ${directory}</div>`;
 }

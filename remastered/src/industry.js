@@ -116,7 +116,7 @@ function validate(g,p,plan){
    seen.add(k);
    if(isGroup(o)){
      if(expanded(g)&&!root.Groups44.validFields(o,g.opts.divisions))return 'Unexpected financial group setting.';
-     if(!g.opts.divisions&&(o.policy!==undefined||o.strategy!==undefined))return 'Specialist settings require a 4.6 or 4.7 campaign.';
+     if(!g.opts.divisions&&(o.policy!==undefined||o.strategy!==undefined))return 'Specialist settings require a 4.6 or later campaign.';
      if(g.opts.divisions){
        const error=Specialists46.validateOrder(g,o);
        if(error)return error;
@@ -493,6 +493,8 @@ function updateMarket(g,plans,ctx){
      const p=g.players.find(p=>p.active&&!p.bank&&p.cash>=open.buyIn&&action(plans,p,'found'));
      const id='b'+g.banks.length;
      const b=root.Econ.makeBank(g,id,open.name,'founder',ctx);
+     // New 4.8 banks arrive with investors and time to build a national business.
+     if(g.opts.scale){b.cash=b.equity=6000000}
      b.policy.focus=d.id;
      b.style=open.style;
      // A founding subscription replaces the same amount of outside capital.
@@ -578,6 +580,8 @@ function groupCost(g,b,o){
 function groupCheck(g,b,o){
  if(!g.opts.groups||!b?.active||!group(b))return 'Enable financial groups and lead an active bank first.';
  const h=group(b),a=h.agency,m=h.brokerage,c=institution(g,o.target),i=g.issuers[b.id];
+ if(g.opts.scale&&root.Scale48.agencyOrders.includes(o.type))return 'Insurance belongs to the bank. Set it in Insurance.';
+ if(g.opts.scale&&root.Scale48.firmOrders.includes(o.type))return 'Wealth belongs to the bank. Set it in Wealth.';
  const ok=(v,l,r)=>Number.isSafeInteger(v)&&v>=l&&v<=r;
  if(['review','buyStake','sellStake','control','respond','delay','payout'].includes(o.type)){
     if(!c?.register||c.status==='Closed')return 'Select an operating employer.';
@@ -596,7 +600,7 @@ function groupCheck(g,b,o){
       if(!ok(o.units,1,o.type==='buyStake'?max(0,490-n):n)||!ok(o.rate,1,1000000))return 'Check shares and price. Ordinary purchases stop at 49%.';
     }
  }else if(o.type==='fundAgency'||o.type==='fundFirm'){
-    if(!g.opts.divisions||!(o.type==='fundAgency'?a:m))return 'Open this division in a 4.6 or 4.7 campaign first.';
+    if(!g.opts.divisions||!(o.type==='fundAgency'?a:m))return 'Open this division in a 4.6 or later campaign first.';
     if(!ok(o.amount,1,h.cash))return 'Choose a transfer within available parent cash.';
  }else if(o.type==='remit'||o.type==='support'){
     if(!ok(o.amount,1,o.type==='remit'?groupStats(g,b).limit:h.cash))return 'Check the available funds and distribution ceiling.';
@@ -913,8 +917,10 @@ function groups(g,byBank,ctx){
  if(expanded(g))root.Groups44.begin(g,banks);
  distribute(g);
  if(expanded(g)){
-   root.Groups44.insure(g,banks,ctx,moveCompanyCash);
-   root.Groups44.retirement(g,banks,ctx,moveCompanyCash);
+   if(g.opts.scale)root.Scale48.companyCover(g,banks,ctx,moveCompanyCash);
+   else root.Groups44.insure(g,banks,ctx,moveCompanyCash);
+   if(g.opts.scale)root.Scale48.companyPlans(g,banks,ctx,moveCompanyCash);
+   else root.Groups44.retirement(g,banks,ctx,moveCompanyCash);
  }else insure(g,banks);
  tradeCompanies(g,all,ctx);
  if(expanded(g)){

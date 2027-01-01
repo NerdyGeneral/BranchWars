@@ -30,7 +30,7 @@ test('Review keeps the immediate project, core paths, advanced funding and long-
  const p={invest:'digital',strategy:{research:{digital,network},study:{id:'digitalArchitecture',fund:100000},studyGoal:'integratedNetwork'}};
  const before=structuredClone({g,p}),r=rows(g,p);
  assert.equal(Object.keys(r).length,5);
- assert.equal(r.invest.title,'Digital capability');
+ assert.equal(r.invest.title,'App quality');
  assert.match(r.invest.detail,/48 → 58/);
  assert.match(r['research~digital'].detail,/\$65,000/);
  assert.equal(r['strategy~study'].title,'Digital Architecture');

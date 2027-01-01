@@ -59,6 +59,7 @@ def exercise(browser, width, height, walk):
 
     try:
         ui.open_game(page, target)
+        act('edition:nation')
         act('begin')
         check('map', True)
         expect(loc('.home45' if width > 900 else '.phoneBank45')).to_be_visible()
@@ -230,7 +231,7 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         browser = ui.launch(pw.chromium)
         try:
-            for size in [(1366, 768, True), (390, 844, True), (320, 640, True)]:
+            for size in [(1366, 768, True), (1100, 800, True), (1024, 720, True)]:
                 exercise(browser, *size)
         finally:
             browser.close()

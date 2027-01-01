@@ -44,7 +44,7 @@
 .softwareBack45{display:flex;gap:10px;align-items:center}
 .softwareBack45 button{flex:none}
 .platform45 small .flat{margin-left:5px}
-@media(min-width:901px) and (max-height:810px){
+@media (max-height:810px){
  .projectLine45>section{padding:12px 16px;gap:6px}
  .projectPreview45{min-height:252px}
  .projectLine45 .kv,.softwareRow45{padding-block:4px}
@@ -69,44 +69,7 @@
  .projectLine45 .kv,.softwareRow45{padding-block:3px}
  .projectLine45 .choices45 button{padding:7px 8px}
 }
-@media(max-width:800px){
- .projectLine45{grid-template-columns:minmax(0,1fr)}
- .projectLine45>section+section{border-left:0;border-top:1px solid var(--line)}
- .projectLine45 .kv{padding-block:6px}
- .projectLine45 .choices45 button{min-height:42px}
- .projectLine45 .platformChoices45 button{min-height:62px}
- .projectLine45 .compareProjects45 .kv b{max-width:70%}
- .projectLine45 .flat{min-height:33px}
- .projectLine45 .projectPreview45{min-height:286px}
- .projectLine45 .between>strong{font-size:12px}
- .projectLine45 .studyLink45{gap:0}
- .softwareBack45{flex-wrap:wrap;gap:6px}
-}
-@media(max-width:400px){
- .projectProfit45{gap:3px;font-size:12px}
- .projectProfit45 span{font-size:11.5px}
- .projectProfit45 strong{font-size:13px}
- .platform45>.between{min-height:40px}
- .platform45>.between>strong{text-align:right}
 
- .projectLine45 h2,.projectLine45 h3{font-size:16px}
- .projectLine45>section{padding:10px}
- .projectLine45 .choices45 button{padding:7px;font-size:12px}
- .projectLine45 .projectChoices45 button:not(:first-child){justify-content:space-between}
- .projectLine45 .projectPreview45{min-height:320px}
- .projectLine45 .kv b{max-width:62%}
- .projectLine45 .choices45 button small{font-size:11.5px}
-}
-
-@media(max-width:360px){
- .instant45 h2{grid-row:1;grid-column:1/-1;padding-right:110px;font-size:15px}
- .projectLine45 .instant45{gap:5px}
- .instant45 .projectProfit45{min-height:39px;padding-top:4px}
- .projectLine45 .projectPreview45 .kv{padding-block:4px}
- .projectLine45 .projectPreview45{gap:5px;min-height:301px}
- .projectLine45 .projectChoices45 button:first-child{padding:6px;gap:7px;font-size:12px}
- .projectLine45 .projectChoices45 button:not(:first-child){padding:6px;justify-content:center}
-}
 
 /* Office quotes compare prices and service at a common maturity. */
 #box:has(.officeOffers45){width:min(930px,95vw);border-radius:9px}
@@ -146,18 +109,6 @@
  .officeActions45{flex-wrap:wrap}
  .officeActions45>label{flex:1 1 220px}
 }
-@media(max-width:700px){
- .officeSummary45{grid-template-columns:minmax(0,1fr) auto;gap:8px}
- .officeFacts45{grid-column:1/-1}
- .officeActions45>button{flex:1;padding:8px}
- .officeActions45>label{flex-basis:100%;max-width:none}
- .officeSummary45 button[data-act="staff"]{padding:8px;font-size:13px}
- .officeOffers45 .officeQuote45{grid-template-columns:minmax(0,1fr);gap:9px;padding:12px 8px}
- #box:has(.officeOffers45) .dialogbody{padding:12px}
- #box:has(.officeOffers45) .dialoghead{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:10px 12px}
- #box:has(.officeOffers45) .dialoghead h2{font-size:18px;line-height:1.25}
- #box:has(.officeOffers45) .dialogfoot button{font-size:13px;padding:8px}
-}
 
 /* Research paths are an index. Budgets, lock-in terms and the selected
    feature stay together, including when a project is opened from Upgrades. */
@@ -185,31 +136,6 @@
 .study-grid .upper{font-size:12px;letter-spacing:0;text-transform:none;font-weight:600}
 .study-grid .hint{background:#f6faf9;border:0}
 .study-grid .panel{min-height:0}
-@media(max-width:900px){
- .digitalDesk45 .study-plan{order:-1}
- .studyIndex45 .study-plan{scroll-margin-top:6px}
- .studyJump45{display:inline-flex;padding:4px 5px;font-size:13px;min-height:38px}
- .study-grid,.st-research{grid-template-columns:minmax(0,1fr)}
- .st-research .st-paths{grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}
- .st-paths .st-choice>small{display:none}
- .work45 .st-research .panel{gap:7px}
- .st-paths .st-choice{font-size:12px;padding:7px;min-height:39px}
- .study-grid .study-plan h2{font-size:16px}
- .study-grid .study-plan .between{gap:5px}
- .study-grid .study-plan p,.study-grid .study-plan small,.study-grid .study-route{font-size:13px}
- .researchEditor45 .st-dollars label{flex:1;min-width:96px}
-}
-@media(max-width:400px){
- .projectProfit45{gap:3px;font-size:12px}
- .projectProfit45 span{font-size:11.5px}
- .projectProfit45 strong{font-size:13px}
- .platform45>.between{min-height:40px}
- .platform45>.between>strong{text-align:right}
-
- .work45 .study-grid .panel{padding:9px}
- .st-paths .st-choice .between{flex-wrap:nowrap}
- .researchEditor45 .chiprow button{font-size:12px;padding:8px}
-}
 
 /* The selected project and its funding share one desktop surface. On a
    phone the editor comes first, with a direct jump to the project list. */
@@ -247,24 +173,7 @@
 .study-plan .study-route .flat:hover{text-decoration:underline}
 .study-grid .study-plan>small{font-size:13px}
 .study-grid .study-plan .hint.alert{background:#fff2d9;border-left:3px solid #bd7f18}
-@media(min-width:901px){
  .studyIndex45>.study-plan,.digitalDesk45>.studyTree45,.st-research:not(.digitalDesk45)>.panel:first-child{position:sticky;top:var(--inspector-top,0)}
  .work45 .studyIndex45>.study-plan{gap:10px}
  .studyIndex45 .study-route{display:flex;flex-wrap:wrap;list-style:none;gap:4px 10px;padding:0;margin:2px 0}
  .studyIndex45 .study-route li+li::before{content:'→ ';color:#45626b}
-}
-@media(max-width:900px){
- .study-grid.studyIndex45,.study-grid.digitalDesk45{grid-template-columns:minmax(0,1fr)}
- .digitalDesk45 .researchEditor45{order:-1}
- .digitalDesk45 .st-paths{grid-template-columns:minmax(0,1fr)}
- .study-grid .studyItem45>small{display:block}
- .studyFind45 small{font-size:12px}
- .study-grid .study-plan .upper{font-size:12px}
- .study-plan .fund45 .chiprow button{font-size:13px;padding:7px 9px}
-}
-@media(max-width:430px){
- .projectLine45 .studyLink45{display:grid;gap:4px;justify-items:start}
- .study-plan .fund45 .chiprow{gap:4px}
- .study-plan .fund45 .chiprow button{padding:7px;font-size:12px}
- .study-plan .studyMetrics45 .kv{font-size:13px}
-}

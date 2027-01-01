@@ -1,4 +1,4 @@
-"""Browser test actions that use the visible game controls, including compact layouts."""
+"""Browser test actions that use the visible game controls."""
 from pathlib import Path
 import os
 from urllib.parse import unquote, urlparse
@@ -31,7 +31,7 @@ def action(page, key):
     root = box if box.is_visible() else stage if stage.is_visible() else page
     button = root.locator(f'[data-act="{key}"]:visible').first
     if not button.count() and root is page and key.startswith(("page:", "pane:")):
-        # The phone has five dock items. The remaining destinations are in All tasks.
+        # Destinations missing from the sidebar are in All tasks.
         dest = {"page:desk": "pane:team", "page:strategy": "pane:identity"}.get(key, key)
         page.locator('[data-act="page:manage"]:visible').first.click()
         button = page.locator(f'.directory45 [data-act="{dest}"]:visible').first

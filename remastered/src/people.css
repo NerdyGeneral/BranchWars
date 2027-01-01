@@ -22,7 +22,6 @@
   .bw-team .bw-pay strong{font-size:15px}
   .bw-score{gap:9px;padding:10px}
 }
-@media(max-width:890px){.g2.bw-team{grid-template-columns:1fr}}
 .bw-departments,.bw-careers{display:grid;gap:12px;grid-template-columns:repeat(4,minmax(0,1fr))}
 .bw-departments article{display:flex;flex-direction:column;min-width:0;padding:14px;border:1px solid var(--line);border-radius:11px}
 .bw-departments article p{flex:1}
@@ -35,15 +34,6 @@
 .bw-roster button[aria-pressed=true]{background:#e5f2ed;border-color:var(--green);color:var(--green)}
 .bw-roster button small{font-weight:400}
 @media(max-width:1100px){.bw-departments{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:680px){
-  .bw-careers{grid-template-columns:1fr}
-  .bw-roster{max-height:184px}
-  .bw-departments{gap:7px}
-  .bw-departments article{padding:10px}
-  .bw-departments article>.between{gap:3px}
-  .bw-departments select{padding-inline:6px}
-}
-@media(max-width:415px){.bw-departments{grid-template-columns:1fr}}
 .bw-staffing,.bw-heads,.bw-staffing details,.bw-staffing label,.bw-staffing select{min-width:0;max-width:100%}
 .bw-staffing details>summary,.bw-heads summary{cursor:pointer;color:var(--green);font-weight:600}
 .bw-staffing .bw-hiring label{min-width:min(220px,100%)}

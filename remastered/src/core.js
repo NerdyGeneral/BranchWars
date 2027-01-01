@@ -14,7 +14,7 @@ function cleanOpts(o={}){
  one('personal',Object.keys(Council.mandates));
  one('construction',['standard','rapid']);one('climate',['repeat','classic','variable','stress']);one('productRules',['open','classic']);
  one('contest',['custom','classic','financial','dominance','survival','sandbox']);one('boardCalls',['off','optional','required']);
- one('mode',['solo','pass','hosted','github','peer']);one('scenario',['founder','community','regional','network','turnaround','sandbox']);
+ one('mode',['solo','pass','hosted','github','peer','online']);one('scenario',['founder','community','regional','network','turnaround','sandbox']);
  one('cities',[1,2,4]);one('rule',['leader','majority','lead','proportional','classic']);one('absence',['delegate','wait','ai','choice']);one('governance',['passive','strategic','full']);
  for(const k of ['mainStreet','boomtowns','recall','staged','regionalCosts','covenants','migration','lobby','advanced','groups','policyRates','requireAll','ownership','career','hostile','raids','buyouts'])s[k]=s[k]===true;
  if(!s.boomtowns)s.mainStreet=false;
@@ -23,11 +23,12 @@ function cleanOpts(o={}){
  if(s.divisions&&o.nation===true){
    s.nation=true;s.hometown=num(o.hometown,Nation.defaultTown,0,Nation.cities.length-1);
    s.established=o.established===true;
+   if(o.scale===true){s.scale=true;if(o.targets?.earnings===undefined)s.targets={...s.targets,earnings:10000000}}
  }
  if(!s.ownership)s.governance='passive';
  s.name=String(s.name||'').trim().slice(0,30)||defaults.name;s.seed=num(s.seed,4167,1,2147483646);
  s.banks=num(s.banks,3,2,16);s.maxBanks=num(s.maxBanks,s.banks,s.banks,16);
- s.humans=s.mode==='solo'?1:num(s.humans,2,2,s.mode==='peer'?2:s.banks);
+ s.humans=s.mode==='solo'?1:num(s.humans,2,2,['peer','online'].includes(s.mode)?2:s.banks);
  const roster=Array.isArray(s.roster)?s.roster:[],taken=new Set();
  s.roster=Array.from({length:s.banks},(_,i)=>{
    const r=roster[i]||{};
@@ -43,7 +44,7 @@ function cleanOpts(o={}){
  s.capital=num(s.capital,2500000,250000,50000000);
  s.goals=Array.isArray(s.goals)?[...new Set(s.goals.filter(k=>typeof k==='string'&&Object.hasOwn(labels,k)))]:defaults.goals;
  if(!s.goals.length&&s.duration)s.goals=['score'];
- s.targets=Object.fromEntries(Object.entries(defaults.targets).map(([k,v])=>[k,num(s.targets?.[k],v,1,k==='score'?1000:k==='mandate'?100:1e9)]));
+ s.targets=Object.fromEntries(Object.entries(defaults.targets).map(([k,v])=>[k,num(s.targets?.[k],v,1,k==='score'?1000:k==='mandate'?100:s.scale?1e12:1e9)]));
  if(s.contest!=='custom'){
    if(s.contest==='dominance'){
      s.goals=['territory'];s.months=1;s.districtTarget=s.cities*6;s.rule='classic';s.duration=0;
@@ -90,7 +91,8 @@ function score(g,done){
    let territory=g.districts.reduce((s,d)=>s+(o.rule==='proportional'?d.share[b.id]/100:+(d.control===b.id)),0);
    let reach=g.districts.reduce((s,d)=>s+d.share[b.id],0)/g.districts.length;
    if(done)r.streak=territory+1e-8>=o.districtTarget?r.streak+1:0;
-   const capital=Econ.capital(b),earnings=b.earnings||0,issuer=g.issuers[b.id],ret=issuer?.initialPrice?100*(issuer.lastPrice+issuer.perSharePaid-issuer.initialPrice)/issuer.initialPrice:100*earnings/r.initial;
+   // Earlier 4.8 campaigns earned part of their result in parent companies.
+   const capital=Econ.capital(b),earnings=(b.earnings||0)+(o.scale?r.group||0:0),issuer=g.issuers[b.id],ret=issuer?.initialPrice?100*(issuer.lastPrice+issuer.perSharePaid-issuer.initialPrice)/issuer.initialPrice:100*earnings/r.initial;
    const breakdown=Council.points(g,b,done,reach,capital);
    const score=Math.round(breakdown.reduce((s,v)=>s+v,0));
    if(done)Council.awards(g,b);
@@ -128,10 +130,14 @@ function safe(x,depth=0){
  if(typeof x!=='object')return false;
  return Object.keys(x).every(k=>!['__proto__','prototype','constructor'].includes(k)&&safe(x[k],depth+1));
 }
+// Every order a plan may hold. A misspelled order is an error, never a silent skip.
+const orders=new Set(('bidding policy products nation network regions rights cashOps lobbyLimit lobbying industry development mandates payments commerce affiliates advisory '+
+ 'brandBids bids remedy invest funding hire branch office opportunity pitch response works refit platform marketing contest aid workout hold statement people strategy advance fallback scale trade').split(' '));
 function validate(g,pid,plan){
  try{
  if(!players(g).includes(pid))return 'This seat is not active.';
  if(!plan||Array.isArray(plan)||!safe(plan)||typeof plan!=='object'||JSON.stringify(plan).length>32000||Object.hasOwn(plan,'ai'))return 'Invalid plan.';
+ const odd=Object.keys(plan).find(k=>!orders.has(k));if(odd)return 'Unknown order: '+odd.slice(0,40)+'.';
  if(g.banks.some(b=>b.policy&&(!b.controls||!b.queue||b.people?.morale===undefined))){g=clone(g);Econ.upgrade(g)}
  const player=g.players.find(p=>p.id===pid),b=g.banks.find(b=>b.id===player.bank);
  if(!b&&[plan.commerce,plan.brandBids,plan.affiliates,plan.advisory,plan.nation,plan.regions,plan.rights,plan.network,plan.cashOps,plan.lobbying,plan.lobbyLimit].some(v=>v!==undefined))return 'Lead a bank to direct a division.';
@@ -172,8 +178,8 @@ function settle(state,plans={}){
    const bids=bank.private.bidReport;
    if(Street.enabled(g)&&bids?.month===g.month)record.bids={won:bids.won,lost:bids.lost};
    if(g.opts.divisions){
-     const statement=bank.private.payments.last,card=bank.products.statement;
-     record.closed={payments:Commerce46.combine(statement).net,cards:card.net,advice:bank.private.adviceReport.net,
+     const statement=bank.private.payments.last,card=bank.products.statement,wide=g.opts.scale?Scale48.book(bank).last:null;
+     record.closed={payments:Commerce46.combine(statement).net+(wide?.acquiring.net||0),cards:wide?wide.cards.net:card.net,...(wide?{insurance:wide.insurance.net,wealth:wide.wealth.net}:{}),advice:bank.private.adviceReport.net,
        interchange:card.interchange,referrals:card.referrals,brands:bank.private.brandReport?.won||0,...(g.opts.nation?{network:bank.private.nation.last?.net||0}:{})};
    }
    (bank.private.outlooks??=[]).push(record);
@@ -185,6 +191,10 @@ function settle(state,plans={}){
    report.parent=h.cash;
    if(h.agency)report.insurance=h.agency.earned-h.agency.expense;
    if(h.brokerage)report.firm=h.brokerage.earned-h.brokerage.expense;
+ }
+ if(g.opts.scale)for(const bank of g.banks){
+   const h=bank.private.group;
+   if(bank.active&&h)(g.records[bank.id]??={streak:0,initial:Math.max(1,bank.equity),start:g.month,baseDeposits:bank.deposits}).group=(g.records[bank.id].group||0)+(h.agency?h.agency.earned-h.agency.expense:0)+(h.brokerage?h.brokerage.earned-h.brokerage.expense:0);
  }
  const old=g.ranks;score(g,true);Council.buyout(g,byBank);
  for(const z of g.ranks) {

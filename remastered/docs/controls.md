@@ -33,7 +33,7 @@ The first Core IIII build exposed headcount, balances and a risk number while dr
 
 ## Office and software projects
 
-Open **Projects**. On a phone, **All tasks** can find upgrades by name. Choose **Construction** for a location, office comparison and queue. **Existing offices** lists staff capacity and ongoing costs. Choose **Technology & training** for a project this month, digital software or remote account service. The [project guide](4.5.md#6-choose-a-project) explains the costs and reach of each choice.
+Open **Projects**. Choose **Construction** for a location, office comparison and queue. **Existing offices** lists staff capacity and ongoing costs. Choose **Technology & training** for a project this month, digital software or remote account service. The [project guide](4.5.md#6-choose-a-project) explains the costs and reach of each choice.
 
 ## Loan processing and underwriting
 

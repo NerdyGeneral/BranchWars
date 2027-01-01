@@ -69,7 +69,7 @@ function init(g,b){
     const human=g.players.some(p=>p.bank===b.id);
     const focus={Commercial:'industrial',Digital:'commercial',Premium:'residential',Community:'community'};
     b.private.development=Array.from({length:g.opts.cities},()=>human?
-      {focus:'balanced',role:'service',cap:0}:
+      {focus:'balanced',role:g.opts.scale?'finance':'service',cap:g.opts.scale?500000:0}:
       {focus:focus[b.style]||'balanced',role:'finance',cap:b.style==='Commercial'?900000:500000});
     b.private.cityReport={};
   }

@@ -10,7 +10,7 @@ folder = os.getenv("BW_SCREENSHOTS")
 
 
 def exercise(browser, width):
-    phone = width < 900
+    phone = False
     height = {320: 640, 390: 844, 1440: 900}.get(width, 768)
     page = browser.new_page(viewport={'width': width, 'height': height}, has_touch=phone)
     page.set_default_timeout(5500)
@@ -56,6 +56,7 @@ def exercise(browser, width):
 
     try:
         ui.open_game(page, target)
+        act('edition:nation')
         act('begin')
         task('fraud')
         expect(work).to_have_attribute('data-view', 'Pricing & staff')
@@ -199,7 +200,7 @@ if __name__=='__main__':
     with sync_playwright() as pw:
         browser = ui.launch(pw.chromium)
         try:
-            for width in map(int,sys.argv[1:] or [1366,390,320]):
+            for width in map(int,sys.argv[1:] or [1366,1100,1024]):
                 exercise(browser,width)
         finally:
             browser.close()

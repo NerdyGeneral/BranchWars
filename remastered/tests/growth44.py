@@ -157,7 +157,7 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         browser = ui.launch(pw.chromium)
         try:
-            for dims in [(1440,960),(390,844),(320,720)]:
+            for dims in [(1440,960),(1100, 800),(1024, 720)]:
                 exercise(browser,*dims)
         finally:
             browser.close()

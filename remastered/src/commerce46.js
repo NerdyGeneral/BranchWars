@@ -24,7 +24,7 @@ function init(g,b){
 }
 function validate(g,b,p){
  if(p.commerce===undefined)return '';
- if(!enabled(g))return 'Shop packages require a new 4.6 or 4.7 campaign.';
+ if(!enabled(g))return 'Shop packages require a new 4.6 or later campaign.';
  const x=p.commerce;
  const err='Choose a service priority, city package and minimum monthly margin of $0–$250 per shop.';
  if(!record(x)||Object.keys(x).some(k=>!['priority','cities'].includes(k)))return err;
@@ -39,13 +39,14 @@ function validate(g,b,p){
  return '';
 }
 function config(b,p={},city){
+ if(b.private.scale)return city===undefined?'brands':{mode:Payments44.policy(b,p).channel,margin:0};
  const old=b.private.commerce||{},q=p.commerce||{};
  return city===undefined?q.priority??old.priority??'balanced':{...defaults,...(q.cities?.[city]??old.cities?.[city])};
 }
 function prepare(g,b,p){
  if(!enabled(g))return;
  const x=b.private.commerce;
- x.priority=config(b,p);
+ if(!b.private.scale)x.priority=config(b,p);
  for(const [id,v] of Object.entries(p.commerce?.cities||{}))x.cities[id]={...v};
  root.Affiliates46.prepare(b,p);
 }
@@ -74,7 +75,7 @@ function demand(g,b,p,x,settling){
    // decline a package keep basic processing at their existing fee tier.
    const fit=(x.tier==='value'?.93:x.tier==='premium'?.62:.80)*(web&&store?.93:1);
    const eligible=(web||store)&&offer.net>=rule.margin?round(clients*fit):0;
-   rows.push({id:d.id,city:d.city,clients,web,store,eligible,sales,margin:rule.margin,m,score:offer.net});
+   rows.push({id:d.id,bp:Scale48.shopPrice(b,d,p),city:d.city,clients,web,store,eligible,sales,margin:rule.margin,m,score:offer.net});
  }
  return rows.sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id));
 }
@@ -85,7 +86,7 @@ function assign(rows,x,slots,screen,terminals){
  let room=max(0,slots)*terms.size,checks=max(0,screen)*terms.size;
  const secure=x.fraud==='secure';
  for(const d of rows){
-   const q=empty(),original=Street.invoice(d.sales,x.tier);
+   const q=empty(),original=Street.invoice(d.sales,x.tier,1,false,d.bp);
    q.customers=d.clients;q.eligible=d.eligible;q.volume=d.sales;
    q.baseFees=original.fee;q.network=original.network;q.transactions=original.transactions;
    q.baseLoss=round(d.sales*(secure?.00045:.0014)*(1+d.m.risk/100));
@@ -109,7 +110,7 @@ function assign(rows,x,slots,screen,terminals){
      }
      q.risk=round(q.risk);
      q.enhanced=min(d.sales,round(d.m.sales*.62*(q.web*.44+q.leased*.56)));
-     q.extra=Street.invoice(d.sales,x.tier,1,q.enhanced).fee-original.fee;
+     q.extra=Street.invoice(d.sales,x.tier,1,q.enhanced,d.bp).fee-original.fee;
      q.gateway=q.web*terms.gateway;q.rent=q.leased*terms.lease;
      q.expenses=q.web*terms.hosting+q.leased*terms.upkeep;
      q.net=q.extra+q.gateway+q.rent-q.expenses-q.risk;
@@ -159,6 +160,7 @@ function combine(s){
  return total;
 }
 function workload(s){
+ if(s.workload!==undefined)return s.workload;
  return s.contracts+(s.national?.rows.length||0)+(s.shops?ceil(s.shops.eligible/terms.size):0);
 }
 // Compare recurring income on two copies of today's service book. Give

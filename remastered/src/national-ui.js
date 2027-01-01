@@ -76,10 +76,12 @@ function jump(g,b,tag,extra){
    goto(v,'country');
  }else if(tag)v.side=tag;
 }
+const holders48=(g,b)=>g.opts.scale?Scale48.book(b).cards.accounts:b.products.accounts;
 function totals(g,b,p={}){
  const home=N.hometown(g.opts).state,q=b?N.schedule(g,b,p):null;
+ const cards48=b&&g.opts.scale?Scale48.cardholders(g,b):null;
  const list=states.map(s=>({sites:0,managed:0,towns:{},banks:new Set(),rivals:0,net:0,accounts:0,balances:0,
-   holders:b?.products?.away?.[s.id]||0,conditions:N.economy(g,s.id),activity:0}));
+   holders:cards48?cards48[s.id]:b?.products?.away?.[s.id]||0,conditions:N.economy(g,s.id),activity:0}));
  if(!b)return list;
  // A back office has no walk-in business. Two storefronts in the same
  // district count twice, both for your bank and for your competitors.
@@ -88,7 +90,7 @@ function totals(g,b,p={}){
    const c=homes[floorIndex(site.district)],state=list[home];
    state.sites++;state.towns[c.id]=(state.towns[c.id]||0)+1;
  }
- list[home].holders+=b.products.accounts-N.away(b.products);
+ if(!cards48)list[home].holders+=b.products.accounts-N.away(b.products);
  cardBands(list);
  list[home].balances=b.deposits-N.balance(b);
  list[home].accounts=sum(g.districts,d=>d.households[b.id]||0);
@@ -308,8 +310,9 @@ function advertising(g,b,p){
  ${pick('Advertising reach',N.ads,q.advert)}
  ${chooseRegion(q)}
  ${kv('Monthly campaign',money(costs.marketing))}
- <p>Regional ads add 15 points of branch demand and 175% of base card signups in one region. National ads add 9 points and 85% of base signups across the country.</p>
- ${note('Ads continue until switched off. They help only where you already take card applications or operate a branch. The target region also applies to regional cards.')}
+ ${g.opts.scale?`<p>These ads bring customers to your branches. Regional ads add 15 points of branch demand in one region. National ads add 9 points across the country.</p>
+ ${note('Ads continue until switched off. Card marketing has its own budget in Credit cards.')}`:`<p>Regional ads add 15 points of branch demand and 175% of base card signups in one region. National ads add 9 points and 85% of base signups across the country.</p>
+ ${note('Ads continue until switched off. They help only where you already take card applications or operate a branch. The target region also applies to regional cards.')}`}
  ${kv('Card distribution',N.reach[q.reach])}
  <div class="chiprow">${btn('jump45:national','Change distribution')+btn('pane:marketing','Local marketing')}</div>`;
 }
@@ -326,12 +329,13 @@ function bidList(g,b,p,v){
    const why=open&&N.contractBlock(g,b,p,{brand:r.id,side});
    const projection=open&&side==='merchant'&&!why?N.checkoutQuote(g,b,p,r.id,mine?.tier):null;
    const offer=Object.entries(N.offers).map(([tier,o])=>step('bid:'+side+':'+tier,
-     (mine?.tier===tier?'Undo · ':'')+o.name+'<small>'+money(o[side])+'/mo · '+money(o[side]*6)+' total</small>',
+     (mine?.tier===tier?'Undo · ':'')+o.name+'<small>'+money(N.offerCost(g,tier,side))+'/mo · '+money(N.offerCost(g,tier,side)*6)+' total</small>',
      mine?.tier===tier?'active47':'',!!why&&mine?.tier!==tier)).join('');
-   const msg=side==='card'?'Adds 9% of base signups nationwide, plus 135% in '+r.name+'. You pay the guarantee even if you pause applications.':
+   const msg=g.opts.scale?(side==='card'?'Brings about '+Scale48.brandApplications({brand:r.id,tier:mine?.tier},Scale48.config(b,p,'cards')).toLocaleString('en-US')+' applications a month before your offer. You pay the guarantee even if you pause applications.':
+     'Each Business banker at a Payments Center looks after four brands. The guarantee is due even when idle.'):side==='card'?'Adds 9% of base signups nationwide, plus 135% in '+r.name+'. You pay the guarantee even if you pause applications.':
      'Uses one slot. Secure also needs screening. The guarantee is due even when idle.';
    const estimate=projection?(
-     (projection.covered?'':note(Commerce46.config(b,p)==='brands'?
+     (projection.covered?'':note(g.opts.scale?'Assign another Business banker to a Payments Center before you bid.':Commerce46.config(b,p)==='brands'?
        'Still short of capacity. Check your Business and Operations staffing before bidding.':
        'No spare capacity. Try Brands first or add staff to avoid paying for an idle contract.',true))+
      kv('M'+(g.month+1)+' sales · est.',money(projection.volume))+
@@ -342,9 +346,9 @@ function bidList(g,b,p,v){
     ${old?kv(esc(g.banks.find(z=>z.id===old.bank)?.name),'Through M'+old.end):''}
     <small>${msg}</small>${why?note(why,true):''}
     ${open?'<div class="offers47">'+offer+'</div>':''}
-    ${side==='merchant'&&(projection||old?.bank===b.id)?PaymentsUI.allocation(g,b,p):''}
+    ${side==='merchant'&&!g.opts.scale&&(projection||old?.bank===b.id)?PaymentsUI.allocation(g,b,p):''}
     ${estimate}
-    ${side==='merchant'?kv('Spare slots now',space.room-space.used)+kv('Last national processing net',signed(q?.net||0)):''}
+    ${side==='merchant'?(g.opts.scale?'':kv('Spare slots now',space.room-space.used))+kv('Last national processing net',signed(q?.net||0)):''}
     ${btn(side==='merchant'?'pane:payments':'jump45:national',side==='merchant'?'Merchant services':'Credit cards','inlinelink')}</section>`;
  }).join('')}`;
 }
@@ -367,7 +371,7 @@ function ledger(g,b,p){
  <h4>National partnerships</h4>
  ${rights.length?rights.map(v=>step('deal:'+v.brand,regions[v.brand].brand+' · '+N.sides[v.side]+' · M'+v.end)).join(''):'<small>No active guarantees.</small>'}
  ${last?kv('Checkout net · last close',signed(last.merchants.net)):''}
- ${btn('jump45:national',units(N.away(fees),'distant cardholder')+' · Cards','inlinelink')}`;
+ ${btn('jump45:national',(g.opts.scale?units(holders48(g,b),'cardholder'):units(N.away(fees),'distant cardholder'))+' · Cards','inlinelink')}`;
 }
 function branch(g,b,p,v){
  const c=cities[v.town],local=N.home(g,c.id),index=v.part,id=c.id*6+index;
@@ -412,7 +416,7 @@ function rulesPanel(g,b,v,t){
  const filed=law.filed(g,b,code);
  return `<div><div class="eyebrow47">Simulated regulations · ${code}</div><h2>${s.name}</h2></div>
  ${grid(h('Branch oversight',money(q.supervision)+' / mo'),h('Card disclosure',q.disclosure+'¢ / mo'),h('Expansion minimum',floor+'% capital'),h('Your capital',Econ.capital(b).toFixed(2)+'%'))}
- <small>${branches(t.sites)} · ${units(t.holders,'cardholder')}. Oversight adds ${tier} demand points at managed branches. Disclosures add ${q.disclosure*.4}% to distant card signups.</small>
+ <small>${branches(t.sites)} · ${units(t.holders,'cardholder')}. Oversight adds ${tier} demand points at managed branches. ${g.opts.scale?'You pay the disclosure cost for each cardholder here.':`Disclosures add ${q.disclosure*.4}% to distant card signups.`}</small>
  <div class="quote47"><h4>Vote M${z.close} · ${law.headings[z.k]}</h4>
  ${kv('Proposed change',law.short(z.k,z.now)+' → '+law.short(z.k,z.next))+kv(filed?'Filed · '+filed.stance:'Passage chance',z.chance+'%')}
  </div>
@@ -446,8 +450,8 @@ function render(g,b,p={},v=current(g,b)){
  const setup=!b,figs=totals(g,b,p);
  const numbers=setup?'50 states · 200 cities and 50 small towns · 1,500 districts':
    v.layer==='rules'&&v.level==='country'?'Select a state to compare rules · Vote M'+Government47.vote(g):
-   v.layer==='cards'?units(b.products.accounts,'cardholder')+' · '+figs.filter(t=>t.holders).length+' of 50 states':
-   branches(sum(figs,x=>x.sites))+' · '+units(figs.filter(t=>t.sites).length,'state')+' · '+units(b.products.accounts,'cardholder');
+   v.layer==='cards'?units(holders48(g,b),'cardholder')+' · '+figs.filter(t=>t.holders).length+' of 50 states':
+   branches(sum(figs,x=>x.sites))+' · '+units(figs.filter(t=>t.sites).length,'state')+' · '+units(holders48(g,b),'cardholder');
  const layersRow=Object.entries(layers).map(([key,label])=>`<button data-atlas="layer:${key}" aria-pressed="${v.layer===key}">${label}</button>`).join('');
  return `<div class="atlas47${setup?' pickTown47':''}" data-level="${v.level}">
  <div class="atlasBoard47">
@@ -486,6 +490,27 @@ function cards(g,b,p,s,f){
  <div class="between"><small>${units(count,'state')} now · ${Object.keys(f.flow.next).length} expected</small>${btn('atlas:deals','National brands','inlinelink')+btn('atlas:ads','Advertise','inlinelink')}</div>
  ${prev?'<small>M'+(g.month-1)+' · '+money(prev.cleared)+' in distant purchases · '+money(prev.interchange+prev.referrals)+' in purchase fees, included above.</small>':''}</div>
  </section>`;
+}
+// Where the one credit card can be used to apply.
+function reachPick(g,b,p){
+ const q=N.config(b,p);
+ return `<div id="nationalCards47" class="reach48">${pick('Where to issue',N.reach,q.reach)}${q.reach==='region'?chooseRegion(q)+'<small>Regional advertising shares this target.</small>':''}</div>`;
+}
+// Every national brand in one table, with the three offers beside each name.
+function brands(g,b,p,side){
+ const rows=regions.map(r=>{
+   const old=g.national.rights.find(t=>t.side===side&&t.brand===r.id&&t.end>=g.month),open=N.available(g,r.id,side);
+   const mine=p.rights?.find(t=>t.side===side&&t.brand===r.id),why=open?N.contractBlock(g,b,p,{brand:r.id,side}):'';
+   const holder=old?(old.bank===b.id?'<b class="pos45">Yours</b>':esc(g.banks.find(z=>z.id===old.bank)?.name))+' through M'+old.end:mine?'<b>Bid in plan</b>':'Open';
+   const gain=side==='card'?'About '+Scale48.brandApplications({brand:r.id,tier:mine?.tier},Scale48.config(b,p,'cards')).toLocaleString('en-US')+' applications':
+     open&&!why?(v=>signed(v.net)+' a month')(N.checkoutQuote(g,b,p,r.id,mine?.tier)):'—';
+   const offers=open?Object.entries(N.offers).map(([tier,o])=>`<button type="button" data-right48="${r.id}:${side}:${tier}" aria-pressed="${mine?.tier===tier}" aria-label="${esc(o.name)} offer to ${esc(r.brand)}, ${money(N.offerCost(g,tier,side))} a month" ${why&&mine?.tier!==tier?'disabled':''}>${o.name}<small>${money(N.offerCost(g,tier,side))}</small></button>`).join(''):'';
+   return {why:open&&why,html:`<tr><th>${esc(r.brand)}<small>${r.name}</small></th><td>${holder}</td><td>${gain}</td><td><div class="bid48">${offers||'<small>Opens after M'+old?.end+'</small>'}</div></td></tr>`};
+ });
+ const why=rows.find(r=>r.why)?.why,center=why&&side==='merchant'?btn('pane:payments','Payments Centers'):'';
+ return `<section class="panel stack" id="brands48"><div class="between"><h3>National brands</h3>${btn('atlas:deals','See on the U.S. map','inlinelink')}</div>
+ ${why?'<div class="limit48"><span>'+why+'</span>'+center+'</div>':''}<div class="numbers45"><table class="table45 brands48"><thead><tr><th>Brand</th><th>Contract</th><th>Worth to you</th><th>Monthly offer</th></tr></thead><tbody>${rows.map(r=>r.html).join('')}</tbody></table></div>
+ <small>Contracts last six months from M${g.month+1}. You pay the monthly offer only if you win. Higher offers win more often. ${side==='card'?'Applications are counted before your rate and rewards change them.':'Results are after fees, fraud and your payment. Each Business banker at a Payments Center looks after four brands.'}</small></section>`;
 }
 function nationalFees(g,b,r){
  const n=r?.national;
@@ -654,6 +679,15 @@ function bind(host,g,b,p,v,controls){
    el.disabled=closed;
    el.onchange=()=>nation('region',+el.value);
  }
+ for(const el of host.querySelectorAll('[data-right48]')){
+   if(closed)el.disabled=true;
+   el.onclick=()=>{
+     const [brand,side,tier]=el.dataset.right48.split(':'),rights=[...(p.rights||[])],at=rights.findIndex(o=>o.brand===+brand&&o.side===side);
+     const o={brand:+brand,side,tier};
+     if(at<0)rights.push(o);else rights.splice(at,1,...(rights[at].tier===tier?[]:[o]));
+     update({rights:rights.length?rights:undefined});
+   };
+ }
  if(!node)return;
  const aside=node.querySelector('.atlasInfo47');
  function draw(next,focus=false){
@@ -664,7 +698,6 @@ function bind(host,g,b,p,v,controls){
      if(next)dest.scrollTop=0;else dest.scrollTop=scroll;
      if(focus){
        dest.focus({preventScroll:true});
-       if(matchMedia('(max-width:900px)').matches)dest.scrollIntoView({block:'start'});
      }
    }
  }
@@ -738,5 +771,5 @@ function choose(box,s,select){
  };
  renderChooser();
 }
-return {poster,opening,choose,render,current,snapshot,restore,reset,jump,cards,nationalFees,merchant,bind};
+return {reachPick,brands,poster,opening,choose,render,current,snapshot,restore,reset,jump,cards,nationalFees,merchant,bind};
 };

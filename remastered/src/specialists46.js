@@ -130,7 +130,7 @@ function validate(g,b,p){
  if(p.advisory===undefined)return '';
  const o=p.advisory,x=desk(b,p);
  return enabled(g)&&fields(o,advisory)&&amount(x.team,5)&&(valid(x.focus,specialties)||g.opts.nation&&x.focus==='all')&&valid(x.price,pricing)?'':
-    'Choose a bank advice market, fee tier and up to five additional advisers in a 4.6 or 4.7 campaign.';
+    'Choose a bank advice market, fee tier and up to five additional advisers in a 4.6 or later campaign.';
 }
 function validateOrder(g,o){
  if(o.type==='outreach'&&o.policy!==undefined){

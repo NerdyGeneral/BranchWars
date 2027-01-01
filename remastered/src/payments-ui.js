@@ -261,5 +261,26 @@ function bind(g,b,p,change,readonly){
  const add=panel.querySelector('[data-pay44-build]');
  if(add)add.onclick=()=>commit(P.build(b,p,panel.querySelector('[data-pay44-location]').value));
 }
-root.PaymentsUI={render,bind,allocation};
+// 4.8: centers, named companies and the joined statement for one merchant screen.
+function parts(g,b,p,closed){
+ const placeName=id=>{const d=g.districts.find(x=>x.id===id);return esc((g.opts.cities>1?Nation.towns(g)[d.city]+' · ':'')+d.name)};
+ const book=P.book(g,b,p),s=book.statement,cap=Scale48.room48(g,b,p),firms=new Map(g.companies.map(c=>[c.id,c]));
+ const jobs=Works.schedule(b,p).list.filter(j=>j.type==='payments'),places=P.locations(g,b,p);
+ const sites=book.sites.map(site=>{
+   const c=C.expansion(b,p,site),room=cap.sites.find(x=>x.id===site.id);
+   const more=c?`<button data-act="refit45:expand" data-site="${esc(site.id)}" aria-pressed="${c.on}" ${c.conflict||closed?'disabled':''}>${c.on?'Undo expansion':'Expand'} · ${money(c.upfront)}</button>`:'';
+   return `<div class="pay44-site"><div><b>${placeName(site.district)}</b><small>${site.staff.length} of ${site.capacity} bankers · runs ${room.runs.toLocaleString('en-US')} merchants</small></div>
+    <div class="chiprow"><button class="primary" data-act="autostaff" data-site="${esc(site.id)}">Auto-assign</button><button data-act="staff" data-site="${esc(site.id)}">Assign bankers</button>${more}</div></div>`;
+ }).join('');
+ const waiting=jobs.map(j=>`<div class="hint">${placeName(j.district)} · ${j.wait||'Opening in '+(b.instantBuild?1:2-j.progress)+' months'} · ${j.id?'Funded':money(j.paid)+' planned'}</div>`).join('');
+ const build=jobs.length?'':places.length?`<div class="pay44-build"><label>New center · ${b.instantBuild?1:2} months<select data-pay44-location>${places.map(d=>`<option value="${esc(d.id)}">${placeName(d.id)} · ${money(d.build)} + ${money(d.rent)}/mo</option>`).join('')}</select></label>
+   <button class="${book.sites.length?'':'primary'}" data-pay44-build>${book.sites.length?'Build another center':'Build Payments Center'}</button></div>`:'<small>No free sites. Convert an existing office in Projects.</small>';
+ const companies=book.rows.map(r=>{
+   const c=firms.get(r.id);
+   return `<div class="pay44-site"><div><button class="inlinelink" data-act="merchant46:${esc(r.id)}">${esc(c.name)}</button><small>${placeName(c.district)} · ${prices[r.price]} price · review M${c.due}</small></div>
+    <div><b>${r.suspended?'Missed service':money(r.processed)+' processed'}</b><small>${money(r.paid)} fees</small></div><button data-act="merchant46:${esc(r.id)}">Quote</button></div>`;
+ }).join('');
+ return {book,s,total:C.combine(s),cap,sites,waiting,build,companies};
+}
+root.PaymentsUI={render,bind,allocation,parts};
 })(globalThis);

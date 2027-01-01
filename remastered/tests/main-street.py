@@ -89,6 +89,7 @@ def run(browser,w):
   page.evaluate('localStorage.clear()')
   page.reload()
   click('largemap')
+  click('edition:nation')
   click('begin')
   click('pane:overview')
   click('pane:street')
@@ -120,5 +121,5 @@ def run(browser,w):
  finally:page.close()
 with sync_playwright() as pw:
  browser=ui.launch(pw.chromium)
- for w in (1440,768,390,320):run(browser,w)
+ for w in (1440,1280,1100,1024):run(browser,w)
  browser.close()

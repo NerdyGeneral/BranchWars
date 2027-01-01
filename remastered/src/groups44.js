@@ -340,5 +340,5 @@ function merge(dest,src,k){
  }
  dest.expense+=src.expense;
 }
-root.Groups44={validFields,register,lines,fees,setup,advise,clientShares,mask,insure,begin,retirement,invest,release,merge};
+root.Groups44={validFields,register,lines,fees,setup,advise,clientShares,mask,insure,begin,retirement,invest,release,merge,loss,payClaim,openForBusiness};
 })(globalThis);

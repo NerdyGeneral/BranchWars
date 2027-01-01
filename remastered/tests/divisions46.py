@@ -92,7 +92,7 @@ def exercise(browser, width, height, journey):
         act('undo45')
         expect(cash).to_contain_text('$104,000')
         act('submit')
-        expect(find('.recap45:visible,.phoneClose45:visible').first).to_be_visible()
+        expect(find('.recap45:visible').first).to_be_visible()
         assert saved()['game']['banks'][0]['private']['group']['cash'] == 18787
         act('help')
         find('#finder').fill('claims')
@@ -316,7 +316,7 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         browser = ui.launch(pw.chromium)
         try:
-            for w, h in [(1366, 768), (390, 844), (320, 640)]:
+            for w, h in [(1366, 768), (1100, 800), (1024, 720)]:
                 for flow in ['large', 'group', 'partners', 'service', 'earlier']:
                     exercise(browser, w, h, flow)
         finally:

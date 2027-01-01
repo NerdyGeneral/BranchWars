@@ -49,6 +49,13 @@ dialog.netdlg .netbox.directPair{height:min(664px,86dvh)}
 .directStatus:before{content:"";width:8px;height:8px;border-radius:50%;background:#75e2b4}
 .directStatus.linkWarning:before{background:#ffbb73}
 .directStatus .i,[data-net-compact]{display:none}
+.onlineCode{display:grid;justify-items:center;gap:4px;margin:14px 0;padding:18px;border:1px solid var(--line,#cbd6d4);border-radius:10px;background:rgba(7,120,101,.07)}
+.onlineCode strong{font:700 34px/1.1 ui-monospace,Consolas,monospace;letter-spacing:.08em;user-select:all}
+.onlineRow{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line,#cbd6d4)}
+.onlineRow>div{flex:1;min-width:0}
+.onlineRow b,.onlineRow small{display:block;overflow-wrap:anywhere}
+.netbox label.check{display:flex;gap:8px;align-items:center}
+.netbox label.check input{width:auto}
 @media(max-width:1240px){
  .directStatus [data-net-label]{display:none}
  .directStatus [data-net-compact]{display:inline}
@@ -57,25 +64,4 @@ dialog.netdlg .netbox.directPair{height:min(664px,86dvh)}
 @media(max-width:1060px){
  .shell45:has(.directStatus) .when45 span{display:none}
  .shell45:has(.directStatus) .when45{margin-left:0;padding-left:9px}
-}
-@media(max-width:540px){
- .shell45:has(.directStatus) .logo{display:none}
- .shell45:has(.directStatus) .when45{padding:0}
- .shell45:has(.directStatus) .topbar .tools45{gap:3px}
- .shell45 .topbar .tools45 button.directStatus{font-size:11px;padding:6px;gap:4px}
- .directOption{flex-wrap:wrap;gap:4px}
- .directOption small{font-size:12px}
- .directRoles button,.startActions45:has([data-act="join"]) button,.directOut button{font-size:13px;padding-inline:7px}
- .netbox.directPair [data-net="hosted"]{margin-left:0}
- .netbox.directPair .netfooter{gap:5px}
- .netbox.directPair .netfooter button{font-size:12px;padding-inline:5px}
- .directIntro{margin-top:12px}
- .netbox.directPair h2{margin-bottom:8px}
- .netbox.directPair button{min-height:39px}
- .directRoles button{min-height:40px}
- .netbox .netTabs45:has(button:nth-child(4)) button{font-size:12px;padding-inline:4px}
-}
-@media(max-width:365px){
- .shell45:has(.directStatus) .when45{font-size:11px}
- .directStatus:before{display:none}
 }

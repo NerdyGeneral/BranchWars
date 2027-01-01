@@ -64,10 +64,12 @@ function validate(g,b,p={}){
  if(p.aid||b.controls.restrictions||Econ.capital(b)<8)return 'Restore capital and end board supervision before launching the platform.';
  return '';
 }
+// 4.8 calls this online account opening. Saved 4.7 news keeps its wording.
+const title=b=>b.private?.scale?['online account opening','Online account opening']:['the digital service platform','Digital service platform'];
 function summary(g,b,p={}){
  if(!p.platform)return [];
  const def=programs[p.platform];
- if(!def)return ['Stop the digital service platform · no refund'];
+ if(!def)return ['Stop '+(title(b)[0])+' · no refund'];
  return [def.name+' · '+price(def.cost)+' now · '+price(def.monthly)+'/month after activation'];
 }
 function stage(b,p,ctx){
@@ -80,8 +82,8 @@ function finish(b,ctx){
  const q=current(b);
  if(!q||q.left<=0)return;
  q.left--;
- ctx?.log?.(q.left?'Digital service platform · '+q.left+' month(s) left.':
-   'Digital service platform completed. Remote capacity and fees start next month.',b.id,'project');
+ ctx?.log?.(q.left?title(b)[1]+' · '+q.left+' month(s) left.':
+   title(b)[1]+(b.private?.scale?' is ready':' completed')+'. Remote capacity and fees start next month.',b.id,'project');
 }
 function transfer(a,b){
  // A purchase consolidates overlapping systems, never two active bonuses.

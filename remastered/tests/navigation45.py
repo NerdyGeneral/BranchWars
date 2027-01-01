@@ -10,7 +10,7 @@ folder = os.getenv('BW_SCREENSHOTS')
 
 
 def exercise(browser, width, height):
-    mobile = width < 900
+    mobile = False
     page = browser.new_page(viewport={'width': width, 'height': height}, has_touch=mobile, reduced_motion='reduce')
     page.set_default_timeout(5500)
     errors = []
@@ -53,6 +53,7 @@ def exercise(browser, width, height):
 
     try:
         ui.open_game(page, game)
+        act('edition:nation')
         act('begin')
         act('mapzoom:in')
         zoom = find('.mapscale').inner_text()
@@ -176,7 +177,7 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         browser = ui.launch(pw.chromium)
         try:
-            for w,h in [(1440,900),(1366,768),(390,844),(320,640)]:
+            for w,h in [(1440,900),(1366,768),(1100, 800),(1024, 720)]:
                 if not sys.argv[1:] or str(w) in sys.argv[1:]:
                     exercise(browser,w,h)
         finally:

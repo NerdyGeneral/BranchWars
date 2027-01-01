@@ -1,16 +1,16 @@
 {
   "type": "BranchWars.UI",
   "version": 1,
-  "game": "Branch Wars · Core IIII 4.7",
+  "game": "Branch Wars · Core IIII 4.8",
   "changes": [
     "Sidebar on the right",
     "Map financial panel on the left",
     "Financial strip on the bottom",
     "Sidebar groups — Daily numbers → Markets → Bank → Operations → Results",
     "Section 1 · Daily numbers — Deposits (Rates & growth → Deposit products) · Compare plan",
-    "Phone shortcuts — Map (Branch map) · Cards (Credit cards) · Results (Monthly report)",
-    "Merchant services tabs — Merchant services → Pricing & staff · Merchant services → Processing statement · Merchant services → Merchant coverage · Merchant bids",
-    "Credit cards tabs — Credit cards · Partners (Affiliate cards)",
+    "Section 2 · Markets — Branch map · U.S. map · Government · Companies · Main Street · Auto-bidding · City development",
+    "Section 5 · Results — Monthly report · Compare banks · Standings",
+    "Credit cards tabs — Credit cards · Partners (Card deals)",
     "Bank snapshot order — Risk → Deposits → Capital",
     "Financial strip order — Above reserve → Profit → Capital → Risk → Retail capacity"
   ],
@@ -46,6 +46,18 @@
           },
           {
             "id": "page:firms",
+            "label": ""
+          },
+          {
+            "id": "pane:street",
+            "label": ""
+          },
+          {
+            "id": "pane:bidding",
+            "label": ""
+          },
+          {
+            "id": "pane:development",
             "label": ""
           }
         ]
@@ -118,43 +130,15 @@
           {
             "id": "page:rivals",
             "label": ""
+          },
+          {
+            "id": "page:rank",
+            "label": ""
           }
         ]
       }
     ],
-    "dock": [
-      {
-        "id": "page:city",
-        "label": "Map"
-      },
-      {
-        "id": "pane:cards",
-        "label": "Cards"
-      },
-      {
-        "id": "page:report",
-        "label": "Results"
-      }
-    ],
     "tabs": {
-      "pane:payments": [
-        {
-          "id": "pane:payments#Pricing & staff",
-          "label": ""
-        },
-        {
-          "id": "pane:payments#Processing statement",
-          "label": ""
-        },
-        {
-          "id": "pane:payments#Merchant coverage",
-          "label": ""
-        },
-        {
-          "id": "pane:merchantBids",
-          "label": ""
-        }
-      ],
       "pane:cards": [
         {
           "id": "pane:cards",

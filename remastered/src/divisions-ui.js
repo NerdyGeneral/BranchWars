@@ -51,24 +51,26 @@ function overview(g,b,p){
    <b>${name}</b><strong class="${Number.isFinite(amount)?tone(amount):''}">${Number.isFinite(amount)?signed(amount):amount||'—'}</strong>
    <span>${detail}</span><div class="chiprow">${actions}</div></div>`;
  const all=[];
- all.push(entry('Merchant services',lastNet,now.capacity?
+ // 4.8 lists both businesses, and every other division, in the table above.
+ if(!g.opts.scale)all.push(entry('Merchant services',lastNet,now.capacity?
     (now.enhanced+(now.shops?.slots||0)+(now.national?.used||0))+' / '+now.capacity+' upgrades · '+now.screening+' checks':
     (now.contracts-now.missed)+' firms'+(street?' · '+(now.shops?.customers??Street.portfolio(g,b,p).merchants)+' shops':'')+' · Basic service',
     button('pane:payments','Pricing & staff')+button('pane:merchantBids','Bids')));
- all.push(entry('Credit cards',card?.net,
+ if(!g.opts.scale)all.push(entry('Credit cards',card?.net,
    (v.cards==='issued'?short(used)+' debt · '+short(credit)+' free':Products.programs.cards[v.cards])+
    (modern?' · '+brands+' brand'+(brands===1?'':'s'):''),button('jump45:cards','Card lineup')+(modern?button('pane:affiliates','Affiliates'):'')));
  if(acct){
    const launch=k=>offer(k)+' · '+money(k==='agency'?42000:62000)+' from parent';
-   all.push(entry('Insurance',a?a.earned-a.expense:null,
+   // A 4.8 bank sells its own cover, so the table above already lists it.
+   if(!g.opts.scale)all.push(entry('Insurance',a?a.earned-a.expense:null,
      a?a.count+' / '+S.insurance(a,currentAgency(g,b,p).policy).capacity+' policies · '+money(a.cash-(a.reserve||0))+' free':launch('agency'),
      button('pane:insurance',a?'Policies & claims':staged('agency')?'Review launch':'Set up agency')));
    const assets=m?Industry.groupStats(g,b).client:0;
-   all.push(entry('Investment firm',m?m.earned-m.expense:null,
+   if(!g.opts.scale)all.push(entry('Investment firm',m?m.earned-m.expense:null,
      m?short(assets)+(modern?' / '+short(S.capacity(m,currentFirm(g,b,p).strategy).assets):'')+' in custody · '+m.plans+' plans':launch('brokerage'),
      button('pane:investment',m?'Manage assets':staged('brokerage')?'Review launch':'Set up firm')+(m?button('jump45:retirement','Plans'):'')));
  }
- all.push(entry('Wealth advice',b.private.adviceReport?.net,short(active.assets)+' / '+short(capacity)+
+ if(!g.opts.scale)all.push(entry('Wealth advice',b.private.adviceReport?.net,short(active.assets)+' / '+short(capacity)+
    (program==='off'?' · No new clients':advice.needed>capacity?' · Below break-even capacity':' · '+Products.programs.wealth[program]),
    button('jump45:wealth','Bank advice')));
  if(street)all.push(entry('Main Street',null,num(sum(g.districts,d=>d.small.count))+' small firms · '+Street.modes[Street.config(b,p).mode]+' bids',
@@ -76,12 +78,12 @@ function overview(g,b,p){
  all.push(entry('City development',null,'Funding round M'+funding+' · '+short(sum(loans,l=>l.principal))+' lent'+(projects.length?' · '+projects.length+' building':''),
    button('pane:development','City projects')));
  return `<div class="division46 hub46">
-   ${heading('Divisions',g.month>1?'M'+(g.month-1)+' results · capacity with your M'+g.month+' plan':'Opening position · results after the first close',button('pane:accounts','Bank statements','flat')+(modern?button('league46','Division rankings','flat'):button('page:rivals','Compare banks','flat')))}
+   ${heading(g.opts.scale?'Other businesses':'Divisions',g.month>1?'M'+(g.month-1)+' results · capacity with your M'+g.month+' plan':'Opening position · results after the first close',button('pane:accounts','Bank statements','flat')+(modern?button('league46','Division rankings','flat'):button('page:rivals','Compare banks','flat')))}
    ${acct?`<div class="groupLine46"><div><b>Parent cash ${money(h.cash)}</b>${acct.total||acct.debt||acct.integration?' → '+money(acct.remaining)+' left':''}</div>${button('financialgroup','Parent finances')}</div>`:''}
    <div class="businessList46">
    <div class="business46 col46"><span>Business</span><span>${g.month>1?'M'+(g.month-1)+' net':'Last net'}</span><span>Capacity and next decision</span><span>Actions</span></div>
    ${all.join('')}</div>
-   <small>Net is the contribution after direct costs. ${acct?'Insurance and the investment firm belong to the parent. Assets in custody belong to clients.':'Enable Financial groups in a new campaign for insurance and an investment firm.'} A dash means no separate result.</small>
+   <small>Net is the contribution after direct costs. ${g.opts.scale?'Insurance and wealth are in the table above.':acct?'Insurance and the investment firm belong to the parent. Assets in custody belong to clients.':'Enable Financial groups in a new campaign for insurance and an investment firm.'} A dash means no separate result.</small>
  </div>`;
 }
 // Rival totals use the same published contracts every seat sees. Never
@@ -91,9 +93,9 @@ function contracts(g,bank){
  const count=test=>active.filter(test).length;
  const firms=count(c=>c.merchant===id&&!c.misses?.merchant);
  const small=sum(g.districts,d=>d.small?.merchants?.[id]||0);
- return {bank,merchants:firms+small+(g.opts.nation?Nation.contracts(g,bank,'merchant').length:0),
+ return {bank,merchants:firms+small+(bank.publicScale?.sellers||0)+(g.opts.nation?Nation.contracts(g,bank,'merchant').length:0),
    brands:count(c=>c.brand?.bank===id)+(g.opts.nation?Nation.contracts(g,bank,'card').length:0),
-   policies:sum(active,c=>Object.values(c.register?.cover||{}).filter(x=>x.bank===id).length),
+   policies:g.opts.scale?bank.publicScale?.policies||0:sum(active,c=>Object.values(c.register?.cover||{}).filter(x=>x.bank===id).length),
    plans:count(c=>c.register?.retirement?.bank===id)};
 }
 function rankings(g,b,sort){
@@ -108,7 +110,7 @@ function rankings(g,b,sort){
  <div class="numbers45"><table class="table45"><thead><tr><th>Rank · Bank</th>${keys.map(k=>`<th aria-sort="${field===k?'descending':'none'}"><button class="flat" data-act="rank46:${k}" aria-pressed="${field===k}" aria-label="${cols[k]}"><span class="rankFull46">${cols[k]}${field===k?' ↓':''}</span><span class="rankShort46">${brief[k]}</span></button></th>`).join('')}</tr></thead>
  <tbody>${rows.map(x=>`<tr class="${x.bank===b?'mine45':''}"><th>${rank(x)} · ${esc(x.bank.name)}${x.bank===b?' · You':''}</th>
  ${keys.map(k=>`<td>${num(x[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
- <small>Merchants include shops and companies${g.opts.nation?' plus national checkout contracts':''}. Brands count signed card partners.${g.opts.groups?' Plans count employer contracts. Each commercial insurance line is a separate policy.':''}</small></section>`;
+ <small>Merchants include shops and companies${g.opts.nation?' plus national checkout contracts':''}${g.opts.scale?' and each sales team’s merchants':''}. Brands count signed card partners.${g.opts.groups?' Plans count employer contracts. '+(g.opts.scale?'Policies include households, firms and companies.':'Each commercial insurance line is a separate policy.'):''}</small></section>`;
 }
 function customer(c,b){
  return c.brand?.bank===b.id||c.register?.retirement?.bank===b.id||Object.values(c.register?.cover||{}).some(q=>q.bank===b.id);
@@ -134,41 +136,44 @@ function brandReview(g,b,p){
  ${kv('If all win',money(q.planned)+' / '+money(q.budget),tone(q.free))}
  <small>Six monthly payments start at the next close. Only winning bids add a guarantee. Active guarantees are included in this month’s card estimate.</small></section>`;
 }
-// Choose a single exception that the player can address directly.
-function signal(g,b,p){
+// Every exception that the player can address directly.
+function signals(g,b,p){
+ const out=[];
  const h=b.private.group,a=h?.agency,m=h?.brokerage;
  if(a&&!group(p,'withdrawAgency')){
-   if(a.unfunded&&!group(p,'fundAgency'))return ['Insurance payroll short by '+money(a.unfunded),'Add parent funds or reduce staffing. Claims reserves stay protected.','pane:insurance','Review cash'];
+   if(a.unfunded&&!group(p,'fundAgency'))out.push(['Insurance payroll short by '+money(a.unfunded),'Add parent funds or reduce staffing. Claims reserves stay protected.','pane:insurance','Review cash']);
    if(a.until<=g.month+1&&!Industry.commitments(g,b,p).rows.some(v=>v.o.type==='renew'))
-     return ['Insurance credentials '+(a.until<=g.month?'expired':'due M'+a.until),'Renew for $4,000 of parent funds to keep writing new policies.','jump45:claims','Review renewal'];
+     out.push(['Insurance credentials '+(a.until<=g.month?'expired':'due M'+a.until),'Renew for $4,000 of parent funds to keep writing new policies.','jump45:claims','Review renewal']);
    if(a.claims>0&&a.claims>=a.premiums)
-     return ['Claims · '+money(a.claims),'Check free agency cash and retained exposure before the next renewal.','jump45:claims','Inspect claims'];
+     out.push(['Claims · '+money(a.claims),'Check free agency cash and retained exposure before the next renewal.','jump45:claims','Inspect claims']);
    if(g.opts.divisions&&a.blocked&&!group(p,'outreach')){
      const reason=Object.entries(a.reasons||{}).sort((a,b)=>b[1]-a[1])[0]?.[0];
-     if(reason)return ['Insurance · '+reason,a.blocked+' risks exceeded your limits last month. Check commissions and reserved cash.','pane:insurance','Review policies'];
+     if(reason)out.push(['Insurance · '+reason,a.blocked+' risks exceeded your limits last month. Check commissions and reserved cash.','pane:insurance','Review policies']);
    }
  }
- if(!g.opts.divisions)return null;
+ if(!g.opts.divisions)return out;
  const {sites,statement:s}=P.book(g,b,p);
- if(sites.length&&P.policy(b,p).channel!=='basic'){
+ const idle=g.opts.scale?(s.national?.rows||[]).filter(r=>!r.covered):[];
+ if(idle.length)out.push([idle.length+(idle.length===1?' brand has':' brands have')+' no banker','You pay '+money(idle.reduce((n,r)=>n+r.rent,0))+' a month and earn nothing from '+(idle.length===1?'it':'them')+'. Assign a Business banker to a Payments Center. Each one looks after four brands.','pane:payments','Staff center']);
+ if(sites.length&&!g.opts.scale&&P.policy(b,p).channel!=='basic'){
    const need=C.workload(s),waiting=s.shops.eligible-s.shops.active;
-   if(need&&!s.capacity)return ['Payments Center needs staff','Assign Business bankers for upgrades and Operations for screening. Basic service is still active.','pane:payments','Staff center'];
+   if(need&&!s.capacity)out.push(['Payments Center needs staff','Assign Business bankers for upgrades and Operations for screening. Basic service is still active.','pane:payments','Staff center']);
    if(waiting>0&&s.screening<min(s.capacity,need)&&P.policy(b,p).fraud==='secure')
-     return ['Screening limits checkout',waiting+' eligible shops remain on basic service. One Operations banker screens eight slots.','pane:payments','Review capacity'];
+     out.push(['Screening limits checkout',waiting+' eligible shops remain on basic service. One Operations banker screens eight slots.','pane:payments','Review capacity']);
  }
- if(m?.unfunded&&!group(p,'fundFirm'))return ['Investment firm short by '+money(m.unfunded),'Fund operating cash or lower expenses. Client assets stay in custody.','pane:investment','Review cash'];
- if(m?.planWait&&!group(p,'rebalance'))return ['Employer plans at capacity','Your team passed over '+m.planWait+' retirement opportunities last month. Check adviser costs and available capacity.','jump45:retirement','Employer plans'];
+ if(m?.unfunded&&!group(p,'fundFirm'))out.push(['Investment firm short by '+money(m.unfunded),'Fund operating cash or lower expenses. Client assets stay in custody.','pane:investment','Review cash']);
+ if(m?.planWait&&!group(p,'rebalance'))out.push(['Employer plans at capacity','Your team passed over '+m.planWait+' retirement opportunities last month. Check adviser costs and available capacity.','jump45:retirement','Employer plans']);
  const round=g.development.rounds.find(q=>q.due===g.month&&!p.development?.[q.city]);
- if(round&&!p.hold)return [Nation.towns(g)[round.city]+' funding round','Set a city loan cap or compete for contracts when the project opens.','cityplan:'+round.city,'Review city plan'];
+ if(round&&!p.hold)out.push([Nation.towns(g)[round.city]+' funding round','Set a city loan cap or compete for contracts when the project opens.','cityplan:'+round.city,'Review city plan']);
  const applicants=A.proposals(g,b,p);
  if(applicants.places>0&&applicants.free>=A.tiers.local.guarantee){
    const deal=applicants.entries.find(v=>v.reason==='Major brand'||v.reason==='Over signing limit');
    if(deal){
      const c=g.companies.find(q=>q.id===deal.company);
-     return [deal.reason+' · '+c.name,'Compare added purchase income with a six-month reward and guarantee commitment.','brand46:'+c.id,'Review partnership'];
+     out.push([deal.reason+' · '+c.name,'Compare added purchase income with a six-month reward and guarantee commitment.','brand46:'+c.id,'Review partnership']);
    }
  }
- return null;
+ return out;
 }
 function parentRecap(g,b,p,always=false){
  const q=Industry.commitments(g,b,p);
@@ -200,6 +205,7 @@ function parentTile(g,b,p,k){
    +'<div class="chiprow">'+(!unit&&!staged?launch:'')+button('pane:'+at,unit?'Manage '+name.toLowerCase():'Details',unit?'primary':'')+'</div>');
 }
 function groupLanding(g,b,p){
+ if(g.opts.scale)return data('Insurance and wealth','<p>Your bank runs both. Their profit counts in bank results. The parent company holds cash, company shares and acquisition debt.</p><div class="chiprow">'+button('pane:insurance','Insurance')+button('pane:investment','Wealth')+'</div>');
  return parentTile(g,b,p,'agency')+parentTile(g,b,p,'brokerage');
 }
 function start(g,b,p,k){
@@ -552,5 +558,5 @@ function bind(host,g,b,p,player,change,locked,company){
    }
  }
 }
-root.DivisionsUI={overview,contracts,rankings,connections,customer,signal,brandReview,parentRecap,groupLanding,insurance,investment,issuer,brandLines,cardClearing,advice,bind};
+root.DivisionsUI={overview,contracts,rankings,connections,customer,signals,brandReview,parentRecap,groupLanding,insurance,investment,issuer,brandLines,cardClearing,advice,bind};
 })(globalThis);

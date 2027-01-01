@@ -98,6 +98,7 @@ def exercise(browser, width, height, cities):
             click('largemap')
         elif cities == 2:
             ui.choose(page.locator('[data-key="s.cities"]'),'2')
+        click('edition:nation')
         click('begin')
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
         expect(art.locator('.pin')).to_have_count(6*cities)
@@ -219,7 +220,7 @@ if __name__ == '__main__':
         for name in sys.argv[1:] or ['chromium']:
             browser = ui.launch(getattr(pw, name))
             try:
-                for config in [(1440, 900, 4), (390, 844, 4), (320, 640, 2), (568, 320, 1)]:
+                for config in [(1440, 900, 4), (1100, 800, 4), (1024, 720, 2)]:
                     exercise(browser, *config)
             finally:
                 browser.close()

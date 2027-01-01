@@ -508,6 +508,10 @@
       for(const key of types)out[key]+=group[key]?.principal||0;
     }
     if(g.opts?.nation)out.cards+=Nation.remoteDebt(b);
+    if(g.opts?.scale){
+      const x=Scale48.book(b);
+      out.cards+=x?.cards.held||0;out.business+=(x?.firms.loans||0)+(x?.advances||0);
+    }
     return out;
   }
   const arrearsEmpty=()=>({early:0,late:0,nonperforming:0,cured:0,losses:0,missed:0});
@@ -614,11 +618,17 @@
   function loanDemand(g,d,b,balance){
     const pol=b.policy;
     if(!pol.autoRetail||!pol.lending||b.compliance>=80)return 0;
-    const appetite=clamp((12-pol.loanRate)/4,.06,1.6);
+    // In 4.8 borrowers look elsewhere once the rate passes the market by 5 points.
+    const dear=root.Scale48?.on(g)?max(0,pol.loanRate-g.baseRate-5):0;
+    const appetite=clamp((12-pol.loanRate)/4,.06,1.6)*max(.04,1-dear*.24);
     const target=round(d.deposits[b.id]*(.48+pol.growth*.006));
-    return round(max(0,target-balance)*.25*appetite*demand(b)*root.Strategy.loanDemand(g,d,b)*(1+(b.response?.demand||0)/100));
+    // Card debt owed by local customers still counts toward what they borrow.
+    const cards=united(b)?Scale48.homeDebt(g,b,d):0;
+    return round(max(0,target-balance-cards)*.25*appetite*demand(b)*root.Strategy.loanDemand(g,d,b)*(1+(b.response?.demand||0)/100));
   }
+  const united=b=>!!b.private?.scale?.one;
   function cardDemand(b){
+    if(united(b))return 0;
     const s=b.products,r=s.cardMonth,pol=b.policy;
     if(!pol.autoRetail||!pol.lending||b.compliance>=80)return 0;
     const outstanding=r.opening-r.paid-r.refund-r.loss;
@@ -658,6 +668,11 @@
   function closeCards(g,b,s,ctx,flow){
     const r=s.cardMonth;
     if(!r)return;
+    if(united(b)){
+      s.statement=Scale48.cardStatement(g,b);delete s.cardMonth;
+      if(g.opts.divisions)Affiliates46.estimate(g,b,s.statement);
+      return;
+    }
     // Only accounts open at the start of settlement may carry new credit.
     if(g.opts?.boomtowns===true)settleLineup(s,r);
     else{
@@ -771,8 +786,9 @@
     }
     startReview(g,b,s);
     s.arrears=arrearsEmpty();
+    // 4.8 banks keep every card in one book, outside the district loans.
     s.cardMonth={opening:0,financed:0,minimum:0,paid:0,interest:0,disputed:0,refund:0,denied:0,loss:0,
-      ...(g.opts?.boomtowns===true?{...cardTerms(g,b,s),weights:g.districts.map(d=>d.households[b.id]||0)}:
+      ...(united(b)?{eligible:0,appeal:1,weights:[]}:g.opts?.boomtowns===true?{...cardTerms(g,b,s),weights:g.districts.map(d=>d.households[b.id]||0)}:
         {eligible:cardUse(s.accounts,s).eligible})};
     s.review.released=released;
   }
@@ -796,10 +812,10 @@
   function clientFlow(g,b,s,p={}){
     const n=households(g,b),style=p.strategy?.style||b.style;
     const intake=s.cardIntake==='pause'||people(b,p).retail<1?0:s.cardIntake==='grow'?1.5:1;
-    const appeal=g.opts?.boomtowns===true?s.cardMonth?.appeal??cardTerms(g,b,s,p).appeal:1;
+    const appeal=united(b)?1:g.opts?.boomtowns===true?s.cardMonth?.appeal??cardTerms(g,b,s,p).appeal:1;
     const flow=g.opts?.nation?Nation.cardFlow(g,b,s,p,intake,appeal):null;
     const localCount=s.accounts-(flow?.opening||0);
-    const accounts=(flow?.total||0)+(s.cards==='off'?Math.floor(localCount*.92):
+    const accounts=united(b)?0:(flow?.total||0)+(s.cards==='off'?Math.floor(localCount*.92):
       round(min(max(n*.55,localCount*.97),localCount*.97+n*(s.retail==='rewards'?.094:.052)*(style==='Digital'?1.4:1)*intake*appeal)));
     const capacity=wealthCapacity(b,p);
     const advisory=g.opts?.divisions?Specialists46.advice(b,p,s.wealth):null;
@@ -904,11 +920,12 @@
       s.employerFees=serviceReport(g,b,p).employerFees;
     }
     const {accounts,employerFees=0}=s;
-    const {fees:cardFees,costs:cardCost}=s.statement?.month===g.month?s.statement:cardUse(accounts,s);
+    // The card business posts its own income in 4.8, including brand deals.
+    const {fees:cardFees,costs:cardCost}=united(b)?{fees:0,costs:0}:s.statement?.month===g.month?s.statement:cardUse(accounts,s);
     const wealthFees=s.wealthFees||0;
     const wealthCost=g.opts?.divisions?Specialists46.advice(b,p,s.wealth).support:({off:0,advice:900,managed:2300})[s.wealth];
     const {retailFees,platformFees}=marketFit(g,b,s,p);
-    const brand=s.statement?.month===g.month?s.statement.affiliate:null;
+    const brand=!united(b)&&s.statement?.month===g.month?s.statement.affiliate:null;
     const fees=cardFees+wealthFees+retailFees+platformFees+(brand?.sponsor||0);
     const royalty=round(sum(s.cds,t=>t.royalty?t.amount:0)*.001/12);
     let platform=royalty;
@@ -935,7 +952,7 @@
     const discount=(root.Strategy?.effects(b,p).funding||1)-1;
     spread+=discount*(floating*pol.depositRate+floatingExtra);
     return {royalty,fees,overhead,funding:round(spread/1200),demand:demand({products:s}),cardFees,wealthFees,cardCost,wealthCost,platform,retailFees,platformFees,employerFees,
-      ...(g.opts?.boomtowns===true?{cardStatement:s.statement}:{})};
+      ...(g.opts?.boomtowns===true?{cardStatement:united(b)?Scale48.issuer(g,b,p):s.statement}:{})};
   }
   function reprice(g,b,p={}){
     // Compare the same deposits at both sets of terms. Roll maturities and

@@ -40,21 +40,6 @@
  .dStats46 strong{font-size:19px}
  .dGrid46{gap:10px;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
 }
-@media(max-width:780px){
- .dGrid46{display:flex;flex-direction:column;align-items:stretch}
- .dStats46{grid-template-columns:1fr 1fr;row-gap:9px}
- .dStats46>div:nth-child(odd){padding-left:0;border:0}
- .pick46 button{min-height:40px}
- .dHead46 .chiprow button{min-height:36px}
- .dStats46 small,.dHead46 small{font-size:12px}
- .dData46 input[type=number]{font-size:16px}
- .dTable46{font-size:12px;grid-template-columns:1fr .5fr .5fr 1fr 1fr}
- .dTable46>b{font-size:11px;align-content:end}
- .dTable46>*{overflow-wrap:anywhere}
- .dHead46 h2{font-size:23px}
- .dFields46{gap:6px}
-}
-@media(max-width:390px){.fund46{grid-template-columns:minmax(0,1fr) auto}.fund46 label{grid-column:1/-1}.pick46>div>button:nth-last-child(4):first-child,.pick46>div>button:nth-last-child(4):first-child~button{flex-basis:46%}}
 /* A compact company quote and an independent, stable directory. */
 .quoteDesk46{display:grid;gap:12px;grid-template-columns:minmax(0,1fr) clamp(238px,21vw,335px);align-items:start;min-height:100%}
 .quote46{display:grid;min-width:0;gap:10px}
@@ -86,28 +71,9 @@
 .quoteActions46 button{padding:7px 10px;font-size:13px;min-height:36px}
 .count46{white-space:nowrap}
 @media(min-width:1220px){.quoteBody46{grid-template-columns:minmax(0,1.16fr) minmax(0,1fr)}}
-@media(max-width:900px){
- .quoteDesk46{display:flex;flex-direction:column;align-items:stretch;min-height:0}
- .quoteHead46{padding:6px 8px;flex-wrap:wrap}
- .quoteHead46 .choose46{display:inline-flex}
- .quoteHead46 h2{font-size:19px}
- .quoteHead46 button{padding:7px 9px;min-height:38px;font-size:13px}
- .quoteHead46 .chiprow{flex:auto;justify-content:space-between}
- .marketIndex46.panel{position:static;max-height:none}
- .orderList46{overflow:visible}
- .quoteBody46 :is(section,div,button){scroll-margin-top:115px}
-}
-@media(max-width:520px){
- .quoteHead46>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:5px;width:100%}
- .quoteHead46>div:first-child small{text-align:right}
- .quoteHead46 button{flex:1;padding:6px;font-size:12px}
- .priceButtons46 button{padding-inline:6px}
- .priceButtons46 button b{font-size:16px}
-}
 .review45 .parent46.panel{gap:7px;padding:12px 16px}
 .review45 .parent46 .kv{border:0;padding:0}
 .review45 .parent46 .kv:last-of-type{border-top:1px solid var(--line);padding-top:7px}
-@media(max-width:900px){.review45 .parent46.panel{order:-1}}
 #brandQuote46{display:grid;gap:8px}
 .brandRow46{display:flex;gap:10px;align-items:center;justify-content:space-between;padding-block:7px;border-top:1px solid var(--line)}
 .brandRow46 small{display:block}
@@ -127,15 +93,6 @@
 #return46{gap:8px;border-top:1px solid var(--line);padding-top:9px;margin-top:3px}
 #return46 .kv{font-size:13px}
 #shops46 button[aria-pressed=true].primary{background:var(--green);color:white}
-@media(max-width:960px){
- #pay44 .merchantDesk45{display:flex;flex-direction:column;align-items:stretch;gap:10px}
- #pay44 .merchantDesk45>.dStack46{display:contents}
- #pay44 .paymentCenters45{order:-2}
- #pay44 .panel:has(>.pay44-controls){order:-1}
- #pay44 .pay44-metrics{gap:5px;grid-template-columns:repeat(2,minmax(0,1fr))}
- #pay44 .pay44-metrics>div{gap:2px;padding:6px 9px}
- #pay44 .pay44-metrics b{font-size:17px}
-}
 
 /* The current reserve and estimate keep distinct clocks. The warning sits
    outside the moving workspace so it also survives map drags and Review. */
@@ -162,26 +119,6 @@
  .mapActions46 .predict45{justify-content:flex-start;flex-direction:column;align-items:flex-start;font-size:12px;gap:2px}
  .mapActions46 .predict45 b{margin:0}
  .mapActions46 .maplink46{font-size:13px;padding-inline:8px}
-}
-@media(max-width:700px){
- .phoneBank45:has(.maplink46){grid-template-columns:1.15fr 1fr 1.18fr .96fr}
- .phoneBank45:has(.maplink46) button{padding:4px 5px;min-width:0}
- .phoneBank45:has(.maplink46) button b{overflow-wrap:anywhere;font-size:13px}
- .phoneBank45 .maplink46{background:#d4f3e3;color:#064c41;font-size:11px;justify-items:center;justify-content:center;align-content:center;gap:3px;border-radius:7px}
- .phoneBank45 .maplink46 .i{height:16px;width:16px}
- .phoneClose45{display:grid;grid-template-columns:auto auto auto auto;row-gap:3px;text-align:left}
- .phoneClose45 small{grid-column:1/-1;font-weight:550;color:#335b55;font-size:12px}
- .home45 .mapActions46,.home45 .recap45{display:none}
- .mapspace45 .mapgrid:has(.phoneClose45) .mapdock{height:max(390px,calc(100dvh - 314px))}
- .urgent46{font-size:12px;gap:5px;padding:4px 5px 4px 11px}
- .urgent46 button{padding:4px 9px;min-height:36px;font-size:12px}
- #box:has(.review45) .dialoghead:has(.urgent46){grid-template-columns:minmax(0,1fr) auto;gap:6px}
- #box:has(.review45) .dialoghead .urgent46{grid-row:2;grid-column:1/-1}
-}
-@media(max-width:360px){
- .phoneBank45:has(.maplink46) button{padding:4px 3px}
- .phoneBank45:has(.maplink46) button b{font-size:12px}
- .live45 button span{line-height:1.2}
 }
 #ibmovePreview{margin-top:8px;padding:8px 10px;border-left:3px solid #1a8567;background:#e4f4ed;color:#0e634c}
 #ibmovePreview.caution46{background:#fff0d1;color:#773600;border-color:#d27a1b}
@@ -213,21 +150,8 @@
  .business46{grid-template-columns:136px 84px minmax(145px,1fr) minmax(200px,.96fr);gap:6px}
  .business46 button{font-size:12px;padding-inline:8px}
 }
-@media(max-width:700px){
- .hub46 .dHead46{gap:4px}
- .hub46 .dHead46 .chiprow{gap:12px}
- .hub46 .dHead46 .chiprow button{font-size:13px;min-height:34px;padding:3px 0}
- .groupLine46,.business46{font-size:14px;padding:8px 10px}
- .business46.col46{display:none}
- .business46{grid-template-columns:minmax(0,1fr) auto;gap:3px 6px}
- .business46 strong{font-size:13px}
- .business46 strong::before{content:'Net ';color:#4b666b;font-weight:500}
- .business46>:nth-child(3){padding:0;grid-column:1/-1;line-height:1.32}
- .business46 .chiprow{justify-content:flex-start;grid-column:1/-1;margin-top:3px;gap:6px}
- .groupLine46 button,.business46 button{font-size:13px;padding:7px 12px;min-height:38px}
-}
 .orderPayer46{font-size:13px;color:#27595d;background:#ebf3f0;padding:6px 9px;margin-top:7px}
-.phoneBreak46,.rankShort46{display:none}
+.rankShort46{display:none}
 .adviceCompare46{display:grid;gap:6px;border-top:1px solid var(--line)}
 .adviceCompare46 .table45 td,.adviceCompare46 .table45 th{font-size:13px;padding:5px}
 #ranks46 .table45{min-width:unset}
@@ -238,25 +162,7 @@
 .relationships46 .kv{align-items:center;padding-block:4px}
 .relationships46 .kv button{min-height:31px}
 .divisionStatement46 .table45 td,.divisionStatement46 .table45 th{padding:5px;font-size:14px}
-@media(max-width:600px){
- #ranks46 .table45 th,#ranks46 .table45 td,.divisionStatement46 .table45 td,.divisionStatement46 .table45 th{font-size:12px;padding:6px 3px}
- #ranks46 .table45 button{white-space:normal;min-height:36px}
- #ranks46 .table45 tbody th{min-width:63px}
- .divisionStatement46 .table45 th:first-child{white-space:normal}
-}
 
-@media(max-width:430px){
- #ranks46 .rankFull46{display:none}
- #ranks46 .rankShort46,.phoneBreak46{display:inline}
- #ranks46 .table45 button{white-space:nowrap}
- #ranks46 .table45 th,#ranks46 .table45 td{padding:5px 2px}
- .adviceCompare46 .table45 td,.adviceCompare46 .table45 th{font-size:12px;padding:5px 3px}
-}
 #advice46 .return46{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:10px;row-gap:1px;margin-top:3px;font-size:13px;line-height:1.3;font-variant-numeric:tabular-nums}
 #advice46 .return46 b{font-weight:750}
 #advice46 .return46 .neg45{color:#9b3419}
-@media(max-width:600px){
- #advice46 button[data-product-action] .between{gap:3px;font-size:14px;flex-wrap:wrap}
- #advice46 button[data-product-action] .between small{font-size:12px}
- #advice46 button[data-product-action] .small{font-size:13px;line-height:1.3}
-}

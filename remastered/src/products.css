@@ -7,18 +7,15 @@
 .product-due{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;text-align:center}
 .product-due div{display:grid;gap:5px;align-content:end;overflow-wrap:anywhere;font-size:12px}
 .product-due span{display:block;border-radius:4px;background:#58a790;width:100%}
-@media(max-width:760px){.product-due{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 .service-range input[type=range]{display:block;margin:5px 0;width:100%;padding:0}
 .pricing-grid{display:grid;grid-template-columns:0.8fr repeat(3,minmax(0,1fr));gap:8px;font-size:13px;overflow-wrap:anywhere}
 .pricing-grid>*{text-align:right;font-variant-numeric:tabular-nums}
 .pricing-grid>:nth-child(4n+1){text-align:left}
-@media(max-width:480px){.pricing-grid{font-size:11px;gap:6px 3px}}
 
 .local-deposit{display:grid;align-items:end;grid-template-columns:minmax(0,1.6fr) repeat(2,minmax(0,1fr));gap:12px;padding-block:12px;border-top:1px solid var(--line)}
 .local-deposit small{align-self:center}
 .local-deposit select{width:100%;min-width:0}
-@media(max-width:690px){.local-deposit{grid-template-columns:minmax(0,1fr)}}
 
 .card-plan .stack{gap:10px}
 .card-plan label.card-offer{padding:10px 12px;align-items:start;border:1px solid var(--line);border-radius:10px}

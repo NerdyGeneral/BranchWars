@@ -42,7 +42,8 @@ function scheduled(g,b){
  let principal=0;
  for(const l of g.loans){
    if(l.opened===g.month)continue;
-   const due=min(l.principal,(l.pastDue||0)+ceil(max(0,l.principal-(l.pastDue||0))/max(1,l.term))*(l.collect?2:1));
+   if(l.line&&l.term<=1)l.term=13;
+   const due=min(l.principal,(l.pastDue||0)+(l.line?0:ceil(max(0,l.principal-(l.pastDue||0))/max(1,l.term)))*(l.collect?2:1));
    b.income.interest+=(l.unpaid||0)+(l.arrears>=2?0:round(l.principal*l.rate/1200));
    l.principal-=due;principal+=due;l.term--;l.pastDue=l.unpaid=l.arrears=0;l.collect=false;
    l.collateral=min(l.collateral,l.principal);
@@ -80,7 +81,7 @@ function serviceForecast(g,b,p,share,loans,book,withdrawn){
      const bid=p.bids?.find(q=>q.company===c.id&&q.service===k),manual=bid&&!bid.leave;
      if(book.has(key)||k==='deposit'&&c.id===withdrawn)continue;
      if(k==='treasury'&&(!g.opts.advanced||!held&&!manual&&(!due||g.month<2||b.products.business!=='treasury')))continue;
-     const tier=bid?.price||(g.opts.boomtowns&&k==='merchant'&&(!held||due)?Payments44.tier(b):null)||
+     const tier=bid?.price||(!held&&selected?.tiers?.[key])||(g.opts.boomtowns&&k==='merchant'&&(!held||due)?Payments44.tier(b):null)||
        (held&&c.terms?.[k])||'standard';
      if(held){
        if(manual&&c.decline)delete c.decline[k];
@@ -151,7 +152,7 @@ function credit(g,b,p,share,book,withdrawn){
    if(c.status==='Closed')continue;
    if(!c.request||p.bids?.some(q=>q.company===c.id&&q.service==='loan'))continue;
    if(street?!selected.has(c.id+'loan'):c.request>pol.limit||c.risk>58||b.compliance>=80||Econ.capital(b)<9)continue;
-   if(slots&&c.request<=min(budget,room()))offer(c,c.request,pol.loanRate,36);
+   if(slots&&c.request<=min(budget,room()))offer(c,c.request,selected?.rates?.[c.id]??pol.loanRate,36);
  }
  // Only the displayed requests can be modelled. A fresh month has no known repeat applications.
  for(const c of g.companies)c.request=0;
@@ -247,6 +248,7 @@ function path(game,bank,first,assumptions,stress,months){
    const posting=balances.size?{...g,companies:g.companies.map(c=>balances.has(c.id)?
      {...c,deposit:b.id,cash:balances.get(c.id)}:c)}:g;
    if(g.opts.nation)Nation.project(g,b,silent);
+   if(g.opts.scale)Scale48.post(g,b,Econ.nationalRoom(posting,b),silent,false);
    Econ.settleBank(posting,b,silent,p);
    const reserve=Econ.ratioReserve(b,b.policy),margin=b.cash-reserve,capital=Econ.capital(b);
    const warnings=Econ.distressReasons(b,capital);
@@ -254,8 +256,8 @@ function path(game,bank,first,assumptions,stress,months){
    lowest=min(lowest,margin);cumulative+=b.profit;
    // The payment forecast follows the opening client list. Equipment is
    // already in project spending, so allocate it once to this comparison.
-   const businesses=g.opts.divisions?{businesses:{payments:bill.contribution-(b.private.payments.purchases||0),
-     cards:b.products.statement.net,advice:b.private.adviceReport.net,...(g.opts.nation?{network:b.private.nation.last.net}:{})}}:{};
+   const businesses=g.opts.divisions?{businesses:{payments:bill.contribution-(b.private.payments.purchases||0)+(g.opts.scale?Scale48.book(b).last.acquiring.net:0),
+     cards:g.opts.scale?Scale48.book(b).last.cards.net:b.products.statement.net,...(g.opts.scale?{insurance:Scale48.book(b).last.insurance.net,wealth:Scale48.book(b).last.wealth.net}:{}),advice:b.private.adviceReport.net,...(g.opts.nation?{network:b.private.nation.last.net}:{})}}:{};
    rows.push({month:g.month,...businesses,profit:b.profit,cumulative,cash:b.cash,reserve,margin,lowest,capital,
      income:{...b.income},cost:b.income.projects,loans:b.loans,deposits:b.deposits,debt:b.debt,
      securities:b.securities,treasury:opening.securities-b.securities,borrowing:b.debt-opening.debt,

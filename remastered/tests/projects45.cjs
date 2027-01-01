@@ -14,7 +14,7 @@ const project=(g,b,p={})=>{
 };
 const software=(fund,model=0,route=0)=>({strategy:{research:{digital:{fund,model,route}}}});
 
-test('Digital capability compares the actual cap and operating cost including discounts, without changing the draft',()=>{
+test('App quality compares the actual cap and operating cost including discounts, without changing the draft',()=>{
  const g=make({boomtowns:true}),b=g.banks[0];
  for(const start of [48,96,100]){
    b.digital=start;
@@ -28,8 +28,8 @@ test('Digital capability compares the actual cap and operating cost including di
      near(q.priority,(q.next-start)*.07);
      assert.equal(Products.reviewCapacity(b,order),Products.reviewCapacity(b,base));
      const preview=project(g,b,order);
-     assert.match(preview,/Digital capability · bank-wide/);
-     assert.ok(preview.includes('Digital score '+start+' → '+q.next));
+     assert.match(preview,/App quality · bank-wide/);
+     assert.ok(preview.includes('App quality '+start+' → '+q.next));
      assert.ok(!preview.includes('class="loan-training"'));
      assert.equal(/value="digital"[^>]+disabled/.test(preview),start===100);
      assert.deepEqual(g,before);
@@ -116,7 +116,7 @@ test('Advanced digital shortcuts honor partial studies, existing goals and separ
 test('The final review shows the committed project cost and the appropriate effect',()=>{
  const g=make(),b=g.banks[0];
  const {summary}=createProjectUI({money,where:d=>d.name});
- for(const [invest,text] of [['digital','Digital capability 48 → 58'],['training','loss reduction 0% → 3.5%'],
+ for(const [invest,text] of [['digital','App quality 48 → 58'],['training','loss reduction 0% → 3.5%'],
      ['marketing','Downtown · +50 household appeal points for 3 months'],['audit','risk before monthly checks 12 → 0']]){
    const line=summary(g,b,{invest,policy:{focus:'d1'}});
    assert.ok(line.includes('$60,000 once')&&line.includes(text),line);

@@ -12,9 +12,17 @@ const policies={secure:'Secure',growth:'Growth'};
 const defaults={channel:'both',tier:'standard',fraud:'secure'};
 const packSize=4,packPrice=4000,terminalUpkeep=95;
 const init=b=>b.private.payments??={...defaults,terminals:0};
-const tier=(b,p={})=>p.payments?.tier??b.private?.payments?.tier??defaults.tier;
-const cost=(b,p={})=>b.private?.payments?(p.payments?.packs||0)*packPrice:0;
+const wide=b=>!!b.private?.scale;
+// In 4.8 one set of merchant controls covers every city and the whole country.
+const desk=(b,p)=>Scale48.config(b,p,'acquiring');
+const tier=(b,p={})=>wide(b)?desk(b,p).price:p.payments?.tier??b.private?.payments?.tier??defaults.tier;
+const cost=(b,p={})=>b.private?.payments&&!wide(b)?(p.payments?.packs||0)*packPrice:0;
 function policy(b,p={}){
+ if(wide(b)){
+   const x=desk(b,p);
+   // Equipment is leased, so the bank never runs out of terminals.
+   return {channel:x.pos==='basic'?'online':'both',tier:x.price,fraud:x.disputes==='merchant'?'growth':'secure',terminals:1e9};
+ }
  const old=b.private?.payments||{},q=p.payments||{};
  return {channel:q.channel??old.channel??defaults.channel,tier:tier(b,p),
    fraud:q.fraud??old.fraud??defaults.fraud,terminals:(old.terminals||0)+packSize*(q.packs||0)};
@@ -35,7 +43,7 @@ function validate(g,b,p={}){
  return '';
 }
 function summary(g,b,p={}){
- if(!enabled(g)||!p.payments)return [];
+ if(!enabled(g)||!p.payments||wide(b))return [];
  const q=p.payments,items=[];
  if(q.channel||q.tier||q.fraud){
    const x=policy(b,p);
@@ -49,6 +57,7 @@ function prepare(g,b,p={},ctx){
  const x=init(b);
  for(const line of summary(g,b,p))ctx?.log?.(line,b.id,'project');
  Object.assign(x,policy(b,p),{purchases:cost(b,p)});
+ if(wide(b))x.terminals=0;
 }
 function transfer(a,b){
  // Inventory follows an entire bank, never a single site or service award.
@@ -58,7 +67,11 @@ function transfer(a,b){
  from.terminals=0;
 }
 const contracts=(g,b)=>g.companies.filter(c=>c.merchant===b.id&&c.status!=='Closed');
-function capacity(b,p={}){
+function capacity(b,p={},g){
+ if(wide(b)){
+   const r=Scale48.room48(g,b,p),all=r.sites.length?r.total:0;
+   return {sites:r.sites,merchants:all,screening:all,brands:sum(r.sites,s=>s.merchants)};
+ }
  const sites=People.coverage(b,p).filter(s=>s.type==='payments');
  return {sites,merchants:sum(sites,s=>s.merchants),screening:sum(sites,s=>s.screening)};
 }
@@ -81,7 +94,7 @@ function projectedMisses(g,b,p){
 // A terminal is a reusable asset. Prioritizing sales before assignment lets
 // the same device follow a new contract after a loss, suspension or closure.
 function book(g,b,p={},settling=false){
- const x=policy(b,p),cap=capacity(b,p),secure=x.fraud==='secure';
+ const x=policy(b,p),cap=capacity(b,p,g),secure=x.fraud==='secure';
  const people=People.effects(b,p),strategy=Strategy.effects(b,p);
  const feesFactor=strategy.fees*(people.fees??1);
  const street=Street.enabled(g);
@@ -150,6 +163,7 @@ function book(g,b,p={},settling=false){
    statement.network=sum(rows,r=>r.network);statement.gross=fees+statement.network;
    statement.volume=sum(rows,r=>r.processed);statement.transactions=sum(rows,r=>r.transactions);
  }
+ if(wide(b))statement.workload=Scale48.centerNeed(g,b,p);
  if(pool)statement.shops=pool.finish(enhanced,used,statement.screened);
  // Include a single national breakdown for display, capacity and clearing.
  // Nation posts the income and guarantee once, alongside the branch network.
@@ -252,7 +266,7 @@ function ai(g,b,p={}){
  if(!enabled(g)||b.distress||b.controls.restrictions||p.aid||Econ.capital(b)<10)return p;
  const clients=contracts(g,b).filter(c=>!c.misses.merchant);
  const spare=b.cash-b.deposits*Econ.control(b,p).reserve/100-Econ.moneyCost(b,p);
- const cap=capacity(b,p);
+ const cap=capacity(b,p,g);
  if(!cap.sites.length){
    if(g.month<3||spare<260000||clients.length<2||sum(clients,c=>c.revenue)<560000||
       Works.draft(b,p).length||!People.counts(b,p).service)return p;
@@ -267,8 +281,8 @@ function ai(g,b,p={}){
    const posts=People.autoPosts(b,trial,{site:s.id,merchants:clientsNeeded});
    if(posts.length)trial={...trial,people:{...trial.people,posts:[...(trial.people?.posts||[]),...posts]}};
  }
- const next=capacity(b,trial);
- if(next.merchants&&clients.length){
+ const next=capacity(b,trial,g);
+ if(!wide(b)&&next.merchants&&clients.length){
    const target=min(next.merchants,clients.length);
    const packs=spare>60000?max(0,ceil((target-policy(b,p).terminals)/packSize)):0;
    trial={...trial,payments:{...p.payments,channel:'both',packs,

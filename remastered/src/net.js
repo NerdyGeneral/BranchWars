@@ -99,7 +99,7 @@ function vote(r,pid,request,now=Date.now()){
 const revision='4.4';
 // Original campaigns retain their existing draft keys and can accept
 // confirmations from a 4.3 player. Expanded rules must match the room.
-const edition=g=>g?.opts?.nation?'4.7-US':g?.opts?.divisions?'4.6-Divisions':g?.opts?.boomtowns&&g.opts.mainStreet?'4.4-MainStreet':revision;
+const edition=g=>g?.opts?.scale?'4.8-US':g?.opts?.nation?'4.7-US':g?.opts?.divisions?'4.6-Divisions':g?.opts?.boomtowns&&g.opts.mainStreet?'4.4-MainStreet':revision;
 const compatible=(g,build)=>build===edition(g)||(!g?.opts?.boomtowns&&build==='4.3');
 function confirmSeat(r,pid,request,now=Date.now()){
   if(!compatible(r.g,request?.build)||request.game!==r.g.id||request.month!==r.g.month)
@@ -520,6 +520,8 @@ function hosted(link,action,data={}){
 }
 let session=null;
 const isLive=s=>session===s;
+// Direct and Online Game share the host-owned campaign. Only the link differs.
+const paired=s=>s.mode==='peer'||s.mode==='online';
 function close(){
   const s=session;
   if(!s)return;
@@ -615,7 +617,7 @@ function detail(s){
     (s.note?' • '+s.note:'');
 }
 async function sync(s,observe=false){
-  if(!isLive(s)||!s.packet||s.syncing||s.sending||s.packet.game.over&&s.mode==='peer')return;
+  if(!isLive(s)||!s.packet||s.syncing||s.sending||s.packet.game.over&&paired(s))return;
   s.syncing=true;
   try{
     if(s.mode==='hosted'){
@@ -628,7 +630,7 @@ async function sync(s,observe=false){
       if(result.links)s.links=result.links;
       accept(s,result.packet);
     }
-    if(s.mode==='peer'&&s.r && advance(s.r,Date.now(),observe))sharePeer(s);
+    if(paired(s)&&s.r && advance(s.r,Date.now(),observe))sharePeer(s);
   }catch(e){
     s.note=e.message;
     const t=s.dialog?.querySelector('[data-net-state]');
@@ -640,7 +642,7 @@ async function sync(s,observe=false){
 function watch(s){
   if(!isLive(s))return;
   clearInterval(s.timer);
-  s.timer=setInterval(()=>sync(s),s.mode==='github'?20000:s.mode==='peer'?5000:4500);
+  s.timer=setInterval(()=>sync(s),s.mode==='github'?20000:paired(s)?5000:4500);
 }
 async function submit(plan){
   const s=session;
@@ -655,7 +657,7 @@ async function submit(plan){
   s.pendingOrder=req;
   s.sending=true;
   try{
-    const validation=s.mode==='peer'?'':BW.validate(s.packet.game,s.packet.pid,req.plan);
+    const validation=paired(s)?'':BW.validate(s.packet.game,s.packet.pid,req.plan);
     if(validation)fail(validation);
     let cached=false;
     try{if(s.retry)cached=await s.retry.save(req,s.packet)}catch{warnStorage(s)}
@@ -723,7 +725,7 @@ function finishPeer(s,error){
   s.pending=null;
 }
 function directPlay(s){
-  return Direct.create(s,{btn,esc,page,manage,create,rand,detail,
+  return (s.mode==='online'?Online:Direct).create(s,{btn,esc,page,manage,create,rand,detail,
     live:()=>isLive(s), refresh:()=>refreshStatus(s),
     encode:msg=>b64(encoder.encode(JSON.stringify(msg))),
     decode:data=>JSON.parse(decoder.decode(bytes(data))),
@@ -753,7 +755,7 @@ function directPlay(s){
     }});
 }
 const style='<style>.netbox{max-width:740px;margin:0 auto;padding:clamp(12px,3vw,28px);color:var(--ink,#16393b);text-align:left}.netbox h2{margin:.2em 0 .4em}.netbox p{line-height:1.5;margin:8px 0 14px}.netbox label{display:block;margin:14px 0 4px}.netbox input,.netbox textarea{font:inherit;display:block;width:100%;border:1px solid #bbc9bf;padding:10px;border-radius:7px;background:#fff;color:#152f33;box-sizing:border-box}.netbox textarea{resize:vertical;font:12px/1.4 ui-monospace,monospace}.netbox .netline{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.netbox .netline>textarea{flex:1 1 180px}.netbox .netfooter{margin-top:15px}.netbox [data-net-error]{color:#a83c2d;overflow-wrap:anywhere;padding-top:6px}.netbox button{min-height:35px}.netbox .seatrow{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #cedbd7;font-size:14px;overflow-wrap:anywhere}.seatrow small{white-space:nowrap}.netbox li{margin-bottom:7px}.netbox [data-backup-summary]{overflow-wrap:anywhere}.netbox .netlabel{font-size:11px;font-weight:750;color:#407267;text-transform:uppercase;letter-spacing:.14em}.netdlg{width:min(94vw,740px);max-height:88vh;overflow:auto;border:0;padding:0;border-radius:16px;background:#faf9f3;box-shadow:0 18px 70px #0f362953}.netdlg::backdrop{background:#081e2ca3}</style>';
-const title={hosted:'Hosted room',github:'GitHub Repository Link',peer:'Direct peer'};
+const title={hosted:'Hosted room',github:'GitHub Repository Link',peer:'Direct peer',online:'Online Game'};
 const btn=(id,label,primary=false)=>'<button type="button" class="btn '+(primary?'primary':'')+'" data-net="'+id+'">'+esc(label)+'</button>';
 const field=(id,label,placeholder='',type='text',val='')=>'<label for="nw-'+id+'">'+esc(label)+'</label><input id="nw-'+id+'" autocomplete="off" spellcheck="false" type="'+type+'" placeholder="'+esc(placeholder)+'" value="'+esc(val)+'">';
 const codeInput=(label)=>'<label for="nw-code">'+esc(label)+'</label><textarea id="nw-code" rows="3" placeholder="BW4.…" spellcheck="false" autocomplete="off"></textarea>';
@@ -825,7 +827,7 @@ function showLobby(s){
   const rules=[o.cities*6+' districts',o.banks+' starting banks',o.duration?o.duration+' months':'No time limit',o.contest+' rules',
     (o.goals||[]).map(k=>BW.labels[k]).join(', ')].filter(Boolean).join(' · ');
   const settings=lobbySettings(g);
-  const overview='<p data-net-state>'+esc(detail(s))+'</p><p>'+(o.nation?'4.7':o.divisions?'4.6':o.boomtowns?'4.4':'4.3')+' campaign · '+(o.boomtowns?(o.mainStreet?'Boomtowns, Bankcards &amp; Main Street':'Boomtowns &amp; Bankcards'):'Original rules')+' · '+esc(rules)+'</p>'+
+  const overview='<p data-net-state>'+esc(detail(s))+'</p><p>'+(o.scale?'4.8':o.nation?'4.7':o.divisions?'4.6':o.boomtowns?'4.4':'4.3')+' campaign · '+(o.boomtowns?(o.mainStreet?'Boomtowns, Bankcards &amp; Main Street':'Boomtowns &amp; Bankcards'):'Original rules')+' · '+esc(rules)+'</p>'+
     '<p>'+esc(time)+'. The timer starts only after all active seats confirm.'+
     (s.mode==='github'?' The host must check the room to begin.':'')+'</p>'+names+
     (s.links?'<p>Open <b>Private codes</b> to copy an invitation for each player.</p>':'');
@@ -1004,7 +1006,7 @@ function open(mode,opts,api){
   if(!own(title,mode))return api.toast('Unknown connection type.');
   const el=document.querySelector('#connections');
   const s=session={mode,root:el,api,opts};
-  if(mode==='peer'){
+  if(paired(s)){
     s.direct=directPlay(s);
     return s.direct.open(api.role||(opts?'host':'guest'));
   }
@@ -1048,16 +1050,16 @@ function manage(){
   document.body.appendChild(d);
   d.onclose=()=>{if(s.dialog===d)s.direct?.leftDialog();d.remove()};
   let actions=btn('dismiss','Return to bank',true);
-  if(s.mode!=='peer')actions+=btn('sync','Check room');
+  if(!paired(s))actions+=btn('sync','Check room');
   else actions+=btn('rejoin','Rejoin');
   if(s.packet.pid==='p0'&&!s.packet.count&&!s.packet.game.over)actions+=btn('observe','Watch next AI month');
   const packet=s.packet;
   let decision='';
-  if(s.mode!=='peer'&&packet.game.over){
+  if(!paired(s)&&packet.game.over){
     decision='<p>A unanimous vote restarts the same seed and rules for every human seat in this room. Save the final report before voting. Votes are final.</p>';
     if(!packet.votes?.includes(packet.pid))actions+=btn('rematch','Vote for a rematch');
     else decision+='<p>Your vote is recorded. Waiting for all players.</p>';
-  }else if(s.mode!=='peer'&&packet.game.opts.recall&&packet.locked&&packet.receipt?.month===packet.game.month&&!packet.restoredLock){
+  }else if(!paired(s)&&packet.game.opts.recall&&packet.locked&&packet.receipt?.month===packet.game.month&&!packet.restoredLock){
     actions+=btn('recall','Recall my plan');
     decision='<p>Recall before settlement to edit your own orders. You must lock them again. The deadline stays the same.</p>';
   }

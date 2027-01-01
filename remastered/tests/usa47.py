@@ -11,7 +11,7 @@ OUT = os.getenv('BW_SCREENSHOTS')
 
 
 def exercise(browser, width):
-    phone = width <= 900
+    phone = False
     height = {390: 844, 320: 640, 1440: 900}.get(width, 768)
     page = browser.new_page(viewport={'width':width,'height':height}, has_touch=phone, reduced_motion='reduce')
     page.set_default_timeout(15000)
@@ -81,6 +81,7 @@ def exercise(browser, width):
         expect(find('.pickTown47 .quote47')).to_contain_text('$450 per branch and 5¢ per card')
         check('town-choice')
         atlas('select')
+        act('edition:nation')
         act('begin')
         route('city')
         expect(find('.mapplot[data-district=d1] .pinfull')).to_contain_text('Main Street')
@@ -249,7 +250,7 @@ def scale(browser, width, network=False):
         ('vans','Cash logistics',21,1736,36000,'42',10) if network else
         ('checks','Check imaging',28,1242,34000,'6,500',216)
     )
-    phone = width < 900
+    phone = False
     page = browser.new_page(viewport={'width':width,'height':844 if phone else 768}, has_touch=phone, reduced_motion='reduce')
     errors = []
     page.on('pageerror',lambda error:errors.append(str(error)))
@@ -265,6 +266,7 @@ def scale(browser, width, network=False):
             starting.fill('3')
             starting.press('Tab')
             expect(starting).to_have_value('3')
+        ui.action(page,'edition:nation')
         ui.action(page,'begin')
         ui.action(page,'page:cashops')
         find('[data-ops-region="3"]').click()
@@ -318,6 +320,7 @@ def map_targets(browser, width):
 
     try:
         ui.open_game(page,GAME)
+        ui.action(page,'edition:nation')
         ui.action(page,'begin')
         ui.action(page,'atlas:country')
         targets('.atlasCode47',50)
@@ -340,12 +343,12 @@ if __name__=='__main__':
         browser=ui.launch(pw.chromium)
         try:
             if sys.argv[1:2]==['--markets']:
-                for width in map(int,sys.argv[2:] or [1366,1024,910,390,320]):
+                for width in map(int,sys.argv[2:] or [1366,1100,1024]):
                     map_targets(browser,width)
             else:
-                for width in map(int,sys.argv[1:] or [1366,390,320,1024]):
+                for width in map(int,sys.argv[1:] or [1366,1100,1024]):
                     exercise(browser,width)
-                    if width in (1366,390):
+                    if width in (1366,1024):
                         scale(browser,width)
                         scale(browser,width,network=True)
         finally:

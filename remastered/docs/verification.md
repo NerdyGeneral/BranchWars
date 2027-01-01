@@ -92,7 +92,7 @@ With Python Playwright installed, run `python tests/divisions46.py`, `python tes
 
 - In a fresh Harbor Bank campaign, stage both parent launches. **Review** shows $104,000 committed and $16,000 remaining, including $24,000 of setup costs. An additional $25,000 transfer shows a $9,000 shortfall. Undo just the agency and confirm the $62,000 firm order survives.
 - Raise the cash reserve to 50%, return to the map and scroll. A fixed alert still identifies the $1,099,777 emergency funding forecast and links directly to Funding.
-- Use the large map. Open **Merchant bids**, quote the 48th company and a second firm, then edit the earlier price from Review. Back should restore the selected firm, filter and list position.
+- Use the large map. Open **Merchant deals**, quote the 48th company and a second firm, then edit the earlier price from Review. Back should restore the selected firm, filter and list position.
 - Open **Bank advice**. At the default $1.65m base capacity the two options show +$222 and −$320 monthly after support. Both amounts should be readable in the product choices on a 320-pixel screen.
 
 ## Core IIII 4.5 · Navigation and project comparisons

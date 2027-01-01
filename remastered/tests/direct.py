@@ -26,7 +26,7 @@ class Pair:
         self.errors = []
         self.files = {}
         self.host = browser.new_page(viewport={'width': 1366, 'height': 768})
-        self.guest = browser.new_page(viewport={'width': 390, 'height': 844}, has_touch=True)
+        self.guest = browser.new_page(viewport={'width': 1100, 'height': 800})
         self.inbox = {self.host: [], self.guest: []}
         self.seat(self.host, self.guest)
         self.seat(self.guest, self.host)
@@ -142,6 +142,7 @@ def no_route(pair):
     host = pair.host
     host.evaluate('window.noDirectRoute = true')
     ui.action(host, 'mode:peer')
+    ui.action(host, 'edition:nation')
     ui.action(host, 'begin')
     expect(host.locator('[data-net-error]')).to_contain_text(re.compile('network|route', re.I))
     assert not host.locator('textarea[readonly]:visible').count()

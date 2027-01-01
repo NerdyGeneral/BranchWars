@@ -1,5 +1,6 @@
 (function(){
   'use strict';
+  const centerText=(b,s)=>b.private?.scale?'Runs '+Scale48.centerRuns(s).toLocaleString('en-US')+' merchants · looks after '+s.merchants+' brands':s.merchants+' upgrade slots · '+s.screening+' fraud checks';
   const P=People, labels=P.teams;
   // UI selections stay local to this seat's draft. Only confirmed orders enter a save.
   const views=new WeakMap();
@@ -180,7 +181,7 @@
           ${current?`<small>${esc(current)}</small>`:''}
           ${needs.length?`<span class="warn">${full?'Full · Missing ':'Needs '}${roleLabels}</span>`:'<span class="good">✓ Roles covered</span>'}
           ${s.type==='processing'?`<small>+${plural(s.loanBonus,'loan slot')}</small>`:''}
-          ${s.type==='payments'?`<small>${s.merchants} upgrade slots · ${s.screening} fraud checks</small>`:''}
+          ${s.type==='payments'?`<small>${centerText(b,s)}</small>`:''}
           ${s.help?'<small>HQ covers one role</small>':''}</div>
         <button class="auto-manage" data-act="staff" data-site="${esc(s.id)}" aria-label="Manage ${esc(names[s.id])}">Manage</button>
       </article>`;
@@ -389,12 +390,12 @@
           <div class="staff-roles">${site.needed.map(k=>gaps(site).includes(k)?`<span class="warn">${esc(labels[k])} needed</span>`:
             `<span class="good">✓ ${esc(labels[k])}${site.missing.includes(k)?' via HQ':''}</span>`).join('')}</div>
           ${site.type==='processing'?`<b>+${plural(site.loanBonus,'loan slot')} across the bank</b>`:''}
-          ${site.type==='payments'?`<b>${site.merchants} upgrade slots · ${site.screening} fraud checks across all cities</b>`:''}
+          ${site.type==='payments'?`<b>${centerText(b,site)} across all cities</b>`:''}
           ${help}${!site.room?'<small>Remove a banker'+(site.level===1?' or expand this branch':'')+' before adding someone else.</small>':''}
           <small class="staff-feedback" role="status"></small>
         </div>
         <div class="staff-local"><button class="primary" data-act="autostaff" data-site="${esc(site.id)}">Auto-assign here</button><button data-act="autostaff">All branches</button></div>
-        <p class="staff-intro">Branch duty uses <b>25%</b> each month. ${!Works.customerFacing(site)?Econ.offices[site.type].desc+' ':site.capacity>3?'The first three bankers give the standard reach bonus. ':''}Choose Remove to return a banker to the regional team.</p>
+        <p class="staff-intro">Branch duty uses <b>25%</b> each month. ${!Works.customerFacing(site)?Works.about(site.type,b)+' ':site.capacity>3?'The first three bankers give the standard reach bonus. ':''}Choose Remove to return a banker to the regional team.</p>
         ${readonly?'<p class="hint">This plan is closed.</p>':''}
         ${rows?`<div class="staff-filter"><input type="search" aria-label="Find a banker by name, department or branch" placeholder="Find a banker or department">
           <button data-st-undo${disabled(!undo||readonly)}>Undo last</button></div>

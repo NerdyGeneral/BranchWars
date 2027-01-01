@@ -104,11 +104,6 @@ html:has(#map-window[open]){overflow:hidden}
  .mapgrid{grid-template-columns:minmax(0,1fr);gap:12px}
  .mapgrid>aside{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 }
-@media(max-width:680px){
- .mapgrid>aside{grid-template-columns:1fr}
- .mapframe{height:clamp(330px,51svh,505px)}
- .large-map-choice{padding:10px;gap:8px}
-}
 @container (max-width:775px){
  .maphead,.mapfoot,.expanded .maphead{padding:10px 12px;gap:7px}
  .maplegend{gap:13px;padding:9px 12px}
@@ -151,11 +146,4 @@ html:has(#map-window[open]){overflow:hidden}
  .mapname h2{font-size:19px}
  .maptools select{width:95px;min-width:0}
  .maplegend{padding:8px}
-}
-@media(max-height:500px) and (orientation:landscape){
- .expanded .maplegend,.expanded .mapbrief small,.expanded .mapname .upper{display:none}
- .expanded .maphead,.expanded .mapfoot{flex-wrap:nowrap;padding:5px 10px}
- .expanded .mapname h2{font-size:17px;white-space:nowrap}
- .expanded .maptools,.expanded .mapactions{width:auto;order:0}
- .expanded .mapbrief h3{font-size:13px}
 }

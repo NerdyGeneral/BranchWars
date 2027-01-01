@@ -195,6 +195,8 @@ function blocked(g,b,p,o){
 // full statements, starting the month after a bid. A losing bid costs nothing.
 const sides={card:'Card partner',merchant:'Online checkout'};
 const offers={standard:{name:'Standard',card:700,merchant:650,score:0},priority:{name:'Priority',card:1300,merchant:1200,score:10}};
+// The monthly payment a won contract costs. A 4.8 checkout brand asks three times as much.
+const offerCost=(g,tier,side)=>offers[tier][side]*(side==='merchant'&&g.opts.scale?3:1);
 function contracts(g,b,side){
  return (g.national?.rights||[]).filter(v=>v.bank===b.id&&(!side||side===v.side)&&v.start<=g.month&&v.end>=g.month);
 }
@@ -207,6 +209,12 @@ function contractBlock(g,b,p,v){
    if(Products.options(b,p).cards==='off')return 'Turn on a card program first.';
    if(config(b,p).reach!=='nation')return 'Choose nationwide card distribution first.';
  }else{
+   if(g.opts.scale){
+     const cap=Payments44.capacity(b,p,g),others=(p.rights||[]).filter(o=>o.side==='merchant'&&o.brand!==v.brand).length;
+     // Each Business banker at a center looks after four brands.
+     return !cap.sites.length?'Open a Payments Center first.':!cap.brands?'Assign a Business banker to a Payments Center first.':
+       contracts(g,b,'merchant').filter(o=>o.end>g.month).length+others>=cap.brands?'Your center bankers look after '+cap.brands+' brands at most. Assign another Business banker to a center.':'';
+   }
    if(!['online','both'].includes(Payments44.policy(b,p).channel))return 'Enable online checkout in Merchant services first.';
    if(!Payments44.capacity(b,p).merchants)return 'Staff a Payments Center with a Business banker first.';
  }
@@ -336,7 +344,7 @@ function ai(g,b,base){
      const v={brand,side,tier:b.style==='Premium'?'priority':'standard'};
      if(!contractBlock(g,b,trial,v)){
        if(side==='card'||checkoutQuote(g,b,trial,brand,v.tier).change>0)trial.rights=[v];
-       else{
+       else if(!g.opts.scale){
          const commerce={...trial.commerce,priority:'brands'};
          if(checkoutQuote(g,b,{...trial,commerce},brand,v.tier).change>0){
            trial.commerce=commerce;trial.rights=[v];
@@ -389,6 +397,8 @@ function localShare(b,s=b.products){
  return s.accounts?1-min(1,away(s)/s.accounts):1;
 }
 function cardFlow(g,b,s,p,intake,appeal){
+ // 4.8 runs every card outside the home markets in its own division.
+ if(g.opts.scale)return {next:{},opening:away(s),total:0,marketing:{marketing:0,distribution:0,total:0}};
  const q=config(b,p),next={},ai=s.cards==='off'?0:intake;
  const footprint=b.footprint||[],partners=contracts(g,b,'card');
  const marketing=costs(q,s);
@@ -439,7 +449,7 @@ function cardReport(g,b,s,r,flow){
 // enter earnings; the network portion never becomes a second issuer credit.
 function checkout(g,b,p={},s){
  const x=Payments44.policy(b,p);
- const room=max(0,s.capacity-s.enhanced-(s.shops?.slots||0));
+ const room=g.opts.scale?Payments44.capacity(b,p,g).brands:max(0,s.capacity-s.enhanced-(s.shops?.slots||0));
  let left=['both','online'].includes(x.channel)?room:0;
  let checks=max(0,s.screening-s.screened-(s.shops?.checks||0));
  const rows=[];
@@ -449,10 +459,13 @@ function checkout(g,b,p={},s){
    if(covered)left--;
    if(screened)checks--;
    const demand=sum(brand.states,s=>economy(g,s.id).demand)/brand.states.length;
-   const volume=covered?round(510000*brand.commerce*demand/10000):0;
-   const gross=round(volume*.024),network=round(volume*.0165),fees=gross-network;
-   const losses=round(volume*(screened?.0009:x.fraud==='secure'?.0024:.0038));
-   const rent=offers[v.tier].merchant;
+   // A 4.8 national brand sells about $30 million a month online and pays a thin
+   // wholesale margin. Earlier rulesets keep their small volumes and wide margins.
+   const wide=g.opts.scale===true;
+   const volume=covered?round((wide?30000000:510000)*brand.commerce*demand/10000):0;
+   const gross=round(volume*(wide?.0182:.024)),network=round(volume*(wide?.0179:.0165)),fees=gross-network;
+   const losses=round(volume*(screened?.0009:x.fraud==='secure'?.0024:.0038)*(wide?.06:1));
+   const rent=offerCost(g,v.tier,'merchant');
    rows.push({brand:v.brand,covered,screened,volume,transactions:round(volume/85),gross,network,fees,losses,rent,net:fees-losses-rent});
  }
  const totals={rows,room,used:sum(rows,r=>+r.covered),screened:sum(rows,r=>+r.screened)};
@@ -543,7 +556,7 @@ function award(g,banks,orders,ctx){
      const v=orders[b.id].rights?.find(v=>v.brand===r.id&&v.side===side);
      if(!v)continue;
      const local=b.footprint.filter(d=>stateFor(d).region===r.id).length;
-     const quality=side==='merchant'?min(10,(b.private.nation.last.merchants.room||0)*3):min(10,floor(b.products.accounts/350));
+     const quality=side==='merchant'?min(10,(b.private.nation.last.merchants.room||0)*3):min(10,floor((g.opts.scale?root.Scale48.book(b).cards.accounts:b.products.accounts)/350));
      const score=b.rep*.4+b.digital*.2+offers[v.tier].score+min(10,local*4)+quality;
      bids.push({b,score,v});
    }
@@ -628,5 +641,5 @@ function transfer(g,a,b){
 root.Nation={expenses,states,cities,regions,towns,hometown,local,home,defaultTown,parts,districtNames,loc,enabled,siteId,stateFor,cityFor,
  seed,market,economy,cityScale,population,init,start,config,officeNames,reach,ads,policies,instructions,headquarters,price,cost,balance,away,count,
  label,costs,siteQuote,blocked,sides,offers,contracts,available,contractBlock,validate,delegate,ai,prepare,remoteDebt,cardCycle,
- collect,fund,localShare,cardFlow,cardReport,checkout,checkoutQuote,schedule,estimate,project,settle,transfer};
+ offerCost,partnerCost,collect,fund,localShare,cardFlow,cardReport,checkout,checkoutQuote,schedule,estimate,project,settle,transfer};
 })(globalThis);

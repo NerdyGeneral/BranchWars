@@ -46,6 +46,7 @@ def check(browser,w):
         assert page.locator('output[for="rate-'+k+'"]').inner_text()==f'{n+.05:.2f}%'
     try:
         ui.open_game(page,url)
+        hit('edition:nation')
         hit('begin')
         shot('markets')
         navigate('opportunities')
@@ -157,6 +158,6 @@ def check(browser,w):
         page.close()
 with sync_playwright() as pw:
     browser=ui.launch(pw.chromium)
-    for width in (1440,390):
+    for width in (1440,1024):
         check(browser,width)
     browser.close()

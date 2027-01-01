@@ -16,6 +16,7 @@ def exercise(browser,w):
  p.on('console',lambda msg:errors.append(msg.text) if msg.type=='error' else None)
  p.route('https://**/*',lambda r:r.abort())
  ui.open_game(p,target)
+ ui.action(p,'edition:nation')
  def click(k):
     ui.action(p,k)
  def field(k):
@@ -126,5 +127,5 @@ def exercise(browser,w):
 with sync_playwright() as pw:
  browser=ui.launch(pw.chromium)
  try:
-    for w in [1440,390,320]:exercise(browser,w)
+    for w in [1440,1100,1024]:exercise(browser,w)
  finally:browser.close()

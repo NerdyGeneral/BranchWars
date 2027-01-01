@@ -3,7 +3,7 @@ const sample=document.currentScript?.hasAttribute('data-layout-preview');
 let layout=sample?BWLayout.defaults():BWLayout.load(),tabGroup=null;
 const $=q=>document.querySelector(q),app=$('#app'),box=$('#box'),connect=$('#connections'),slot='BranchWars.Remastered.IIII.1';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const money=(n=0)=>Number.isFinite(n)?(n<0?'−':'')+'$'+Math.round(Math.abs(n)).toLocaleString('en-US'):'—',short=(n=0)=>Math.abs(n)>=1e6?(n<0?'−':'')+'$'+(Math.abs(n)/1e6).toFixed(2)+'m':Math.abs(n)>9999?(n<0?'−':'')+'$'+(Math.abs(n)/1000).toFixed(1)+'k':money(n),pct=n=>Number.isFinite(n)?n.toFixed(1)+'%':'—',nfmt=n=>Number(n||0).toLocaleString('en-US'),bank=(g,id)=>g.banks.find(b=>b.id===id);
+const money=(n=0)=>Number.isFinite(n)?(n<0?'−':'')+'$'+Math.round(Math.abs(n)).toLocaleString('en-US'):'—',short=(n=0)=>Math.abs(n)>=9.995e8?(n<0?'−':'')+'$'+(Math.abs(n)/1e9).toFixed(2)+'b':Math.abs(n)>=1e6?(n<0?'−':'')+'$'+(Math.abs(n)/1e6).toFixed(2)+'m':Math.abs(n)>9999?(n<0?'−':'')+'$'+(Math.abs(n)/1000).toFixed(1)+'k':money(n),pct=n=>Number.isFinite(n)?n.toFixed(1)+'%':'—',nfmt=n=>Number(n||0).toLocaleString('en-US'),bank=(g,id)=>g.banks.find(b=>b.id===id);
 let ttl;const toast=t=>{let el=$('#toast');(box.open?box:$('#map-window[open]')||document.body).append(el);el.textContent=t;clearTimeout(ttl);ttl=setTimeout(()=>{el.textContent=''},3800)};
 globalThis.UI={esc,money,pct,bank,toast};
 const icons={
@@ -39,7 +39,7 @@ const icons={
 };
 const icon=k=>icons[k]?`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[k]}"/></svg>`:'';
 const btn=(a,t,cls='',dis=false)=>`<button class="${cls}" data-act="${esc(a)}" ${dis?'disabled':''}>${t}</button>`,icbtn=(a,k,label)=>`<button class="square" aria-label="${label}" title="${label}" data-act="${a}">${icon(k)}</button>`;
-const logo=`<div class="logo">${icon('bank')} Branch Wars <span class="edition">CORE IIII · 4.7</span></div>`;
+const logo=`<div class="logo">${icon('bank')} Branch Wars <span class="edition">CORE IIII · 4.8</span></div>`;
 const kv=(k,v)=>`<div class="kv"><span>${k}</span><b>${v}</b></div>`,tag=(t,c='')=>`<span class="pill ${c}">${t}</span>`,bar=(v,c='')=>`<div class="bar"><i style="width:${Math.min(100,Math.max(0,v))}%;background:${c||'var(--green)'}"></i></div>`;
 const opt=(id,x,v)=>`<option value="${esc(id)}" ${String(v)===String(id)?'selected':''}>${esc(x)}</option>`,sel=(k,t,opts,v)=>`<label>${t}<select data-key="${k}">${Object.entries(opts).map(([id,x])=>opt(id,x,v)).join('')}</select></label>`;
 const inp=(k,t,v,min=0,max=100,step=1)=>`<label>${t}<input type="number" data-key="${k}" min="${min}" max="${max}" step="${step}" value="${esc(v)}"></label>`,check=(k,t,v)=>`<label><input type="checkbox" data-key="${k}" ${v?'checked':''}>${t}</label>`;
@@ -51,7 +51,7 @@ const tabs=(obj,active,action)=>`<div class="tabs">${Object.entries(obj).map(([k
 box.addEventListener('close',()=>{if(!box.open&&box.querySelector('#choose47'))box.replaceChildren()});
 const National=UI.National=createNationalUI({esc,btn,icon,kv,money,short,toast});
 const US=createUSUI({esc,btn,icon,kv,money,short,toast,National});
-const newCampaign=()=>({...BW.clone(BW.defaults),boomtowns:true,mainStreet:true,groups:true,divisions:true,nation:true,hometown:Nation.defaultTown,established:false});
+const newCampaign=()=>({...BW.clone(BW.defaults),targets:{...BW.defaults.targets,earnings:10000000},boomtowns:true,mainStreet:true,groups:true,divisions:true,nation:true,scale:true,hometown:Nation.defaultTown,established:false});
 let s=newCampaign(),stage='start',G,g,pid='p0',p,b,plan={},locks={},tab='city',district='d0',company='c3',city=0,network=false,locked=false,handoff=false,chart='profit',journal=0,filter='all',submitting=false;
 const colorNames=['Pine','Coral','Indigo','Orchid','Ochre','Teal','Clay','Olive','Blue','Berry','Violet','Lagoon','Moss','Rust','Slate','Plum'];
 function brands(){
@@ -60,9 +60,9 @@ function brands(){
 }
 const scenarios={community:'Community bank',founder:'Founder',regional:'Regional bank',network:'Branch network',turnaround:'Turnaround',sandbox:'Custom sandbox'};
 const briefs={community:'Your first branch has an established customer base. Keep local employers loyal while expanding across the river.',founder:'Start with capital and a clean slate. Hire a team and build trust before your first contracts come due.',regional:'Take the helm of three offices. Balance the needs of a growing loan book against your expansion plans.',network:'Run three branches in every city. Drag the map to explore your network and choose where to build next.',turnaround:'A strained balance sheet and compliance problems await. Restore confidence before your next examination.',sandbox:'Set your opening capital, rivals and rules. Leave objectives unchecked and choose unlimited play for an open-ended campaign.'};
-const modeLabels={solo:'Solo',pass:'Pass & Play',hosted:'Online',github:'GitHub',peer:'Direct'},modes={solo:['person','Manage one bank against AI rivals. Play and save offline.'],pass:['people','Share this device. Each executive locks a private plan before passing control.'],hosted:['cloud','Persistent online or LAN room. A running room server processes turns and deadlines.'],github:['github','Exchange orders in a GitHub repository. The host’s browser processes months when available.'],peer:['peer','Two players on one network. Exchange private codes or use a shared folder.']};
+const modeLabels={solo:'Solo',pass:'Pass & Play',online:'Online Game',hosted:'Room server',github:'GitHub',peer:'Same network'},modes={solo:['person','Manage one bank against AI rivals. Play and save offline.'],pass:['people','Share this device. Each executive locks a private plan before passing control.'],online:['globe','Play one opponent anywhere. Host or join with a room code. No account, server or router setup.'],hosted:['cloud','For 2 to 16 players. Someone must run the Branch Wars room server.'],github:['github','Exchange orders in a GitHub repository. The host’s browser processes months when available.'],peer:['peer','Two players on one home or office network. Exchange private codes or use a shared folder.']};
 const rules={classic:'At least 55% share',leader:'Largest market share',majority:'Absolute majority',lead:'Minimum lead',proportional:'Proportional points'};
-const isNet=m=>['github','hosted','peer'].includes(m);
+const isNet=m=>['github','hosted','peer','online'].includes(m),paired=m=>m==='peer'||m==='online';
 const presets={custom:'Custom goals',classic:'Classic',financial:'Financial powerhouse',dominance:'Domination',survival:'Survival',sandbox:'Sandbox'};
 const descriptions={custom:'Choose one goal or combine several. Meet the targets before the deadline.',classic:'Finish with the highest enterprise score out of 1,000.',financial:'Finish with the most cumulative net earnings.',dominance:'Hold at least 55% of every district in the same month.',survival:'Remain the only active bank.',sandbox:'Play indefinitely without receivership or a forced buyout victory.'};
 
@@ -82,7 +82,7 @@ function managersView(){
  }).join('')+'</div>'+
  inp('mandate.floor','Extra cash protected above your minimum ($)',conf.floor||0,0,50000000,10000)+
  '<small>For these teams, a $0 limit allows free changes only. A promotion or appointment can also raise monthly payroll. Managers cannot dismiss people, close branches or acquire banks.</small>'+
- (g.opts.groups?inp('p.groupBudget','Financial group · launches and credentials ($)',policy().groupBudget||0,0,250000,1000):'')+
+ (g.opts.groups&&!g.opts.scale?inp('p.groupBudget','Financial group · launches and credentials ($)',policy().groupBudget||0,0,250000,1000):'')+
  '<div class="chiprow">'+btn('pane:research','Plan research')+btn('review','Preview decisions','primary')+'</div></section>';
 }
 function managementReview(proposal){
@@ -243,7 +243,7 @@ function competition(){
  <h3>${objective.name}</h3><div class="small">${objective.rows.map(r=>kv(r.text,r.met?'✓':'Open')).join('')}</div>
  <small>This goal tracks your current institution. Victory follows the campaign rules below.</small>
  <h3>Milestones</h3><div class="g2">${badges}</div>
- <div class="small">${kv('Customer wins',b.strategy.wins||0)+kv('Corporate influence',b.influence)+kv('Digital capability',b.digital)+kv('Team morale',b.people.morale+'/100')}</div>
+ <div class="small">${kv('Customer wins',b.strategy.wins||0)+kv('Corporate influence',b.influence)+kv('App quality',b.digital)+kv('Team morale',b.people.morale+'/100')}</div>
  <h3>${presets[o.contest]||presets.custom}</h3><p>${descriptions[o.contest]||descriptions.custom}</p>
  <small>${o.raids?'Raids on':'Raids off'} · ${o.buyouts?'Buyout victory on':'Buyout victory off'} · ${o.productRules==='classic'?'Research gates':'Open product access'} · ${o.construction==='rapid'?'Rapid':'Standard'} construction</small>
  </section></div>
@@ -276,18 +276,18 @@ function start(){
  const previous=$('.setupFields45'),y=previous?.dataset.stage===stage?previous.scrollTop:0;
  const focus=document.activeElement?.dataset.choice45;
  s=BW.cleanOpts(s);const a=readSlot(),m=s.mode,remote=isNet(m),n=s.cities*6,settings={start:'Campaign',banks:'Banks',win:'Victory',world:'Simulation',control:'Ownership',room:'Turns'};
- const info=`<div class="detail"><span class="upper">Play mode</span><div class="modes">${Object.entries(modes).map(([k,[i]])=>btn('mode:'+k,icon(i)+modeLabels[k],'choice '+(m===k?'on':''))).join('')}</div><div class="between modehelp"><small class="grow">${modes[m][1]}</small>${m==='peer'?btn('resetopts','Reset settings','flat'):remote?btn('join','Join room','flat'):''}</div></div>`;
+ const info=`<div class="detail"><span class="upper">Play mode</span><div class="modes">${Object.entries(modes).map(([k,[i]])=>btn('mode:'+k,icon(i)+modeLabels[k],'choice '+(m===k?'on':''))).join('')}</div><div class="between modehelp"><small class="grow">${modes[m][1]}</small>${paired(m)?btn('resetopts','Reset settings','flat'):remote?btn('join','Join room','flat'):''}</div></div>`;
  const large=s.cities===4&&s.scenario==='network';
  const setup=`<div class="rules44">
    <div class="between"><div><div class="upper">Campaign rules</div><h3>${s.nation?'National banking':s.divisions&&s.mainStreet&&s.boomtowns?'Financial services':s.boomtowns?'Boomtowns &amp; Bankcards':'Original campaign'}</h3></div>
-   <div class="tabs">${btn('edition:classic','4.3',s.boomtowns?'':'on')+btn('edition:boom','4.4',s.boomtowns&&(!s.divisions||!s.mainStreet)?'on':'')+btn('edition:divisions','4.6',s.divisions&&s.mainStreet&&s.boomtowns&&!s.nation?'on':'')+btn('edition:nation','4.7',s.nation?'on':'')}</div></div>
-   <small>${s.nation?'50 U.S. states · 200 cities · 50 small towns. Includes Main Street, national cards and managed branches.':s.divisions&&s.mainStreet&&s.boomtowns?'Includes Main Street shop upgrades, brand cards and specialist teams. Keep Financial groups on for insurance, retirement accounts and trusts.':s.boomtowns?'Grow districts, design your card lineup and run merchant payments.':'Play with the original cards, companies and offices.'}</small>
+   <div class="tabs">${btn('edition:classic','4.3',s.boomtowns?'':'on')+btn('edition:boom','4.4',s.boomtowns&&(!s.divisions||!s.mainStreet)?'on':'')+btn('edition:divisions','4.6',s.divisions&&s.mainStreet&&s.boomtowns&&!s.nation?'on':'')+btn('edition:nation','4.7',s.nation&&!s.scale?'on':'')+btn('edition:scale','4.8',s.scale?'on':'')}</div></div>
+   <small>${s.scale?'Everything in 4.7, with one card, merchant, insurance and wealth business each, all at U.S. scale. Adds small businesses across the country. Adds bank exams, community lending and national research.':s.nation?'50 U.S. states · 200 cities · 50 small towns. Includes Main Street, national cards and managed branches.':s.divisions&&s.mainStreet&&s.boomtowns?'Includes Main Street shop upgrades, brand cards and specialist teams. Keep Financial groups on for insurance, retirement accounts and trusts.':s.boomtowns?'Grow districts, design your card lineup and run merchant payments.':'Play with the original cards, companies and offices.'}</small>
    ${s.boomtowns&&!s.nation?check('s.mainStreet','Main Street · Small businesses and automatic bidding',s.mainStreet):''}
-   ${s.boomtowns?check('s.groups','Financial groups · Investments and insurance',s.groups):''}
+   ${s.boomtowns?check('s.groups',s.scale?'Financial groups · Parent company, company shares, cover and retirement plans':'Financial groups · Investments and insurance',s.groups):''}
  </div>${s.nation?National.opening(s):''}<button class="large-map-choice" data-act="largemap" aria-pressed="${large}">
   ${icon('city')}<span><b>${s.nation?(large?'Four home markets selected':'Start with four home markets'):large?'Large map selected':'Use large map'}</b><small>4 ${s.nation?'markets':'cities'} · 24 districts · 12 starting branches per player</small></span>${icon(large?'bank':'chev')}
  </button>${large&&s.banks>12?'<div class="hint alert small">Twelve starting branches have substantial monthly costs. With more than 12 banks competing for deposits, check your forecast before expanding.</div>':''}<div class="g2"><label>Bank name<input type="text" maxlength="30" data-key="s.name" value="${esc(s.name)}"></label>${sel('s.scenario','Opening position',scenarios,s.scenario)}${sel('s.cities',s.nation?'Home markets':'Region',s.nation?{1:'1 market · 6 districts',2:'2 markets · 12 districts',4:'4 markets · 24 districts'}:{1:'1 city · 6 districts',2:'2 cities · 12 districts',4:'4 cities · 24 districts'},s.cities)}${inp('s.duration','Months · 0 for unlimited',s.duration,0,600)}</div>
- <div class="g3">${inp('s.banks','Starting banks',s.banks,2,16)}${inp('s.maxBanks','Bank limit',s.maxBanks,s.banks,16)}${m==='solo'||m==='peer'?inp('s.seed','World seed',s.seed,1,2147483646):inp('s.humans','Human players',s.humans,2,s.banks)}</div>${s.scenario==='sandbox'?inp('s.capital','Initial capital · $',s.capital,250000,50000000,50000):''}`;
+ <div class="g3">${inp('s.banks','Starting banks',s.banks,2,16)}${inp('s.maxBanks','Bank limit',s.maxBanks,s.banks,16)}${m==='solo'||paired(m)?inp('s.seed','World seed',s.seed,1,2147483646):inp('s.humans','Human players',s.humans,2,s.banks)}</div>${s.scenario==='sandbox'?inp('s.capital','Initial capital · $',s.capital,250000,50000000,50000):''}`;
  const goals=`<div><h3>Victory conditions</h3><p>Meet a goal before time runs out. A missed mandate ends without a winner. Unlimited sandboxes can run with no goals.</p></div><div class="g2 keep">${Object.entries(BW.labels).map(([id,t])=>check('goal.'+id,t,s.goals.includes(id))).join('')}</div>
  ${s.goals.length>1?sel('s.requireAll','Win condition',{false:'Reach any selected goal',true:'Reach every selected goal'},String(s.requireAll)):''}
  <div class="g2">${s.goals.filter(k=>!['territory','survival'].includes(k)).map(k=>inp('target.'+k,BW.labels[k]+(k==='earnings'?' · $':['mandate','return'].includes(k)?' · %':''),s.targets[k],1,k==='mandate'?100:k==='score'?1000:1e9)).join('')}</div>
@@ -316,13 +316,13 @@ function start(){
  ${check('s.ownership','Enable personal ownership and investment',s.ownership)}
  ${s.ownership?sel('s.governance','Shareholder rights',{passive:'Passive · invest and collect dividends',strategic:'Strategic · vote on major transactions',full:'Full · directors and executive appointments'},s.governance):''}
  ${check('s.hostile','Allow hostile takeover attempts',s.hostile)}<div class="hint">Selling a portfolio keeps your bank in play. A whole-bank sale transfers control and can end your tenure. A bank’s funds and your personal holdings have separate accounts.</div>`;
- const room=`<h3>Turn management</h3>${['hosted','github'].includes(m)?check('s.lobby','Wait for every player to confirm before starting the clock',s.lobby)+check('s.recall','Allow players to recall a locked plan before settlement',s.recall):''}${['hosted','github'].includes(m)?`<div class="g2">${inp('s.deadline','Deadline · minutes',s.deadline,0,43200)}${inp('s.grace','Grace period · minutes',s.grace,0,10080)}</div>${sel('s.absence','If a player misses the cutoff',{choice:'Each player chooses their cover',wait:'Wait for every plan',delegate:'Departmental delegation only',ai:'Temporary AI executive'},s.absence)}<p>Set 0 minutes to wait indefinitely. ${m==='github'?'The host browser must be active to settle turns.':'The room service must be running to settle unattended deadlines.'}</p>`:`<p>In ${modeLabels[m]}, the month ends after every player locks a plan. Online and GitHub campaigns have additional deadline settings.</p>`}${inp('s.seed','World seed',s.seed,1,2147483646)}<small>Reuse a seed with the same campaign settings to compare strategies.</small>`;
+ const room=`<h3>Turn management</h3>${['hosted','github'].includes(m)?check('s.lobby','Wait for every player to confirm before starting the clock',s.lobby)+check('s.recall','Allow players to recall a locked plan before settlement',s.recall):''}${['hosted','github'].includes(m)?`<div class="g2">${inp('s.deadline','Deadline · minutes',s.deadline,0,43200)}${inp('s.grace','Grace period · minutes',s.grace,0,10080)}</div>${sel('s.absence','If a player misses the cutoff',{choice:'Each player chooses their cover',wait:'Wait for every plan',delegate:'Departmental delegation only',ai:'Temporary AI executive'},s.absence)}<p>Set 0 minutes to wait indefinitely. ${m==='github'?'The host browser must be active to settle turns.':'The room service must be running to settle unattended deadlines.'}</p>`:`<p>In ${modeLabels[m]}, the month ends after every player locks a plan. Room server and GitHub campaigns have additional deadline settings.</p>`}${inp('s.seed','World seed',s.seed,1,2147483646)}<small>Reuse a seed with the same campaign settings to compare strategies.</small>`;
  app.innerHTML=`<header class="topbar">${logo}<div class="row">${btn('customize',icon('gear')+' Customize UI','startLayout47')+btn('load',icon('folder')+' Open save')+icbtn('help','help','How to play')}</div></header><main class="home">
  ${damaged?'<div class="hint alert">Local save could not be read. If you have a backup, choose Open save. Starting a new campaign will replace the current slot.</div>':''}
  ${a?.game?`<div class="between panel resume45"><div><div class="upper">Last local campaign</div><h3>${esc(a.game.opts.name)} · Month ${+a.game.month}</h3></div>${btn('resume','Continue '+icon('chev'),'primary')}</div>`:''}
  <section class="setupbox">${s.nation?National.poster(s):`<div class="poster"><div class="posterart"></div><div class="posterbody"><div class="upper">Remastered Edition　 /　 Core IIII</div><h1>${esc(s.name)}</h1><div class="row chiprow">${tag(s.cities===1?Nation.towns(s)[0]:s.cities+' cities')+tag(n+' districts')+tag(s.banks+' banks')}</div><p class="top">${briefs[s.scenario]}</p><p class="small"><b>Mandate</b> · ${s.goals.map(k=>BW.labels[k]).join(s.requireAll?' + ':' or ')||'Open play'}</p></div></div>`}
  <div class="setupform"><div class="between"><h2>New campaign</h2>${tag(modeLabels[m])}</div>${tabs(settings,stage,'setup')}<div class="setupFields45" data-stage="${stage}">${stage==='start'?info+setup:stage==='banks'?brands():stage==='win'?victory:stage==='world'?world:stage==='control'?owner:room}</div>
- <div class="between startActions45">${m==='peer'?btn('begin','Host game','primary')+btn('join','Join game')+(DirectStore.list().length?btn('resumePeer','Resume'):''):btn('resetopts','Reset settings','flat')+btn('begin',(remote?'Create room':'Start campaign')+icon('chev'),'primary big')}</div></div></section></main>`;
+ <div class="between startActions45">${paired(m)?btn('begin','Host game','primary')+btn('join','Join game')+(DirectStore.list().length||m==='online'&&Online.savedSeat()?btn('resumePeer','Resume'):''):btn('resetopts','Reset settings','flat')+btn('begin',(remote?'Create room':'Start campaign')+icon('chev'),'primary big')}</div></div></section></main>`;
  const fields=$('.setupFields45');
  Workspace.choices(fields);
  fields.scrollTop=y;
@@ -362,6 +362,7 @@ function restore(data){
  for(const [seat,draft] of [...Object.entries(data.locks||{}),[data.pid,data.plan]]){
    const bank=x.banks.find(t=>t.id===x.players.find(y=>y.id===seat)?.bank);
    if(!bank||!draft)continue;
+   Scale48.tidy(x,bank,draft);
    const extra=People.restoreCapacity(bank,draft);
    if(seat===data.pid)moved+=extra;
  }
@@ -377,7 +378,7 @@ function enterLocal(){
 }
 function openNet(join,role){
  network=true;app.hidden=true;connect.hidden=false;
- Net.open(s.mode,join&&s.mode!=='peer'?null:BW.clone(s),{toast,close:home,role:role||(join?'guest':'host'),
+ Net.open(s.mode,join&&!paired(s.mode)?null:BW.clone(s),{toast,close:home,role:role||(join?'guest':'host'),
   hosted:guest=>{home();s.mode='hosted';s.humans=2;openNet(guest)},enter:(view,id,recovered)=>{const fresh=!g||g.month!==view.month||pid!==id||!!recovered||g.id!==view.id;
  pid=id;g=view;Econ.upgrade(g);network=true;connect.hidden=true;app.hidden=false;box.close();locked=!!Net.locked?.();
  if(fresh){tabGroup=null;plan=recovered||{};tab=g.over?'rank':'city';journal=0}
@@ -430,7 +431,7 @@ const companyButton=c=>btn('company:'+c.id,esc(c.name),'flat');
 function names(list){return Object.fromEntries(list.map(d=>[d.id,where(d)]))}
 const monthly=()=>g.month-(g.over?1:0);
 const pages=new Set(['city','country','government','cashops','districts','opportunities','manage','branches','past','history','rivals','compare',
- 'growth','desk','finance','firms','compliance','strategy','board','rank','report']);
+ 'growth','desk','finance','firms','compliance','strategy','board','rank','report','scale']);
 function plot(points,format=short){
  if(points.length<2)return '<p class="small">The first trend appears after settlement.</p>';
  let vals=points.slice(-18),hi=Math.max(...vals),lo=Math.min(...vals),x=i=>4+i*312/(vals.length-1),y=v=>hi===lo?37:68-(v-lo)/(hi-lo)*58;
@@ -438,6 +439,7 @@ function plot(points,format=short){
  return `<svg class="plot" viewBox="0 0 320 79" preserveAspectRatio="none"><path d="M0 10h320 M0 39h320 M0 68h320" stroke="#dce9e4" stroke-dasharray="4 3"/><polygon points="4,76 ${pts} 316,76" fill="#15896e13"/><polyline points="${pts}" fill="none" stroke="#08816b" stroke-width="2.5"/>${vals.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="#fff" stroke="#08816b" stroke-width="2"><title>${format(v)}</title></circle>`).join('')}</svg><div class="between small muted"><span>${format(vals[0])} opening</span><strong>${format(vals.at(-1))} latest</strong></div>`
 }
 const Planner=createPlanningUI({esc,money,pct,short,btn,kv,nfmt,icon,sel});
+const ScaleUI=createScaleUI({btn,esc,money,pct,short,kv,tag,icon,nfmt});
 const Workspace=createWorkspace({btn,icon,esc,layout:()=>layout});
 UI.choices=Workspace.choices;
 UI.reveal=Workspace.reveal;
@@ -455,6 +457,7 @@ function render(options={}){
  if(!b&&!['board','rank','report','manage'].includes(tab))tab='board';
  if(Street.enabled(g)){sections.growth.street='Main Street';sections.desk.bidding='Auto-bidding'}
  else {delete sections.growth.street;delete sections.desk.bidding}
+ if(tab==='scale'&&(!g.opts.scale||!b))tab='city';
  if(!pages.has(tab)||['country','government','cashops'].includes(tab)&&(!g.opts.nation||!b)||tab==='growth'&&!g.opts.boomtowns)tab='city';
  if(!Number.isInteger(city)||city<0||city>=g.opts.cities)city=0;
  if(!D(district))district='d0';if(!C(company))company='c3';
@@ -475,7 +478,11 @@ function render(options={}){
  if(b)StrategyUI.select(g,b,{});
  Workspace.capture(app,g.id+'~'+pid+'~'+b?.id+'~'+g.month);
  if(tabGroup&&(!BWLayout.allowed(tabGroup.target,g,b)||!BWLayout.allowed(tabGroup.owner,g,b)||
-   !layout.tabs[tabGroup.owner]?.some(x=>x.id===tabGroup.target)))tabGroup=null;
+   !BWLayout.tabs(layout,tabGroup.owner).some(x=>x.id===tabGroup.target)))tabGroup=null;
+ if(!tabGroup){
+   const here=(sections[tab]?'pane:'+pane:'page:'+tab),owner=BWLayout.parent(layout,here);
+   if(owner&&BWLayout.allowed(owner,g,b))tabGroup={owner,target:here};
+ }
  const ws=Workspace.navigation(g,b,tab,pane,{active:p.active,watching,closed,owner:tabGroup?.owner});
  const showRivals=()=>{
    const other=g.banks.find(x=>x.active&&x!==b&&x.id===compareWith)||g.banks.find(x=>x.active&&x!==b);
@@ -483,10 +490,11 @@ function render(options={}){
    return Planner.rivals(g,b,ranking45,district,other,trendView(true));
  };
  const content=({country:()=>National.render(g,b,plan),government:()=>US.government(g,b,plan),cashops:()=>US.cashops(g,b,plan),city:markets,districts:districtReport,opportunities:()=>end?'<p>The campaign has ended.</p>':Opportunities.render(g,b,plan),
-   growth:()=>quoteWorkspace()?ContractsUI.render(g,b,plan,pane,company,quoteFilters[pane],closed):pane==='street'?StreetUI.street(g,b,plan,city):GrowthUI.render(g,b,plan,pane,city,closed),
+   scale:()=>ScaleUI.render(g,b,plan,pane),
+   growth:()=>pane==='overview'&&g.opts.scale?'<div class="scale48">'+ScaleUI.overview(g,b,plan)+'</div>'+GrowthUI.render(g,b,plan,pane,city,closed):pane==='payments'&&g.opts.scale?'<div class="scale48">'+ScaleUI.render(g,b,plan,pane)+'</div>':quoteWorkspace()?ContractsUI.render(g,b,plan,pane,company,quoteFilters[pane],closed):pane==='street'?StreetUI.street(g,b,plan,city):GrowthUI.render(g,b,plan,pane,city,closed),
    compare:()=>Planner.compare(g,b,plan,compareSpan,scenario45),past:()=>Planner.past(g,b),
    rivals:showRivals,history:()=>trendView(false),branches:branchPerformance,manage:()=>ws.directory,
-   strategy,compliance,desk,firms:companies,finance,rank,report,board:()=>Board.render(g,pid,plan)})[tab]();
+   strategy,compliance,desk,firms:companies,finance,rank,report,board:()=>(end?'':boardChoice())+Board.render(g,pid,plan)})[tab]();
  const tools=network?btn('connection',icon('peer')+'<span data-net-label aria-live="polite" class="hideMd">'+esc(Net.status()||'Connected')+'</span>'+(o.mode==='peer'?'<span data-net-compact aria-live="polite"></span>':''),o.mode==='peer'?'directStatus':''):icbtn('save','save','Export local save');
  const close=end?btn('page:rank','Final standings','primary'):!p.active?(watching?btn('observe','Watch next month','primary'):btn('page:board','Spectating','primary')):btn('review',(locked?'Plan locked':('Review M'+g.month))+' '+icon(locked?'clock':'chev'),'primary',closed);
  const status=end?`<div class="finish45"><strong>${esc(g.over.title)}</strong> ${esc(g.over.reason)}</div>`:locked?'<div class="finish45">Your plan is locked. Waiting for the other banks.</div>':'';
@@ -504,7 +512,7 @@ function render(options={}){
  ${btn('confirmclear','Reset plan','flat',closed||!count)}</section>`:''}
  <div class="work45 ${tab==='city'?'mapspace45':''}" data-route="${ws.route}" data-title="${esc(ws.title)}" aria-label="${esc(ws.title)}" tabindex="-1">${content}</div>
  ${b&&!end?`<div id="exception46" aria-live="polite">${Planner.urgent(g,b,plan,tab==='city')}</div>`:''}
- </div></main><nav class="mobile45" aria-label="Quick navigation">${ws.dock}</nav></div>`;
+ </div></main></div>`;
  BranchMap.mount(app.querySelector('.mapcard'),g.id+'~'+pid+'~'+b?.id,
    tab==='city'?RegionArt.layout(g.opts.cities,g.opts.nation?Nation.local(g.opts):[]):null,district);
  if(tab==='growth'&&pane==='payments')Payments44.bind(g,b,plan,change,locked||!!g.over);
@@ -516,6 +524,7 @@ function render(options={}){
    }});
  }
  if(tab==='finance'||tab==='growth'||tab==='country')DivisionsUI.bind(app,g,b,plan,p,change,closed,company);
+ ScaleUI.bind(app,g,b,plan,change);
  if(tab==='board')Board.bind(g,pid,plan,change,options.boardOrder);
  if(tab==='desk'&&['team','careers'].includes(pane))PeopleUI.bind(g,b,plan,pane,change,locked||!!g.over);
  if(tab==='finance'&&pane==='treasury')Recovery.bind(g,b,plan,change);
@@ -529,7 +538,7 @@ function render(options={}){
    table.classList.add('responsive');
    for(const row of table.rows)for(const cell of row.cells)if(cell.tagName==='TD')cell.dataset.title=cols[cell.cellIndex];
  }
- if(tab==='manage')Workspace.searchTasks(app,b?directory.filter(([,,rule])=>!rule||g.opts[rule]):[],b?Studies.nodes:{},g);
+ if(tab==='manage')Workspace.searchTasks(app,b?directory.filter(([,key,rule])=>BWLayout.meets(rule,key,g)):[],b?Studies.nodes:{},g);
  Workspace.topics(app,options.view,pane==='projects'&&(plan.works||b?.queue?.length)?'Construction':null,g,b,tabGroup);
  BWLayout.arrange(app,layout,sample);
  Workspace.choices(app);
@@ -576,25 +585,63 @@ function goBack(){
  if(prev.review)review(prev.review);
  else if(document.activeElement===document.body)app.querySelector('.work45').focus({preventScroll:true});
 }
-function pickCase(){
+// Every condition that needs a decision, most urgent first. The map shows all
+// of them, including limits that are full or set to zero.
+function alerts(){
+ const out=[],add=(...row)=>{if(!out.some(x=>x[0]===row[0]))out.push(row)};
  const x=policy(),f=expected(),open=g.companies.filter(c=>c.request>x.limit&&!bid(c.id,'loan')&&c.status!=='Closed').sort((a,b)=>b.request-a.request);
- const lapse=g.companies.find(c=>['deposit','payroll','merchant','treasury'].some(k=>c[k]===b.id&&c.misses?.[k]>=1));
- if(g.opts.boardCalls==='required'&&!plan.response)return [Council.event(b)[1],Council.event(b)[2],'review','Board decision'];
- if(!b.staff&&!plan.hire)return ['Build your team','Employ service and lending staff to start competing for contracts.','hirestaff','Hire staff'];
+ if(g.opts.boardCalls==='required'&&!plan.response)add(Council.event(b)[1],Council.event(b)[2],'page:board','Answer the board');
+ if(!b.staff&&!plan.hire)add('Build your team','Employ service and lending staff to start competing for contracts.','hirestaff','Hire staff');
  if(b.distress){
    const reasons=Econ.distressReasons(b,Econ.capital(b));
-   return ['Distress warning · '+b.distress+' / 3',(reasons.length?'Last close · '+reasons.join(', ')+'. ':'')+(g.opts.contest==='sandbox'?'Receivership is disabled in the sandbox.':'Three consecutive warnings trigger receivership. Review capital and board assistance.'),'page:compliance','Recovery options'];
+   add('Distress warning · '+b.distress+' / 3',(reasons.length?'Last close · '+reasons.join(', ')+'. ':'')+(g.opts.contest==='sandbox'?'Receivership is disabled in the sandbox.':'Three consecutive warnings trigger receivership. Review capital and board assistance.'),'page:compliance','Recovery');
  }
- if(b.compliance>=55||Econ.riskReport(g,b,plan).next>=55)return ['Compliance review','Risk is '+b.compliance+' / 100. Check your operations staff and compare corrective actions.','page:compliance','Check controls'];
- if(f.margin<0)return ['Treasury warning',money(f.margin)+' forecast cash above the minimum. Review funding and committed bids.','pane:treasury','Inspect cash'];
- if(f.profit<0&&!outlook().error)return ['Expected loss · '+money(-f.profit),Planner.lossMessage(f),'pane:accounts','Check the costs'];
- if(lapse)return ['Service warning · '+lapse.name,'Restore service coverage before the next renewal. Check staff and missed obligations.','company:'+lapse.id,'Inspect account'];
- const signal=DivisionsUI.signal(g,b,plan);
- if(signal)return signal;
- if(open.length)return [open[0].name+' · '+money(open[0].request),'This equipment request exceeds your '+money(x.limit)+' lending mandate. Compare the cash impact and a staged offer.','company:'+open[0].id,'Review offer'];
- if(g.motions?.length)return ['Board vote pending','Review current motions and issue your voting instructions before settlement.','page:board','Ownership'];
- return ['Your desk is clear','Managers are working within your limits. Inspect this month’s forecast or review the plan.','review','Review plan'];
+ if(b.compliance>=55||Econ.riskReport(g,b,plan).next>=55)add('Compliance review','Risk is '+b.compliance+' / 100. Check your operations staff and compare corrective actions.','page:compliance','Check controls');
+ if(f.margin<0)add('Cash falls below your reserve',money(-f.margin)+' short at month end. Review funding and committed bids.','pane:treasury','Inspect cash');
+ if(f.profit<0&&!outlook().error)add('Expected loss · '+money(-f.profit),Planner.lossMessage(f),'pane:accounts','Check the costs');
+ for(const c of g.companies)if(['deposit','payroll','merchant','treasury'].some(k=>c[k]===b.id&&c.misses?.[k]>=1))
+   add('Service warning · '+c.name,'Restore service coverage before the next renewal. Check staff and missed obligations.','company:'+c.id,'Inspect account');
+ for(const row of DivisionsUI.signals(g,b,plan))add(...row);
+ for(const row of ScaleUI.alerts(g,b,plan))add(...row);
+ limitAlerts(add,x);
+ if(open.length)add(open[0].name+' · '+money(open[0].request),(open.length>1?open.length+' requests exceed':'This request exceeds')+' your '+money(x.limit)+' lending limit.','company:'+open[0].id,'Review offer');
+ if(g.motions?.length)add('Board vote pending','Review current motions and issue your voting instructions before settlement.','page:board','Ownership');
+ if(g.opts.boardCalls==='optional'&&!plan.response)add('Board question · optional',Council.event(b)[1],'page:board','See the question');
+ return out;
 }
+function limitAlerts(add,x){
+ const d=Products.options(b,plan),cards=b.household.cards||0,auto=!Street.enabled(g)||Street.config(b,plan).mode!=='manual';
+ if(d.cards==='issued'&&!g.opts.scale){
+   if(!d.cardCap)add('Branch card limit is $0','Your branch customers cannot carry card balances.','jump45:cards','Set a limit');
+   else if(cards>=d.cardCap*.97)add('Branch card limit is full',money(cards)+' of '+money(d.cardCap)+'. New purchases may be declined.','jump45:cards','Raise the limit');
+ }
+ if(auto){
+   if(!x.limit)add('Company loan limit is $0','Managers cannot approve any company loan.','pane:delegation','Set a limit');
+   else if(x.commercialBudget===0)add('Company loan budget is $0','Managers cannot fund company loans this month.','pane:delegation','Set a budget');
+ }
+ if(!x.autoRetail)add('Household lending is off','No new household loans will be made.','pane:delegation','Review limits');
+ else if(x.retailBudget===0)add('Household loan budget is $0','No new household loans will be made.','pane:delegation','Set a budget');
+ if(!x.autoService&&auto)add('Service bidding is off','Managers will not bid for company services.','pane:bidding','Auto-bidding');
+ if(!x.autoTreasury||x.treasuryBudget===0)add('Automatic securities sales are off','A cash shortfall would go straight to emergency borrowing.','pane:delegation','Review limits');
+}
+const pickCase=()=>alerts()[0]||['Your desk is clear','Managers are working within your limits. Inspect this month’s forecast or review the plan.','review','Review plan'];
+// Progress to victory, with the strongest rival on each goal.
+function race(){
+ const o=g.opts,me=g.ranks.find(x=>x.id===p.bank),rivals=g.ranks.filter(x=>x.id!==p.bank);
+ if(!me)return '';
+ const goals=o.goals.length?o.goals:['classic','financial'].includes(o.contest)?['score']:[];
+ const best=k=>rivals.slice().sort((x,y)=>(y.vals[k]||0)-(x.vals[k]||0))[0];
+ const place=g.ranks.indexOf(me)+1,lead=rivals[0];
+ const rows=goals.filter(k=>k!=='survival').map(k=>{
+   const goal=k==='territory'?o.districtTarget:o.targets[k],r=best(k),part=v=>Math.min(100,Math.max(0,100*v/Math.max(1e-9,o.goals.length?goal:Math.max(me.vals[k],r?.vals[k]||0))));
+   return `<div class="goal48"><div class="between"><b>${BW.labels[k]}</b><small>${o.goals.length?'Goal '+fmtGoal(k,goal)+(k==='territory'?' for '+o.months+' mo':''):'Highest wins'}</small></div>
+   <div class="lane48"><span>You</span><i><u style="width:${part(me.vals[k])}%"></u></i><b>${fmtGoal(k,me.vals[k])}${k==='territory'&&me.streak?' · '+me.streak+' mo':''}</b></div>
+   ${r?`<div class="lane48 rival48"><span title="${esc(r.name)}">${esc(r.name)}</span><i><u style="width:${part(r.vals[k])}%"></u></i><b>${fmtGoal(k,r.vals[k])}${k==='territory'&&r.streak?' · '+r.streak+' mo':''}</b></div>`:''}</div>`;
+ }).join('');
+ return `<section class="race48" aria-label="Victory progress"><div class="between"><b>Victory · ${place===1?'you lead':'you are '+ordinal(place)+' of '+g.ranks.length}</b>${btn('page:rank','Standings','flat')}</div>${rows||(o.goals.includes('survival')?'<small>Be the last active bank.</small>':'<small>Open play. No goal is set.</small>')}
+ <small>${o.goals.length>1?(o.requireAll?'Meet every goal. ':'Meet any goal. '):''}${o.duration?Math.max(0,o.duration-monthly())+' months left.':'No deadline.'}${place>1&&lead?' '+esc(lead.name)+' leads.':''}</small></section>`;
+}
+const ordinal=n=>n+(['th','st','nd','rd'][n%100>10&&n%100<14?0:n%10]||'th');
 let mapRank='loss',incoming=null,saveWarning=false;
 const getPref=k=>{if(sample)return false;try{return localStorage.getItem('BW43.'+k)==='on'}catch{return false}};
 function setPref(k,v){try{localStorage.setItem('BW43.'+k,v?'on':'off')}catch{}}
@@ -623,8 +670,8 @@ const directViews={
  fees:['payments','Processing statement','Processing statement and network fees','chargebacks transaction cost merchant','boomtowns'],
  merchant:['payments','Merchant coverage','Merchant coverage and contracts','payments terminals','boomtowns'],
  fraud:['payments','Pricing & staff','Merchant pricing and fraud controls','payments secure processing online checkout','boomtowns','[data-pay44="fraud"]'],
- terminals:['payments','Pricing & staff','Order card terminals','terminal packs merchant payments','boomtowns','#packCount45'],
- wealth:['investment','Wealth management','Wealth management and managed funds','investments advice'],
+ terminals:['payments','Pricing & staff','Card terminals','terminal packs merchant payments equipment','boomtowns','#packCount45'],
+ wealth:['investment','Wealth management','Wealth management and clients','investments advice'],
  offers:['products','Deposit products','Deposit offers and product catalog','promotions license renew CDs rates'],
  local:['products','Local offers','Local deposit offers by district','bonus exceptions'],
  accounts:['products','Balances & applications','Account applications and balances','review capacity onboarding upgrades'],
@@ -646,7 +693,8 @@ const directory=[
  ...Object.entries(directViews).map(([key,[,,title,words,rule]])=>[title,'jump45:'+key,rule,words]),
  ['Compare my live plan with standing policies, forecast and downside','page:compare'],
  ['Set deposit and loan rates or change loan growth','pane:pricing'],
- ['Manage cash reserves, borrowing, Treasury and securities','pane:treasury'],
+ ['Manage cash reserves, borrowing, Treasury and securities','pane:treasury',null,'treasury invested bills notes securities'],
+ ['How rates, reserves and loan growth work','pane:pricing',null,'deposit rate loan rate growth explain reserve'],
  ['Review bank financial statements and income','pane:accounts'],
  ['Check capital, compliance, bankruptcy risk and board assistance','page:compliance'],
  ['Compare banks, rival results and local market share','page:rivals'],
@@ -657,7 +705,7 @@ const directory=[
  ['Promote a specialist or appoint a department head','pane:careers'],['Review estimated branch performance','page:branches'],
  ['Set department limits, budgets or pause routine lending','pane:delegation'],['Approve suggestions and pause manager orders','pane:managers'],
  ['Build a branch or reorder the construction queue','queue45'],
- ['Digital capability, remote service & immediate projects','upgrades',null,'account upgrades platform underwriting training guide audit compliance short ad advertising marketing'],
+ ['Digital banking, training & immediate projects','upgrades',null,'digital app remote service online account upgrades platform underwriting training guide audit compliance short ad advertising marketing'],
  ['Improve digital software and mobile banking','software:research',null,'features online onboarding automation'],
  ['Advanced digital systems','software:studies',null,'features self-service online onboarding automation analytics'],
  ['Build a Digital studio in one district','studio45',null,'digital centers centres studios local reach'],
@@ -670,15 +718,15 @@ const directory=[
  ['Change bank identity and strategy','pane:identity'],['Advertising and marketing','pane:marketing'],['Economic cycle and interest rates','pane:outlook'],
  ['Corporate ownership, shareholders and careers','page:board'],
  ['Merchant services, terminals and Payments Center','pane:payments','boomtowns'],
- ['Merchant bids and processing quotes','pane:merchantBids','boomtowns','contracts bid new service find merchants'],
+ ['Merchant deals and processing quotes','pane:merchantBids','boomtowns','contracts bid new service find merchants'],
  ['Compare division rankings','league46','divisions','brands merchants policy counts employer plans'],
- ['Affiliate cards and brand offers','pane:affiliates','divisions','branded co-brand sponsor bidding deals'],
+ ['Card deals and brand offers','pane:affiliates','divisions','branded co-brand sponsor bidding deals'],
  ['City development, projects and lending caps','pane:development','boomtowns'],
  ['Main Street small business lending and merchants','pane:street','mainStreet'],
  ['Configure automatic bidding and cash cushion','pane:bidding','mainStreet'],
  ['Parent cash and financial group','financialgroup','groups','capital transfers firms insurance investment holding company'],
  ['Insurance · claims and premiums','pane:insurance','groups','insurance agency underwrite underwriting policies claims reserves reinsurance renew credentials'],
- ['Investment firm · retirement plans','pane:investment','groups','investment company retirement pension pensions payroll workplace custody trust assets managed adviser rollover']
+ ['Wealth · clients and retirement plans','pane:investment',null,'investment company retirement pension pensions payroll workplace custody trust assets managed adviser rollover']
 ];
 function finder(){
  return '<section class="stack"><label>Find a decision<input type="search" id="finder" placeholder="Try morale, applications or rates"></label><div id="found"></div></section>';
@@ -688,7 +736,7 @@ function findControls(){
  const q=$('#finder').value.toLowerCase().trim(),pick=q&&Workspace.intentFor(q,g);
  if(pick?.reason){$('#found').innerHTML='<p><b>'+esc(pick.label)+'</b><br>'+esc(pick.reason)+'</p>';return}
  const words=q.split(/\s+/);
- const matches=words[0]?directory.filter(([name,,rule,keywords=''])=>(!rule||g.opts[rule])&&words.every(w=>(name+' '+keywords).toLowerCase().includes(w))):[];
+ const matches=words[0]?directory.filter(([name,key,rule,keywords=''])=>BWLayout.meets(rule,key,g)&&words.every(w=>(name+' '+keywords).toLowerCase().includes(w))):[];
  if(pick){
    const idx=matches.findIndex(([,key])=>key===pick.key);
    if(idx!==-1)matches.splice(idx,1);
@@ -900,9 +948,8 @@ function openAutoStaff(site){
 function markets(){
  const d=D(district),book=branchBook();
  return `<div class="mapgrid">
- ${Planner.phone(g,b,plan)}
  ${marketMap(d,book)}
- ${Planner.home(g,b,plan,d,pickCase(),openingLesson())}</div>`;
+ ${Planner.home(g,b,plan,d,g.over?[]:alerts(),openingLesson(),race())}</div>`;
 }
 function branchPerformance(){
  const performance=localSummary(),locations=People.coverage(b,plan);
@@ -935,9 +982,10 @@ function districtReport(){
  ${g.month>1?`<h4 class="top">Your market share</h4>${plot(g.history.map(f=>f.stats[b.id]?.share[g.districts.indexOf(d)]||0),pct)}`:`<div class="hint small top">District percentages show your share. Choose a branch to inspect it or a + marker to build. Local offices strengthen your bids.</div>`}</div></aside></div>${StrategyUI.market(g,b,plan,d)}`
 }
 const sections={
- growth:{overview:'Divisions',development:'City development',payments:'Merchant services',merchantBids:'Merchant bids',affiliates:'Affiliate cards'},
- desk:{team:'Bankers',careers:'Careers & training',delegation:'Delegation',projects:'Projects & offices',managers:'Managers',underwriting:'Underwriting'},
- finance:{pricing:'Rates',insurance:'Insurance',investment:'Investment firm',treasury:'Treasury',products:'Products',loans:'Loan mix',processing:'Loan processing',cards:'Credit cards',portfolio:'Loan portfolio',accounts:'Financials'},
+ growth:{overview:'Divisions',development:'City development',payments:'Merchant services',merchantBids:'Merchant deals',affiliates:'Card deals'},
+ desk:{team:'Bankers',careers:'Careers & training',delegation:'Delegation',projects:'Projects & offices',managers:'Managers'},
+ finance:{pricing:'Rates',insurance:'Insurance',investment:'Investment firm',treasury:'Treasury',products:'Products',loans:'Loan mix',processing:'Processing & underwriting',cards:'Credit cards',portfolio:'Loan portfolio',accounts:'Financials'},
+ scale:{firms48:'Small businesses',rules48:'Exams & community',labs48:'National research'},
  strategy:{identity:'Bank identity',research:'Research',marketing:'Marketing',studies:'Advanced research',outlook:'Economy'}
 };
 let pane='',projectFocus='';
@@ -962,7 +1010,6 @@ function chooseQuote(id){
  company=row.id;
  const fromList=!!document.activeElement?.closest('.orderList46');
  render({start:true});
- if(fromList&&matchMedia('(max-width:900px)').matches)app.querySelector('.quoteHead46 h2')?.focus({preventScroll:true});
 }
 function navigate(k,options={}){
  // Old save locations, search terms and Review edits resolve to one visible workspace.
@@ -970,6 +1017,11 @@ function navigate(k,options={}){
    k='pricing';
    if(!options.view||options.view==='Offers & catalog')options.view='Deposit products';
  }
+ if(k==='underwriting')k='processing';
+ if(k==='cards48')k='cards';
+ if(k==='shops48')k='payments';
+ if(k==='insure48')k='insurance';
+ if(k==='wealth48')k='investment';
  if(k==='studies'){k='research';options.view='Advanced research'}
  if(k==='cards'&&options.view==='Wealth management')k='investment';
  const section=Object.keys(sections).find(page=>Object.hasOwn(sections[page],k));if(!section)return;
@@ -1003,7 +1055,7 @@ function officeRow(s,roster){
  <div class="officeSummary45">
   <div class="officeFacts45">
    ${btn('district:'+s.district,esc(officeName(s))+icon('chev'),'flat')}
-   <small>${next?'Level '+next.level+' · '+next.condition+'% condition · '+next.age+' mo old':'Closing'} · ${money(monthly)}/mo · ${money(b.products.byOffice?.[id]||0)} last advisory fees</small>
+   <small>${next?'Level '+next.level+' · '+next.condition+'% condition · '+next.age+' mo old':'Closing'} · ${money(monthly)}/mo${g.opts.scale?'':' · '+money(b.products.byOffice?.[id]||0)+' last advisory fees'}</small>
   </div>
   <div class="officeCrew45">
     <b>${staff.length} / ${capacity} bankers</b>
@@ -1091,10 +1143,10 @@ function queuePanel(){
  <label>Location<select data-key="build.district">${g.districts.map(d=>opt(d.id,g.opts.cities===1?d.name:where(d),district)).join('')}</select></label>
  <p>${openHere(district).length} ${openHere(district).length===1?'office':'offices'} open here · ${buildingHere(district).length} in the queue</p>
  <div class="chiprow">${btn('branch','Compare & build offices','primary')+btn('centerquote','Loan processing center')+(g.opts.nation?btn('page:cashops','Cash & checks'):'')}</div>
- <small>A Digital studio serves this district. For bank-wide reach or mobile banking, use ${btn('upgrades','Digital upgrades','flat')}.</small>
+ <small>A Digital studio serves this district. For bank-wide reach or mobile banking, use ${btn('upgrades','Digital banking','flat')}.</small>
  ${['advertising','remediation'].map(type=>{
     const o=Works.projects[type];
-    return btn('branchok:'+type,`<span>${o.name}<small>${o.desc}</small><small>${o.time} months · ${o.load} capacity</small></span><strong>${money(o.build)}</strong>`,'remedy',list.some(j=>j.type===type))
+    return btn('branchok:'+type,`<span>${o.name}<small>${Works.about(type,b)}</small><small>${o.time} months · ${o.load} capacity</small></span><strong>${money(o.build)}</strong>`,'remedy',list.some(j=>j.type===type))
  }).join('')}
  ${b.controls.campaign?kv('Advertising · '+esc(where(D(b.controls.campaign.district))),b.controls.campaign.left+' months left'):''}
  <div class="chiprow">${btn('pane:team','Assign staff')+btn('page:compliance','Compliance')+btn('pane:accounts','Check budget')}</div>
@@ -1107,22 +1159,17 @@ function desk(){
  if(pane==='projects'&&projectFocus)return StrategyUI.digitalDesk(g,b,plan,projectFocus);
  if(pane==='bidding')return StreetUI.bidding(g,b,plan,{inp,sel,check});
  if(pane==='managers')return managersView()+managementReview(outlook().proposal);
- if(pane==='underwriting')return `<div class="planning45"><section class="panel stack"><h2>Underwriting</h2>${Projects.training(g,b,plan)}
- <div class="chiprow">${btn('train45',plan.invest==='training'?'Undo training':'Train · '+money(Econ.immediate.cost),'primary',locked||g.over||b.training>=10||!!(plan.invest&&plan.invest!=='training'))+btn('upgrades','Other projects')+btn('pane:processing','Loan processing')}</div>
- ${plan.invest&&plan.invest!=='training'?'<small>Another immediate project is selected. Change it in Projects first.</small>':''}
- <p>Training reduces losses on household balances. Processing centers increase capacity to serve additional demand.</p></section>
- ${Planner.capacity(g,b,outlook())}</div>`;
  if(pane==='delegation')return `<div class="g2">
  <section class="panel stack"><h3>Department authority</h3>
- ${inp('p.limit','Commercial · approval limit ($)',x.limit,0,5000000,5000)}
+ ${inp('p.limit','Commercial · approval limit ($)',x.limit,0,g.opts.scale?50000000:5000000,5000)}
  ${slider('reserve',x.reserve)}
  ${check('p.autoTreasury','Sell securities to protect liquidity',x.autoTreasury)+check('p.autoService','Allow managers to bid for services',x.autoService)+check('p.autoRetail','Enable routine household lending',x.autoRetail)}
  </section><section class="panel stack" id="budgets"><h3>Monthly delegation budgets</h3><div class="stack">
  ${inp('p.serviceReserve','Business service · keep slots open for my bids',x.serviceReserve||0,0,12,1)}
  <small>Managers leave this many service slots open. You can use them for your own bids. Staff coverage can propose help to reach this target.</small>
- ${inp('p.commercialBudget','Commercial credit · automatic loans ($)',x.commercialBudget??5000000,0,50000000,10000)}
- ${inp('p.retailBudget','Retail · new household loans ($)',x.retailBudget??5000000,0,50000000,10000)}
- ${inp('p.treasuryBudget','Treasury · automatic securities sales ($)',x.treasuryBudget??5000000,0,50000000,10000)}
+ ${inp('p.commercialBudget','Commercial credit · automatic loans ($)',x.commercialBudget??5000000,0,g.opts.scale?10000000000:50000000,10000)}
+ ${inp('p.retailBudget','Retail · new household loans ($)',x.retailBudget??5000000,0,g.opts.scale?10000000000:50000000,10000)}
+ ${inp('p.treasuryBudget','Treasury · automatic securities sales ($)',x.treasuryBudget??5000000,0,g.opts.scale?10000000000:50000000,10000)}
  <small>Use zero to require personal authorization. Your direct orders can exceed delegated budgets, subject to the bank’s cash, capital and staff limits.</small></div>
  <small>Unapproved requests above the limit need an executive bid. The same cash and staffing limits apply to every team.</small>
  ${g.opts.absence==='choice'&&network?sel('o.fallback','If you miss the next deadline',{delegate:'Managers within limits',ai:'Interim AI executive'},plan.fallback||p.absence):''}</section>
@@ -1159,6 +1206,15 @@ function bidImpact(c,amount){
    (c.deposit===b.id?kv('Cash above reserve if client also leaves',money(head-c.cash+reserveBack)):'')+
    '<small>Assumes all your direct offers win. Includes planned spending and excludes later collections. Your forecast weights each bid by the estimated win rate.</small>';
 }
+// What the company wants the money for, and what it said to your last offer.
+function companyNeed(c){
+ if(!g.opts.scale)return '';
+ const old=c.need==='refinance'&&g.loans.find(l=>l.id===c.refinance),told=b.private.counters?.[c.id];
+ const text=c.need==='line'?'A yearly credit line. The company pays interest only, plus a 0.75% opening fee, and can renew each year.':
+   c.need==='refinance'?(old?(old.bank===b.id?'It wants a lower rate on your '+money(old.principal)+' loan at '+rateText('quote',old.rate)+'. If you lose, the loan is repaid and moves.':'It pays '+bn(old.bank)+' '+rateText('quote',old.rate)+' on this balance. Win it with a lower rate.'):'It wants to replace an older loan.'):
+   'A loan for equipment, repaid over the term you choose.';
+ return `<p>${text}</p>${told&&told.until>=g.month?'<div class="hint need48"><b>Counteroffer until M'+told.until+'</b><p>'+esc(c.name)+' would accept '+rateText('quote',told.rate)+' or less. Meeting it gives your bid an advantage.</p></div>':''}`;
+}
 function companies(){
  const c=C(company),d=D(c.district),x=policy(),items=g.companies.filter(q=>filter==='all'||filter==='open'&&q.request||filter==='client'&&(['deposit','payroll','merchant','treasury'].some(k=>q[k]===b.id)||g.opts.divisions&&DivisionsUI.customer(q,b)||g.loans.some(l=>l.company===q.id&&l.bank===b.id))||filter==='due'&&q.due<=g.month&&q.status!=='Closed'),supplier=C(c.supplier),l=bid(c.id,'loan');
  const amt=l?.amount||c.request;
@@ -1171,7 +1227,7 @@ function companies(){
  <div class="between small"><span>Supplier</span>${supplier?companyButton(supplier):'—'}</div>
  ${g.history.slice(-4).some(h=>h.events.some(e=>e.text.includes(c.name)))?`<section class="art45"><h4>Recent activity</h4>${g.history.slice(-4).reverse().flatMap(h=>h.events.filter(e=>e.text.includes(c.name)).map(e=>'<p class="small"><b>M'+h.month+'</b> · '+esc(e.text)+'</p>')).slice(0,6).join('')}</section>`:''}
  ${c.status==='Closed'?'<div class="hint alert">The company has closed.</div>':`
- ${c.request?`<div class="hint stack"><div class="between"><h3>Equipment request</h3><b>${money(c.request)}</b></div>
+ ${c.request?`<div class="hint stack"><div class="between"><h3>${c.need?Econ.needs[c.need]+' request':'Equipment request'}</h3><b>${money(c.request)}</b></div>${companyNeed(c)}
  <small>${c.request>x.limit?'Above delegated authority. Review this request.':'Within the lending limit. A manager can bid.'} ${c.risk>50?'Credit recommends a staged offer.':'Compare a full bid with staged funding.'}</small>
  <div class="g2 keep"><label>First draw ($)<input id="amount" min="1" max="${c.request}" type="number" value="${amt||c.request}"></label>${slider('quote',l?.rate??x.loanRate)}</div>
  ${g.opts.advanced?`<label>Repayment term<select id="offerterm">${[12,24,36,48].map(n=>opt(n,n+' months',l?.term||36)).join('')}</select></label><small id="installment">First payment about ${money(Math.ceil(amt/(l?.term||36))+Math.round(amt*(l?.rate??x.loanRate)/1200))} at the displayed opening terms.</small>`:''}
@@ -1365,30 +1421,42 @@ function processingPanel(){
    <div class="chiprow">${btn('centerquote','Plan a center','primary',locked||!!g.over)+btn('pane:projects','Manage projects')}</div>
  </section></div>`
 }
+// Credit training is one upgrade, so it sits beside the loans it protects.
+function underwriting(){
+ const busy=plan.invest&&plan.invest!=='training';
+ return `<section class="panel stack" id="underwriting48"><div class="between"><h3>Underwriting</h3>${btn('upgrades','Other projects','flat')}</div>${Projects.training(g,b,plan)}
+ <div class="chiprow">${btn('train45',plan.invest==='training'?'Undo training':'Train · '+money(Econ.immediate.cost),'primary',locked||g.over||b.training>=10||!!busy)}</div>
+ ${busy?'<small>Another immediate project is selected. Change it in Projects first.</small>':''}
+ <small>Training reduces losses on household balances.${g.opts.scale?' It also lowers card losses, and each Processing Center adds card decisions every month.':''}</small></section>`;
+}
 function finance(){
+ if(pane==='insurance'&&g.opts.scale)return ScaleUI.render(g,b,plan,pane);
  if(pane==='insurance'&&g.opts.groups)return DivisionsUI.insurance(g,b,plan);
+ if(pane==='investment'&&g.opts.scale)return ScaleUI.render(g,b,plan,pane);
  if(pane==='investment')return (g.opts.groups?'<div data-topic45="Investment firm">'+DivisionsUI.investment(g,b,plan)+'</div>':'')+ProductsUI.render(g,b,plan,'wealth');
- if(pane==='processing')return processingPanel();
+ if(pane==='processing')return processingPanel()+underwriting();
+ if(pane==='cards'&&g.opts.scale)return ScaleUI.render(g,b,plan,pane);
  if(['products','cards','loans'].includes(pane))return ProductsUI.render(g,b,plan,pane);
  const x=policy(),loans=g.loans.filter(l=>l.bank===b.id),capital=Econ.capital(b);
  if(pane==='accounts')return accountsView(loans);
- if(pane==='pricing')return `<div class="g2 pricegrid pair45" data-topic45="Rates & comparison">
+ if(pane==='pricing')return `<div data-topic45="Rates & comparison" class="scale48"><div class="g2 pricegrid">
  <section class="panel stack">
  <div class="between"><h3>Rates & growth</h3>${btn('resetrates','Restore current rates','flat')}</div>
  <div id="priceImpact45" aria-live="polite" aria-atomic="true">${Planner.priceImpact(g,b,plan)}</div>
  ${slider('depositRate',x.depositRate)+slider('loanRate',x.loanRate)+slider('growth',x.growth)}
  <div id="rateMath45">${rateEconomics()}</div>
  </section>
- <section class="panel stack" id="pricingresult">${pricingResult()}</section></div>
+ <section class="panel stack" id="pricingresult">${pricingResult()}</section></div>${ScaleUI.rates(g,b,plan)}</div>
  ${ProductsUI.render(g,b,plan,'products')}
  <div data-topic45="Pricing presets">${ProductsUI.policies(g,b,plan)}</div>`;
  if(pane==='treasury')return `
- <div class="g2 pair45" data-topic45="Cash & lending room"><section class="panel stack"><div class="between"><h3>Cash management</h3>
+ <div data-topic45="Cash & lending room" class="scale48">${ScaleUI.treasury(g,b,plan)}<div class="g2 cash48"><section class="panel stack"><div class="between"><h3>Cash reserve</h3>
  <button class="flat" id="undoReserve46" data-act="unreserve46" ${locked||plan.policy?.reserve===undefined?'disabled':''}>Undo reserve · ${b.policy.reserve}%</button></div>
  ${slider('reserve',x.reserve)}
- ${sel('o.funding','Treasury instruction',{'':'Hold current positions',borrow:'Borrow up to $250,000',repay:'Repay up to $250,000',sell:'Sell up to $250,000 of securities',invest:'Invest $250,000 · floating',six:'Invest $250,000 · 6 months at '+pct(Treasury.coupon(g,6)),long:'Invest $250,000 · 24 months at '+pct(Treasury.coupon(g,24))},plan.funding||'')}
+ ${ScaleUI.reserve(g,b,plan)}
+ ${g.opts.scale?'':sel('o.funding','Treasury instruction',{'':'Hold current positions',borrow:'Borrow up to $250,000',repay:'Repay up to $250,000',sell:'Sell up to $250,000 of securities',invest:'Invest $250,000 · floating',six:'Invest $250,000 · 6 months at '+pct(Treasury.coupon(g,6)),long:'Invest $250,000 · 24 months at '+pct(Treasury.coupon(g,24))},plan.funding||'')}
  <small>Cash reserves protect withdrawals. Borrowing adds cash and interest costs. Securities can earn income or be sold to raise cash.</small></section>
- <div id="room45">${Planner.capacity(g,b,outlook())}</div></div>
+ <div id="room45">${Planner.capacity(g,b,outlook())}</div></div></div>
  <div data-topic45="Maturities & stress tests">${treasuryView()}</div>
  <div data-topic45="Funding & recovery">${Recovery.render(g,b,plan)}</div>`;
  return `<div class="g2">
@@ -1525,11 +1593,10 @@ function review(saved){
  ${b&&g.opts.boomtowns&&!err?GrowthUI.review(g,b,proposal.plan,ledger()):''}
  </div>
  <div class="stack">
- ${required?boardChoice():''}
+ ${required?'<div class="hint alert"><b>The board is waiting for an answer</b><p>Answer before you end the month.</p>'+btn('page:board','Answer the board')+'</div>':''}
  ${b&&g.opts.groups?DivisionsUI.parentRecap(g,b,proposal.plan):''}
  ${instructionList(orders)}
  ${b&&!err?DivisionsUI.brandReview(g,b,plan):''}
- ${required?'':boardChoice()}
  ${b&&!err?managementReview(proposal):''}
  ${missed?.length?`<div class="hint alert">${missed.length} ${missed.length===1?'request exceeds':'requests exceed'} your manager’s limit. Unanswered opportunities can go to rivals. ${companyButton(missed[0])}</div>`:''}
  <section class="panel stack">
@@ -1589,10 +1656,10 @@ function help(topic='month'){
  <div class="chiprow">${link('pane:pricing','Set rates')+link('page:compare','Compare plan')+link('page:past','Forecast history')}</div>`,
  cash:`<h3>Protect cash and capital</h3>
  <p>Deposits and borrowing add cash. A new loan ties it up. Principal payments release cash. Interest and fees contribute to profit. <b>Treasury</b> shows cash commitments. <b>All tasks → Loan processing</b> shows whether staffing or money limits your next loan.</p>
- <p>Open <b>Projects</b> to compare immediate improvements under <b>Technology &amp; training</b> (Upgrades on phones). You can start one per month. Construction, software and advanced research have separate orders.</p>
+ <p>Open <b>Projects</b> to compare immediate improvements under <b>Technology &amp; training</b>. You can start one per month. Construction, software and advanced research have separate orders.</p>
  <p>Underwriting training reduces losses on the household book. It costs $60,000 immediately. Check the estimated monthly savings and payback before ordering it. A processing center adds capacity when staffed.</p>
  <p>Keep a capital buffer of at least 8% for lending. Risk at 80 freezes new lending. Severe distress means nonpositive equity, capital below 6%, debt above twice equity or risk of at least 95. Three consecutive distressed closes trigger receivership outside sandbox. A clear month resets the count.</p>
- <div class="chiprow">${link('page:compliance','Capital & risk')+link('pane:treasury','Treasury')+link('pane:underwriting','Training')}</div>`,
+ <div class="chiprow">${link('page:compliance','Capital & risk')+link('pane:treasury','Treasury')+link('pane:processing','Training')}</div>`,
  branches:`<h3>See your region and staff it</h3>
  ${g?.opts.nation?`<p><b>U.S. map</b> shows all 50 states. Find a city, small town or state. Choose a market to see its districts. Your home markets use the Branch map. Elsewhere you can build or buy branches managed by local staff. The setup cost reduces profit now. New deposits add cash and start earning interest next month.</p>
  <p><b>Managers</b> on the U.S. map can add one branch per region per month after you open a management HQ. Set a monthly limit and a minimum ongoing profit. The Network view lists the branches and their contribution.</p>
@@ -1601,32 +1668,37 @@ function help(topic='month'){
  <div class="chiprow">${link('page:country','U.S. map')+link('atlas:ledger','Network')+link('atlas:manager','Regional manager')+link('page:government','Government')+link('page:cashops','Cash & checks')}</div>`:''}
  <p>Drag to move. Scroll, pinch or use the zoom buttons. <b>Fit</b> or 0 shows the whole region. Green banks are yours, purple banks are rivals and clocks are construction. Choose a + to price a new site. The large-map preset starts each player with 12 branches across four cities.</p>
  <p>Choose a green bank to assign staff. A marker such as <b>2/4</b> means two assigned out of four places. Expansion adds two places. <b>Auto-assign</b> previews missing roles before you commit. Check estimated returns under <b>All tasks → Branch performance</b>.</p>
- <p><b>Digital studios</b> compete only in their district. A $60,000 <b>Digital capability</b> project improves the score by up to 10 bank-wide. A full step gives 4 points of household appeal and 1.2 to company bids. Rewards checking adds another 0.6 appeal points where offered. Digital service matters more to some companies. Higher appeal helps you compete for customers but does not guarantee wins.</p>
- <p><b>Remote account service</b> helps districts with no customer-facing office. Once live, one Operations banker adds 20 base reviews and 5 appeal points. Two reach the cap of 40 reviews and 10 points. Back offices do not prevent this bonus.</p>
- <p><b>Digital software</b> adds ten base application reviews per tier. Mobile Onboarding unlocks in-house product development. Open <b>Digital Architecture</b> in Projects to review advanced upgrades. You can fund core software and one advanced project in the same month.</p>
+ <p><b>Digital studios</b> compete only in their district. A $60,000 <b>App quality</b> project improves the score by up to 10 bank-wide. A full step gives 4 points of household appeal and 1.2 to company bids. Rewards checking adds another 0.6 appeal points where offered. Digital service matters more to some companies. Higher appeal helps you compete for customers but does not guarantee wins.</p>
+ <p><b>Online account opening</b> helps districts with no customer-facing office. Once live, one Operations banker adds 20 base reviews and 5 appeal points. Two reach the cap of 40 reviews and 10 points. Back offices do not prevent this bonus.</p>
+ <p><b>Software</b> adds ten base application reviews per tier. Mobile Onboarding unlocks in-house product development. Open <b>Digital Architecture</b> in Projects to review advanced upgrades. You can fund core software and one advanced project in the same month.</p>
  <p>Branch duty uses 25% of a banker’s time each month. Select Regional team to end it. <b>Move time</b> changes this month’s work. Training uses 50% and mentoring uses 25%. Use <b>Managers</b> for automatic approvals and <b>All tasks → Limits &amp; budgets</b> for spending limits.</p>
  <div class="chiprow">${link('page:city','Branch map')+link('pane:team','Bankers')+link('pane:managers','Managers')+link('upgrades','Digital & training')}</div>`,
  business:`<h3>Win business across the city</h3>
- ${g?.opts.nation?`<p><b>Credit cards → Card distribution</b> lets you recruit nationwide for $2,600 per month without opening branches. New customers spend next month. Bank-issued balances share one credit limit. Choose Partner if you prefer referrals. Advertising has its own charge.</p>
+ ${g?.opts.scale?`<p><b>Credit cards</b> is one business. Branch customers, marketing and brands all bring applications for the same card. Underwriters, Processing Centers and Payments Centers decide them. Start in your home state, then widen your reach. Investors can buy balances you do not want to keep.</p>
+ <p><b>Merchant services</b> is one business too. Branch bankers and your sales team sign merchants at the same prices. Every merchant runs on your Payments Centers first. Bid for companies and national brands under <b>Deals</b> in each business.</p>
+ <p>Each division shows what limits growth now. Check <b>Divisions</b> for the result of each one.</p>
+ <p><b>Exams & community</b> previews your yearly exam. Weak grades bring fines. <b>National research</b> lowers card losses and improves every division.</p>
+ <div class="chiprow">${link('pane:cards','Credit cards')+link('pane:payments','Merchant services')+link('pane:firms48','Small businesses')+link('pane:rules48','Exams')+link('pane:overview','Divisions')}</div>`:''}
+ ${g?.opts.nation&&!g.opts.scale?`<p><b>Credit cards → Card distribution</b> lets you recruit nationwide for $2,600 per month without opening branches. New customers spend next month. Bank-issued balances share one credit limit. Choose Partner if you prefer referrals. Advertising has its own charge.</p>
  <p>Each national brand awards card distribution and checkout separately. Six monthly guarantees begin after a win, even if you stop recruiting or run out of processing slots. Local customers use capacity first.</p>
  <div class="chiprow">${link('jump45:national','Card distribution')+link('atlas:deals','National brands')+link('atlas:ads','Advertising')}</div>`:''}
  <p>Find Atlas Manufacturing under <b>Companies</b>. Compare a full loan with a smaller offer. Deposits, payroll and merchant services are separate contracts. Three consecutive months without service can cost you an account.</p>
- ${!g||g.opts.boomtowns?`<p><b>All tasks → City development</b> starts with services only. To finance projects, set a lending cap and choose Finance &amp; services. Open <b>Credit cards</b> to set your lineup and debt limit. <b>Merchant services</b> puts pricing, fraud controls, terminals and Payments Center staffing on one page.</p>`:''}
+ ${!g||g.opts.boomtowns?`<p><b>All tasks → City development</b> starts with services only. To finance projects, set a lending cap and choose Finance &amp; services. ${g?.opts.scale?'':'Open <b>Credit cards</b> to set your lineup and debt limit. <b>Merchant services</b> puts pricing, fraud controls, terminals and Payments Center staffing on one page.'}</p>`:''}
  ${!g||Street.enabled(g)?`<p>When Main Street is enabled, small firms compete for credit and can grow into named companies. Set automatic bids, spread and a cash cushion under <b>All tasks → Auto-bidding</b>. You can still submit direct bids.</p>`:''}
  ${g?.opts.boomtowns?`<p><b>Issuing</b> earns interchange on cleared card purchases. A partner program pays referrals and the partner funds the debt. <b>Processing</b> earns the merchant fee left after the network bill. The same payment can appear on both statements. The bank books each income amount once.</p>
- <div class="chiprow">${link('pane:merchantBids','Merchant bids')+link('jump45:interchange','Card income')+link('jump45:wealth','Wealth advice')}</div>`:''}
- ${g?.opts.divisions?`<p><b>Payments Center.</b> Win clients first. One Business banker upgrades four slots, one Operations banker screens eight. A slot covers one company or up to 12 shops across your region. Set a package and minimum gain in each city. Compare added receipts with terminal costs, chargebacks and rent before buying.</p>
- <p><b>Affiliate cards.</b> A brand pays part of a reward on matching purchases. Winning commits you to a monthly guarantee at the next six closes. Delegate routine bids with a per-deal limit and a total monthly budget. Review major brands yourself. Switching programs leaves signed guarantees in place.</p>
- <div class="chiprow">${link('jump45:shops','Shop packages')+link('pane:affiliates','Affiliate cards')+link('pane:overview','Divisions')}</div>`:''}
+ <div class="chiprow">${link('pane:merchantBids','Merchant deals')+link('jump45:interchange','Card income')+link('jump45:wealth','Wealth advice')}</div>`:''}
+ ${g?.opts.divisions?`${g.opts.scale?'':`<p><b>Payments Center.</b> Win clients first. One Business banker upgrades four slots, one Operations banker screens eight. A slot covers one company or up to 12 shops across your region. Set a package and minimum gain in each city. Compare added receipts with terminal costs, chargebacks and rent before buying.</p>`}
+ <p><b>Card deals.</b> A brand pays part of a reward on matching purchases. Winning commits you to a monthly guarantee at the next six closes. Delegate routine bids with a per-deal limit and a total monthly budget. Review major brands yourself. Switching programs leaves signed guarantees in place.</p>
+ <div class="chiprow">${(g.opts.scale?'':link('jump45:shops','Shop packages'))+link('pane:affiliates','Card deals')+link('pane:overview','Divisions')}</div>`:''}
  <div class="chiprow">${link('page:firms','Companies')+(g?.opts.boomtowns?link('pane:development','City development'):'')+(g&&Street.enabled(g)?link('pane:bidding','Auto-bidding'):'')}</div>`,
  owner:`<h3>Keep the accounts separate</h3>
- ${g?.opts.nation&&g.opts.groups?'<p>Open <b>Bank → Insurance</b> or <b>Bank → Wealth</b>. Firms start with All lines selected. Choose which lines to pursue, including personal customers. Selling cover and taking on claims risk are separate choices. A personal policy group takes one slot. Existing commitments continue through renewal.</p>':''}
+ ${g?.opts.scale?'<p><b>Insurance.</b> Your bank runs one insurance business. Hire agents, choose where they sell, and pick the policies. At 0% risk you earn commission and other insurers pay claims. Keep more risk to earn more premiums and pay more claims.</p>':g?.opts.nation&&g.opts.groups?'<p>Open <b>Bank → Insurance</b> or <b>Bank → Wealth</b>. Firms start with All lines selected. Choose which lines to pursue, including personal customers. Selling cover and taking on claims risk are separate choices. A personal policy group takes one slot. Existing commitments continue through renewal.</p>':''}
  <p>The plan forecasts the bank you run. <b>All tasks → Ownership &amp; career</b> handles portfolio sales, personal holdings, governance and career changes. A whole-bank sale can end your tenure.</p>
- ${!g||g.opts.groups?'<p>Financial groups use the parent company’s cash for investments and insurance. Client assets belong to clients. Only transfers into the bank affect its own available funds.</p>':''}
- ${g?.opts.groups?`<p><b>Review</b> lists what comes from the parent. Launches use part of the money for setup and leave the rest in the new firm. Changes to strategy enter the plan immediately. A new instruction affects future business and renewals. Existing contracts continue.</p>
- ${g.opts.divisions?`<p><b>Insurance.</b> Sell for commission or reserve cash to carry risk. Set a free cash floor, a per-policy ceiling and reinsurance. Producers add sales places. Adjusters add claims capacity. Keep commission overflow on to serve clients at the limit.</p>
- <p><b>Wealth.</b> Bank advisers charge on assets they can service. Compare hiring and pricing before taking on more support costs. The investment firm manages client custody separately. Choose private clients, trusts or workplace plans and let your manager trade. Retirement contracts pay administration fees and may lead to rollovers.</p>`:''}
- <div class="chiprow">${link('financialgroup','Parent cash')+link('pane:insurance','Insurance')+link('pane:investment','Investment firm')}</div>`:''}
+ ${!g||g.opts.groups?'<p>Financial groups use the parent company’s cash '+(g?.opts.scale?'to buy shares in local companies':'for investments and insurance')+'. Client assets belong to clients. Only transfers into the bank affect its own available funds.</p>':''}
+ ${g?.opts.groups?`<p><b>Review</b> lists what comes from the parent. ${g.opts.scale?'':'Launches use part of the money for setup and leave the rest in the new firm. '}Changes to strategy enter the plan immediately. A new instruction affects future business and renewals. Existing contracts continue.</p>
+ ${g.opts.divisions?`${g.opts.scale?'':`<p><b>Insurance.</b> Sell for commission or reserve cash to carry risk. Set a free cash floor, a per-policy ceiling and reinsurance. Producers add sales places. Adjusters add claims capacity. Keep commission overflow on to serve clients at the limit.</p>`}
+ ${g.opts.scale?'<p><b>Wealth.</b> Your bank runs one wealth business. Branch bankers and wealth centers bring the first clients, and advisers serve many more. Pick the fee, the portfolio and the groups to serve. Client money never counts as yours.</p>':`<p><b>Wealth.</b> Bank advisers charge on assets they can service. Compare hiring and pricing before taking on more support costs. The investment firm manages client custody separately. Choose private clients, trusts or workplace plans and let your manager trade. Retirement contracts pay administration fees and may lead to rollovers.</p>`}`:''}
+ <div class="chiprow">${link('financialgroup','Parent cash')+link('pane:insurance','Insurance')+link('pane:investment',g.opts.scale?'Wealth':'Investment firm')}</div>`:''}
  <p>Open <b>Compare banks</b> to choose a competitor. Sort by a public figure and compare trends. <b>Standings</b> tracks your campaign goals and victory progress.</p>
  <div class="chiprow">${link('page:board','Ownership')+link('page:rivals','Compare banks')+link('page:rank','Standings')}</div>`,
  saves:`<h3>Save and return</h3>
@@ -1644,7 +1716,7 @@ function help(topic='month'){
 // Layout links may only select a task or view in the game's own directory.
 function openPlace(id,owner=''){
  const L=BWLayout;
- if(!L.choices.includes(id)||!L.allowed(id,g,b))return;
+ if(!L.choices.includes(id)&&!L.olderLinks.includes(id)||!L.allowed(id,g,b))return;
  const route=L.route(id),[kind,key]=route.split(':');
  if(owner&&!L.tabs(layout,owner).some(x=>x.id===id))return;
  const options={view:L.view(id)||undefined,switchTab:!!owner,
@@ -1668,7 +1740,7 @@ function customize(){
 // locally so the editor never needs the active bank, its draft or the save slot.
 function installPreview(){
  G=BW.settle(BW.create({...newCampaign(),banks:3,seed:4167}),{
-   p0:{industry:[{type:'agency'},{type:'brokerage'}]}
+   p0:newCampaign().scale?{}:{industry:[{type:'agency'},{type:'brokerage'}]}
  });
  g=BW.view(G,pid);
  window.renderLayoutSample=(config,id,group)=>{
@@ -1704,8 +1776,12 @@ function act(event){
  case 'edition':{
    const books=z!=='classic';
    if(books!==s.boomtowns)s.mainStreet=s.groups=books;
-   if(z==='divisions'||z==='nation')s.mainStreet=true;
-   s.boomtowns=books;s.nation=z==='nation';s.divisions=z==='divisions'||s.nation;
+   if(['divisions','nation','scale'].includes(z))s.mainStreet=true;
+   // A larger economy needs a larger default target. Keep a target the player set.
+   const usual=v=>v?10000000:BW.defaults.targets.earnings,wide=z==='scale';
+   if(s.targets.earnings===usual(!!s.scale))s.targets={...s.targets,earnings:usual(wide)};
+   s.scale=wide;
+   s.boomtowns=books;s.nation=z==='nation'||wide;s.divisions=z==='divisions'||s.nation;
    if(s.nation)s.groups=true;
    return start();
  }
@@ -1719,8 +1795,6 @@ function act(event){
    if(!g?.opts.nation||!b)return;
    BranchMap.close(false);National.jump(g,b,z);
    page('country',false,{start:true,detour:tab==='country'});
-   if(['deals','ads','manager','ledger'].includes(z)&&matchMedia('(max-width:900px)').matches)
-     app.querySelector('.atlasInfo47')?.scrollIntoView({block:'start'});
    return;
  }
  case 'mode':s.mode=z;s.humans=z==='solo'?1:2;return start();
@@ -1770,9 +1844,10 @@ function act(event){
      {district:b.sites[site].district,site,action:z},branch:undefined,office:undefined});
  }
  case 'jump45':{
-   const [task,view,,,rule,target]=directViews[z];
-   if(!rule||g.opts[rule]){
-     const unopened=view!=='Wealth management'&&(task==='investment'&&!b?.private?.group?.brokerage)||(task==='insurance'&&!b?.private?.group?.agency);
+   const [task,view,,,rule,usual]=directViews[z];
+   const target=g.opts.scale&&({claims:'#claims48',retirement:'#plans48',wealth:'#win48',fraud:'[data-scale="acquiring.disputes"]',terminals:'[data-scale="acquiring.pos"]'})[z]||usual;
+   if(BWLayout.meets(rule,'jump45:'+z,g)){
+     const unopened=!g.opts.scale&&(view!=='Wealth management'&&task==='investment'&&!b?.private?.group?.brokerage||task==='insurance'&&!b?.private?.group?.agency);
      return navigate(task,{view,target:unopened?'#launch46':target,start:true});
    }
    return;
@@ -1803,7 +1878,7 @@ function act(event){
  case 'financialgroup':Board.openGroup(g,pid);return page('board');
  case 'pane':{
    const toQueue=z==='projects'&&box.open&&box.querySelector('.officeOffers45');
-   navigate(z,{view:toQueue?'Construction':z==='payments'?'Pricing & staff':z==='investment'?'Investment firm':z==='pricing'?'Rates & comparison':undefined});
+   navigate(z,{view:toQueue?'Construction':z==='payments'?'Pricing & staff':z==='investment'&&!g.opts.scale?'Investment firm':z==='pricing'?'Rates & comparison':undefined});
    return;
  }
  case 'resetrates':{
@@ -1821,9 +1896,7 @@ function act(event){
  case 'filter46':{
    if(!quoteWorkspace())return;
    quoteFilters={...quoteFilters,[pane]:z};
-   const wasPicker=matchMedia('(max-width:900px)').matches;
    render();
-   if(wasPicker)Workspace.locate(app,'.marketIndex46');
    return;
  }
  case 'select46':return chooseQuote(z);
@@ -1863,7 +1936,6 @@ function act(event){
  }
  case 'inspect45':{
    inspectMap(z);
-   if(matchMedia('(max-width:900px)').matches)revealMapTarget($('.districtGrid45 aside'),'start');
    return
  }
  case 'districtreport':{
@@ -1929,7 +2001,7 @@ function act(event){
  if(a!=='decline'&&(!Number.isInteger(amount)||amount<1||amount>c.request||rate<1||rate>22))return toast('Choose an amount up to the request and a rate from 1% to 22%.');
  toggleBid(c,'loan',{amount,rate,...($('#offerterm')?{term:+$('#offerterm').value}:{})});return toast(amount?'Offer added to your plan.':'Decline queued.')}
  case 'unbid':return toggleBid(C(company),'loan');
- case 'answer':change({response:z==='clear'?undefined:z});return review();
+ case 'answer':return change({response:z==='clear'?undefined:z});
  case 'action':{
   const foe=$('[data-key="opponent"]')?.value;
   return change({contest:plan.contest?.type===z?undefined:{type:z,target:foe}})

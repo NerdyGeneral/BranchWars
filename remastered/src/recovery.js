@@ -38,7 +38,7 @@ function validate(g,b,p={}){
 // Economy combines these annual-dollar terms with the deposit cost, then
 // divides once by 1,200. The fixed quote is rounded per contract at signing.
 function interest(g,b){
- return ordinary(b)*(g.baseRate+3+status(g,b).penalty)+1200*sum(due(g,b),x=>x.interest);
+ return ordinary(b)*(g.baseRate+3-(root.Scale48?.level(b,'treasury')>=4?.5:0)+status(g,b).penalty)+1200*sum(due(g,b),x=>x.interest);
 }
 function close(g,b,p={},ctx){
  const signed=quote(g,b,p.advance||0);

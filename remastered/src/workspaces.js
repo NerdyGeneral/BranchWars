@@ -5,7 +5,7 @@ globalThis.createWorkspace=function(UI){
 const {btn,icon,esc}=UI,L=BWLayout;
 const page=k=>'page:'+k,part=k=>'pane:'+k;
 function navigation(g,b,tab,pane,{active,watching,closed,owner}){
- const route=['finance','desk','growth','strategy'].includes(tab)?part(pane):page(tab);
+ const route=['finance','desk','growth','strategy','scale'].includes(tab)?part(pane):page(tab);
  const layout=UI.layout();
  const blocked=a=>!b&&!['page:report','page:rank','page:board'].includes(a);
  const visible=id=>L.allowed(id,g,b);
@@ -29,21 +29,9 @@ function navigation(g,b,tab,pane,{active,watching,closed,owner}){
    ${btn('customize',icon('gear')+'<span>Customize UI</span>','editLayout47')}</div>
   <div class="directory45">${groups.map(({label,glyph,list})=>`<section><h3>${icon(glyph)} ${label}</h3>${list.map(([a,k])=>btn(a,esc(k),'',blocked(a))).join('')}</section>`).join('')}</div>
   <div class="taskMatches45" aria-live="polite" hidden></div>`;
- const finish=g.over?['page:rank','award','Final']:watching?['observe','clock','Advance']:!active?['page:board','desk','Spectate']:['review','clock',closed?'Locked':'Review'];
- // Replace unavailable phone choices with distinct usable defaults. Keep
- // All tasks and the current end-of-turn action in their familiar slots.
- const fallback=[...L.defaults().dock,L.item('page:board','Career'),L.item('page:rank','Standings')];
- const used=new Set(layout.dock.filter(x=>visible(x.id)).map(x=>x.id));
- const slots=layout.dock.map((x,i)=>{
-   const choice=visible(x.id)?x:fallback.find(w=>visible(w.id)&&!used.has(w.id))||fallback[i];
-   used.add(choice.id);
-   return shortcut(choice,'dock',i);
- });
- const dock=slots[0]+slots[1]+btn('page:manage',icon('grid')+'All tasks',tab==='manage'?'on':'')+
-   slots[2]+btn(finish[0],icon(finish[1])+finish[2],'',finish[0]==='review'&&closed);
  const last=trail.at(-1);
  const back=last?`<button class="return45" data-act="back45" aria-label="Back to ${esc(last.label)}" title="Back to ${esc(last.label)} (Esc)">${icon('chev')}<span><span>Back to </span>${esc(last.label)}</span></button>`:'';
- return {nav,directory,dock,route,title,back};
+ return {nav,directory,route,title,back};
 }
 function highlight(host,owner,active){
  for(const el of host.querySelectorAll('[data-place][data-pin]')){
@@ -52,7 +40,6 @@ function highlight(host,owner,active){
    const selected=el.dataset.place===(exact?active:owner);
    if(selected)el.setAttribute('aria-current','page');
    else el.removeAttribute('aria-current');
-   if(group.classList.contains('mobile45'))el.classList.toggle('on',selected);
  }
 }
 // Terms refer to the task and, when useful, the exact editor. Alias matches
@@ -60,6 +47,13 @@ function highlight(host,owner,active){
 const intents=[
  ['customize','Customize UI',null,'customize|customise|customizer|layout|edit layout|sidebar|organize tabs|customize ui|ui customizer|feedback|comments|custom tabs'],
  ['page:government','Government & lobbying','nation','government|legislation|law|laws|federal|federal law|state law|federal regulations|state regulations|compliance costs|lobby|lobbying|vote|votes|state rules|federal rules|regulation|regulations|interchange cap|deposit insurance|branch oversight|proposals|bills'],
+ ['pane:cards','Credit cards','scale','national cards|nationwide cards|nationwide credit cards|credit card debt|card debt|card portfolio|credit tiers|business cards|secured cards|balance transfers|underwriters|card limit|card marketing'],
+ ['pane:payments','Merchant services','scale','national merchants|nationwide merchants|merchant services nationwide|disputes|cash advances|point of sale|pos|store software|industry pricing|merchant sellers'],
+ ['pane:firms48','Small businesses','scale','small businesses|small business|small firms|small business lending|nationwide small business'],
+ ['pane:investment','Wealth','scale','wealth|wealth clients|client assets|wealth advisers|wealth advisors|advisers|advisors|assets under management|aum|portfolio|client goals|wealth advice|wealth management|managed funds|bank wealth|financial advice|investment firm|investment company|investments|investing|trusts|custody|private clients'],
+ ['pane:rules48','Exams & community','scale','exam|exams|fine|fines|compliance staff|community|community lending|relationships|relations|regulators'],
+ ['pane:labs48','National research','scale','national research|card research|treasury research|lab|labs'],
+ ['pane:processing','Processing & underwriting',null,'underwriting|loan processing|processing|credit training|training|processing center'],
  ['page:cashops','Cash & checks','nation','cash processing|cash processing center|cash processing centers|cash logistics|cash transport|cash delivery|vault|armored|armored vans|checks|check processing|check imaging|check imaging center|check imaging centers|cash and checks|cash services|cash operations|cash center|cash centres|logistics|outsourcing'],
  ['page:country','U.S. map','nation','usa|us|us map|u.s. map|united states|united states map|country|map of country|nation|national map|states|state map|country map|acquisitions|state|nationwide|national expansion'],
  ['atlas:manager','Regional managers','nation','management hq|regional management|regional manager|regional managers|regional hq|regional headquarters|region manager|automatic expansion|auto expand'],
@@ -70,7 +64,7 @@ const intents=[
  ['pane:studies','Advanced research · Research',null,'advanced research|studies|advanced studies|advanced projects'],
  ['pane:research','Research',null,'research|research funding|research projects'],
  ['pane:investment','Wealth',null,'wealth|wealth firm|personal wealth|wealth department'],
- ['pane:insurance','Insurance','groups','personal insurance|personal policies|insurance lines|all lines|insure'],
+ ['pane:insurance','Insurance','groups','personal insurance|personal policies|insurance lines|all lines|insure|national insurance|auto insurance|home insurance|life insurance|cyber|workers comp|storms|disasters|insurance agents'],
 
  ['jump45:reserve','Cash reserve and funding',null,'reserve|reserves|cash reserve|cash reserves|funding|emergency funding|cash minimum|reserve target|cash cushion'],
  ['jump45:wealth','Bank wealth advice',null,'wealth advice|wealth management|managed funds|bank wealth|advisors|advisers|financial advice'],
@@ -80,12 +74,12 @@ const intents=[
  ['jump45:retirement','Employer retirement plans','boomtowns','retirement|retirements|pension|pensions|retirement plan|retirement plans|rollover|rollovers|workplace|401k'],
  ['jump45:interchange','Card income · interchange and referral fees','boomtowns','issuer|interchange|innerchange|interchange fees|interchange revenue|innerchange revenue|card income|credit card income|referrals|issuer income|card fees'],
  ['jump45:cashback','Card lineup · Cashback, Low Rate and Premium','boomtowns','cash back|cashback|rewards|premium|premium card|low rate|card lineup|credit card rewards'],
- ['pane:affiliates','Affiliate cards','divisions','affiliate|affiliates|brand|brands|partnership|co branded|co brand|cobranded|affiliate cards|brand cards|partner deals'],
+ ['pane:affiliates','Card deals','divisions','card deals|deals|affiliate|affiliates|brand|brands|partnership|co branded|co brand|cobranded|affiliate cards|brand cards|partner deals'],
  ['jump45:cards','Credit cards',null,'card|cards|credit cards|credit card|card limit|debt cap|partner cards'],
- ['pane:merchantBids','Merchant bids','boomtowns','merchant bid|merchant bids|merchant contracts|find merchants|card processing bid|processing quote|merchant quote|bid for merchants'],
+ ['pane:merchantBids','Merchant deals','boomtowns','merchant deals|merchant bid|merchant bids|merchant contracts|find merchants|card processing bid|processing quote|merchant quote|bid for merchants'],
  ['pane:payments','Merchant services','boomtowns','merchant|merchants|merchant services|payments|payment|payment center|payments center|processing fees|payment centre|payments centre'],
  ['jump45:fraud','Fraud controls','boomtowns','fraud|fraud controls|fraud checks|fraud policy'],
- ['jump45:terminals','Terminal packs','boomtowns','terminals|terminal|terminal packs|leases'],
+ ['jump45:terminals','Card terminals','boomtowns','terminals|terminal|terminal packs|leases'],
  ['jump45:fees','Processing statement','boomtowns','chargebacks|processor income|processing statement|network fees'],
  ['jump45:shops','Small merchant upgrades','divisions','shop|shops|online checkout|gateway|shop packages|shop upgrades|small merchants|merchant packages'],
  ['league46','Division rankings','divisions','rank divisions|division ranking|division rankings|department rankings|merchant rankings'],
@@ -103,13 +97,15 @@ const intents=[
 const normalize=text=>text.toLowerCase().replace(/[-_]/g,' ').trim().replace(/\s+/g,' ');
 function intentFor(q,g){
  const text=normalize(q);
- const exact=intents.find(x=>x.aliases.includes(text));
- const match=exact||(text.length>=4&&intents.find(x=>x.aliases.some(a=>a.startsWith(text))));
+ // Prefer a feature this campaign has. Name a missing one only when nothing else fits.
+ const ready=x=>L.meets(x.rule,x.key,g),pick=test=>intents.find(x=>test(x)&&ready(x))||intents.find(test);
+ const exact=pick(x=>x.aliases.includes(text));
+ const match=exact||(text.length>=4&&pick(x=>x.aliases.some(a=>a.startsWith(text))));
  if(!match)return;
  const {key,label,rule}=match;
  let reason='';
- if(rule&&!g.opts[rule])reason=rule==='nation'?'Start a national 4.7 campaign to use this feature.':rule==='groups'?'Enable Financial groups when starting a campaign.':
-   rule==='divisions'?'Choose 4.6 or 4.7 with Main Street when starting a campaign.':'Choose campaign rules 4.4 or later.';
+ if(rule&&!ready(match))reason=rule==='scale'?'Start a campaign with the 4.8 rules to use this feature.':rule==='nation'?'Start a national campaign to use this feature.':rule==='groups'?'Enable Financial groups when starting a campaign.':
+   rule==='divisions'?'Choose 4.6 or later with Main Street when starting a campaign.':'Choose campaign rules 4.4 or later.';
  if(key==='jump45:retirement'&&!g.opts.groups)reason='Enable Financial groups in a 4.4 or later campaign.';
  return {key,label,reason};
 }
@@ -119,7 +115,7 @@ function searchTasks(host,entries,projects,g){
  const results=host.querySelector('.taskMatches45'),all=host.querySelector('.directory45');
  const names=new Map([...all.querySelectorAll('button:enabled')].map(el=>[el.dataset.act,el.textContent]));
  const index=new Map(names);
- const layout=UI.layout(),aliases=[...layout.sidebar.flatMap(s=>s.links),...layout.dock,...Object.values(layout.tabs).flat()]
+ const layout=UI.layout(),aliases=[...layout.sidebar.flatMap(s=>s.links),...Object.values(layout.tabs).flat()]
    .filter(x=>x.label&&L.allowed(x.id,g,entries.length>0));
  for(const [name,key,,keywords=''] of entries){
    index.set(key,(index.get(key)||'')+' '+name+' '+keywords);
@@ -223,7 +219,7 @@ function capture(host,key){
  let anchor=null;
  for(const [id,node] of paneMap(root)){
    if(node.scrollLeft||node.scrollTop)offsets.set(id,[node.scrollLeft,node.scrollTop]);
-   // A desktop pane can be an ordinary block on phones. Anchor to the
+   // Anchor to the
    // innermost pane that was actually scrolled when this edit was made.
    if(selector&&node.scrollTop>0&&node.contains(el))anchor={id,top:el.getBoundingClientRect().top};
  }
@@ -274,24 +270,11 @@ function restorePosition(host,route,switching=false,returning=false,previous){
 }
 // Keep the full label for assistive technology. Small screens have room for
 // one row of views. The department and task index lives in All tasks.
-const narrow={
- 'Advanced research':'Advanced','Deposit products':'Deposits','Investment firm':'Firm',
- 'Technology & training':'Upgrades','Construction':'Build','Existing offices':'Offices',
- 'Assignments & time':'Assignments','Hiring & morale':'Hiring','Workload & coverage':'Coverage',
- 'Pricing & staff':'Pricing & staff','Processing statement':'Statement','Merchant coverage':'Coverage',
- 'Accounts & services':'Services','Offers & catalog':'Offers','Local offers':'Local','Balances & applications':'Activity','Pricing & fit':'Pricing',
- 'Research funding':'Funding','Research tree':'Tree','Combinations':'Combos','Manager queue':'Queue',
- 'Rates & comparison':'Rates','Pricing presets':'Presets','Wealth management':'Wealth','Credit cards':'Cards',
- 'Funding & recovery':'Funding','Maturities & stress tests':'Stress tests','Cash & lending room':'Cash',
- 'Risk & corrective actions':'Risk','Board assistance & exams':'Board & exams',
- 'Profit & cash':'Profit','Original forecast':'Forecast','Income & balances':'Balances','News & orders':'News',
- 'Regional influence':'Region','Rival intelligence':'Rivals','Competitive actions':'Actions','Victory progress':'Goals'
-};
 function topics(host,view,fallback,g,b,context){
  const root=host.querySelector('.work45'),route=root.dataset.route;
  const groups=[...root.querySelectorAll('[data-topic45]')],layout=UI.layout();
  const owner=context?.owner||route,guest=owner!==route;
- const custom=layout.tabs[owner];
+ const custom=layout.tabs[owner]||(L.hubs[owner]?L.tabs(layout,owner):null);
  const indexOf=id=>groups.findIndex(node=>node.dataset.topic45===L.view(id));
  const current=groups.map(node=>L.item(L.anchor(route,node.dataset.topic45)));
  const available=custom?.filter(x=>L.route(x.id)!==route?L.allowed(x.id,g,b):
@@ -327,13 +310,11 @@ function topics(host,view,fallback,g,b,context){
    }
  };
  for(const row of rows){
-   const button=document.createElement('button'),name=L.label(row),id=row.id;
+   const button=document.createElement('button'),id=row.id,name=row.label||L.short[id]||L.label(row);
    button.type='button';
    button.dataset.place=id;
    button.setAttribute('aria-label',name);
-   const label=(!row.label&&({'Balances & applications':'Balances','Pricing & fit':'Pricing & fit','Accounts & services':'Services','Rates & comparison':'Rates & growth','Pricing presets':'Presets'})[name])||name;
-   if(!row.label&&Object.hasOwn(narrow,name))button.innerHTML=`<span>${esc(label)}</span><span>${esc(narrow[name])}</span>`;
-   else button.textContent=name;
+   button.textContent=(!row.label&&({'Balances & applications':'Balances','Pricing & fit':'Pricing & fit','Accounts & services':'Services','Rates & comparison':'Rates & growth','Pricing presets':'Presets'})[name])||name;
    if(guest||L.route(id)!==route){
      button.dataset.act='layoutTab';button.dataset.owner=owner;
      button.title=L.path(id);
@@ -345,7 +326,8 @@ function topics(host,view,fallback,g,b,context){
    bar.append(button);
  }
  choose(idx,true);
- if(guest){
+ // Screens that share a menu entry are already at home in this tab row.
+ if(guest&&!L.hubs[owner]?.includes(route)){
    const original=document.createElement('button');
    original.title='Open '+L.name(route)+' on its own';
    original.setAttribute('aria-label',original.title);
@@ -369,8 +351,6 @@ function locate(host,selector){
  if(!node?.getClientRects().length)return;
  if(node.disabled)node=node.closest('section,.panel')||node;
  if(!node.matches('button,input,textarea,a,[tabindex]'))node.tabIndex=-1;
- const editor=node.closest('.study-plan,.researchEditor45');
- if(editor&&matchMedia('(max-width:900px)').matches)editor.scrollIntoView({block:'start'});
  node.scrollIntoView({block:'nearest',inline:'nearest'});
  if(node.getBoundingClientRect().height>root.clientHeight)node.scrollIntoView({block:'start'});
  node.focus({preventScroll:true});

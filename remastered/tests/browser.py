@@ -32,8 +32,8 @@ def smoke(browser, width, height):
         act('review')
         shot('review')
         act('submit')
-        assert page.locator('.recap45:visible,.phoneClose45:visible').first.is_visible()
-        assert 'vs. plan' in page.locator('.recap45:visible,.phoneClose45:visible').first.inner_text()
+        assert page.locator('.recap45:visible').first.is_visible()
+        assert 'vs. plan' in page.locator('.recap45:visible').first.inner_text()
         act('page:report')
         shot('journal')
         for name in ['desk','finance','board','rank','report','city']:
@@ -58,5 +58,5 @@ if __name__=="__main__":
         for name in sys.argv[1:] or ['chromium']:
             br=ui.launch(getattr(pw,name))
             smoke(br,1440,900)
-            smoke(br,390,844)
+            smoke(br,1100,800)
             br.close()

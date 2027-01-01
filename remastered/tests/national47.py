@@ -9,7 +9,7 @@ OUT = os.getenv('BW_SCREENSHOTS')
 
 
 def exercise(browser, width, height):
-    phone = width <= 900
+    phone = False
     page = browser.new_page(viewport={'width': width, 'height': height},
                             has_touch=phone, reduced_motion='reduce')
     page.set_default_timeout(15000)
@@ -91,6 +91,7 @@ def exercise(browser, width, height):
         check('choose-state')
         atlas('select')
         act('origin:established')
+        act('edition:nation')
         act('begin')
         g = state()['game']
         assert g['opts']['hometown'] == 32 and g['opts']['established']
@@ -358,6 +359,7 @@ def national_checkout(browser, width, height):
 
     try:
         ui.open_game(page,GAME)
+        act('edition:nation')
         act('begin')
         act('pane:cards')
         find('[data-nation="Where to issue"][data-value="nation"]').click()
@@ -430,9 +432,9 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         browser = ui.launch(pw.chromium)
         try:
-            for size in [(1366,768), (390,844), (320,640), (1024,768)]:
+            for size in [(1366,768), (1100, 800), (1024, 720), (1024,768)]:
                 exercise(browser,*size)
-            for size in [(1366,768), (390,844)]:
+            for size in [(1366,768), (1100, 800)]:
                 national_checkout(browser,*size)
         finally:
             browser.close()

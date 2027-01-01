@@ -4,7 +4,7 @@ Turn-based banking strategy for solo and friend-versus-friend play.
 
 ## Remastered Edition
 
-[Core IIII 4.7](remastered/README.md) lets you start in any of
+[Core IIII 4.8](remastered/README.md) lets you start in any of
 [200 cities and 50 small towns](remastered/docs/us-map.md) across the 50 U.S. states.
 Manage branches, issue cards nationwide, compare state and federal rules,
 lobby on proposed changes and decide when to bring cash and check processing
@@ -14,7 +14,7 @@ keep their original economics.
 Download [the playable HTML](remastered/BranchWars-Core-IIII.html) or
 [the complete ZIP](remastered/BranchWars-Core-IIII.zip). Open the HTML in a
 browser. Use the same build as your multiplayer partners. See the
-[4.7 player guide](remastered/docs/4.7.md) or the
+[4.8 guide](remastered/docs/4.8.md), the [4.7 player guide](remastered/docs/4.7.md) or the
 [illustrated field guide](remastered/docs/visual-guide/Branch-Wars-4.7-Field-Guide.html).
 
 Choose **Customize UI** before starting or open **All tasks → Customize UI**

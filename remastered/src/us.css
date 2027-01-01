@@ -73,7 +73,7 @@
 .opControls47 button:last-child:enabled{color:var(--green);border-color:#7ca79e}
 .opFoot47{margin-top:-5px}
 .tariff47{border-top:1px solid var(--line);padding-top:7px}
-@media(min-width:901px) and (max-height:850px){
+@media (max-height:850px){
  .us47{gap:6px}
  .usHeading47 h2{font-size:21px}
  .usSummary47{padding-block:7px}
@@ -102,7 +102,7 @@
  .lawHeader47{flex-wrap:wrap}
  .lawHeader47 .area47 .lookup45{font-size:13px}
 }
-@media(max-width:985px) and (min-width:901px),(max-width:760px){
+@media (max-width:985px){
  .us47 .ops47,.us47 .laws47{grid-template-columns:minmax(0,1fr)}
  .usLinks47 [data-usjump]{display:inline-flex;color:#146051}
  .us47 .bill47,.us47 .usQuote47{font-size:13px}
@@ -113,31 +113,4 @@
  .us47 .usSummary47>span:nth-child(5):last-child{grid-column:span 2}
  .us47 .usStrip47,.usHeading47{flex-wrap:wrap}
  .us47 .limits47{flex:1;min-width:240px}
-}
-@media(max-width:900px){
- .us47 button{min-height:41px}
- .us47 .status47,.us47 .opFoot47{min-height:33px}
- .us47 :is(.status47,.opFoot47) button{min-height:33px}
- .us47 .regions47 button{padding-inline:1px;font-size:12px}
- .us47 .tariff47{font-size:13px}
- .us47 .service47,.us47 .law47{gap:10px}
-}
-@media(max-width:570px){
- .us47 h2{font-size:20px}
- .us47 .usSummary47 small{font-size:11px}
- .us47 .usSummary47>span{padding-inline:8px}
- .us47 .usSummary47 b{font-size:14px}
- .us47 .regions47{grid-template-columns:repeat(2,minmax(0,1fr))}
- .us47 .regions47 button{font-size:13px;padding-block:4px}
- .us47 .regionCaption47 span{margin-left:0;width:100%}
- .us47 .usHeading47{gap:5px}
-  .us47 .usHeading47 button{min-height:36px;padding-inline:6px;font-size:13px}
- .usLinks47{width:100%;gap:4px}
- .usLinks47 button{flex:auto}
- .usLinks47 [data-act="atlas:ledger"] span{display:none}
- .usLinks47 [data-act="atlas:ledger"]{text-transform:capitalize}
- .us47 .file47{grid-template-columns:65px repeat(3,minmax(0,1fr))}
- .us47 .usStrip47{gap:8px}
- .us47 .lawValues47{grid-template-columns:1.18fr 1.12fr 1fr;grid-auto-flow:row}
- .us47 .lawValues47>span{padding-right:3px}
 }

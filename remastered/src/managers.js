@@ -125,6 +125,13 @@ function propose(g,b,draft={},overrides){
    const v=candidate(g,b,plan,key,config,rule.budget);if(!v)continue;
    const [patch,text]=v,trial={...plan,...patch},cost=Econ.moneyCost(b,trial)-Econ.moneyCost(b,plan);
    let blocked=cost>rule.budget?'Over the department limit':Econ.validate(g,b,trial);
+   // 4.8 managers spread spending over time. Each item waits for its turn, so
+   // the yearly bill stays near a third of profit. Urgent work never waits.
+   if(!blocked&&g.opts.scale&&!overrides&&cost>0&&!['compliance','care','staffing'].includes(key)){
+     const pace=Math.max(6000,Math.round(max(0,b.profit)*.1)),every=Math.ceil(cost/pace),turn=(g.month+Object.keys(departments).indexOf(key)*3)%every;
+     if(['development','leadership'].includes(key)&&cost>b.profit*.5)blocked='Waiting until monthly profit reaches '+dollars(cost*2)+'. This would not pay back yet';
+     else if(turn)blocked='Saving for this. Next turn in '+(every-turn)+' month'+(every-turn===1?'':'s');
+   }
    if(!blocked&&overrides?.spend!==undefined&&cost>0&&Econ.moneyCost(b,trial)>overrides.spend&&!['compliance','care'].includes(key))blocked='Rebuilding earnings';
    if(!blocked&&cost>0){
     const f=Econ.forecast(g,b,trial);
@@ -231,7 +238,7 @@ function ai(g,b,base){
  if(g.opts.boomtowns&&mature&&!stressed&&b.products.cards!=='off'&&!g.players.some(x=>x.bank===b.id)){
    const lineup={Digital:['cashback','premium'],Commercial:['lowRate'],Community:['cashback'],Premium:['premium']};
    const cardOffers=lineup[b.style]||['cashback'];
-   if(cardOffers.join()!==b.products.cardOffers.join())accept({products:{...p.products,cardOffers}});
+   if(!g.opts.scale&&cardOffers.join()!==b.products.cardOffers.join())accept({products:{...p.products,cardOffers}});
  }
  if(!stressed&&mature){
    if(!gentle&&b.style==='Digital'&&!b.private.platform&&b.cash>b.deposits*.12+200000&&g.month>=6&&investable>240000)accept({platform:'build'});
@@ -239,7 +246,7 @@ function ai(g,b,base){
      const marketing=Markets43.ai(g,b,p,hard?18000:10000);
      if(marketing)accept({marketing});
    }
-   const want=b.style==='Digital'?['retail',Strategy.tier(b,'network')?'rewards':'highYield']:b.style==='Commercial'?['business','treasury']:b.style==='Premium'?['wealth','advice']:['retail','rewards'];
+   const want=b.style==='Digital'?['retail',Strategy.tier(b,'network')?'rewards':'highYield']:b.style==='Commercial'?['business','treasury']:b.style==='Premium'&&!g.opts.scale?['wealth','advice']:b.style==='Premium'?['retail',b.products.retail]:['retail','rewards'];
    if(b.products[want[0]]!==want[1])accept({products:{...p.products,[want[0]]:want[1]}});
    if(b.style==='Commercial'&&Strategy.tier(b,'risk')&&Strategy.tier(b,'commercial')&&b.products.mix[1]===0)
      accept({products:{...p.products,mix:[35,25,10,20,10]}});
@@ -287,7 +294,7 @@ root.Managers={settings,modes,departments,validate,ai,propose,record,nextGoal};
    const add=(what,value)=>items.push(what+' · '+value);
    if(p.hire)add(p.hire>0?'Recruitment':'Severance',cash(p.hire>0?People.hireCost(b,p.hire):-6000*p.hire));
    if(p.people)add('Staff development and support',cash(People.cost(b,p)));
-   if(p.invest)add(({digital:'Digital upgrade',training:'Credit training',audit:'Independent audit',marketing:'Local advertising'})[p.invest],cash(60000));
+   if(p.invest)add(({digital:g.opts.scale?'App quality upgrade':'Digital upgrade',training:'Credit training',audit:'Independent audit',marketing:'Local advertising'})[p.invest],cash(60000));
    if(p.remedy)add(Econ.remedies[p.remedy].name,cash(Econ.remedies[p.remedy].cost));
    if(p.products)add('Product changes',cash(Products.cost(b,p)));
    if(p.marketing)add('Outreach',cash(Markets43.cost(b,p)));

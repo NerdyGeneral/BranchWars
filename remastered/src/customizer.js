@@ -12,7 +12,6 @@ const glyphs={
  panels:'M3 4h18v16H3zM3 9h18M15 9v11',
  comments:'M4 4h16v12H9l-5 4zM8 8h8m-8 4h5',
  desktop:'M2 4h20v13H2zM8 21h8m-4-4v4',
- phone:'M6 2h12v20H6zM10 18h4',
  edit:'M4 15 16 3l5 5L9 20 3 21zm10-10 5 5',
  grip:'M8 5h.2M15 5h.2M8 12h.2M15 12h.2M8 19h.2M15 19h.2',
  left:'M20 12H4m7-7-7 7 7 7',down:'M12 4v16m-6-6 6 6 6-6',
@@ -31,7 +30,7 @@ const pressed=test=>'aria-pressed="'+!!test+'"',disabled=test=>test?'disabled':'
 const title=(name,more='')=>`<div class="lc-title"><h2>${esc(name)}</h2>${more}</div>`;
 const grip=`<span class="lc-handle" aria-hidden="true">${art('grip')}</span>`;
 const modes={menu:'Menu',tabs:'Tabs',panels:'Panels',comments:'Comments'};
-let draft=L.clone(layout),device=matchMedia('(max-width:700px)').matches?'phone':'desktop';
+let draft=L.clone(layout),device='desktop';
 let screen=L.screens.includes(origin)?origin:'page:city',context=group,mode='menu',detail=null;
 let expanded=false,ready=false,lastStatus,offset=0,drag=null,renderId=0,hover=null,activeNote=-1;
 const past=[],future=[];
@@ -53,7 +52,6 @@ dlg.innerHTML=`<header class="lc-head">
  <main class="lc-stage">
   <div class="lc-previewbar">
    ${button('screens','find','','lc-switch','title="Choose a preview screen"')}
-   <div class="lc-devices">${button('device:desktop','desktop','Desktop','','aria-label="Desktop preview"')+button('device:phone','phone','Phone','','aria-label="Phone preview"')}</div>
    ${symbol('expand','expand','Enlarge preview')}
   </div>
   <div class="lc-canvas">
@@ -86,7 +84,6 @@ function summaryText(){
 }
 function refresh(){
  for(const id of Object.keys(modes))actionEl('mode:'+id).setAttribute('aria-pressed',String(id===mode));
- for(const id of ['desktop','phone'])actionEl('device:'+id).setAttribute('aria-pressed',String(device===id));
  actionEl('undo').disabled=!past.length;
  actionEl('redo').disabled=!future.length;
  summary.innerHTML=`<span>Review changes<small>${summaryText()}</small></span>${icon('chev')}`;
@@ -186,14 +183,6 @@ function taskRow(it,key,enabled=true){
 }
 function menuView(){
  const n=draft.sidebar.reduce((v,s)=>v+s.links.length,0);
- if(device==='phone'){
-   return title('Phone shortcuts')+help('Choose three tasks for the bottom bar. All tasks and Review stay in reach.')+
-    scroll(`<div class="lc-dock">${draft.dock.map((it,i)=>
-      `${i===2?'<div class="lc-locked">'+icon('grid')+'All tasks <small>Fixed</small></div>':''}
-       ${taskRow(it,'dock:'+i,false)}`).join('')}
-     <div class="lc-locked">${icon('clock')}Review <small>Fixed</small></div></div>`+
-     help('Use the pencil to choose another task or edit its short name. For the sidebar, switch to Desktop.'));
- }
  const actions=rowButton('add','plus','Add shortcut',disabled(n>=L.limits.shortcuts))+
    button('newGroup','folder','New group','',disabled(draft.sidebar.length>=L.limits.sections));
  return title('Sidebar')+help('Drag between groups, or drop a shortcut onto the previewed task to add a tab. All tasks keeps every screen.')+pair(actions)+
@@ -241,7 +230,7 @@ function panelView(){
  const here=screen==='page:city',workspace=!['setup','review'].includes(screen);
  if(workspace&&!here)keys.push('figures');
  const text=keys.length?'Drag a panel or use the arrows. Changes follow this screen across campaigns.':'Choose a game screen to rearrange panels.';
- const controls=(device==='desktop'?position('sidebar')+(here?position('bank'): ''):'')+
+ const controls=position('sidebar')+(here?position('bank'): '')+
    (workspace&&!here?position('figures'):'');
  return title('Panels',symbol('screens','find','Choose another screen'))+help(text)+
   scroll(controls+keys.map(panelSection).join('')+
@@ -252,7 +241,7 @@ function panelView(){
 function notesView(){
  const notes=draft.comments;
  return title('Comments',`<small>${notes.length} / ${L.limits.comments}</small>`)+
-  help(device==='phone'?'Enlarge the preview, then tap a spot to pin a comment. Or write about the whole screen.':'Click a spot in the preview to pin a comment, or write about the whole screen.')+
+  help('Click a spot in the preview to pin a comment, or write about the whole screen.')+
   pair(rowButton('newNote','plus','Screen note',disabled(notes.length>=L.limits.comments))+
     button('screens','find','Switch screen'))+
   scroll(!notes.length?`<div class="lc-placeholder">${art('comments')}<h3>No comments yet</h3><p>For example, select Expected profit and ask to see the change from last month.</p></div>`:
@@ -268,14 +257,12 @@ function entry(ref,value=draft){
  if(kind==='link')return value.sidebar[a].links[b];
  if(kind==='group')return value.sidebar[a];
  if(kind==='tab')return L.tabs(value,task())[a];
- if(kind==='dock')return value.dock[a];
 }
 function refs(ref,value=draft){
  const [kind,a,b]=ref.split(':');
  if(kind==='link')return [value.sidebar[a].links,+b];
  if(kind==='group')return [value.sidebar,+a];
  if(kind==='tab')return [L.tabs(value,task()),+a];
- if(kind==='dock')return [value.dock,+a];
  if(kind==='block')return [L.order(value,a),+b];
 }
 function keepList(next,ref,list){
@@ -319,8 +306,8 @@ function chooseGroup(chosen){
 function editForm(){
  const ref=detail.key,it=ref&&entry(ref),[kind,a]=ref?.split(':')||['group'];
  const isGroup=kind==='group',newGroup=!it;
- const value=detail.value??(isGroup?it?.name||'':L.label(it)),len=kind==='dock'?L.limits.dock:L.limits.label;
- const headingText=newGroup?'New group':({group:'Edit group',link:'Edit shortcut',dock:'Phone shortcut',tab:'Edit tab'})[kind];
+ const value=detail.value??(isGroup?it?.name||'':L.label(it)),len=L.limits.label;
+ const headingText=newGroup?'New group':({group:'Edit group',link:'Edit shortcut',tab:'Edit tab'})[kind];
  detail.initial??=value;
  const [rows,index]=newGroup?[[],0]:refs(ref);
  const start=pair(rowButton('saveEdit','check',newGroup?'Create group':'Save')+button('back',null,'Cancel'));
@@ -328,7 +315,6 @@ function editForm(){
   (isGroup?'':`<p class="lc-path">${esc(L.path(it.id))}</p>`)+
   `<label class="lc-field">${isGroup?'Group name':'Display name'}<input id="layoutText47" maxlength="${len}" value="${esc(value)}" autocomplete="off"></label>`+
   (kind==='link'?chooseGroup(detail.selected??+a):'')+
-  (kind==='dock'?button('replace:'+a,'swap','Choose another task','lc-wide'):'')+
   (newGroup?'':`<div class="lc-reorder">Position ${index+1} of ${rows.length}
      ${button('up:'+ref,'up','Up','',disabled(index===0))}
      ${button('down:'+ref,'down','Down','',disabled(index===rows.length-1))}
@@ -355,8 +341,8 @@ function saveEdit(){
 }
 function picker(){
  const {type,index}=detail;
- const headingText={screens:'Choose a screen',add:'Add shortcut',replace:'Choose phone shortcut',addTab:'Add tab',panelScreens:'Panel layouts'}[type];
- const blocked=new Set((type==='add'?draft.sidebar.flatMap(s=>s.links):type==='addTab'?L.tabs(draft,task()):type==='replace'?draft.dock:[]).map(x=>x.id));
+ const headingText={screens:'Choose a screen',add:'Add shortcut',addTab:'Add tab',panelScreens:'Panel layouts'}[type];
+ const blocked=new Set((type==='add'?draft.sidebar.flatMap(s=>s.links):type==='addTab'?L.tabs(draft,task()):[]).map(x=>x.id));
  const buttons=[];
  const offer=(id,index,group)=>{
    const def=L.destinations.get(L.route(id));
@@ -383,12 +369,6 @@ function pick(id){
  const {type,index}=detail;
  if(type==='screens'||type==='panelScreens')return navigate(id);
  const owner=task(),entry=L.item(id);
- if(type==='replace'){
-   const full=L.name(id);
-   const short={'page:city':'Map','pane:pricing':'Rates','page:report':'Results','pane:payments':'Merchants','pane:cards':'Cards',
-    'page:government':'Government','page:cashops':'Cash','pane:pricing#Deposit products':'Deposits','pane:research#Advanced research':'Advanced'}[id];
-   if(short||full.length>L.limits.dock)entry.label=short||full.slice(0,L.limits.dock-1).trimEnd()+'…';
- }
  const next=L.clone(draft);
  let ref;
  if(type==='addTab'){
@@ -397,14 +377,11 @@ function pick(id){
  }else if(type==='add'){
    const list=next.sidebar[index].links;
    list.push(entry);ref='link:'+index+':'+(list.length-1);
- }else{
-   next.dock[index]=entry;ref='dock:'+index;
  }
  queueValue(L.validate(next));
  navigate(id,type==='addTab'?owner:'');
  side.querySelector(`[data-move="${ref}"]`)?.scrollIntoView({block:'nearest'});
- if(type==='replace')show({type:'edit',key:ref});
- else tell('Added '+L.name(id)+'. Use the pencil to rename or move it.');
+ tell('Added '+L.name(id)+'. Use the pencil to rename or move it.');
 }
 function unpin(ref){
  const row=entry(ref);
@@ -522,9 +499,9 @@ function exportFile(){
  const a=document.createElement('a');
  const json=JSON.stringify(L.file(draft),null,2);
  const url=URL.createObjectURL(new Blob([json],{type:'application/json'}));
- a.download='Branch-Wars-UI-4.7.json';a.href=url;
+ a.download='Branch-Wars-UI-4.8.json';a.href=url;
  dlg.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
- tell('Attach Branch-Wars-UI-4.7.json to this chat. It contains your layout and saved comments.');
+ tell('Attach Branch-Wars-UI-4.8.json to this chat. It contains your layout and saved comments.');
 }
 async function importFile(file){
  if(!file)return;
@@ -556,7 +533,7 @@ function reviewView(){
 }
 function panel(){
  switch(detail?.type){
-   case 'screens':case 'panelScreens':case 'add':case 'addTab':case 'replace':return picker();
+   case 'screens':case 'panelScreens':case 'add':case 'addTab':return picker();
    case 'edit':return editForm();
    case 'note':return noteForm();
    case 'summary':return reviewView();
@@ -580,7 +557,7 @@ function draw(focus='',preserve=true){
  refresh();
  const field=$('#layoutFind47,#layoutText47');
  const dest=focus?actionEl(focus):field;
- if(dest&&(!field||device==='desktop'||focus)){
+ if(dest&&true){
    dest.focus({preventScroll:true});
    if(field?.tagName==='INPUT'&&field.value)field.select();
  }
@@ -632,9 +609,9 @@ function boot(){
  fit();preview();$('.lc-loading').hidden=true;
 }
 function fit(){
- const phone=device==='phone',w=phone?390:1366,h=phone?844:768;
+ const w=1366,h=768;
  const dx=Math.max(0,canvas.clientWidth-(expanded?8:24)),dy=Math.max(0,canvas.clientHeight-(expanded?8:24));
- const scale=Math.min(dx/w,dy/h,phone?1:1.45);
+ const scale=Math.min(dx/w,dy/h,1.45);
  const holder=$('.lc-frame');
  holder.style.width=(w*scale)+'px';holder.style.height=(h*scale)+'px';
  frame.width=w;frame.height=h;frame.style.transform='scale('+scale+')';
@@ -658,7 +635,7 @@ function markRows(){
  targetIndex=null;
  for(const el of doc.querySelectorAll('[data-pin]')){
    const ref=el.dataset.pin;
-   el.dataset.move=ref.startsWith('dock:')?ref:'link:'+ref;
+   el.dataset.move='link:'+ref;
  }
  for(const el of doc.querySelectorAll('[data-pin-group] h3'))el.dataset.move='group:'+el.parentElement.dataset.pinGroup;
  for(const el of doc.querySelectorAll('.topics45 [data-place]:not(.openOriginal47)')){
@@ -758,7 +735,7 @@ function startDrag(e,node){
 // view stays put. A drop on the canvas never fires the game's own controls.
 function crossDrop(ref,under){
  if(!under)return;
- if(ref.startsWith('link:')||ref.startsWith('dock:')){
+ if(ref.startsWith('link:')){
    const surface=under.closest('.workbody45');
    if(!surface||!L.destinations.has(task()))return;
    const item=entry(ref),tabs=L.tabs(draft,task());
@@ -840,7 +817,7 @@ function dragMove(e){
  if(source.startsWith('block:'))target=under?.closest('[data-move^="block:'+source.split(':')[1]+':"]');
  if(target&&accepts(source,target.dataset.move)){
    const [type]=target.dataset.move.split(':');
-   const horizontal=onFrame&&['block','tab','dock'].includes(type)&&
+   const horizontal=onFrame&&['block','tab'].includes(type)&&
      Math.abs(target.getBoundingClientRect().x-node.getBoundingClientRect().x)>10;
    const box=target.getBoundingClientRect();
    d.after=horizontal?localX>box.left+box.width/2:localY>box.top+box.height/2;
@@ -896,9 +873,6 @@ function handle(action){
    draw();preview();return tell('Default layout restored. Comments kept. Undo to return.');
  }
  case 'mode':return switchMode(a);
- case 'device':
-   device=a;detail=null;activeNote=-1;
-   draw('',false);preview();return;
  case 'expand':return expand();
  case 'showMap':return navigate('page:city');
  case 'screens':case 'panelScreens':case 'summary':case 'addTab':return show({type:op});
@@ -907,7 +881,7 @@ function handle(action){
  case 'export':return exportFile();
  case 'copy':return copyBrief();
  case 'undo':case 'redo':return history(op==='undo');
- case 'add':case 'replace':return show({type:op,index:Number(a??0)});
+ case 'add':return show({type:op,index:Number(a??0)});
  case 'pick':return pick(L.screens[a]);
  case 'newGroup':return show({type:'edit'});
  case 'edit':return show({type:'edit',key});

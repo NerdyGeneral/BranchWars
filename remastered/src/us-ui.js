@@ -11,29 +11,28 @@ const line=(title,value,extra='')=>`<span><small>${title}</small><b>${value}</b>
 const tone=n=>n>0?'gain47':n<0?'loss47':'';
 const order=(code,label,active=false,description='',disabled=false)=>
  `<button type="button" data-order47="${code}" aria-pressed="${active}" ${description?'aria-label="'+description+'" title="'+description+'"':''} ${disabled?'disabled':''}>${label}</button>`;
-// Jump within the single-column phone layout without adding another page.
 const jump=(id,label)=>`<button type="button" data-usjump="${id}" aria-controls="${id}">${label} ↓</button>`;
 const selectState=(v,home)=>`<select id="jurisdiction47" aria-label="Choose a state">
  ${[...N.states].sort((a,b)=>a.name.localeCompare(b.name)).map(s=>`<option value="${s.id}" ${s.id===v.state?'selected':''}>${s.name} · ${s.code}${s.code===home?' · Home':''}</option>`).join('')}</select>`;
 const ruleLabels={
- assessment:'Deposits / year',interchange:'Interchange cap',capital:'Expansion floor',
+ assessment:'Deposits / year',interchange:'Interchange cap',cardrate:'Card rate ceiling',community:'Community lending',capital:'Expansion floor',
  supervision:'Branch / mo',disclosure:'Card / mo'
 };
 function decision(g,b,p,area,v){
  const fed=area==='US',name=G.name(area),z=G.bill(g,area);
  const law=G.rule(g,area),last=G.laws(g).last[area],filed=G.filed(g,b,area);
  const draft=p.lobbying?.find(t=>t.area===area),own=draft||filed;
- const odds=G.chance(z,draft),delta=G.change(g,b,z,p);
+ const odds=G.chance(z,draft,g,b),delta=G.change(g,b,z,p);
  const cap=Econ.capital(b);
  const homes=fed?'All 50 states':count(G.branchCount(g,b,area,p),'branch','branches')+' · '+count(G.accountCount(g,b,area),'card');
  const change=G.short(z.k,z.now)+' → '+G.short(z.k,z.next);
  const impact=delta===null?'Your capital '+cap.toFixed(2)+'%':z.k==='interchange'&&!b.products.statement?.lineup?'No history':(delta?signed(delta):'$0')+'/mo';
  const blocked=!!(b.controls.restrictions||p.aid||b.distress);
- const price=stance=>G.amounts.map(spend=>{
+ const price=stance=>G.budgets(g).map(spend=>{
    const active=own?.stance===stance&&own.spend===spend;
-   const next=G.chance(z,{stance,spend});
+   const next=G.chance(z,{stance,spend},g,b);
    const desc=name+' · '+stance+' for '+money(spend)+' · '+(filed?'already filed':next+'% passage chance');
-   return order(['file',area,stance,spend].join(':'),'$'+spend/1000+'k',active,desc,!!filed||blocked);
+   return order(['file',area,stance,spend].join(':'),(g.opts.scale?'$'+(spend>=1e6?spend/1e6+'m':spend/1000+'k'):'$'+spend/1000+'k'),active,desc,!!filed||blocked);
  }).join('');
  const receipt=own?(draft?'In Review':'Filed')+' · '+own.stance+' · '+money(own.spend)+(filed?' · vote M'+z.close:''):'';
  return `<section class="law47" id="law47-${area}" aria-label="${name} regulations">
@@ -48,7 +47,7 @@ function decision(g,b,p,area,v){
  <div class="vote47"><div class="split47"><b>Chance of passing</b><b>${draft?z.chance+'% → ':''}${odds}%</b></div>
  <div class="meter47"><i style="width:${odds}%"></i>${draft?'<em style="left:'+z.chance+'%"></em>':''}</div>
  <small>Filed so far · ${money(z.support)} in support · ${money(z.oppose)} against</small></div>
- <div class="file47" role="group" aria-label="${name} lobbying">
+ <div class="file47${g.opts.scale?' wide48':''}" role="group" aria-label="${name} lobbying">
  <b>Support</b>${price('support')}<b>Oppose</b>${price('oppose')}</div>
  <div class="status47">${blocked&&!own?'Lobbying paused under supervision or distress.':receipt||'Choose a position and amount to add one filing.'}
  ${draft?order('undo:'+area,'Undo filing'):''}</div>
@@ -71,9 +70,9 @@ function government(g,b,p){
  <div class="laws47">${decision(g,b,p,'US',v)}${decision(g,b,p,code,v)}</div>
  <div class="usStrip47" id="delegate47">
  <div><h4>Lobbying manager</h4><small>One extra filing on vote day if the expected 12-month benefit covers its cost and cash is protected.</small></div>
- <div class="limits47" aria-label="Lobbying manager limit" role="group">${[0,...G.amounts].map(n=>order('limit:'+n,n?'$'+n/1000+'k':'Off',limit===n)).join('')}</div>
+ <div class="limits47" aria-label="Lobbying manager limit" role="group">${[0,...G.budgets(g)].map(n=>order('limit:'+n,n?'$'+(n>=1e6?n/1e6+'m':n/1000+'k'):'Off',limit===n)).join('')}</div>
  </div>
- <p class="explain47">Each filing costs $1k, $3k or $6k once, moving the chance by 6, 12 or 18 points within 5–95%. Other banks can change the odds. Forecasts hold current rules fixed. ${last?.government?'M'+(g.month-1)+' paid '+money(last.government.total+last.supervision)+' in fees and '+money(last.advocacy)+' on lobbying.':''}</p>
+ <p class="explain47">${g.opts.scale?'A filing counts once. Its strength depends on the money spent, the size of your bank and your relationship with that government. Small filings from a large bank do little. Filings also build the relationship. ':'Each filing costs $1k, $3k or $6k once, moving the chance by 6, 12 or 18 points within 5–95%. '}Other banks can change the odds. Forecasts hold current rules fixed. ${last?.government?'M'+(g.month-1)+' paid '+money(last.government.total+last.supervision)+' in fees and '+money(last.advocacy)+' on lobbying.':''}</p>
  </div>`;
 }
 const volume=(key,n)=>key==='cash'?short(n*1000):fmt(n);

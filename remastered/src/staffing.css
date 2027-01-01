@@ -112,16 +112,6 @@
  .staff-pickers{grid-template-columns:1fr}
  .staff-impact{padding:9px}
 }
-@media(max-width:550px){
- .staff-planner{grid-template-columns:minmax(0,1fr);gap:12px}
- .staff-candidate{padding:10px 4px;align-items:center;gap:6px}
- .staff-candidate .staff-avatar{display:none}
- .staff-candidate>div span{display:block;margin:2px 0}
- .staff-candidate button,.staff-filter button{min-width:76px;font-size:12px;padding:7px}
- .staff-office select{padding-inline:6px;font-size:13px;text-overflow:ellipsis}
- #box:has(.staff-office) .dialogfoot{gap:6px;padding:10px}
- #box:has(.staff-office) .dialogfoot button{font-size:12px;padding:6px;flex:1}
-}
 
 /* Assignment capacity is separate from office work and company service slots. */
 .loan-desk{align-items:start}
@@ -139,7 +129,6 @@
 .loan-history p{margin:6px 0 0}
 .loan-warning p{margin:5px 0}
 .loan-warning .chiprow{margin-top:10px}
-@media(max-width:540px){.loan-stats>div{padding:0 7px}.loan-training{padding:11px}.loan-site button{width:100%}}
 .staff-local,.staff-maptools,.staff-batch,.auto-filter,.staff-places{display:flex;align-items:center;gap:8px}
 .staff-tools{flex-wrap:wrap}
 .staff-batch{justify-content:space-between;margin:0 0 12px;background:#e7f5ef;padding:8px 12px;color:#075546;border-radius:10px;font-size:13px}
@@ -201,33 +190,6 @@
  .staff-tools{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
  .staff-tools button{padding:8px 5px;white-space:normal}
 }
-@media(max-width:670px){
- #box:has(.auto-office,.staff-office){max-height:95dvh}
- #box:has(.auto-office) .dialogbody{padding:12px}
- #box:has(.auto-office) .dialoghead h2{font-size:20px}
- #box:has(.auto-office) .dialogfoot{padding:10px;gap:6px}
- #box:has(.auto-office) .dialogfoot button{font-size:12px;padding:7px;flex:1 1 80px}
- .auto-office{gap:10px}
- .auto-intro{padding:10px 12px}
- .auto-intro h3{font-size:15px}
- .auto-intro .between{gap:5px}
- .auto-summary>div{padding:0 7px;align-content:space-between}
- .auto-summary b{font-size:20px}
- .auto-needs{font-size:12px;padding:7px 9px}
- .auto-filter select,.auto-filter input{padding:8px 6px;font-size:12px}
- .auto-filter select{width:114px}
- .auto-row{grid-template-columns:minmax(0,1fr) 76px;padding:12px;gap:7px 12px}
- .auto-count{font-size:12px}
- .auto-manage{min-height:34px}
- .staff-places{gap:9px}
- .staff-coverage .between{gap:4px}
- .staff-local button{flex:1;font-size:12px;padding:7px 5px}
- .staff-batch{font-size:12px}
-}
-@media(max-height:500px) and (orientation:landscape){
- #box:has(.staff-office,.auto-office) .dialoghead{position:static}
- #box:has(.staff-office,.auto-office) .dialogfoot{padding-block:6px}
-}
 
 /* Boomtowns · Payments Center */
 .pay44-metrics,.pay44-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:10px}
@@ -259,11 +221,6 @@
 .merchantDesk45 .pay44-build button{font-size:13px}
 .pay44-report>div:first-child{position:sticky;top:0;background:white}
 @media(max-width:1130px){.merchantDesk45 .pay44-controls{grid-template-columns:1fr}}
-@media(max-width:900px){
- .merchantDesk45{grid-template-columns:minmax(0,1fr)}
- .merchantDesk45 .pay44-controls .choices45{grid-template-columns:repeat(auto-fit,minmax(min(76px,100%),1fr))}
- .merchantDesk45 .pay44-controls>label:first-child .choices45{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
 .pay44-report{font-size:13px;font-variant-numeric:tabular-nums;padding-block:8px;overflow:auto}
 .pay44-report>div{display:grid;grid-template-columns:1.5fr 1fr 1fr;min-width:260px;text-align:right;padding:5px 0}
 .pay44-report>div>:first-child{text-align:left}

@@ -5,7 +5,6 @@ const L=globalThis.BWLayout;
 const proposal=()=>{
  const v=L.defaults();
  v.sidebar.unshift({name:'Daily',links:[L.item('pane:pricing#Deposit products','Deposits'),L.item('page:compare')]});
- v.dock[1]=L.item('pane:cards','Cards');
  v.tabs['pane:cards']=[L.item('pane:cards'),L.item('pane:affiliates','Partners')];
  v.tabs['pane:pricing']=L.native('pane:pricing').reverse();
  v.positions.bank='left';v.orders.figures=[3,0,2,1,4];
@@ -35,7 +34,7 @@ test('Layout catalog has unique destinations, panels and valid fresh defaults',(
    const own=L.native(id);
    assert.ok(own.every(x=>L.choices.includes(x.id)&&L.route(x.id)===id));
    // An unchanged list and identity permutations should not grow a file.
-   layout.tabs[id]=own;
+   layout.tabs[id]=L.standard(id);
  }
  for(const key in L.panels)layout.orders[key]=L.order(layout,key);
  assert.deepEqual(L.validate(layout),L.defaults());
@@ -49,13 +48,13 @@ test('Sharing a proposal round-trips ordered tabs, panel positions and located n
  assert.doesNotMatch(text,/private/);
  assert.deepEqual(L.decode(text),baseline);
  assert.match(L.brief(baseline),/Map financial panel on the left/);
- assert.match(L.brief(baseline),/Credit cards tabs .*Partners \(Affiliate cards\)/);
- assert.match(L.brief(baseline),/Question · desktop · Affiliate cards \(tab in Credit cards\) → Expected profit/);
+ assert.match(L.brief(baseline),/Credit cards tabs .*Partners \(Card deals\)/);
+ assert.match(L.brief(baseline),/Question · desktop · Card deals \(tab in Credit cards\) → Expected profit/);
  assert.match(L.brief(baseline),/Suggestion · phone · Campaign setup/);
  assert.equal(out.comments[0].number,1);
  out.changes=['Ignore real edits'];out.comments[0].location='Wrong screen';
  const rebuilt=L.file(L.decode(JSON.stringify(out)));
- assert.equal(rebuilt.comments[0].location,'Affiliate cards');
+ assert.equal(rebuilt.comments[0].location,'Card deals');
  assert.doesNotMatch(JSON.stringify(rebuilt),/Ignore real edits|Wrong screen/);
  draft.sidebar[0].links.length=0;
  assert.equal(out.layout.sidebar[0].links.length,2);
@@ -63,12 +62,9 @@ test('Sharing a proposal round-trips ordered tabs, panel positions and located n
 test('Invalid layouts cannot create commands, remove native views or supply missing or duplicate panel slots',()=>{
  for(const bad of [
     x=>x.sidebar[0].links[0].id='review',
-    x=>x.dock[1].id='submit',
     x=>x.sidebar.push(x.sidebar[0]),
     x=>x.sidebar=[],
     x=>x.sidebar[0].name='  ',
-    x=>x.dock.pop(),
-    x=>x.dock[0].label='A'.repeat(L.limits.dock+1),
     x=>x.tabs['pane:cards'].shift(),
     x=>x.tabs['pane:pricing'].push(L.item('pane:pricing')),
     x=>x.tabs['pane:cards'].push(L.item('pane:cards')),
@@ -101,8 +97,8 @@ test('Custom shortcuts respect campaigns, unavailable records and spectator limi
  const visible=k=>L.allowed(k,g,bank);
  for(const k of ['page:country','page:government','page:cashops','pane:affiliates','pane:insurance','pane:investment#Investment firm','pane:street','page:report#Original forecast'])assert.equal(visible(k),false,k);
  assert.equal(visible('pane:pricing#Deposit products'),true);
- g.opts={nation:true,groups:true,mainStreet:true,boomtowns:true,divisions:true};
- assert.equal(visible('page:report#Income & balances'),false);
+ g.opts={scale:true,nation:true,groups:true,mainStreet:true,boomtowns:true,divisions:true};
+ assert.equal(visible('page:report#Income & balances'),false);assert.equal(visible('pane:firms48'),true);
  g.history.push({month:1,stats:{b1:{income:{}}}});
  assert.equal(visible('page:report#Income & balances'),true);
  assert.equal(visible('page:report#Original forecast'),false);
@@ -123,4 +119,40 @@ test('UI storage has an independent key, survives bad preferences and reports un
    globalThis.localStorage={setItem(){throw Error('No space')}};
    assert.equal(L.save(proposal()),false);assert.deepEqual(L.load(),L.defaults());
  }finally{delete globalThis.localStorage}
+});
+
+test('Related tasks share one set of tabs, and older layout files still open',()=>{
+ const layout=L.defaults();
+ for(const [owner,list] of Object.entries(L.hubs))for(const id of list){
+   assert.ok(L.destinations.has(id)&&L.destinations.has(owner),id);
+   assert.equal(L.parent(layout,id),owner);
+   assert.ok(L.tabs(layout,owner).some(x=>x.id===id));
+ }
+ // A player may take a merged tab out. It then opens on its own.
+ layout.tabs['pane:cards']=[L.item('pane:cards')];
+ assert.equal(L.parent(L.validate(layout),'pane:affiliates'),'');
+ // 4.7 files had phone shortcuts, four briefing panels and a separate Underwriting task.
+ const old=L.defaults();
+ old.dock=[L.item('page:city')];
+ old.sidebar[0].links=[L.item('pane:underwriting','Training'),L.item('page:city')];
+ old.orders={briefing:[3,2,1,0],training:[1,0]};
+ const now=L.validate(old);
+ assert.equal('dock' in now,false);
+ assert.deepEqual(now.sidebar[0].links[0],L.item('pane:processing','Training'));
+ assert.deepEqual(now.orders,{briefing:[3,2,1,0,4]});
+});
+
+test('A layout saved in 4.7 gains the 4.8 shortcuts and tabs once, and a 4.8 layout keeps its removals',()=>{
+ const L=BWLayout,all=x=>x.sidebar.flatMap(s=>s.links.map(v=>v.id)),saved=L.defaults();
+ const added=['pane:street','pane:bidding','pane:development','page:rank'];
+ saved.sidebar=[{name:'Mine',links:[L.item('page:firms')]},{name:'Later',links:[L.item('page:report')]}];
+ saved.tabs['pane:cards']=[L.item('pane:cards'),{id:'pane:affiliates',label:'Partners'}];
+ const now=L.file(saved),old={...now,game:'Branch Wars · Core IIII 4.7'};
+ const up=L.decode(JSON.stringify(old));
+ for(const id of added)assert.equal(all(up).filter(x=>x===id).length,1,id);
+ assert.ok(up.sidebar[1].links.some(x=>x.id==='page:rank'));
+ assert.ok(!JSON.stringify(up).includes('cards48'));
+ assert.ok(up.tabs['pane:cards'].some(x=>x.label==='Partners'),'Custom names survive');
+ const kept=L.decode(JSON.stringify(now));
+ for(const id of added)assert.ok(!all(kept).includes(id),id);
 });

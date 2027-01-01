@@ -81,7 +81,7 @@ class Editor:
         with self.page.expect_download() as event:
             self.click('export')
         download = event.value
-        assert download.suggested_filename == 'Branch-Wars-UI-4.7.json'
+        assert download.suggested_filename == 'Branch-Wars-UI-4.8.json'
         return json.loads(download.path().read_text())
 
     def load(self, data):
@@ -101,6 +101,7 @@ def desktop(browser):
     e = Editor(browser)
     p, loc, frame, ed = e.page, e.loc, e.frame, e.dialog
     try:
+        e.act('edition:nation')
         e.act('begin')
         e.act('page:finance')
         loc('#rate-depositRate').press('ArrowRight')
@@ -129,13 +130,13 @@ def desktop(browser):
         e.click('newGroup')
         loc('#layoutText47').fill('Daily numbers')
         loc('#layoutText47').press('Enter')
-        e.pick('add:4', 'Deposit products')
+        e.pick('add:5', 'Deposit products')
         expect(frame.locator('.work45')).to_have_attribute('data-view', 'Deposit products')
-        e.click('edit:link:4:0')
+        e.click('edit:link:5:0')
         loc('#layoutText47').fill('Deposits')
         e.click('saveEdit')
-        e.pick('add:4', 'Compare plan')
-        for i in (4, 3, 2, 1):
+        e.pick('add:5', 'Compare plan')
+        for i in (5, 4, 3, 2, 1):
             e.click(f'edit:group:{i}')
             e.click(f'up:group:{i}')
         expect(ed.locator('.lc-groupname .lc-rowtitle').first).to_have_text('Daily numbers')
@@ -155,9 +156,9 @@ def desktop(browser):
         expect(ed.locator('.lc-tabrow').first).to_contain_text('Accounts & services')
         e.click('undo')
         e.pick('screens', 'Merchant services')
-        e.pick('addTab', 'Merchant bids')
+        e.pick('addTab', 'Deposit products')
+        # Related screens arrive as tabs. Card deals is the second.
         e.pick('screens', 'Credit cards')
-        e.pick('addTab', 'Affiliate cards')
         e.drag(ed.locator('[data-move="tab:1"] .lc-handle'), frame.locator('[data-pin-group="0"] h3'))
         expect(frame.locator('.rail45 [data-place="pane:affiliates"]')).to_have_count(1)
         e.click('undo')
@@ -180,11 +181,6 @@ def desktop(browser):
         e.click('saveNote')
         expect(frame.locator('.lc-marker')).to_have_text('1')
         e.check('04-pinned')
-        e.click('device:phone')
-        e.click('mode:menu')
-        e.click('edit:dock:1')
-        e.pick('replace:1', 'Credit cards')
-        e.click('saveEdit')
         e.click('summary')
         e.check('05-review')
         out = e.export()
@@ -193,7 +189,7 @@ def desktop(browser):
         assert out['comments'][0]['host'] == 'pane:cards' and out['comments'][0]['pin']['x'] > 0
         assert out['layout']['tabs']['pane:cards'][1] == {'id': 'pane:affiliates', 'label': 'Partners'}
         assert out['layout']['orders']['summary'] == [1, 2, 0]
-        assert out['layout']['dock'][1] == {'id': 'pane:cards', 'label': 'Cards'}
+        assert 'dock' not in out['layout']
         assert 'depositRate' not in json.dumps(out)
         if folder:
             (Path(folder) / 'edited.json').write_text(json.dumps(out, ensure_ascii=False, indent=2)+'\n')
@@ -220,13 +216,13 @@ def desktop(browser):
         loc('.topics45 [data-place="pane:cards"]').click()
         expect(loc('.work45')).to_have_attribute('data-route', 'pane:cards')
         e.act('pane:payments')
-        loc('.topics45 [data-place="pane:merchantBids"]').click()
-        expect(loc('.work45')).to_have_attribute('data-route', 'pane:merchantBids')
+        loc('.topics45 [data-place="pane:pricing#Deposit products"]').click()
+        expect(loc('.work45')).to_have_attribute('data-route', 'pane:pricing')
         loc('.openOriginal47').click()
         expect(loc('.openOriginal47')).to_have_count(0)
         e.act('page:manage')
         loc('#taskSearch').fill('partners')
-        expect(loc('.taskMatches45')).to_contain_text('Affiliate cards')
+        expect(loc('.taskMatches45')).to_contain_text('Card deals')
         e.act('page:finance')
         loc('#rate-depositRate').press('ArrowRight')
         expect(loc('.live45 button').nth(1)).to_contain_text('profit')
@@ -268,10 +264,8 @@ def screens(browser):
     p = e.page
     try:
         e.open()
-        # Exercise every preview at both breakpoints, including conditional
-        # native views. Reorder each group even when some peers are absent.
-        for device, w, h in (('desktop', 1366, 768), ('phone', 390, 844)):
-            e.click('device:'+device)
+        # Exercise every preview, including conditional native views. Reorder each group even when some peers are absent.
+        for device, w, h in (('desktop', 1366, 768),):
             report = p.evaluate("""([w,h]) => {
               const iframe=document.querySelector('#layout47 iframe'),win=iframe.contentWindow;
               const {document:d,BWLayout:L}=win,layout=L.defaults();
@@ -310,69 +304,6 @@ def screens(browser):
         e.close()
 
 
-def phone(browser, width):
-    e = Editor(browser, width, 844 if width == 390 else 640, True)
-    p, loc, frame = e.page, e.loc, e.frame
-    try:
-        e.check(f'{width}-intro')
-        assert loc('.atlasPoster47').evaluate('el=>el.getBoundingClientRect().bottom<=el.nextElementSibling.getBoundingClientRect().top+1')
-        e.open()
-        expect(e.dialog).to_have_attribute('data-device', 'phone')
-        e.check(f'{width}-phone')
-        e.click('edit:dock:1')
-        e.check(f'{width}-edit')
-        e.pick('replace:1', 'Credit cards')
-        e.click('saveEdit')
-        e.click('mode:tabs')
-        e.click('addTab')
-        e.check(f'{width}-picker')
-        loc('#layoutFind47').fill('Affiliate cards')
-        e.press(loc('.lc-picker button:enabled:not([hidden])').first)
-        e.click('mode:comments')
-        e.click('expand')
-        e.check(f'{width}-expanded')
-        frame.locator('.mobile45 [data-place="pane:cards"]').tap()
-        expect(loc('#layoutText47')).to_be_visible()
-        note = 'Move this further left on my phone.'
-        loc('#layoutText47').fill(note)
-        e.check(f'{width}-note')
-        e.click('saveNote')
-        e.click('summary')
-        e.check(f'{width}-feedback')
-        data = e.export()
-        assert data['comments'][0]['device'] == 'phone'
-        assert data['comments'][0]['pin']['key'] == 'data-place=pane:cards'
-        assert campaign(p) is None
-        e.click('apply')
-        e.act('begin')
-        e.check(f'{width}-live')
-        e.press(loc('.mobile45 [data-place="pane:cards"]'))
-        e.press(loc('.topics45 [data-place="pane:affiliates"]'))
-        expect(loc('.work45')).to_have_attribute('data-route', 'pane:affiliates')
-        e.check(f'{width}-affiliate')
-        e.act('page:manage')
-        e.check(f'{width}-tasks')
-        e.open()
-        e.click('mode:comments')
-        e.click('note:0')
-        expect(frame.locator('.lc-marker')).to_have_text('1')
-        expect(loc('#layoutText47')).to_have_value(note)
-        e.click('back')
-        e.click('reset')
-        assert e.export()['comments'] == data['comments']
-        e.click('delete:0')
-        e.click('apply')
-        assert not p.evaluate('() => localStorage.getItem(BWLayout.slot)')
-        expect(loc('.mobile45 [data-place="pane:pricing"]')).to_be_visible()
-        print(width, 'Touch edits, attached note, export and recovery passed.', flush=True)
-    except Exception:
-        if folder:
-            p.screenshot(path=Path(folder)/f'error-{width}.png')
-        raise
-    finally:
-        e.close()
-
-
 def profiles(browser):
     e = Editor(browser, 1366, 768)
     p, loc = e.page, e.loc
@@ -385,7 +316,6 @@ def profiles(browser):
         assert e.export() == data
         # Imported display text stays literal everywhere, including aliases
         # and comments. Hidden tasks cannot be activated in older campaigns.
-        data['layout']['dock'][0] = {'id': 'page:government', 'label': 'Rules'}
         data['layout']['sidebar'][0]['name'] = '<b>Numbers</b>'
         data['layout']['sidebar'][0]['links'][0]['label'] = '<em>My deposits</em>'
         data['layout']['tabs']['pane:cards'][0]['label'] = '<u>My cards</u>'
@@ -409,17 +339,13 @@ def profiles(browser):
         expect(loc('.taskMatches45 button em')).to_have_count(0)
         loc('#taskSearch').press('Enter')
         expect(loc('.work45')).to_have_attribute('data-view', 'Deposit products')
-        for w, h in [(1400, 820), (1100, 768), (1024, 768), (901, 710), (768, 1024), (390, 844), (320, 640)]:
+        for w, h in [(1400, 820), (1100, 768), (1024, 768), (1100, 800), (1024, 720)]:
             p.set_viewport_size({'width':w,'height':h})
             e.check('classic-'+str(w))
-        expect(loc('.mobile45 [data-place="page:city"]')).to_be_visible()
-        expect(loc('.mobile45 [data-place="page:government"]')).to_have_count(0)
-        expect(loc('.mobile45 [data-act="review"]')).to_be_visible()
         e.act('page:city')
         e.act('review')
         e.act('submit')
         expect(loc('.when45')).to_contain_text('Month 2')
-        expect(loc('.mobile45 [data-act="page:manage"]')).to_be_visible()
         e.check('classic-close')
         print('Example import, literal labels, legacy campaign rules, responsive shortcuts and close passed.', flush=True)
     finally:
@@ -429,7 +355,7 @@ def profiles(browser):
 if __name__ == '__main__':
     with sync_playwright() as playwright:
         browser = ui.launch(playwright.chromium)
-        cases = sys.argv[1:] or ['desktop', 'screens', '390', '320', 'profiles']
+        cases = sys.argv[1:] or ['desktop', 'screens', 'profiles']
         try:
             for case in cases:
                 if case == 'desktop':
@@ -438,7 +364,5 @@ if __name__ == '__main__':
                     profiles(browser)
                 elif case == 'screens':
                     screens(browser)
-                else:
-                    phone(browser, int(case))
         finally:
             browser.close()

@@ -179,7 +179,7 @@
         <div class="g4">${Object.entries(S.identities).map(([key,[title,bonus]])=>choice('style',key,key===style,locked,key,
           `<span>${title}</span><small>${describe(bonus)}</small>`)).join('')}</div>
         <small>${hint} Higher appeal helps you win a larger share of new accounts.</small>
-        ${style==='Premium'&&(p.products?.wealth??b.products?.wealth)==='off'?'<div class="hint small">To benefit from Premium, open Wealth → Wealth management and offer advice or managed funds.</div>':''}
+        ${style==='Premium'&&b.private?.scale?'<div class="hint small">Premium banks serve 45% more wealth clients through branches and wealth centers.</div>':style==='Premium'&&(p.products?.wealth??b.products?.wealth)==='off'?'<div class="hint small">To benefit from Premium, open Wealth → Wealth management and offer advice or managed funds.</div>':''}
       </section>
       <div class="g2"><section class="panel">
         <h2>Customer loyalty</h2>
@@ -239,7 +239,7 @@
           ${q.at<2?`<div class="researchLock45"><b>Tier ${q.at+1} locks ${q.at?path.routes[q.route][0]:path.models[q.model][0]}</b>
             <small>${q.at?describe(path.routes[q.route][1]):describe(path.models[q.model][1])}</small></div>`:''}
           ${funding(q)}
-          ${pathKey==='digital'?'<div class="softwareBack45">'+control('upgrades','Back to projects')+'<small>This research is separate from digital capability and remote service.</small></div>':''}
+          ${pathKey==='digital'?'<div class="softwareBack45">'+control('upgrades','Back to projects')+'<small>Software is one part of Digital banking. App quality and online account opening are under Projects.</small></div>':''}
           ${choices(path,q)}
           <div><h3>Milestones</h3>
           ${path.tiers.map(([name,bonus],i)=>`<div class="kv">
@@ -327,7 +327,7 @@
         ${row(locked?'Cost including prerequisites':'Remaining before this month',money(route.cost))}
         ${row('Fastest at '+money(budget)+'/mo',route.months+(route.months===1?' month':' months'))}
       </div>
-      ${locked?`<div class="nextStudy45"><b>Fund ${first.name} first</b><small>${studyEffect(first)}</small>
+      ${locked?`<div class="nextStudy45"><b>Fund ${first.name} first</b><small>${studyEffect(first,b)}</small>
         <ol class="study-route">${steps}</ol></div>`:''}
       ${current}
       <div class="hint stack fund45">
@@ -346,7 +346,7 @@
     const detail=`<section class="panel stack study-plan" tabindex="-1">
       <div class="between"><span class="upper">${A.families[family][0]} · ${branchLabel(node)}</span>
         <button class="flat studyJump45" data-st-jump="tree">${editorOnly?'Digital projects':'Project list'}</button></div>
-      <h2>${node.name}</h2><p>${studyEffect(node)}</p>
+      <h2>${node.name}</h2><p>${studyEffect(node,b)}</p>
       ${editor}${job}<small>${managerText} Advanced goals take priority over the core queue.</small>
       <div class="chiprow">${control('pane:managers','Managers')}${control('pane:research','Core research')}
         ${family==='digital'?control('upgrades','Back to projects'):''}</div>
@@ -370,7 +370,9 @@
   function branchLabel(node){
     return !node.index?'Foundation':node.index===5?'Final project':root.Studies.families[node.key][node.index<3?1:2];
   }
-  function studyEffect(node){
+  function studyEffect(node,b){
+    // A 4.8 branch serves three times as much client money for each banker.
+    if(b?.private?.scale&&node.effect.advisers)return 'Serve '+root.UI.money(node.effect.advisers*3)+' more client money once you have a retail banker.';
     const noteOnly=Object.keys(node.effect).some(k=>['review','cure','advisers'].includes(k));
     return [node.note,noteOnly?'':describe(node.effect)].filter(Boolean).join(' ');
   }
@@ -383,7 +385,7 @@
       const attrs=digital?'data-act="software:'+id+'"':'data-st-project="'+id+'"';
       return `<button class="st-choice studyItem45" ${attrs} aria-pressed="${id===active}">
         <span class="between"><strong>${node.name}</strong><b>${status}</b></span>
-        <small>${studyEffect(node)}</small>
+        <small>${studyEffect(node,b)}</small>
         ${paid||fund?meter(paid,node.price,fund):''}</button>`;
     }).join('');
     return `<section data-study-group="${key}"><h3>${A.families[key][0]}</h3>${projects}</section>`;
@@ -432,10 +434,6 @@
       if(el('.digitalDesk45')&&A.nodes[id].key!=='digital')return root.UI.openStudy(id);
       selected=id;
       change({});
-      const editor=el('.study-plan');
-      if(matchMedia('(max-width:900px)').matches){
-        editor.focus({preventScroll:true});editor.scrollIntoView({block:'start'});
-      }
     };
     const search=el('#study-search');
     if(search){

@@ -28,7 +28,7 @@ function summary(g,b,p){
  switch(p.invest){
    case 'digital':{
      const d=Econ.digitalPreview(b,p);
-     title='Digital capability '+d.level+' → '+d.next+' · '+plus(d.household)+' household appeal points · '+plus(d.bid)+' to company bids · '+(d.monthly>0?'+':'')+money(d.monthly)+'/mo';
+     title='App quality '+d.level+' → '+d.next+' · '+plus(d.household)+' household appeal points · '+plus(d.bid)+' to company bids · '+(d.monthly>0?'+':'')+money(d.monthly)+'/mo';
      break;
    }
    case 'training':{
@@ -57,7 +57,7 @@ function immediateProject(g,b,p,closed){
  const audit=Econ.riskReport(g,b,{...p,remedy:undefined,invest:'audit'});
  const items=[
    ['','No project','$0'],
-   ['digital','Digital capability',d.delta?d.level+' → '+d.next+' / 100':'100 / 100 · Max',!d.delta],
+   ['digital','App quality',d.delta?d.level+' → '+d.next+' / 100':'100 / 100 · Max',!d.delta],
    ['training','Underwriting training',t.level===10?'Level 10 · Max':'Level '+t.level+' → '+t.next,t.level===10],
    ['marketing','Short ad',ad?ad.left+' mo left':'Focus district · '+immediate.duration+' mo',!!ad?.left],
    ['audit','Compliance audit','Risk '+base.base+' → '+audit.base]
@@ -70,8 +70,8 @@ function immediateProject(g,b,p,closed){
      const before=Works.baseAppeal('digital','retail',d.level)*100,after=Works.baseAppeal('digital','retail',d.next)*100;
      const products=Products.options(b,p),market=g.districts.find(area=>Products.market(products,area).retail==='rewards');
      const bonus=market?(Products.affinity(market,{...b,products,digital:d.next})-Products.affinity(market,{...b,products}))*100:0;
-     detail=`<h3>Digital capability · bank-wide</h3>
-       <div>${kv('Digital score',d.level+' → '+d.next+' / 100')+
+     detail=`<h3>App quality · bank-wide</h3>
+       <div>${kv('App quality',d.level+' → '+d.next+' / 100')+
        kv('Monthly operating cost',(d.monthly>0?'+':'')+money(d.monthly))+
        kv('Base household appeal',plus(d.household)+' points')+kv('Company bid score',plus(d.bid))+
        kv('Local appeal per mature studio',pts(before)+' → '+pts(after))}</div>
@@ -103,11 +103,11 @@ function immediateProject(g,b,p,closed){
      break;
    default:
      detail=`<h3>Compare improvements</h3><div class="compareProjects45">
-       ${kv('Digital',d.delta?plus(d.household)+' appeal points · '+plus(d.bid)+' to bids':'Capability at maximum')}
+       ${kv('App quality',d.delta?plus(d.household)+' appeal points · '+plus(d.bid)+' to bids':'App quality at maximum')}
        ${kv('Training',t.level===10?'Training complete':t.nextCut+'% loss reduction · '+money(t.saved)+' saved this month')}
        ${kv('Short ad',ad?'Active · '+scope:'+'+immediate.ad*100+' appeal points in '+scope)}
        ${kv('Audit',base.base-audit.base+' risk removed before review')}</div>
-       <small>Digital and training benefits last. The short ad runs for three months. An audit cuts risk once. Select a project to see its effect on your plan.</small>`;
+       <small>App quality and training last. The short ad runs for three months. An audit cuts risk once. Select a project to see its effect on your plan.</small>`;
  }
  return `<div class="projectLine45">
    <section class="instant45">
@@ -123,6 +123,10 @@ function immediateProject(g,b,p,closed){
    <section class="projectPreview45" aria-live="polite" aria-atomic="true">${detail}</section>
  </div>`;
 }
+function digitalLine(g,b,p){
+ const d=Econ.digitalPreview(b,p),q=Strategy.progress(b,'digital',p),now=NetworkOffice.current(b);
+ return 'App '+b.digital+(p.invest==='digital'?' → '+d.next:'')+' / 100 · Software '+q.at+' of 4 · Online opening '+(now?now.left?'starts soon':'live':'off');
+}
 function software(b,p){
  const q=Strategy.progress(b,'digital',p),path=Strategy.paths.digital;
  const research=path.tiers.map(([name,effect],i)=>{
@@ -133,7 +137,7 @@ function software(b,p){
  const advanced=StrategyUI.nextDigitalStudy(b,p);
  const left=Studies.nodes[advanced].price-Studies.paid(b,advanced)-(p.strategy?.study?.id===advanced?p.strategy.study.fund:0);
  return `<section class="software45">
-  <div class="between"><h3>Digital software</h3>${btn('software:research',q.at===4?'View research':'Choose & fund','flat')}</div>
+  <div class="between"><h3>Software</h3>${btn('software:research',q.at===4?'View research':'Choose & fund','flat')}</div>
   <p>Each tier adds 10 base application reviews per month. Research has its own budget.</p>
   <div>${research}</div>
   <button class="studyLink45" data-act="software:studies"><span>${Studies.nodes[advanced].name}
@@ -160,7 +164,7 @@ function platform(g,b,p,closed){
  const scope=stopping?'After stop':next?.left===0?'Live':next?'When live':'If live';
  const policy=onboarding==='hold'?'Application reviews are paused.':onboarding==='priority'?'Priority adds 50% to total reviews.':'';
  return `<section class="platform45">
-   <div class="between"><h3>Remote account service</h3><strong>${headline}</strong></div>
+   <div class="between"><h3>Online account opening</h3><strong>${headline}</strong></div>
    <p>20 base reviews per Operations banker, up to 40. Only districts without your customer-facing offices gain appeal.</p>
    ${options('platform','Remote service platform',choices,p.platform,closed,'platformChoices45')}
    <div>${fees}
@@ -175,15 +179,15 @@ function platform(g,b,p,closed){
 // also take their current level, condition and age into account.
 function office(type,b,p,site){
  const def=Works.projects[type];
- if(!Works.isOffice(type)||def.backOffice)return def.desc;
+ if(!Works.isOffice(type)||def.backOffice)return Works.isOffice(type)?Works.about(type,b):def.desc;
  const digital=p.invest==='digital'?Econ.digitalPreview(b,p).next:b.digital;
  const score=site?Works.score(site):1;
  const retail=Works.baseAppeal(type,'retail',digital)*score;
  const business=Works.baseAppeal(type,'commercial',digital)*score;
  const slots=def.slots+(site?.level===2?2:0);
  const extra={
-   digital:'Studio reach stays local and scales with digital capability.',
-   private:'Supports wealth advice and managed funds.',
+   digital:'Studio reach stays local and scales with app quality.',
+   private:b.private?.scale?Works.about('private',b):'Supports wealth advice and managed funds.',
    flagship:'Also improves local retention.',
    hq:'Adds 0.75 project capacity across the bank.'
  }[type];
@@ -202,7 +206,8 @@ function refit(s,k,b,p){
 function render(g,b,p,closed){
  return `<div class="panel projects45" data-topic45="Technology & training">
   ${immediateProject(g,b,p,closed)}
-  <div class="projectLine45">${software(b,p)}${platform(g,b,p,closed)}</div>
+  <section class="digital48" id="digital48"><div class="between"><h2>Digital banking</h2><small>${digitalLine(g,b,p)}</small></div><p>One service in three parts. <b>App quality</b> (the project above) wins households and companies everywhere. <b>Software</b> lets your team review more applications. <b>Online account opening</b> wins households in districts where you have no branch.</p>
+  <div class="projectLine45">${software(b,p)}${platform(g,b,p,closed)}</div></section>
  </div>`;
 }
 return {render,training,office,refit,summary};

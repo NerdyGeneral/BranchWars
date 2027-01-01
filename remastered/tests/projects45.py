@@ -55,6 +55,7 @@ def exercise(browser, width, height):
 
     try:
         ui.open_game(page, GAME)
+        act('edition:nation')
         act('begin')
         act('page:manage')
         search = loc('#taskSearch')
@@ -77,7 +78,7 @@ def exercise(browser, width, height):
         snap('compare')
         original = geometry()
         for key, label, expected in [
-            ('digital', 'Digital capability · bank-wide', ('48 → 58', '+4 points', '+1.2', '+$260')),
+            ('digital', 'App quality · bank-wide', ('48 → 58', '+4 points', '+1.2', '+$260')),
             ('training', 'Underwriting training', ('3.5%', 'losses avoided', 'payback')),
             ('marketing', 'Short ad', ('Northside', 'M1 – M3', '+50 points')),
             ('audit', 'Compliance audit', ('12 → 0', '12 of 32 possible')),
@@ -179,7 +180,7 @@ def exercise(browser, width, height):
         act('resume')
         assert state()['plan']==expected
         act('review')
-        expect(loc('.review45')).to_contain_text('$60,000 once · Digital capability 48 → 58')
+        expect(loc('.review45')).to_contain_text('$60,000 once · App quality 48 → 58')
         expect(loc('.review45')).to_contain_text('+4 household appeal points')
         snap('review')
         act('submit')
@@ -211,7 +212,7 @@ if __name__=='__main__':
     with sync_playwright() as pw:
         browser=ui.launch(pw.chromium)
         try:
-            for w,h in [(1440,900),(1366,768),(390,844),(320,640)]:
+            for w,h in [(1440,900),(1366,768),(1100, 800),(1024, 720)]:
                 if not sys.argv[1:] or str(w) in sys.argv[1:]:
                     exercise(browser,w,h)
         finally:

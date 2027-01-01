@@ -17,6 +17,8 @@ const offices={
 };
 // Keep the original catalog enumerable for legacy menus and save viewers.
 // Direct lookups also work for a center in an expansion save.
+// A 4.8 center runs merchants by the thousand. Earlier campaigns count upgrades.
+const about=(type,b)=>type==='payments'&&b?.private?.scale?'Runs 3,500 merchants anywhere, and 1,000 more for each banker. Each Business banker looks after four national brands. No local sales.':type==='private'&&b?.private?.scale?'With three bankers, finds clients worth $12 million and serves $27 million more. Also makes room for three company retirement plans.':(projects[type]||root.Econ.offices[type]).desc;
 const payments={backOffice:true,bankers:3,name:'Payments Center',build:60000,monthly:1800,retail:0,commercial:0,time:2,load:1,slots:0,desc:'Serves all cities. Each Business banker supports four enhanced merchants. Each Operations banker screens eight for fraud. No local sales.'};
 const classic={...offices},expanded={...offices,payments};
 const catalog=g=>g?.opts?.boomtowns===true?expanded:classic;
@@ -251,5 +253,5 @@ function transfer(a,b,lot,q){
  if(whole){NetworkOffice.transfer(a,b);root.Payments44?.transfer(a,b);b.queue.push(...a.queue);a.queue=[]}
  sync(a);sync(b);
 }
-root.Works={baseAppeal,init,offices,catalog,customerFacing,hasFrontOffice,projects,bankerCapacity,branchPrice,newRent,refitCost,siteId,sites,site,resolve,monthly,coverage,appeal,score,age,change,transfer,isOffice,limit,count,draft,cost,validate,capacity,schedule,stage,finish};
+root.Works={about,baseAppeal,init,offices,catalog,customerFacing,hasFrontOffice,projects,bankerCapacity,branchPrice,newRent,refitCost,siteId,sites,site,resolve,monthly,coverage,appeal,score,age,change,transfer,isOffice,limit,count,draft,cost,validate,capacity,schedule,stage,finish};
 })(globalThis);
